@@ -4,13 +4,19 @@
 - Integration overview: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/overview
 - WOPI discovery: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/discovery
 - Host page requirements: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/hostpage
+- Official sample host page: https://raw.githubusercontent.com/Microsoft/Office-Online-Test-Tools-and-Documentation/master/samples/SampleHostPage.html
 - PostMessage contract: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/scenarios/postmessage
+- UI customization via CheckFileInfo: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/scenarios/customization
 - Co-authoring behavior: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/scenarios/coauth
+- Business user flow: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/scenarios/business
 - Proof keys: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/scenarios/proofkeys
+- WOPI Validator: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/online/build-test-ship/validator
 - WOPI key concepts: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/concepts
 - CheckFileInfo response: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/files/checkfileinfo/checkfileinfo-response
+- CheckFileInfo other properties: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/files/checkfileinfo/checkfileinfo-other
 - Lock operation: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/files/lock
 - PutFile operation: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/files/putfile
+- PutUserInfo operation: https://learn.microsoft.com/en-us/microsoft-365/cloud-storage-partner-program/rest/files/putuserinfo
 - WordprocessingML structure: https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document
 - Word for the web service description: https://learn.microsoft.com/en-us/office365/servicedescriptions/office-online-service-description/word-online
 - Live discovery XML: https://onenote.officeapps.live.com/hosting/discovery
