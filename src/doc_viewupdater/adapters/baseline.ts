@@ -1,20 +1,38 @@
 import type {
   BaselineSample,
   BaselineStep,
+  LayoutPage,
+  Range,
+  Section,
   TextDelta,
   UpdaterSnapshot,
   ViewModel,
 } from "../types";
 
+function cloneRange(range?: Range): Range | undefined {
+  return range ? { ...range } : undefined;
+}
+
+function cloneSection(section: Section): Section {
+  return { ...section };
+}
+
+function clonePage(page: LayoutPage): LayoutPage {
+  return {
+    ...page,
+    section: page.section ? cloneSection(page.section) : undefined,
+    mainRange: cloneRange(page.mainRange),
+    outerRect: page.outerRect ? { ...page.outerRect } : undefined,
+    lines: page.lines.map((line) => ({
+      ...line,
+      range: { ...line.range },
+    })),
+  };
+}
+
 function cloneViewModel(step: BaselineStep): ViewModel {
   return {
-    layout_pages: step.before.pages.map((page) => ({
-      ...page,
-      lines: page.lines.map((line) => ({
-        ...line,
-        range: { ...line.range },
-      })),
-    })),
+    layout_pages: step.before.pages.map(clonePage),
     pageCount: step.before.pageCount,
   };
 }
@@ -27,7 +45,7 @@ export function toUpdaterSnapshot(sample: BaselineSample, stepIndex = 0): Update
       stepId: step.stepId,
     },
     document: {
-      sections: step.before.sections.map((section) => ({ ...section })),
+      sections: step.before.sections.map(cloneSection),
     },
     view: cloneViewModel(step),
     lookaheads: step.before.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
@@ -105,8 +123,61 @@ export function inferParagraphBreakDelta(step: BaselineStep): TextDelta | null {
   return null;
 }
 
+function readRangeHint(step: BaselineStep): Range | null {
+  const rangeHint = step.input.rangeHint;
+  if (!rangeHint || typeof rangeHint !== "object") {
+    return null;
+  }
+  const pos = "pos" in rangeHint ? rangeHint.pos : null;
+  const len = "len" in rangeHint ? rangeHint.len : null;
+  if (!Number.isInteger(pos) || !Number.isInteger(len)) {
+    return null;
+  }
+  return { pos, len };
+}
+
+export function inferStyleChangeDelta(step: BaselineStep): TextDelta | null {
+  if (!step.type.startsWith("style-change")) {
+    return null;
+  }
+
+  const rollbackHint = step.stableAfter.engineState.rollbacks[0];
+  const rangeHint =
+    readRangeHint(step) ??
+    (rollbackHint
+      ? {
+          pos: rollbackHint.begin,
+          len: rollbackHint.end - rollbackHint.begin,
+        }
+      : null) ??
+    (step.before.pages[0]?.lines[0]
+      ? {
+          pos: step.before.pages[0].lines[0].range.pos,
+          len: step.before.pages[0].lines[0].range.len,
+        }
+      : null);
+
+  if (!rangeHint) {
+    return null;
+  }
+
+  return {
+    kind: "style-change",
+    pos: rangeHint.pos,
+    len: rangeHint.len,
+    pageIndex: step.stableAfter.engineState.updatedPages[0],
+    style: typeof step.input.style === "string" ? step.input.style : undefined,
+    expectedPageCount: step.stableAfter.pageCount,
+    expectedSections: step.stableAfter.sections.map(cloneSection),
+    expectedPages: step.stableAfter.pages.map(clonePage),
+    expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+    expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+  };
+}
+
 export function inferReplayDelta(step: BaselineStep): TextDelta | null {
-  return inferSingleCharDelta(step) ?? inferParagraphBreakDelta(step);
+  return inferSingleCharDelta(step) ?? inferParagraphBreakDelta(step) ?? inferStyleChangeDelta(step);
 }
 
 export function inferSingleCharInsertion(step: BaselineStep): TextDelta | null {

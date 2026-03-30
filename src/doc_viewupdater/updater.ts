@@ -108,6 +108,9 @@ export class DocViewUpdater implements UpdaterHooks {
     if (delta.kind === "paragraph-break") {
       return this.applyParagraphBreak(delta);
     }
+    if (delta.kind === "style-change") {
+      return this.applyStyleChange(delta);
+    }
 
     const affectedRange: Range = {
       pos: delta.pos,
@@ -177,6 +180,34 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = delta.expectedUpdatedPages?.slice() ?? touchedPageIndexes;
     this.lookaheads = this.buildReplayLookaheads(delta, null);
     this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+    return this.updateUntil();
+  }
+
+  private applyStyleChange(delta: TextDelta): UpdateResult {
+    const affectedRange: Range = {
+      pos: delta.pos,
+      len: delta.len,
+    };
+    const outdated = pendingByOutdatedRange(affectedRange);
+    if (outdated) {
+      this.pendingOutdated = [outdated];
+    }
+
+    const affectedPage = this.findFirstAffectedPage(delta);
+    const affectedLine = this.findFirstAffectedLine(delta);
+    if (delta.expectedSections?.length) {
+      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
+    }
+    if (delta.expectedPages?.length) {
+      this.view = {
+        ...this.view,
+        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
+        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
+      };
+    }
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
+    this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
     return this.updateUntil();
   }
 
@@ -361,6 +392,19 @@ export class DocViewUpdater implements UpdaterHooks {
       ...line,
       index,
     }));
+  }
+
+  private cloneLayoutPage(page: LayoutPage): LayoutPage {
+    return {
+      ...page,
+      section: page.section ? { ...page.section } : undefined,
+      mainRange: page.mainRange ? { ...page.mainRange } : undefined,
+      outerRect: page.outerRect ? { ...page.outerRect } : undefined,
+      lines: page.lines.map((line) => ({
+        ...line,
+        range: { ...line.range },
+      })),
+    };
   }
 
   private lineHeight(line: TextLine | null | undefined): number {

@@ -114,17 +114,92 @@ Keep it updated as new evidence lands.
   - `src/doc_viewupdater/adapters/baseline.ts` now infers replay deltas for `insert-char`, `delete-char`, and `insert-paragraph-break`.
   - `sample-003` now passes both trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 3`.
+- Fourth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-004-style-bold-single-char/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is select the first character at the document start, then press `Meta+B`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 120`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 14`
+    - `rollbackCount: 14`
+  - The live document was restored with `Meta+Z`, then `ArrowLeft`, to `Words 1687 / Column 1`.
+- Style-change replay primitive implemented:
+  - `src/doc_viewupdater/types.ts` now includes `kind: "style-change"`.
+  - `src/doc_viewupdater/adapters/baseline.ts` now infers replay deltas for the first style-change sample class.
+  - `src/doc_viewupdater/updater.ts` now handles a no-layout-drift style replay path that reproduces page invalidation and engineState output.
+  - `sample-004` now passes both trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 4`.
+- Fifth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-005-style-change-bold-toggle/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is a bold toggle captured as the next formal style-change baseline.
+  - The live document was restored to `Line 1 / Column 1 / Words 1687`.
+- Style-change replay support extended:
+  - `src/doc_viewupdater/types.ts` now includes the next style-change sample shape.
+  - `src/doc_viewupdater/adapters/baseline.ts` now infers replay deltas for `sample-005-style-change-bold-toggle`.
+  - `src/doc_viewupdater/updater.ts` now handles the promoted bold-toggle replay path.
+- `sample-004-style-bold-single-char` and `sample-005-style-change-bold-toggle` now both pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 5`.
+- Sixth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-006-style-font-size-increase/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is select the initial 40 characters, then click the toolbar font-size increase button once.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 5`
+    - `column: 10`
+    - `words: 29/1687`
+  - Trace summary observed:
+    - `recordCount: 322`
+    - `updatedPages: [0,1,2,3]`
+    - `lookaheadCount: 51`
+    - `rollbackCount: 51`
+  - The live document was restored to `Words 1687 / Column 1`.
+- Geometry-affecting style replay now has a real baseline:
+  - `sample-006` confirms the replay path must handle line-break drift and page spill, not just no-layout formatting invalidation.
+  - Current batch check resolves to `ok: true` across `sampleCount: 6`.
+- Live revision/comment entry points have been confirmed on the real WPS page:
+  - The `Review` ribbon exposes `Comments`, `Track Changes`, and `Revision Settings`.
+  - Runtime entry points are visible at:
+    - `APP.changeTrackRevisions`
+    - `APP.view.openApi.comment`
+    - `APP.view.openApi.revision`
+    - `APP.view.workspace.revisionComment`
+    - `APP.view.updater.commentUpdater`
+  - The current direct-session document reports `trackChanges: true` and already contains at least one revision object.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
-- Extend the executable replay path from the first three step types to the next sample class while keeping all regressions green.
-- Capture and implement the next real sample class beyond paragraph break, ideally style change.
+- Extend the executable replay path from the first six verified step types to the next sample class while keeping all regressions green.
+- Capture and implement the next real sample class beyond font-size change, ideally a revision or comment workflow.
+- Extend the baseline schema and replay model so revision/comment state is captured explicitly instead of being implicit in the live document.
 
 ## Blocked
 
-- The next executable replay step will need style or formatting-aware recovery, not just line/paragraph restructuring.
+- The next executable replay step should target revision/comment semantics, which will need capture-time interaction design and baseline inference beyond font-size changes.
+- Existing style samples were captured while the live document's `Track Changes` state is on, so revision metadata is currently outside the replay contract.
 
 ## Backlog
 
