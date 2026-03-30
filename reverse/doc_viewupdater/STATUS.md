@@ -97,12 +97,21 @@
 - Confirmed `sample-010-delete-char-tracked` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 10`.
 - Confirmed the live document was restored after that capture with `Meta+Z`, then `ArrowLeft`, back to the baseline caret position.
+- Captured `baseline/samples/sample-011-comment-delete-existing/` as the first explicit comment-delete sample.
+- Confirmed the comment-delete sample starts from a real committed-comment state with a reopened blank draft editor and a first visible line range of `0:2`.
+- Confirmed the delete-confirm workflow contracts the first visible line back to `0:1` and shifts the pre-existing format revision from `pos: 1` back to `pos: 0`.
+- Confirmed the comment-delete sample emits a real hook trace in the current runtime session with `recordCount: 140`, `updatedPages: [0]`, `lookaheadCount: 32`, and `rollbackCount: 32`.
+- Extended `src/doc_viewupdater/adapters/baseline.ts` so `comment-delete-existing` inference runs before generic single-character delete inference.
+- Extended `src/doc_viewupdater/updater.ts` with explicit snapshot-backed `comment-deletion` replay instead of falling through the plain delete path.
+- Confirmed `sample-011-comment-delete-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 11`.
+- Confirmed the live document returned to `Line 1 / Column 1 / Words 1687` immediately after the delete-confirm capture.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first ten verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from snapshot-backed state capture toward explicit semantic delta types for comment deletion and more durable tracked-delete variants.
+- Extending the implementation scaffold from the first eleven verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from explicit comment deletion toward the next comment lifecycle delta, likely edit/reply or draft cancellation.
 
 ## Next Entry
 
-- Use the now-green tracked insert, tracked delete, comment-draft, and committed-comment baselines as the reference point for the next revision/comment workflow sample, ideally comment deletion or a more durable tracked-delete variant.
+- Use the now-green comment-delete baseline as the reference point for the next revision/comment workflow sample, ideally comment edit/reply or draft cancellation, while preserving full trace and replay coverage.

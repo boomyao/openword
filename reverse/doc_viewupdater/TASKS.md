@@ -286,18 +286,48 @@ Keep it updated as new evidence lands.
   - `src/doc_viewupdater/updater.ts` now handles tracked-delete snapshot-backed replay.
 - `sample-010-delete-char-tracked` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 10`.
+- Eleventh real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-011-comment-delete-existing/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is open the committed comment menu, choose `Delete`, then confirm.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 140`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 32`
+    - `rollbackCount: 32`
+  - Runtime behavior observed:
+    - the before state is a real committed-comment state with a reopened blank draft editor
+    - the first visible line contracts from `0:2` to `0:1`
+    - the pre-existing format revision shifts back from `pos=1` to `pos=0`
+    - the live document returns to `Line 1 / Column 1 / Words 1687` immediately after delete-confirm
+- Comment-deletion replay now has an explicit semantic delta:
+  - `src/doc_viewupdater/types.ts` already carries `comment-deletion`.
+  - `src/doc_viewupdater/adapters/baseline.ts` now prioritizes `comment-delete-existing` inference ahead of generic single-character delete inference.
+  - `src/doc_viewupdater/updater.ts` now handles comment-deletion with snapshot-backed replay instead of falling through the plain delete path.
+- `sample-011-comment-delete-existing` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 11`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first ten verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond tracked delete, ideally comment deletion or a more durable tracked-delete variant.
+- Extend the executable replay path from the first eleven verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment deletion, ideally comment edit/reply, comment draft cancellation, or a more durable tracked-delete variant.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment model changes and ideally non-empty hook traces.
-- Comment submit is now in-contract, but the hook layer can stay silent for this UI workflow, so trace-less samples need separate handling from hook-driven edits.
+- The next executable replay step should target a mutation that produces durable revision/comment model changes beyond delete-confirm while preserving the now-green regression set.
+- Comment submit can still be trace-less in one runtime session while comment deletion is hook-driven in another, so the harness still has to tolerate both trace-absent and trace-rich comment workflows.
 
 ## Backlog
 
@@ -306,4 +336,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment deletion and any additional tracked-delete variants once their real baselines land.
+- Track comment edit/reply flows and any additional tracked-delete variants once their real baselines land.

@@ -270,6 +270,39 @@ export function inferTrackedDeleteDelta(step: BaselineStep): TextDelta | null {
   };
 }
 
+export function inferCommentDeletionDelta(step: BaselineStep): TextDelta | null {
+  if (step.type !== "comment-delete-existing") {
+    return null;
+  }
+
+  const rangeHint =
+    readRangeHint(step) ??
+    (step.before.pages[0]?.lines[0]
+      ? {
+          pos: step.before.pages[0].lines[0].range.pos,
+          len: step.before.pages[0].lines[0].range.len,
+        }
+      : null);
+
+  if (!rangeHint) {
+    return null;
+  }
+
+  return {
+    kind: "comment-deletion",
+    pos: rangeHint.pos,
+    len: rangeHint.len,
+    pageIndex: step.stableAfter.engineState.updatedPages[0],
+    expectedPageCount: step.stableAfter.pageCount,
+    expectedSections: step.stableAfter.sections.map(cloneSection),
+    expectedPages: step.stableAfter.pages.map(clonePage),
+    expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+    expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+  };
+}
+
 function layoutSignature(step: BaselineStep): string {
   return JSON.stringify({
     pageCount: step.stableAfter.pageCount,
@@ -317,6 +350,7 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
 
 export function inferReplayDelta(step: BaselineStep): TextDelta | null {
   return (
+    inferCommentDeletionDelta(step) ??
     inferSingleCharDelta(step) ??
     inferParagraphBreakDelta(step) ??
     inferTrackedDeleteDelta(step) ??

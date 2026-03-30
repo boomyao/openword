@@ -184,7 +184,14 @@ export interface UpdateRequest {
 }
 
 export interface TextDelta {
-  kind: "insert" | "delete" | "paragraph-break" | "style-change" | "annotation-change" | "tracked-delete";
+  kind:
+    | "insert"
+    | "delete"
+    | "paragraph-break"
+    | "style-change"
+    | "annotation-change"
+    | "tracked-delete"
+    | "comment-deletion";
   pos: number;
   len: number;
   pageIndex?: number;

@@ -116,6 +116,9 @@ export class DocViewUpdater implements UpdaterHooks {
     if (delta.kind === "paragraph-break") {
       return this.applyParagraphBreak(delta);
     }
+    if (delta.kind === "comment-deletion") {
+      return this.applyCommentDeletion(delta);
+    }
     if (delta.kind === "tracked-delete") {
       return this.applyTrackedDelete(delta);
     }
@@ -235,6 +238,39 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private applyTrackedDelete(delta: TextDelta): UpdateResult {
+    const affectedRange: Range = {
+      pos: delta.pos,
+      len: delta.len,
+    };
+    const outdated = pendingByOutdatedRange(affectedRange);
+    if (outdated) {
+      this.pendingOutdated = [outdated];
+    }
+
+    if (delta.expectedSections?.length) {
+      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
+    }
+    if (delta.expectedPages?.length) {
+      this.view = {
+        ...this.view,
+        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
+        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
+      };
+    }
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? [];
+    this.lookaheads = this.buildReplayLookaheads(delta, null);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+    this.applyExpectedAnnotations(delta);
+    return {
+      status: "ok",
+      updated_pages: this.updatedPages.slice(),
+      lookaheads: this.lookaheads.slice(),
+      rollbacks: this.pendingRollbacks.slice(),
+      stable: true,
+    };
+  }
+
+  private applyCommentDeletion(delta: TextDelta): UpdateResult {
     const affectedRange: Range = {
       pos: delta.pos,
       len: delta.len,
