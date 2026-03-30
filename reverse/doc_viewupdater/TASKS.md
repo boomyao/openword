@@ -85,13 +85,17 @@ Keep it updated as new evidence lands.
   - `sample-002-delete-char` formal baseline generated.
   - `reverse/doc_viewupdater/scripts/run-all-regressions.ts` added and passing.
   - `replay-sample-through-updater.ts` generalized to `insert-char` and `delete-char`.
-  - `sample-001` and `sample-002` both pass replay and regression.
+- `sample-001` and `sample-002` both pass replay and regression.
+  - Current batch check resolves to `ok: true` across `sampleCount: 2`.
+  - Replay validation now checks sections, all pages, all lines, and full engineState arrays rather than only the first line.
+  - The local updater now reproduces the captured rollback/lookahead shapes for both current sample classes.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
 - Extend the executable replay path from the first two step types to the next sample class while keeping all regressions green.
+- Recover a working live browser attachment so the next real sample class can be captured and added to the strict replay path.
 
 ## Blocked
 
@@ -103,6 +107,5 @@ Keep it updated as new evidence lands.
 - Replace the normalization placeholder with a parser-based AST pass.
 - Tighten the call graph using extracted method slices and runtime evidence.
 - Expand the baseline set from the first sample to the full coverage matrix.
-- Add richer replay/diff coverage that compares structural layout outputs against the baseline.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.

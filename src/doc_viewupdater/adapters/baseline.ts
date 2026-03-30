@@ -31,6 +31,7 @@ export function toUpdaterSnapshot(sample: BaselineSample, stepIndex = 0): Update
     },
     view: cloneViewModel(step),
     lookaheads: step.before.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    rollbacks: step.before.engineState.rollbacks.map((rollback) => ({ ...rollback })),
   };
 }
 

@@ -20,6 +20,7 @@ export interface Section {
 }
 
 export interface TextLine {
+  index?: number;
   range: Range;
   top: number;
   bottom: number;
@@ -44,13 +45,16 @@ export interface Lookahead {
   type: "breakingLine" | "breakingPack" | "rollback" | string;
   breakingLine?: boolean;
   breakingPack?: boolean;
-  host?: string;
+  host?: string | null;
+  hostPath?: string | null;
+  host_path?: string | null;
 }
 
 export interface Rollback {
   begin: number;
   end: number;
-  hostPath?: string;
+  hostPath?: string | null;
+  host_path?: string | null;
 }
 
 export interface CapturedObject {
@@ -190,6 +194,7 @@ export interface UpdaterSnapshot {
   glyphpool?: unknown;
   autonum?: unknown;
   lookaheads?: Lookahead[];
+  rollbacks?: Rollback[];
   scheduler?: unknown;
 }
 

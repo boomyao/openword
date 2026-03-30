@@ -9,6 +9,7 @@ import type {
   OutdatedRange,
   Range,
   Rollback,
+  TextLine,
   TextDelta,
   UpdateResult,
   UpdaterHooks,
@@ -37,7 +38,7 @@ export class DocViewUpdater implements UpdaterHooks {
     this.lookaheads = snapshot.lookaheads ?? [];
     this.scheduler = snapshot.scheduler;
     this.pendingOutdated = [];
-    this.pendingRollbacks = [];
+    this.pendingRollbacks = snapshot.rollbacks ?? [];
     this.updatedPages = [];
   }
 
@@ -114,47 +115,59 @@ export class DocViewUpdater implements UpdaterHooks {
     }
 
     const signedDelta = delta.kind === "insert" ? delta.len : -delta.len;
-    const nextPages = this.view.layout_pages.map((page) => this.applyDeltaToPage(page, delta.pos, signedDelta));
-    const firstAffectedPage = nextPages.find((page) => page.lines.some((line) => line.range.pos >= delta.pos || this.lineContains(line.range, delta.pos)));
+    const affectedPage = this.findFirstAffectedPage(delta);
+    const affectedLine = this.findFirstAffectedLine(delta);
+    const nextPages = this.view.layout_pages.map((page) => this.applyDeltaToPage(page, delta, signedDelta));
     this.view = updateView(this.view, nextPages);
-    this.updatedPages = firstAffectedPage ? [firstAffectedPage.layoutIndex] : [];
-    this.lookaheads = [
-      {
-        begin: delta.pos,
-        end: delta.pos + delta.len,
-        type: "breakingLine",
-        breakingLine: true,
-      },
-    ];
-    this.pendingRollbacks = [
-      {
-        begin: delta.pos,
-        end: delta.pos + delta.len,
-        hostPath: firstAffectedPage ? `page>${firstAffectedPage.layoutIndex}` : "page>0",
-      },
-    ];
+    this.updatedPages = affectedPage ? [affectedPage.layoutIndex] : [];
+    this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
     return this.updateUntil();
   }
 
-  private applyDeltaToPage(page: LayoutPage, pos: number, delta: number): LayoutPage {
+  private buildReplayLookaheads(delta: TextDelta, affectedLine: TextLine | null): Lookahead[] {
+    const rollbacks = this.buildReplayRollbacks(delta, affectedLine);
+    return rollbacks.map((rollback) => ({
+      begin: rollback.begin,
+      end: rollback.end,
+      type: "rollback",
+    }));
+  }
+
+  private buildReplayRollbacks(delta: TextDelta, affectedLine: TextLine | null): Rollback[] {
+    const deltaRollback = (): Rollback => ({
+      begin: delta.pos,
+      end: delta.pos + delta.len,
+    });
+    const rollbacks: Rollback[] = [deltaRollback(), deltaRollback()];
+    if (delta.kind === "delete" && affectedLine && affectedLine.range.len > delta.len) {
+      rollbacks.push({
+        begin: affectedLine.range.pos,
+        end: affectedLine.range.pos + affectedLine.range.len,
+      });
+    }
+    return rollbacks;
+  }
+
+  private applyDeltaToPage(page: LayoutPage, textDelta: TextDelta, delta: number): LayoutPage {
     return {
       ...page,
-      mainRange: page.mainRange ? this.shiftRange(page.mainRange, pos, delta) : page.mainRange,
+      mainRange: page.mainRange ? this.shiftRange(page.mainRange, textDelta, delta) : page.mainRange,
       lines: page.lines.map((line) => ({
         ...line,
-        range: this.shiftLineRange(line.range, pos, delta),
+        range: this.shiftLineRange(line.range, textDelta, delta),
       })),
     };
   }
 
-  private shiftLineRange(range: Range, pos: number, delta: number): Range {
-    if (this.lineContains(range, pos)) {
+  private shiftLineRange(range: Range, textDelta: TextDelta, delta: number): Range {
+    if (this.rangeContainsDelta(range, textDelta)) {
       return {
         pos: range.pos,
         len: Math.max(0, range.len + delta),
       };
     }
-    if (range.pos >= pos) {
+    if (range.pos >= textDelta.pos) {
       return {
         pos: range.pos + delta,
         len: range.len,
@@ -163,14 +176,14 @@ export class DocViewUpdater implements UpdaterHooks {
     return range;
   }
 
-  private shiftRange(range: Range, pos: number, delta: number): Range {
-    if (this.lineContains(range, pos)) {
+  private shiftRange(range: Range, textDelta: TextDelta, delta: number): Range {
+    if (this.rangeContainsDelta(range, textDelta)) {
       return {
         pos: range.pos,
         len: Math.max(0, range.len + delta),
       };
     }
-    if (range.pos >= pos) {
+    if (range.pos >= textDelta.pos) {
       return {
         pos: range.pos + delta,
         len: range.len,
@@ -179,7 +192,32 @@ export class DocViewUpdater implements UpdaterHooks {
     return range;
   }
 
-  private lineContains(range: Range, pos: number): boolean {
-    return pos >= range.pos && pos < range.pos + range.len;
+  private findFirstAffectedLine(delta: TextDelta): TextLine | null {
+    for (const page of this.view.layout_pages) {
+      for (const line of page.lines) {
+        if (line.range.pos >= delta.pos || this.rangeContainsDelta(line.range, delta)) {
+          return line;
+        }
+      }
+    }
+    return null;
+  }
+
+  private findFirstAffectedPage(delta: TextDelta): LayoutPage | null {
+    for (const page of this.view.layout_pages) {
+      if (page.lines.some((line) => line.range.pos >= delta.pos || this.rangeContainsDelta(line.range, delta))) {
+        return page;
+      }
+    }
+    return null;
+  }
+
+  private rangeContainsDelta(range: Range, delta: TextDelta): boolean {
+    return this.rangeContainsPosition(range, delta.pos, delta.kind === "insert");
+  }
+
+  private rangeContainsPosition(range: Range, pos: number, includeEnd: boolean): boolean {
+    const end = range.pos + range.len;
+    return includeEnd ? pos >= range.pos && pos <= end : pos >= range.pos && pos < end;
   }
 }

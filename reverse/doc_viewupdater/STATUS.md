@@ -32,11 +32,16 @@
 - Generated the `sample-002-delete-char` formal baseline.
 - Added `reverse/doc_viewupdater/scripts/run-all-regressions.ts` and confirmed it passes on `sample-001` and `sample-002`.
 - Generalized `replay-sample-through-updater.ts` to `insert-char` and `delete-char`, with both samples passing.
+- Confirmed the current batch regression output is `ok: true` with `sampleCount: 2`.
+- Upgraded replay validation from first-line checks to full structural comparison across sections, all pages, all lines, and engineState arrays.
+- Matched replayed `lookaheads` and `rollbacks` to the real baseline shape for `sample-001-insert-char` and `sample-002-delete-char`.
 
 ## In Progress
 
 - Extending the implementation scaffold from the first two verified step types to the next reproducible sample class while keeping all regressions green.
+- Re-establishing the live Chrome DevTools capture path so the next real sample class can be captured instead of inferred.
 
 ## Next Entry
 
-- Use the passing multi-sample replay/regression path to wire the next step type beyond `insert-char` and `delete-char`, then expand capture to the next reproducible step sequence.
+- Use the now-strict replay/regression path to wire the next step type beyond `insert-char` and `delete-char`, then expand capture to the next reproducible step sequence.
+- Recover a working live browser attachment and capture the next real layout-changing sample, ideally paragraph break or style change.

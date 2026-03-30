@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { inferSingleCharDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline";
 import { compareStepToTrace, parseTrace } from "../../../src/doc_viewupdater/adapters/wps-trace";
+import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater";
 import type { BaselineSample } from "../../../src/doc_viewupdater/types";
 
@@ -33,33 +34,9 @@ async function runSample(sampleDir: string): Promise<SampleReport> {
   } else {
     const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
     const result = updater.applyTextDelta(inferred);
-    const actualLine = updater.view.layout_pages[0]?.lines[0];
-    const expectedLine = step.stableAfter.pages[0]?.lines[0];
-    const actualUpdatedPages = result.updated_pages.join(",");
-    const expectedUpdatedPages = step.stableAfter.engineState.updatedPages.join(",");
-
-    if (!actualLine || !expectedLine) {
-      mismatches.push(`missing replay line snapshot for ${baseline.sampleId}`);
-    } else {
-      if (actualLine.range.pos !== expectedLine.range.pos) {
-        mismatches.push(
-          `${baseline.sampleId}: replay first-line pos mismatch ${actualLine.range.pos} !== ${expectedLine.range.pos}`,
-        );
-      }
-      if (actualLine.range.len !== expectedLine.range.len) {
-        mismatches.push(
-          `${baseline.sampleId}: replay first-line len mismatch ${actualLine.range.len} !== ${expectedLine.range.len}`,
-        );
-      }
-    }
-
-    if (actualUpdatedPages !== expectedUpdatedPages) {
-      mismatches.push(
-        `${baseline.sampleId}: replay updatedPages mismatch [${actualUpdatedPages}] !== [${expectedUpdatedPages}]`,
-      );
-    }
-
-    replayOk = !mismatches.some((item) => item.startsWith(`${baseline.sampleId}: replay`));
+    const replayComparison = compareReplaySnapshot(step, updater.document.sections, updater.view, result);
+    mismatches.push(...replayComparison.mismatches.map((item) => `${baseline.sampleId}: replay ${item}`));
+    replayOk = replayComparison.ok;
   }
 
   return {

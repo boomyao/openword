@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { inferSingleCharDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline";
+import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater";
 import type { BaselineSample } from "../../../src/doc_viewupdater/types";
 
@@ -23,44 +24,19 @@ async function main(): Promise<void> {
 
   const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
   const result = updater.applyTextDelta(inferred);
-  const beforeLine = step.before.pages[0]?.lines[0];
-  const expectedLine = step.stableAfter.pages[0]?.lines[0];
-  const actualLine = updater.view.layout_pages[0]?.lines[0];
-  const mismatches: string[] = [];
-
-  if (!beforeLine || !expectedLine || !actualLine) {
-    mismatches.push("missing first-line snapshots for replay");
-  } else {
-    if (actualLine.range.pos !== expectedLine.range.pos) {
-      mismatches.push(`first-line pos mismatch: expected ${expectedLine.range.pos}, got ${actualLine.range.pos}`);
-    }
-    if (actualLine.range.len !== expectedLine.range.len) {
-      mismatches.push(`first-line len mismatch: expected ${expectedLine.range.len}, got ${actualLine.range.len}`);
-    }
-    const expectedDelta =
-      inferred.kind === "insert"
-        ? beforeLine.range.len + inferred.len
-        : beforeLine.range.len - inferred.len;
-    if (expectedDelta !== actualLine.range.len) {
-      mismatches.push(
-        `first-line delta mismatch: expected ${expectedDelta}, got ${actualLine.range.len}`,
-      );
-    }
-  }
-
-  const expectedUpdatedPages = step.stableAfter.engineState.updatedPages.join(",");
-  const actualUpdatedPages = result.updated_pages.join(",");
-  if (expectedUpdatedPages !== actualUpdatedPages) {
-    mismatches.push(`updatedPages mismatch: expected [${expectedUpdatedPages}], got [${actualUpdatedPages}]`);
-  }
+  const replayComparison = compareReplaySnapshot(step, updater.document.sections, updater.view, result);
+  const mismatches = [...replayComparison.mismatches];
 
   const report = {
     sampleId: baseline.sampleId,
     inferred,
-    ok: mismatches.length === 0,
+    ok: replayComparison.ok,
     result,
-    actualLine,
-    expectedLine,
+    expected: {
+      pageCount: step.stableAfter.pageCount,
+      sectionCount: step.stableAfter.sections.length,
+      objectCount: step.stableAfter.objects.length,
+    },
     mismatches,
   };
 
