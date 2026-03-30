@@ -35,13 +35,17 @@
 - Confirmed the current batch regression output is `ok: true` with `sampleCount: 2`.
 - Upgraded replay validation from first-line checks to full structural comparison across sections, all pages, all lines, and engineState arrays.
 - Matched replayed `lookaheads` and `rollbacks` to the real baseline shape for `sample-001-insert-char` and `sample-002-delete-char`.
+- Recovered the live Chrome DevTools browser-session attachment on the real WPS direct page.
+- Captured `baseline/pending-samples/sample-003-insert-paragraph-break/` as the first paragraph-split sample with `recordCount: 220` and `updatedPages: [0,1,2,3]`.
+- Confirmed the paragraph-split sample changes the status bar from `Line 1 / Column 1 / Words 1687` to `Line 2 / Column 1 / Words 1687`.
+- Confirmed the live document was restored after that capture to `Words 1687 / Column 1`.
 
 ## In Progress
 
 - Extending the implementation scaffold from the first two verified step types to the next reproducible sample class while keeping all regressions green.
-- Re-establishing the live Chrome DevTools capture path so the next real sample class can be captured instead of inferred.
+- Designing the next implementation step so `sample-003-insert-paragraph-break` can be replayed without yet widening the green regression gate.
 
 ## Next Entry
 
-- Use the now-strict replay/regression path to wire the next step type beyond `insert-char` and `delete-char`, then expand capture to the next reproducible step sequence.
-- Recover a working live browser attachment and capture the next real layout-changing sample, ideally paragraph break or style change.
+- Use the pending paragraph-break baseline to define the first paragraph-level replay primitive.
+- After `sample-003` is executable, move on to the next real layout-changing sample such as style change.

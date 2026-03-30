@@ -89,18 +89,37 @@ Keep it updated as new evidence lands.
   - Current batch check resolves to `ok: true` across `sampleCount: 2`.
   - Replay validation now checks sections, all pages, all lines, and full engineState arrays rather than only the first line.
   - The local updater now reproduces the captured rollback/lookahead shapes for both current sample classes.
+- Third real sample captured as a pending baseline:
+  - `baseline/pending-samples/sample-003-insert-paragraph-break/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is `Enter` at the current caret position to split the first paragraph.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 2`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 220`
+    - `updatedPages: [0,1,2,3]`
+    - `lookaheadCount: 17`
+    - `rollbackCount: 17`
+  - The live document was restored with one `Backspace` to `Words 1687 / Column 1`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
 - Extend the executable replay path from the first two step types to the next sample class while keeping all regressions green.
-- Recover a working live browser attachment so the next real sample class can be captured and added to the strict replay path.
+- Implement the next replay path against `sample-003-insert-paragraph-break` without disturbing the green `sample-001` / `sample-002` regression set.
 
 ## Blocked
 
-- Real WPS capture requires an active browser session where the iframe can be inspected and hooks installed.
-- Baseline capture depends on the first successful runtime trace.
+- The next executable replay step will need paragraph-level layout recovery, not just range shifting.
 
 ## Backlog
 
