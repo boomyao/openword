@@ -16,4 +16,4 @@ Artifacts:
 Notes:
 - The visible layout ranges stay stable, but the rendered revision stack gains a new `Deleted: 民` bubble at `pos=1`.
 - The runtime still invalidates page `0` and emits rollback spans on both `1..2` and the containing line span `1..6`.
-- The live document was restored after capture with `Meta+Z then ArrowLeft`.
+- The live document was restored after capture with `Meta+Z`, then `ArrowLeft`.

@@ -88,18 +88,15 @@
 - Updated trace regression logic so zero-trace samples are treated as valid when the formal baseline explicitly expects `traceRecordCount: 0`.
 - Confirmed `sample-009` passes trace regression and strict replay diff.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 9`.
-- Captured `baseline/samples/sample-010-delete-char-tracked/` as the first tracked-delete sample.
-- Confirmed the tracked-delete sample is a real `Delete` at document start while track changes is enabled.
-- Confirmed the tracked-delete sample changes the visible status from `Line 1 / Column 1 / Words 1687` to `Line 1 / Column 3 / Words 1/1687`.
-- Confirmed the tracked-delete sample produces `recordCount: 214`, `updatedPages: [0,1,2,3]`, `lookaheadCount: 8`, and `rollbackCount: 8`.
-- Confirmed tracked delete does not behave like plain char delete:
-  - the first visible line expands from `0:1` to `0:7`
-  - the pre-existing formatted revision disappears from rendered annotation state
-  - a new `Deleted:` revision bubble is rendered in its place
+- Captured `baseline/samples/sample-010-delete-char-tracked/` as the first explicit tracked-delete sample.
+- Confirmed the tracked-delete sample uses `ArrowRight` as setup to move the caret to `pos=1`, then `Delete` to create a durable revision entry for `Deleted: 民`.
+- Confirmed the tracked-delete sample keeps page geometry stable while still invalidating page `0` and emitting rollback spans on `1..2` and `1..6`.
+- Confirmed the tracked-delete sample changes the visible status from `Line 2 / Column 1 / Words 1687` to `Line 2 / Column 2 / Words 1686`.
+- Confirmed the tracked-delete sample produces `recordCount: 120`, `updatedPages: [0]`, `lookaheadCount: 8`, and `rollbackCount: 8`.
 - Extended `src/doc_viewupdater/types.ts`, `src/doc_viewupdater/adapters/baseline.ts`, and `src/doc_viewupdater/updater.ts` so the tracked-delete workflow now has explicit support instead of relying on plain delete semantics.
 - Confirmed `sample-010-delete-char-tracked` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 10`.
-- Confirmed the live document was structurally restored with `Meta+Z`, but the status-bar word counter stayed stale at `1682` in this runtime session.
+- Confirmed the live document was restored after that capture with `Meta+Z`, then `ArrowLeft`, back to the baseline caret position.
 
 ## In Progress
 
