@@ -316,18 +316,81 @@ Keep it updated as new evidence lands.
   - `src/doc_viewupdater/updater.ts` now handles comment-deletion with snapshot-backed replay instead of falling through the plain delete path.
 - `sample-011-comment-delete-existing` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 11`.
+- Twelfth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-012-comment-edit-existing/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is activate the committed comment, choose `Edit`, append `edited`, then submit.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 50`
+    - `updatedPages: []`
+    - `lookaheadCount: 3`
+    - `rollbackCount: 3`
+  - Runtime behavior observed:
+    - the before state is a real committed comment card with content `ok`
+    - the first visible line stays at `0:2`
+    - the comment body changes to `okedited`
+    - the live document was restored to `Line 1 / Column 1 / Words 1687`
+- Comment-edit replay is now covered by the existing annotation semantic delta:
+  - `sample-012-comment-edit-existing` reuses the current `annotation-change` replay path.
+  - No new replay primitive was required because annotations changed while the captured page layout stayed identical.
+- `sample-012-comment-edit-existing` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 12`.
+- Thirteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-013-comment-reply-submit/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create the base comment `ok`, then submit one reply `reply` through `APP.view.openApi.comment.replyComment(...)`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 136`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 21`
+    - `rollbackCount: 21`
+  - Runtime behavior observed:
+    - the before state is a real committed comment thread with one root comment and no visible draft editor
+    - the after state adds one reply and expands the thread height while keeping the visible status fixed at `Line 1 / Column 1 / Words 1687`
+    - the first visible line shifts from `0:2` to `0:3`
+    - the pre-existing format revision shifts from `pos=1` to `pos=2`
+    - the live document was restored to `Line 1 / Column 1 / Words 1687`
+- Comment-reply replay now has a captured executable contract:
+  - `sample-013-comment-reply-submit` currently replays through the generic single-character insert path with full annotation and engineState expectations.
+  - No code changes were required for promotion because the existing updater already matched the captured line drift, page invalidation, and annotation render state.
+- `sample-013-comment-reply-submit` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 13`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first eleven verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment deletion, ideally comment edit/reply, comment draft cancellation, or a more durable tracked-delete variant.
+- Extend the executable replay path from the first thirteen verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment reply, ideally comment draft cancellation, comment resolve/unresolve, or revision accept/reject.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment model changes beyond delete-confirm while preserving the now-green regression set.
-- Comment submit can still be trace-less in one runtime session while comment deletion is hook-driven in another, so the harness still has to tolerate both trace-absent and trace-rich comment workflows.
+- The next executable replay step should target a mutation that produces durable revision/comment model changes beyond edit/reply while preserving the now-green regression set.
+- Comment workflows are now mixed across three runtime shapes:
+  - trace-less submit (`sample-009`)
+  - layout-stable but trace-rich edit (`sample-012`)
+  - trace-rich reply with anchor-like line drift (`sample-013`)
+  - the harness still has to tolerate all three without special-casing the runtime session.
 
 ## Backlog
 
@@ -336,4 +399,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment edit/reply flows and any additional tracked-delete variants once their real baselines land.
+- Track comment draft cancellation, resolve/unresolve, and any additional tracked-delete variants once their real baselines land.

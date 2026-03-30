@@ -106,12 +106,24 @@
 - Confirmed `sample-011-comment-delete-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 11`.
 - Confirmed the live document returned to `Line 1 / Column 1 / Words 1687` immediately after the delete-confirm capture.
+- Captured `baseline/samples/sample-012-comment-edit-existing/` as the next explicit comment lifecycle sample.
+- Confirmed the comment-edit sample starts from a real committed comment with body `ok` and no visible draft editor.
+- Confirmed the edit-submit workflow keeps page geometry stable while changing the committed comment body to `okedited`.
+- Confirmed the comment-edit sample produces `recordCount: 50` with empty `updatedPages`, `lookaheadCount: 3`, and `rollbackCount: 3`.
+- Confirmed `sample-012-comment-edit-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` without any code changes because the existing `annotation-change` replay path already matches it.
+- Captured `baseline/samples/sample-013-comment-reply-submit/` as the first explicit comment-reply sample.
+- Confirmed the reply-submit workflow starts from one committed root comment, then adds one reply while keeping the visible status at `Line 1 / Column 1 / Words 1687`.
+- Confirmed the reply-submit sample shifts the first visible line range from `0:2` to `0:3` and the pre-existing format revision from `pos: 1` to `pos: 2`.
+- Confirmed the reply-submit sample emits a real hook trace with `recordCount: 136`, `updatedPages: [0]`, `lookaheadCount: 21`, and `rollbackCount: 21`.
+- Confirmed `sample-013-comment-reply-submit` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the current insert-like replay inference without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 13`.
+- Confirmed the live document was restored after the reply-submit capture to `Line 1 / Column 1 / Words 1687`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first eleven verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from explicit comment deletion toward the next comment lifecycle delta, likely edit/reply or draft cancellation.
+- Extending the implementation scaffold from the first thirteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from edit/reply toward draft cancellation, resolve/unresolve, or revision accept/reject.
 
 ## Next Entry
 
-- Use the now-green comment-delete baseline as the reference point for the next revision/comment workflow sample, ideally comment edit/reply or draft cancellation, while preserving full trace and replay coverage.
+- Use the now-green comment edit/reply baselines as the reference point for the next revision/comment workflow sample, ideally draft cancellation, resolve/unresolve, or revision accept/reject, while preserving full trace and replay coverage.
