@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: dropWithLine#4
+// range: 160460..161437
+
+key:"dropWithLine",value:function(e,t){if(!t.none&&this.layers){var n=0,a=0,o=this.layers,i={begin:e.range.begin,end:e.range.end},r={shapes:[],textboxs:[],snippets:[],childTextboxs:[]},s=function(e,t,o){var i=e.slice().sort((function(e,t){return e.pos-t.pos}));-1!=(n=i.findIndex((function(e){return e.pos>=t.begin})))&&(-1==(a=i.slice(n).findIndex((function(e){return e.pos>=t.end})))&&(a=i.length-n),i.slice(n,n+a).forEach((function(e){o(e)})))},l=function e(t){t.childShapes.forEach((function(t){t.isGroup?e(t):t.has_textbox&&r.childTextboxs.push(t)}))};s(o.topCards,i,(function(e){e.has_textbox?(t.all||t.textbox)&&r.textboxs.push(e):(e.isGroup&&(t.all||t.textbox)&&l(e),(t.all||t.shape)&&r.shapes.push(e))})),s(o.bottomCards,i,(function(e){e.has_textbox?(t.all||t.textbox)&&r.textboxs.push(e):(e.isGroup&&(t.all||t.textbox)&&l(e),(t.all||t.shape)&&r.shapes.push(e))})),s(o.textframes,i,(function(n){(t.all||t.snippet)&&e.card===n&&r.snippets.push(n)})),this.dropCards(r)}}

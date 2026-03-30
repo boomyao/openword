@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: splitLineOrMoveDown#1
+// range: 110011..110952
+
+key:"splitLineOrMoveDown",value:function(e,t,n,a,o){var i=this,r=this.collectIntersectCards(n,e,o);if(!r.length)return{shouldContinue:!1};var s=e.updatingLineTop+t.rect.top,l=s+t.border.before_width+t.border.after_width+t.before_space+t.after_space+t.rect.height,p={left:0,right:this.hostAgent.getUsableWidthOfPack(t.parent),top:s,bottom:l},u=[{left:0,right:p.right-p.left}],c={minCardBottom:Number.MAX_SAFE_INTEGER,offset:1,line:t,hasTightWrap:!1,hasThroughWrap:!1,hasSquareWrap:!1},g=o.clone().invert();return r.some((function(n){if(0==n.getWrapBoundary().height)return!1;var a=i.wrapTools[n.wrap_mode];if(a){var o=i.__checkLineBreakCode(e,t.parent);if(0===(u=o?ct(0,p,n,g,c):a(u,p,n,g,c)).length)return!0}})),0===u.length&&this._moveLineDown(n,e,t,r,o),1!==u.length||u[0].card?{splitRects:u,cards:r,shouldContinue:0===u.length,hasThroughWrap:c.hasThroughWrap,hasTightWrap:c.hasTightWrap,hasSquareWrap:c.hasSquareWrap}:{shouldContinue:!1}}

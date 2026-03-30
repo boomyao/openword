@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: acceptUpdatingLine#4
+// range: 164099..165002
+
+key:"acceptUpdatingLine",value:function(e,t){var n=t.lastLine,a=t.updatingLine,o=t.updatingLineTop,i=a.rect.height,r=a.before_space||0,s=a.after_space||0,l=a.border&&a.border.before_width||0,p=a.border&&a.border.after_width||0,u=t.hostStatus.host,c=o+i+r+l+p+(u.maxBottomBorder||0)+(u.maxBottomMargin||0);if(a.layoutType!==S.c.TableLine||a.isTableLast||(c+=a.maxBottomBorder),a.isControlLine)return n&&n.parent===a.parent&&(o-=n.after_space||0,o-=n.border.after_width||0),this.hostAgent.getUsableHeightOfPack(e)-o>=0;if(a.hasFootnotes&&(c+=s),Object(N.f)(this.hostAgent.getUsableHeightOfPack(e),c))return!0;if(!this.canCompressLine(e,t))return!1;var g=this.hostAgent.getUsableHeightOfPack(e)-o-r-l,h=Math.max(a.adjHeight||i,g);return c=o+h+r+l+p+(a.hasFootnotes?s:0),!!Object(N.f)(this.hostAgent.getUsableHeightOfPack(e),c)&&(t.updatingLine.rect.bottom=t.updatingLine.rect.top+h,t.hasReachBottom=!0,!0)}

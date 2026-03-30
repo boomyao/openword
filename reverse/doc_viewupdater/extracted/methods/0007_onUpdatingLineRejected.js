@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: onUpdatingLineRejected#7
+// range: 347198..348192
+
+key:"onUpdatingLineRejected",value:function(e,t){var n=this,a=e.lines.length-1-1,o=e.lines[a],i=this.getInnerUpdater(),r=[];if(!o||!o.tablecells)return U.c.Pass;o.tablecells.forEach((function(e,t){if(e.merge_type===We.e.MIDDLE){var n=Object(En.g)(e.rect.left,o),a=n&&n.parent;n&&(n.cell_page?(!n.isTranspose&&i.pendingAt(n.cell_page,0),a.conflicting=!0,r.push(a)):n.diagCell&&(a.conflicting=!0,r.push(a)))}else e.merge_type===We.e.FIRST&&(e.cell_page?(!e.isTranspose&&i.pendingAt(e.cell_page,0),o.conflicting=!0,r.push(o)):e.diagCell&&(o.conflicting=!0,r.push(o)))}));var s={dataStatus:t.dataStatus,startFromScratch:!0,reUpdate:!0};o.isPackLast=!0,r.push(o),r.sort((function(e,t){return e.range.begin-t.range.begin}));var l=void 0;return r.forEach((function(e){l!==e&&(l=e,s.maxUseableHeight=o.rect.bottom-e.rect.top,s.dataStatus.locate(e.range.begin),n.getInnerUpdater().updateHost(e,s),e.renderInfo&&(e.renderInfo.expired=!0),s.dataStatus.locate(e.range.end))})),delete o.isPackLast,U.c.Pass}

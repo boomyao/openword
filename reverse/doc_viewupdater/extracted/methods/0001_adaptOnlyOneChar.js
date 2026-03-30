@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: adaptOnlyOneChar#1
+// range: 126507..127501
+
+key:"adaptOnlyOneChar",value:function(e){if(1===e.length){var t=e[0],n=this.fitTextWidth;t.widthSum=t.widths[0]=n;for(var a=this.getGlyphBuff(),o=this.getPartRange(),i=void 0,r=o.pos;r<o.pos+o.len&&!i;++r)i=a.getMi(r);i&&(n>=i.realWidth?t.character_scale&&delete t.character_scale:t.character_scale=100*n/i.realWidth)}}},{key:"adaptMultChars",value:function(e){this._makesureMiSpacingRatio();var t=this.textWidth;t>this.fitTextWidth?this.decreaseScale(e):t<this.fitTextWidth&&this.increaseSpacing(e)}},{key:"increaseSpacing",value:function(e){var t=this.getGlyphBuff(),n=this.parent.range.begin,a=0;e.forEach((function(o,i){for(var r=0;r<o.widths.length;++r)if(i<e.length-1||r<o.widths.length-1){var s=n+o.beginOffset+r,l=t.getMi(s);l&&(a+=l.spacingRatio)}}));var o=this.fitTextWidth-this.textWidth;e.forEach((function(i,r){for(var s=0;s<i.widths.length;++s)if(r<e.length-1||s<i.widths.length-1){var l=n+i.beginOffset+s,p=t.getMi(l);if(p){var u=p.spacingRatio*o/a;i.widths[s]+=u,i.widthSum+=u}}

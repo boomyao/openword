@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reverse/doc_viewupdater/analysis/canonical-model.json",
+  "version": "1.0.0",
+  "domain": "doc_viewupdater",
+  "purpose": "Canonical object model shared by static extraction, runtime traces, and baseline snapshots",
+  "canonicalFieldNames": [
+    "page_index",
+    "section_index",
+    "page_count",
+    "updated_pages",
+    "range",
+    "line",
+    "lookaheads",
+    "rollbacks",
+    "stable",
+    "status",
+    "args",
+    "result"
+  ],
+  "coreTypes": [
+    {
+      "name": "Updater",
+      "kind": "engine",
+      "fields": [
+        "data",
+        "document",
+        "view",
+        "glyphpool",
+        "autonum",
+        "lookaheads",
+        "scheduler"
+      ]
+    },
+    {
+      "name": "Document",
+      "kind": "model",
+      "fields": [
+        "sections",
+        "documentFields",
+        "footnotes",
+        "endnotes",
+        "footnoteBodys",
+        "endnoteBodys",
+        "viewSettings",
+        "concernRanges"
+      ]
+    },
+    {
+      "name": "View",
+      "kind": "layout-state",
+      "fields": [
+        "layout_pages",
+        "pageCount",
+        "pagePos",
+        "pageWidths",
+        "page_heights",
+        "outer_rects",
+        "expired",
+        "scheduling",
+        "secPageCountCache"
+      ]
+    },
+    {
+      "name": "Section",
+      "kind": "layout-unit",
+      "fields": [
+        "sectionIndex",
+        "startPage",
+        "pageNum",
+        "end",
+        "appendPrevSection",
+        "markType"
+      ]
+    },
+    {
+      "name": "LayoutPage",
+      "kind": "layout-unit",
+      "fields": [
+        "layout_index",
+        "pageNum",
+        "section",
+        "mainRange",
+        "outer_rect",
+        "isPageBroken",
+        "isSecFirstPage",
+        "hostUpdater"
+      ]
+    },
+    {
+      "name": "TextLine",
+      "kind": "layout-unit",
+      "fields": [
+        "range",
+        "top",
+        "bottom",
+        "baseline",
+        "policy",
+        "lineUpdater",
+        "packStatus"
+      ]
+    },
+    {
+      "name": "Pack",
+      "kind": "layout-unit",
+      "fields": [
+        "range",
+        "host",
+        "outer_rect",
+        "lookaheadPosOfLayers",
+        "settledPos",
+        "brokenInfo"
+      ]
+    },
+    {
+      "name": "Lookahead",
+      "kind": "recovery-hint",
+      "fields": [
+        "begin",
+        "end",
+        "type",
+        "breakingLine",
+        "breakingPack",
+        "host"
+      ]
+    },
+    {
+      "name": "Rollback",
+      "kind": "recovery-hint",
+      "fields": [
+        "begin",
+        "end",
+        "host_path"
+      ]
+    },
+    {
+      "name": "OutdatedRange",
+      "kind": "invalidation",
+      "fields": [
+        "begin",
+        "end",
+        "lines",
+        "hostUpdater"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "Updater",
+      "to": "Document",
+      "kind": "owns"
+    },
+    {
+      "from": "Updater",
+      "to": "View",
+      "kind": "owns"
+    },
+    {
+      "from": "Document",
+      "to": "Section",
+      "kind": "contains"
+    },
+    {
+      "from": "View",
+      "to": "LayoutPage",
+      "kind": "contains"
+    },
+    {
+      "from": "LayoutPage",
+      "to": "TextLine",
+      "kind": "contains"
+    },
+    {
+      "from": "Pack",
+      "to": "TextLine",
+      "kind": "builds"
+    },
+    {
+      "from": "OutdatedRange",
+      "to": "Lookahead",
+      "kind": "resolves-to"
+    },
+    {
+      "from": "OutdatedRange",
+      "to": "Rollback",
+      "kind": "resolves-to"
+    }
+  ],
+  "schemaAlignment": {
+    "staticIndex": {
+      "source": "analysis/method-index.json",
+      "methodCountField": "count",
+      "methodInventoryField": "methods",
+      "graphSource": "analysis/callgraph.json",
+      "normalizedMetaSource": "analysis/doc_viewupdater.normalized.meta.json"
+    },
+    "runtimeSchema": {
+      "source": "runtime/log-schema.json",
+      "entryFields": [
+        "ts",
+        "seq",
+        "session_id",
+        "doc_id",
+        "method",
+        "phase",
+        "op_id",
+        "page_index",
+        "section_index",
+        "range",
+        "line",
+        "lookaheads",
+        "rollbacks",
+        "updated_pages",
+        "page_count",
+        "stable",
+        "status",
+        "args",
+        "result",
+        "error"
+      ]
+    },
+    "baselineSchema": {
+      "source": "baseline/baseline-schema.json",
+      "documentFields": [
+        "docId",
+        "title",
+        "sourceHash",
+        "environment",
+        "initialState"
+      ],
+      "stepFields": [
+        "stepId",
+        "type",
+        "input",
+        "before",
+        "after",
+        "stableAfter",
+        "status",
+        "timings"
+      ],
+      "snapshotFields": [
+        "pageCount",
+        "sections",
+        "pages",
+        "objects",
+        "engineState"
+      ]
+    }
+  },
+  "notes": [
+    "Canonical field names are shared across all analysis artifacts.",
+    "Runtime traces should summarize values, not dump raw cyclic objects.",
+    "Baseline snapshots should be stable-state records, not transient scheduler states."
+  ]
+}

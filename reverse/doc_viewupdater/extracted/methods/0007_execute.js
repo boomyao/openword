@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: execute#7
+// range: 49431..50480
+
+key:"execute",value:function(e,t,n,a,o){var i=n.pos,r=t.thisGlyphIterator;if(void 0!==t.limitEnd&&n.pos>=t.limitEnd)return!1;if(!n.papx.prop.getPropVal("kinsoku")&&!Q.a.isNonBreakSpace(r.charCode))return!1;var s=t.bWordWrap,l=!s;if(!this._isLastCHar(n,r,a,o)){if(s||E.e.TypoJustificationModeExpand!==window.APP.data.doc.settings.getJustificationMode()||!this.isNoPartOfWord_ModeExpand(r.charCode))return!1;var p=0;for(p=i-1;p>t.update_begin;--p){var u=n.makeGlyphAt(p);if(!Ce.isHiddenCanSkipGlyph(t,u)){if(this.isCanSkipChar(u))return u.free(),!1;++p,n.pos=p,u.free();break}u.free()}}var c=t.update_begin,g=void 0;for(g=i-1;g>c;--g){var h=n.makeGlyphAt(g);if(!h)break;var d=h.glyphGroup;if(!Ce.isHiddenCanSkipGlyph(t,h)&&d.isClusterStart()){if(!l||!Q.a.isFullWidthSpace(h.charCode)&&!Q.a.isNormalSpace(h.charCode)){h.free();break}h.free()}else h.free()}var y=n.makeGlyphAt(g);return y&&this.isNoPartOfWord_ModeExpand(y.charCode)?(g=i,y.free(),!1):(y.free(),i-g>0&&t.rollBack(n,i-g),g==c?(t.bWholeLineBack=!0,!1):(Ce.extendHiddenBefore(t,n,c,g),!0))}

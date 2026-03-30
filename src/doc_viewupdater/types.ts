@@ -1,0 +1,204 @@
+export interface Range {
+  pos: number;
+  len: number;
+}
+
+export interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface Section {
+  sectionIndex: number;
+  startPage: number;
+  pageNum: number;
+  end?: number;
+  appendPrevSection?: boolean;
+  markType?: string;
+}
+
+export interface TextLine {
+  range: Range;
+  top: number;
+  bottom: number;
+  baseline?: number;
+  policy?: string;
+  lineUpdater?: string;
+  packStatus?: string;
+}
+
+export interface Pack {
+  range: Range;
+  host?: string;
+  outerRect?: Rect;
+  lookaheadPosOfLayers?: number[];
+  settledPos?: number;
+  brokenInfo?: string;
+}
+
+export interface Lookahead {
+  begin: number;
+  end: number;
+  type: "breakingLine" | "breakingPack" | "rollback" | string;
+  breakingLine?: boolean;
+  breakingPack?: boolean;
+  host?: string;
+}
+
+export interface Rollback {
+  begin: number;
+  end: number;
+  hostPath?: string;
+}
+
+export interface CapturedObject {
+  kind: string;
+  range: Range;
+  rect?: Rect;
+  wrapMode?: string;
+  anchorRange?: Range;
+}
+
+export interface EngineState {
+  updatedPages: number[];
+  lookaheads: Lookahead[];
+  rollbacks: Rollback[];
+  settled?: boolean;
+}
+
+export interface OutdatedRange {
+  begin: number;
+  end: number;
+  lines?: TextLine[];
+  hostUpdater?: string;
+}
+
+export interface LayoutPage {
+  layoutIndex: number;
+  pageNum: number;
+  section?: Section;
+  mainRange?: Range;
+  outerRect?: Rect;
+  isBroken?: boolean;
+  isSecFirstPage?: boolean;
+  hostUpdater?: string;
+  lines: TextLine[];
+}
+
+export interface DocumentModel {
+  sections: Section[];
+  documentFields?: unknown;
+  footnotes?: unknown;
+  endnotes?: unknown;
+  footnoteBodys?: unknown;
+  endnoteBodys?: unknown;
+  viewSettings?: unknown;
+  concernRanges?: OutdatedRange[];
+}
+
+export interface ViewModel {
+  layout_pages: LayoutPage[];
+  pageCount: number;
+  pagePos?: number[];
+  pageWidths?: number[];
+  page_heights?: number[];
+  outer_rects?: Rect[];
+  expired?: boolean;
+  scheduling?: boolean;
+  secPageCountCache?: Record<string, number>;
+}
+
+export interface LayoutSnapshot {
+  pageCount: number;
+  sections: Section[];
+  pages: LayoutPage[];
+  objects: CapturedObject[];
+  engineState: EngineState;
+}
+
+export interface FontMetrics {
+  family: string;
+  size: number;
+  width: number;
+}
+
+export interface UpdateRequest {
+  range?: Range;
+  line?: TextLine;
+  updated_pages?: number[];
+  lookaheads?: Lookahead[];
+  rollbacks?: Rollback[];
+  args?: Record<string, unknown>;
+}
+
+export interface TextDelta {
+  kind: "insert" | "delete";
+  pos: number;
+  len: number;
+}
+
+export interface UpdateResult {
+  status: "ok" | "error" | "pending";
+  updated_pages: number[];
+  lookaheads: Lookahead[];
+  rollbacks: Rollback[];
+  stable: boolean;
+  result?: unknown;
+}
+
+export interface BaselineEnvironment {
+  engine: string;
+  fontsHash: string;
+  metricsHash: string;
+}
+
+export interface BaselineDocument {
+  docId: string;
+  title: string;
+  sourceHash: string;
+  environment: BaselineEnvironment;
+  initialState: LayoutSnapshot;
+}
+
+export interface BaselineStep {
+  stepId: string;
+  type: string;
+  input: Record<string, unknown>;
+  before: LayoutSnapshot;
+  after: LayoutSnapshot;
+  stableAfter: LayoutSnapshot;
+  status: "pass" | "warn" | "fail";
+  timings?: {
+    applyMs?: number;
+    settleMs?: number;
+  };
+}
+
+export interface BaselineSample {
+  schemaVersion: string;
+  sampleId: string;
+  document: BaselineDocument;
+  steps: BaselineStep[];
+}
+
+export interface UpdaterSnapshot {
+  data: unknown;
+  document: DocumentModel;
+  view: ViewModel;
+  glyphpool?: unknown;
+  autonum?: unknown;
+  lookaheads?: Lookahead[];
+  scheduler?: unknown;
+}
+
+export interface UpdaterHooks {
+  onBeforeInsertText?: (range?: Range) => void;
+  onInsertText?: (range?: Range) => void;
+  onBeforeDeleteText?: (range?: Range) => void;
+  onDeleteText?: (range?: Range) => void;
+  onChpxChanged?: (range?: Range) => void;
+  onPapxChanged?: (range?: Range) => void;
+  onBeforeFontUpdate?: (range?: Range) => void;
+}

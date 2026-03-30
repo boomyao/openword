@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: calcHoriPos_RelColumn#1
+// range: 232369..233251
+
+key:"calcHoriPos_RelColumn",value:function(e,t,n){var a=0,o=e.textflow,i=o.corX,r=o.corY,s=o.isReverseLine,l=this._transformHoriAlign(t.horiAlign,t.horiPos,!!(e.viewPage.pageNum%2)),p=e.colRect;switch(l){case va.d:a=p.left;break;case va.f:a=p.right-n+this._getHoriOffset(e.line.card);break;case va.b:a=p.left+(p.width-n)/2;break;default:a="R2L"==r?p.left-ma(t.horiPos||0):p.left+ma(t.horiPos||0)}return"T2B"!==i||s||(a-=n),a}},{key:"calcHoriPos_RelPage",value:function(e,t,n){var a=0,o=this._transformHoriAlign(t.horiAlign,t.horiPos,!!(e.viewPage.pageNum%2)),i=e.pageCoreRect,r=e.pageRect;switch(o){case va.d:a=i.left>n+ma(t.horiSpace||0)?i.left-n-ma(t.horiSpace||0):r.left;break;case va.f:a=r.right-i.right>n+ma(t.rightSpace||0)?i.right+ma(t.rightSpace||0):r.right-n+this._getHoriOffset(e.line.card);break;case va.b:a=(r.width-n)/2;break;default:a=r.left+ma(t.horiPos||0)}return a}

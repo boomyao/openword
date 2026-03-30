@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reverse/doc_viewupdater/runtime/log-schema.json",
+  "title": "doc_viewupdater runtime log entry",
+  "type": "object",
+  "required": [
+    "ts",
+    "seq",
+    "session_id",
+    "doc_id",
+    "method",
+    "phase"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "description": "ISO-8601 timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic sequence number per session"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Stable capture session id"
+    },
+    "doc_id": {
+      "type": "string",
+      "description": "WPS file/resource/session id"
+    },
+    "method": {
+      "type": "string",
+      "description": "Hooked method name"
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["enter", "exit", "event"],
+      "description": "Hook phase"
+    },
+    "op_id": {
+      "type": "string",
+      "description": "Logical edit operation id"
+    },
+    "page_index": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "section_index": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "range": {
+      "type": "object",
+      "required": ["begin", "end"],
+      "properties": {
+        "begin": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "pos": { "type": "integer", "minimum": 0 },
+        "len": { "type": "integer", "minimum": 0 },
+        "top": { "type": "number" },
+        "bottom": { "type": "number" },
+        "baseline": { "type": "number" },
+        "policy": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "lookaheads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string" },
+          "begin": { "type": "integer", "minimum": 0 },
+          "end": { "type": "integer", "minimum": 0 },
+          "host_path": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "rollbacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "host_path": { "type": "string" },
+          "begin": { "type": "integer", "minimum": 0 },
+          "end": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "updated_pages": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 }
+    },
+    "page_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stable": {
+      "type": "boolean",
+      "description": "True when the updater reached a settled state"
+    },
+    "status": {
+      "type": "string",
+      "description": "Short status string such as ok, rollback, interrupted, pending"
+    },
+    "args": {
+      "type": "object",
+      "description": "Lightweight summarized args payload",
+      "additionalProperties": true
+    },
+    "result": {
+      "type": "object",
+      "description": "Lightweight summarized return payload",
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "description": "Optional error summary",
+      "properties": {
+        "name": { "type": "string" },
+        "message": { "type": "string" },
+        "stack": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: onLeavePack#4
+// range: 288083..289044
+
+key:"onLeavePack",value:function(e,t){var n=this.packToolkit,a=n.lanePolicy,o=n.notesPolicy,i=a.isFinalPackInHost(e),r=e.host,s=e.section;r.hostPendings&&r.hostPendings.find((function(t){return t.pack===e}))||o.onLeavePack(e,a.getPrevPack(e),t);var l=e.textflow,p=l.corX,u=l.isReverseLine;if(e.lines.length>0&&!i){var c=e.getTextRect();c.offset(-e.rect.left,-e.rect.top);var g=0;t.sectionEndNote&&e.endnotes&&(g=e.endnotes.rect.height),t.footnotesBelowText&&e.footnotes&&(g+=e.footnotes.rect.height),"T2B"===p?u?(e.rect.right=e.rect.left+c.bottom+g,e.coororigin_pos2parent.x=e.rect.right):e.rect.left=e.rect.right-c.bottom-g:"B2T"===p?e.rect.right=e.rect.left+c.bottom+g:e.rect.bottom=e.rect.top+c.bottom+g,e.textHeight=c.height}i&&a.getPacksInSection(r,s).forEach((function(t){"T2B"===p?u?(t.rect.right=e.rect.right,t.coororigin_pos2parent.x=e.coororigin_pos2parent.x):t.rect.left=e.rect.left:"B2T"===p?t.rect.right=e.rect.right:t.rect.bottom=e.rect.bottom}))}

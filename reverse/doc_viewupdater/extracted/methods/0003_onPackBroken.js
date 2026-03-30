@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: onPackBroken#3
+// range: 246118..247093
+
+key:"onPackBroken",value:function(e,t){if(e.lines.length<=0||t.dataStatus.isDataEnd||t.packBreakBefore)return U.c.Pass;if(this.initParaBreak(e.lines[e.lines.length-1].range.begin,t),!(t.paraBreak.widowControl||t.paraBreak.keepLines||t.paraBreak.keepNext))return U.c.Pass;var n=void 0,a=this.dealOrphanLine(e,t),o=a.reflowLineWidow?e.lines.indexOf(a.reflowLineWidow)-1:e.lines.length-1;a&&a.reflowLineWidow&&(t.hostStatus.balanceStatus||a.index>0)&&(n=a.reflowLineWidow);var i=void 0;do{var r=this.dealKeepWithNext(e,t,o);o=r&&r.reflowLineKeepWithNext?e.lines.indexOf(r.reflowLineKeepWithNext)-1:o;var s=this.dealKeepTogether(e,t,o);o=s&&s.reflowLineKeepTogether?e.lines.indexOf(s.reflowLineKeepTogether)-1:o,i=null,s&&s.reflowLineKeepTogether?(t.hostStatus.balanceStatus||s.index>0)&&(i=s.reflowLineKeepTogether,e.isBrokenByKeepLines=!0):i=r&&r.reflowLineKeepWithNext&&r.index>0?r.reflowLineKeepWithNext:null,i&&(n=i)}while(i&&o>0);return n?this.reflowToLine(n,e,t):U.c.Pass}

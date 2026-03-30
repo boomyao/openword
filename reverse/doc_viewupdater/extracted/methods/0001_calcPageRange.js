@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: calcPageRange#1
+// range: 438477..439490
+
+key:"calcPageRange",value:function(e,t){var n=t.dataStatus,a=t.hostStatus.viewStatus,o=0,i=this.packToolkit.lanePolicy.getFinalPackInHost(a.lastPage);if(i){var r=i.range;if(a.lastPage.isFootnoteSep){var s=t.dataStatus.document.getSubDocRange(c.Footnote);o=s.pos}else if(a.lastPage.isEndnoteSep){var l=t.dataStatus.document.getSubDocRange(c.Endnote);o=l.pos}else o=r.pos+r.len}n.locate(o);var p=n.papx,u=this.hostUpdater.getTableLevel()+1;if(n.isEnterTable(u)){var g=function(){t.isTable=!0;for(var e=t.tableData=Object(An.c)(n.document,n.pos,u),a=e.range,i=e.rows,r=i.findIndex((function(e){return e.pos===n.pos})),s=function(){var e=i[r],t=e.cells,n=!1;if(t.some((function(t,a){var o=Object(An.e)(t,a,e,i[r+1]);if(o!=We.e.NONE&&o!=We.e.LAST)return n=!0})),!n)return"break";++r};r<i.length;){if("break"===s())break}var l=r<i.length?i[r].pos+i[r].len:a.pos+a.len;return{v:new d.k(o,l)}}();if("object"===(void 0===g?"undefined":I()(g)))return g.v}var h=Math.min(p.pos+p.len,n.bodyRange.end);return new d.k(p.pos,h)}

@@ -1,0 +1,5 @@
+// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
+// method: moveLine#1
+// range: 343666..344698
+
+key:"moveLine",value:function(e,t,n,a,o){var i=this,r=O.a.initByRawRect(t.rect),s=ot.a.transformRect(o,{left:r.left-t.orgRgdxa,top:r.top,right:r.right,bottom:r.bottom}),l=a?a.collectWrapCardsByRect(s):[];if(n&&n.collectWrapCardsByRect(s).forEach((function(e){l.push(e)})),!l.length)return!1;var p=0,u=0,c=this.outerAgent.getUsableWidthOfPack(t.parent),g=this.outerAgent.getUsableHeightOfPack(t.parent)-t.rect.top,h=o.clone().invert(),d={minCardBottom:Number.MAX_SAFE_INTEGER,offset:0,line:t},y=[{left:0,right:c}];return l.some((function(n){var a=i.wrapTools[n.wrap_mode];if(!a)return!1;if((y=(y=a(y,r,n,h,d)).filter((function(e){var t=Object(B.j)(E.f.MIN_SUBLINE_WIDTH);return n.wrap_mode==at.e&&(t=Object(B.j)(E.f.MIN_TIGHT_SUBLINE_WIDTH)),e.right-e.left>=t}))).length){var o=y[0];if(o.right-o.left>r.right)return u=o.left-r.left,!1}return p=d.offset,u=0,!(e.forceAccept&&p>g)||(p=0,ot.a.transformRect(h,n.boundary).top<=r.top&&(t.rect.offset(0,0-t.rect.top),!0))})),(!Object(N.d)(u,0)||!Object(N.d)(p,0))&&(t.rect.offset(u,p),!0)}
