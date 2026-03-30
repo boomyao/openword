@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { inferSingleCharDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline";
-import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff";
-import { DocViewUpdater } from "../../../src/doc_viewupdater/updater";
-import type { BaselineSample } from "../../../src/doc_viewupdater/types";
+import { inferReplayDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline.ts";
+import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff.ts";
+import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
+import type { BaselineSample } from "../../../src/doc_viewupdater/types.ts";
 
 async function main(): Promise<void> {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -17,9 +17,9 @@ async function main(): Promise<void> {
     await readFile(path.join(sampleDir, "baseline.json"), "utf8"),
   ) as BaselineSample;
   const step = baseline.steps[0];
-  const inferred = inferSingleCharDelta(step);
+  const inferred = inferReplayDelta(step);
   if (!inferred) {
-    throw new Error(`Could not infer a single-char delta from ${baseline.sampleId}.`);
+    throw new Error(`Could not infer a replay delta from ${baseline.sampleId}.`);
   }
 
   const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));

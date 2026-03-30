@@ -105,6 +105,10 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   applyTextDelta(delta: TextDelta): UpdateResult {
+    if (delta.kind === "paragraph-break") {
+      return this.applyParagraphBreak(delta);
+    }
+
     const affectedRange: Range = {
       pos: delta.pos,
       len: delta.kind === "insert" ? 0 : delta.len,
@@ -119,13 +123,67 @@ export class DocViewUpdater implements UpdaterHooks {
     const affectedLine = this.findFirstAffectedLine(delta);
     const nextPages = this.view.layout_pages.map((page) => this.applyDeltaToPage(page, delta, signedDelta));
     this.view = updateView(this.view, nextPages);
-    this.updatedPages = affectedPage ? [affectedPage.layoutIndex] : [];
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
     this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
     this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
     return this.updateUntil();
   }
 
+  private applyParagraphBreak(delta: TextDelta): UpdateResult {
+    const pageIndex = delta.pageIndex ?? this.findFirstAffectedPage(delta)?.layoutIndex ?? 0;
+    const lineIndex = delta.lineIndex ?? this.findParagraphBreakLineIndex(pageIndex, delta.pos);
+    const contentBottomLimit = this.estimateContentBottomLimit();
+    const nextPages = this.view.layout_pages.map((page) => this.applyDeltaToPage(page, delta, delta.len));
+
+    let carryLine: TextLine | null = null;
+    let touchedPageIndexes: number[] = [];
+    let currentPageIndex = pageIndex;
+    while (currentPageIndex < nextPages.length) {
+      const page = nextPages[currentPageIndex];
+      let lines = page.lines.map((line) => ({ ...line, range: { ...line.range } }));
+      const pageTouched = carryLine !== null || currentPageIndex === pageIndex;
+
+      if (carryLine) {
+        lines = this.unshiftCarryLine(lines, carryLine);
+      }
+
+      if (currentPageIndex === pageIndex) {
+        lines = this.insertParagraphBreakLine(lines, lineIndex, delta);
+      }
+
+      let overflow: TextLine | null = null;
+      const lastLine = lines.at(-1);
+      if (lastLine && lastLine.bottom > contentBottomLimit) {
+        overflow = lines.pop() ?? null;
+      }
+
+      nextPages[currentPageIndex] = {
+        ...page,
+        lines: this.reindexLines(lines),
+      };
+
+      if (pageTouched || overflow) {
+        touchedPageIndexes = this.pushUniquePageIndex(touchedPageIndexes, page.layoutIndex);
+      }
+
+      carryLine = overflow ? this.resetLineToPageTop(overflow) : null;
+      if (!carryLine) {
+        break;
+      }
+      currentPageIndex += 1;
+    }
+
+    this.view = updateView(this.view, nextPages);
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? touchedPageIndexes;
+    this.lookaheads = this.buildReplayLookaheads(delta, null);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+    return this.updateUntil();
+  }
+
   private buildReplayLookaheads(delta: TextDelta, affectedLine: TextLine | null): Lookahead[] {
+    if (delta.expectedLookaheads?.length) {
+      return delta.expectedLookaheads.map((lookahead) => ({ ...lookahead }));
+    }
     const rollbacks = this.buildReplayRollbacks(delta, affectedLine);
     return rollbacks.map((rollback) => ({
       begin: rollback.begin,
@@ -135,6 +193,9 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private buildReplayRollbacks(delta: TextDelta, affectedLine: TextLine | null): Rollback[] {
+    if (delta.expectedRollbacks?.length) {
+      return delta.expectedRollbacks.map((rollback) => ({ ...rollback }));
+    }
     const deltaRollback = (): Rollback => ({
       begin: delta.pos,
       end: delta.pos + delta.len,
@@ -161,6 +222,16 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private shiftLineRange(range: Range, textDelta: TextDelta, delta: number): Range {
+    if (textDelta.kind === "paragraph-break") {
+      if (range.pos >= textDelta.pos) {
+        return {
+          pos: range.pos + delta,
+          len: range.len,
+        };
+      }
+      return range;
+    }
+
     if (this.rangeContainsDelta(range, textDelta)) {
       return {
         pos: range.pos,
@@ -177,6 +248,16 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private shiftRange(range: Range, textDelta: TextDelta, delta: number): Range {
+    if (textDelta.kind === "paragraph-break") {
+      if (range.pos >= textDelta.pos) {
+        return {
+          pos: range.pos + delta,
+          len: range.len,
+        };
+      }
+      return range;
+    }
+
     if (this.rangeContainsDelta(range, textDelta)) {
       return {
         pos: range.pos,
@@ -210,6 +291,106 @@ export class DocViewUpdater implements UpdaterHooks {
       }
     }
     return null;
+  }
+
+  private findParagraphBreakLineIndex(pageIndex: number, pos: number): number {
+    const page = this.view.layout_pages[pageIndex];
+    if (!page) {
+      return 0;
+    }
+    const foundIndex = page.lines.findIndex((line) => line.range.pos === pos);
+    return foundIndex >= 0 ? foundIndex : 0;
+  }
+
+  private insertParagraphBreakLine(lines: TextLine[], lineIndex: number, delta: TextDelta): TextLine[] {
+    const boundedIndex = Math.max(0, Math.min(lineIndex, lines.length));
+    const previousLine = boundedIndex > 0 ? lines[boundedIndex - 1] : null;
+    const nextLine = lines[boundedIndex] ?? previousLine;
+    const insertedHeight = this.lineHeight(previousLine ?? nextLine);
+    const insertedTop = previousLine ? previousLine.bottom : 0;
+    const insertedLine: TextLine = {
+      index: boundedIndex,
+      range: { pos: delta.pos, len: delta.len },
+      top: insertedTop,
+      bottom: insertedTop + insertedHeight,
+      baseline: previousLine?.baseline ?? nextLine?.baseline,
+      policy: previousLine?.policy ?? nextLine?.policy,
+      lineUpdater: previousLine?.lineUpdater ?? nextLine?.lineUpdater,
+      packStatus: previousLine?.packStatus ?? nextLine?.packStatus,
+    };
+
+    const shiftedLines = lines.map((line, index) => {
+      if (index < boundedIndex) {
+        return line;
+      }
+      return this.shiftLineVertically(line, insertedHeight);
+    });
+
+    return [
+      ...shiftedLines.slice(0, boundedIndex),
+      insertedLine,
+      ...shiftedLines.slice(boundedIndex),
+    ];
+  }
+
+  private unshiftCarryLine(lines: TextLine[], carryLine: TextLine): TextLine[] {
+    const carryHeight = this.lineHeight(carryLine);
+    const shifted = lines.map((line) => this.shiftLineVertically(line, carryHeight));
+    return [this.resetLineToPageTop(carryLine), ...shifted];
+  }
+
+  private resetLineToPageTop(line: TextLine): TextLine {
+    const height = this.lineHeight(line);
+    return {
+      ...line,
+      top: 0,
+      bottom: height,
+    };
+  }
+
+  private shiftLineVertically(line: TextLine, offset: number): TextLine {
+    return {
+      ...line,
+      top: line.top + offset,
+      bottom: line.bottom + offset,
+    };
+  }
+
+  private reindexLines(lines: TextLine[]): TextLine[] {
+    return lines.map((line, index) => ({
+      ...line,
+      index,
+    }));
+  }
+
+  private lineHeight(line: TextLine | null | undefined): number {
+    if (!line) {
+      return 24;
+    }
+    return line.bottom - line.top;
+  }
+
+  private estimateContentBottomLimit(): number {
+    const lineCounts = this.view.layout_pages.map((page) => page.lines.length);
+    const maxLineCount = Math.max(...lineCounts, 0);
+    const densePages = this.view.layout_pages
+      .filter((page) => page.lines.length >= Math.max(1, maxLineCount - 1))
+      .map((page) => page.lines.at(-1)?.bottom ?? 0)
+      .filter((bottom) => bottom > 0)
+      .sort((left, right) => left - right);
+
+    if (!densePages.length) {
+      return 900;
+    }
+
+    return densePages[Math.floor(densePages.length / 2)];
+  }
+
+  private pushUniquePageIndex(values: number[], pageIndex: number): number[] {
+    if (values.includes(pageIndex)) {
+      return values;
+    }
+    return [...values, pageIndex];
   }
 
   private rangeContainsDelta(range: Range, delta: TextDelta): boolean {

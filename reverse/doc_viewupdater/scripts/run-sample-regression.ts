@@ -2,8 +2,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { BaselineSample, Range } from "../../../src/doc_viewupdater/types";
-import { compareStepToTrace, parseTrace } from "../../../src/doc_viewupdater/adapters/wps-trace";
+import { inferReplayDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline.ts";
+import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff.ts";
+import { compareStepToTrace, parseTrace } from "../../../src/doc_viewupdater/adapters/wps-trace.ts";
+import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
+import type { BaselineSample, Range } from "../../../src/doc_viewupdater/types.ts";
 
 interface StatusSummary {
   page?: string;
@@ -11,16 +14,6 @@ interface StatusSummary {
   line?: string;
   column?: string;
   words?: string;
-}
-
-function expectedLineLength(stepType: string, beforeLen: number): number {
-  if (stepType === "insert-char") {
-    return beforeLen + 1;
-  }
-  if (stepType === "delete-char") {
-    return beforeLen - 1;
-  }
-  return beforeLen;
 }
 
 function formatRange(range?: Range): string {
@@ -46,23 +39,16 @@ async function main(): Promise<void> {
   const step = baseline.steps[0];
   const traceComparison = compareStepToTrace(step, records);
   const mismatches = [...traceComparison.mismatches];
-
-  const beforeLine = step.before.pages[0]?.lines[0];
-  const afterLine = step.stableAfter.pages[0]?.lines[0];
-  if (!beforeLine || !afterLine) {
-    mismatches.push("missing first-line snapshots for step-0");
+  const inferred = inferReplayDelta(step);
+  let replayOk = false;
+  if (!inferred) {
+    mismatches.push(`could not infer replay delta for ${baseline.sampleId}`);
   } else {
-    if (afterLine.range.pos !== beforeLine.range.pos) {
-      mismatches.push(
-        `first-line pos drifted: expected ${beforeLine.range.pos}, got ${afterLine.range.pos}`,
-      );
-    }
-    const expectedLen = expectedLineLength(step.type, beforeLine.range.len);
-    if (afterLine.range.len !== expectedLen) {
-      mismatches.push(
-        `first-line len mismatch: expected ${expectedLen}, got ${afterLine.range.len}`,
-      );
-    }
+    const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
+    const result = updater.applyTextDelta(inferred);
+    const replayComparison = compareReplaySnapshot(step, updater.document.sections, updater.view, result);
+    mismatches.push(...replayComparison.mismatches.map((item) => `replay ${item}`));
+    replayOk = replayComparison.ok;
   }
 
   const finalSummary = ((step.input.revertedSummary ?? step.input.finalSummary ?? null) as StatusSummary | null);
@@ -76,13 +62,14 @@ async function main(): Promise<void> {
   const report = {
     sampleId: baseline.sampleId,
     ok: mismatches.length === 0,
+    replayOk,
     trace: traceComparison.summary,
     layout: {
       pageCount: baseline.document.initialState.pageCount,
       sectionCount: baseline.document.initialState.sections.length,
       objectCount: baseline.document.initialState.objects.length,
-      firstLineBefore: formatRange(beforeLine?.range),
-      firstLineAfter: formatRange(afterLine?.range),
+      firstLineBefore: formatRange(step.before.pages[0]?.lines[0]?.range),
+      firstLineAfter: formatRange(step.stableAfter.pages[0]?.lines[0]?.range),
     },
     mismatches,
   };

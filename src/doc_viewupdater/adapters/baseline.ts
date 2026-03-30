@@ -54,6 +54,61 @@ export function inferSingleCharDelta(step: BaselineStep): TextDelta | null {
   };
 }
 
+export function inferParagraphBreakDelta(step: BaselineStep): TextDelta | null {
+  if (step.type !== "insert-paragraph-break") {
+    return null;
+  }
+
+  for (const [pageIndex, beforePage] of step.before.pages.entries()) {
+    const afterPage = step.stableAfter.pages[pageIndex];
+    if (!afterPage) {
+      continue;
+    }
+
+    const firstDiffIndex = beforePage.lines.findIndex((beforeLine, lineIndex) => {
+      const afterLine = afterPage.lines[lineIndex];
+      return JSON.stringify(beforeLine) !== JSON.stringify(afterLine);
+    });
+    if (firstDiffIndex < 0) {
+      continue;
+    }
+
+    const beforeLine = beforePage.lines[firstDiffIndex];
+    const afterLine = afterPage.lines[firstDiffIndex];
+    const afterNextLine = afterPage.lines[firstDiffIndex + 1];
+    if (!beforeLine || !afterLine || !afterNextLine) {
+      continue;
+    }
+
+    const insertedBeforeLine =
+      afterLine.range.pos === beforeLine.range.pos &&
+      afterLine.range.len === 1 &&
+      afterNextLine.range.pos === beforeLine.range.pos + 1 &&
+      afterNextLine.range.len === beforeLine.range.len;
+
+    if (!insertedBeforeLine) {
+      continue;
+    }
+
+    return {
+      kind: "paragraph-break",
+      pos: afterLine.range.pos,
+      len: 1,
+      pageIndex,
+      lineIndex: firstDiffIndex,
+      expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+      expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+      expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    };
+  }
+
+  return null;
+}
+
+export function inferReplayDelta(step: BaselineStep): TextDelta | null {
+  return inferSingleCharDelta(step) ?? inferParagraphBreakDelta(step);
+}
+
 export function inferSingleCharInsertion(step: BaselineStep): TextDelta | null {
   const delta = inferSingleCharDelta(step);
   return delta?.kind === "insert" ? delta : null;

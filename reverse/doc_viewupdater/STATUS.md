@@ -36,16 +36,17 @@
 - Upgraded replay validation from first-line checks to full structural comparison across sections, all pages, all lines, and engineState arrays.
 - Matched replayed `lookaheads` and `rollbacks` to the real baseline shape for `sample-001-insert-char` and `sample-002-delete-char`.
 - Recovered the live Chrome DevTools browser-session attachment on the real WPS direct page.
-- Captured `baseline/pending-samples/sample-003-insert-paragraph-break/` as the first paragraph-split sample with `recordCount: 220` and `updatedPages: [0,1,2,3]`.
+- Captured `baseline/samples/sample-003-insert-paragraph-break/` as the first paragraph-split sample with `recordCount: 220` and `updatedPages: [0,1,2,3]`.
 - Confirmed the paragraph-split sample changes the status bar from `Line 1 / Column 1 / Words 1687` to `Line 2 / Column 1 / Words 1687`.
 - Confirmed the live document was restored after that capture to `Words 1687 / Column 1`.
+- Implemented the first paragraph-level replay primitive and promoted `sample-003` into the formal sample set.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 3`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first two verified step types to the next reproducible sample class while keeping all regressions green.
-- Designing the next implementation step so `sample-003-insert-paragraph-break` can be replayed without yet widening the green regression gate.
+- Extending the implementation scaffold from the first three verified step types to the next reproducible sample class while keeping all regressions green.
 
 ## Next Entry
 
-- Use the pending paragraph-break baseline to define the first paragraph-level replay primitive.
-- After `sample-003` is executable, move on to the next real layout-changing sample such as style change.
+- Use the now-green paragraph-break baseline as the reference point for the next style-aware replay primitive.
+- Capture and wire the next real layout-changing sample such as style change.

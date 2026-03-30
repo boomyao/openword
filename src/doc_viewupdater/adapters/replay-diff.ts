@@ -16,6 +16,8 @@ export interface ReplayComparison {
   mismatches: string[];
 }
 
+const FLOAT_EPSILON = 1e-9;
+
 export function compareReplaySnapshot(
   step: BaselineStep,
   sections: Section[],
@@ -296,6 +298,15 @@ function compareScalar(
   actual: unknown,
   mismatches: string[],
 ): void {
+  if (
+    typeof expected === "number" &&
+    typeof actual === "number" &&
+    Number.isFinite(expected) &&
+    Number.isFinite(actual) &&
+    Math.abs(expected - actual) <= FLOAT_EPSILON
+  ) {
+    return;
+  }
   if (expected !== actual) {
     mismatches.push(`${label} mismatch: expected ${String(expected)}, got ${String(actual)}`);
   }

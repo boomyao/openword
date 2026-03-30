@@ -89,8 +89,8 @@ Keep it updated as new evidence lands.
   - Current batch check resolves to `ok: true` across `sampleCount: 2`.
   - Replay validation now checks sections, all pages, all lines, and full engineState arrays rather than only the first line.
   - The local updater now reproduces the captured rollback/lookahead shapes for both current sample classes.
-- Third real sample captured as a pending baseline:
-  - `baseline/pending-samples/sample-003-insert-paragraph-break/` created.
+- Third real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-003-insert-paragraph-break/` created.
   - Artifacts landed:
     - `README.md`
     - `baseline.json`
@@ -109,17 +109,22 @@ Keep it updated as new evidence lands.
     - `lookaheadCount: 17`
     - `rollbackCount: 17`
   - The live document was restored with one `Backspace` to `Words 1687 / Column 1`.
+- Paragraph-break replay primitive implemented:
+  - `src/doc_viewupdater/updater.ts` now handles `kind: "paragraph-break"` via line insertion plus cross-page carry.
+  - `src/doc_viewupdater/adapters/baseline.ts` now infers replay deltas for `insert-char`, `delete-char`, and `insert-paragraph-break`.
+  - `sample-003` now passes both trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 3`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
 - Extend the executable replay path from the first two step types to the next sample class while keeping all regressions green.
-- Implement the next replay path against `sample-003-insert-paragraph-break` without disturbing the green `sample-001` / `sample-002` regression set.
+- Capture and implement the next real sample class beyond paragraph break, ideally style change.
 
 ## Blocked
 
-- The next executable replay step will need paragraph-level layout recovery, not just range shifting.
+- The next executable replay step will need style or formatting-aware recovery, not just line/paragraph restructuring.
 
 ## Backlog
 

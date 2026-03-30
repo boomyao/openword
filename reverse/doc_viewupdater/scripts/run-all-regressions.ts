@@ -2,11 +2,11 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { inferSingleCharDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline";
-import { compareStepToTrace, parseTrace } from "../../../src/doc_viewupdater/adapters/wps-trace";
-import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff";
-import { DocViewUpdater } from "../../../src/doc_viewupdater/updater";
-import type { BaselineSample } from "../../../src/doc_viewupdater/types";
+import { inferReplayDelta, toUpdaterSnapshot } from "../../../src/doc_viewupdater/adapters/baseline.ts";
+import { compareStepToTrace, parseTrace } from "../../../src/doc_viewupdater/adapters/wps-trace.ts";
+import { compareReplaySnapshot } from "../../../src/doc_viewupdater/adapters/replay-diff.ts";
+import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
+import type { BaselineSample } from "../../../src/doc_viewupdater/types.ts";
 
 interface SampleReport {
   sampleId: string;
@@ -27,10 +27,10 @@ async function runSample(sampleDir: string): Promise<SampleReport> {
   const regression = compareStepToTrace(step, records);
   const mismatches = [...regression.mismatches];
 
-  const inferred = inferSingleCharDelta(step);
+  const inferred = inferReplayDelta(step);
   let replayOk = false;
   if (!inferred) {
-    mismatches.push(`could not infer single-char delta for ${baseline.sampleId}`);
+    mismatches.push(`could not infer replay delta for ${baseline.sampleId}`);
   } else {
     const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
     const result = updater.applyTextDelta(inferred);

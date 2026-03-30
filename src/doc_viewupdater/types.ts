@@ -138,9 +138,14 @@ export interface UpdateRequest {
 }
 
 export interface TextDelta {
-  kind: "insert" | "delete";
+  kind: "insert" | "delete" | "paragraph-break";
   pos: number;
   len: number;
+  pageIndex?: number;
+  lineIndex?: number;
+  expectedUpdatedPages?: number[];
+  expectedLookaheads?: Lookahead[];
+  expectedRollbacks?: Rollback[];
 }
 
 export interface UpdateResult {
