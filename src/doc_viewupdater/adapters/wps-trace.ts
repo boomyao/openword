@@ -130,6 +130,14 @@ export function compareStepToTrace(step: BaselineStep, records: WpsTraceRecord[]
     mismatches.push(`traceRecordCount mismatch: expected ${expectedTraceCount}, got ${summary.recordCount}`);
   }
 
+  if (expectedTraceCount === 0) {
+    return {
+      ok: mismatches.length === 0,
+      mismatches,
+      summary,
+    };
+  }
+
   const expectedUpdatedPages = step.stableAfter.engineState.updatedPages.join(",");
   const actualUpdatedPages = summary.updatedPages.join(",");
   if (expectedUpdatedPages !== actualUpdatedPages) {

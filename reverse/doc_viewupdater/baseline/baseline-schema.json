@@ -101,6 +101,85 @@
       },
       "additionalProperties": false
     },
+    "revisionSnapshot": {
+      "type": "object",
+      "required": ["pos", "len"],
+      "properties": {
+        "rcId": { "type": ["string", "null"] },
+        "pos": { "type": "integer", "minimum": 0 },
+        "len": { "type": "integer", "minimum": 0 },
+        "revisionType": { "type": ["integer", "string", "null"] },
+        "content": { "type": ["string", "null"] },
+        "userId": { "type": ["string", "null"] },
+        "username": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "commentSnapshot": {
+      "type": "object",
+      "required": ["range"],
+      "properties": {
+        "commentId": { "type": ["string", "null"] },
+        "rcId": { "type": ["string", "null"] },
+        "range": { "$ref": "#/$defs/range" },
+        "bodyRange": { "$ref": "#/$defs/range" },
+        "author": { "type": ["string", "null"] },
+        "text": { "type": ["string", "null"] },
+        "local": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "annotationRenderSnapshot": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string" },
+        "id": { "type": ["string", "null"] },
+        "className": { "type": "string" },
+        "text": { "type": "string" },
+        "rect": { "$ref": "#/$defs/rect" }
+      },
+      "additionalProperties": false
+    },
+    "commentDraftSnapshot": {
+      "type": "object",
+      "required": ["visible"],
+      "properties": {
+        "visible": { "type": "boolean" },
+        "anchor": { "$ref": "#/$defs/range" },
+        "text": { "type": "string" },
+        "rect": { "$ref": "#/$defs/rect" }
+      },
+      "additionalProperties": false
+    },
+    "annotationState": {
+      "type": "object",
+      "required": ["trackChanges", "revisions", "comments", "rendered"],
+      "properties": {
+        "trackChanges": { "type": "boolean" },
+        "revisionVisible": { "type": "boolean" },
+        "commentsVisible": { "type": "boolean" },
+        "revisions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/revisionSnapshot" }
+        },
+        "comments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/commentSnapshot" }
+        },
+        "rendered": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/annotationRenderSnapshot" }
+        },
+        "commentDraft": {
+          "anyOf": [
+            { "$ref": "#/$defs/commentDraftSnapshot" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "layoutSnapshot": {
       "type": "object",
       "required": ["pageCount", "sections", "pages"],
@@ -127,6 +206,7 @@
           "type": "array",
           "items": { "$ref": "#/$defs/objectSnapshot" }
         },
+        "annotations": { "$ref": "#/$defs/annotationState" },
         "engineState": {
           "type": "object",
           "required": ["updatedPages", "lookaheads", "rollbacks"],
@@ -194,4 +274,3 @@
   },
   "additionalProperties": false
 }
-

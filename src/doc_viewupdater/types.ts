@@ -65,6 +65,51 @@ export interface CapturedObject {
   anchorRange?: Range;
 }
 
+export interface RevisionSnapshot {
+  rcId?: string | null;
+  pos: number;
+  len: number;
+  revisionType?: number | string | null;
+  content?: string | null;
+  userId?: string | null;
+  username?: string | null;
+}
+
+export interface CommentSnapshot {
+  commentId?: string | null;
+  rcId?: string | null;
+  range: Range;
+  bodyRange?: Range;
+  author?: string | null;
+  text?: string | null;
+  local?: boolean;
+}
+
+export interface AnnotationRenderSnapshot {
+  kind: string;
+  id?: string | null;
+  className?: string;
+  text?: string;
+  rect?: Rect;
+}
+
+export interface CommentDraftSnapshot {
+  visible: boolean;
+  anchor?: Range;
+  text?: string;
+  rect?: Rect;
+}
+
+export interface AnnotationState {
+  trackChanges: boolean;
+  revisionVisible?: boolean;
+  commentsVisible?: boolean;
+  revisions: RevisionSnapshot[];
+  comments: CommentSnapshot[];
+  rendered: AnnotationRenderSnapshot[];
+  commentDraft?: CommentDraftSnapshot | null;
+}
+
 export interface EngineState {
   updatedPages: number[];
   lookaheads: Lookahead[];
@@ -120,6 +165,7 @@ export interface LayoutSnapshot {
   pages: LayoutPage[];
   objects: CapturedObject[];
   engineState: EngineState;
+  annotations?: AnnotationState;
 }
 
 export interface FontMetrics {
@@ -138,7 +184,7 @@ export interface UpdateRequest {
 }
 
 export interface TextDelta {
-  kind: "insert" | "delete" | "paragraph-break" | "style-change";
+  kind: "insert" | "delete" | "paragraph-break" | "style-change" | "annotation-change";
   pos: number;
   len: number;
   pageIndex?: number;
@@ -150,6 +196,7 @@ export interface TextDelta {
   expectedUpdatedPages?: number[];
   expectedLookaheads?: Lookahead[];
   expectedRollbacks?: Rollback[];
+  expectedAnnotations?: AnnotationState;
 }
 
 export interface UpdateResult {
@@ -200,6 +247,7 @@ export interface UpdaterSnapshot {
   data: unknown;
   document: DocumentModel;
   view: ViewModel;
+  annotations?: AnnotationState;
   glyphpool?: unknown;
   autonum?: unknown;
   lookaheads?: Lookahead[];

@@ -69,12 +69,31 @@
   - `APP.view.workspace.revisionComment`
   - `APP.view.updater.commentUpdater`
 - Confirmed the current live document reports `trackChanges: true` and already contains at least one revision object (`revisionType: 2`, range `0..1`), which is not yet represented in the baseline schema or replay diff.
+- Extended the baseline schema, runtime capture helper, replay diff, and updater snapshot model so revision/comment state is now part of the executable contract.
+- Captured `baseline/samples/sample-007-insert-char-tracked/` as the first tracked-insert sample with annotation deltas.
+- Confirmed the tracked-insert sample changes the visible status from `Line 1 / Column 1 / Words 1687` to `Line 1 / Column 2 / Words 1688`.
+- Confirmed the tracked-insert sample produces `recordCount: 128`, `updatedPages: [0]`, `lookaheadCount: 7`, and `rollbackCount: 7`.
+- Confirmed the tracked-insert sample adds a new revision object for `Added: x` and shifts the pre-existing format revision from `pos: 0` to `pos: 1`.
+- Captured `baseline/samples/sample-008-comment-draft-open/` as the first annotation-only comment workflow sample.
+- Confirmed the comment-draft sample keeps page geometry stable while opening the temporary comment modal and setting `commentDraft.visible === true`.
+- Confirmed the comment-draft sample produces `recordCount: 14` with empty `updatedPages`, `lookaheads`, and `rollbacks`.
+- Fixed replay handling so single-character samples can carry their real captured engineState and annotation-only samples can preserve expected empty arrays.
+- Confirmed `sample-007` and `sample-008` both pass trace regression and strict replay diff.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 8`.
+- Captured `baseline/samples/sample-009-comment-submit-anchor/` as the first committed-comment sample.
+- Confirmed the committed-comment workflow leaves the visible status at `Line 1 / Column 2 / Words 1687`.
+- Confirmed the committed-comment sample reopens a blank draft editor immediately after submit and shifts the first visible line range from `0:1` to `0:2`.
+- Confirmed the committed-comment sample shifts the pre-existing format revision from `pos: 0` to `pos: 1`, which indicates an anchor-like insert side effect.
+- Confirmed the current runtime session emits no `doc_viewupdater` hook records for that UI workflow, so `sample-009` is a trace-less formal baseline with `traceRecordCount: 0`.
+- Updated trace regression logic so zero-trace samples are treated as valid when the formal baseline explicitly expects `traceRecordCount: 0`.
+- Confirmed `sample-009` passes trace regression and strict replay diff.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 9`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first six verified step types to the next reproducible sample class while keeping all regressions green.
-- Preparing the next schema/model extension so revision/comment state becomes part of the executable closed loop instead of an unmodeled side channel.
+- Extending the implementation scaffold from the first nine verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from snapshot-backed state capture toward explicit semantic delta types for comment anchors and tracked deletions.
 
 ## Next Entry
 
-- Use the now-green font-size baseline as the reference point for the next revision or comment workflow sample.
+- Use the now-green tracked insert, comment-draft, and committed-comment baselines as the reference point for the next revision/comment workflow sample, ideally tracked delete or comment deletion.

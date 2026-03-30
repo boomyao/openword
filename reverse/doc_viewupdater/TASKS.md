@@ -187,19 +187,87 @@ Keep it updated as new evidence lands.
     - `APP.view.workspace.revisionComment`
     - `APP.view.updater.commentUpdater`
   - The current direct-session document reports `trackChanges: true` and already contains at least one revision object.
+- Annotation-aware baseline and replay contract landed:
+  - `src/doc_viewupdater/types.ts` now models revisions, comments, rendered annotation DOM state, and comment drafts.
+  - `reverse/doc_viewupdater/runtime/capture-helper.js` now captures revision/comment state in the same snapshot payload as layout state.
+  - `src/doc_viewupdater/adapters/replay-diff.ts` now compares annotation state during strict replay validation.
+  - `src/doc_viewupdater/updater.ts` now supports snapshot-backed `annotation-change` replay.
+- Seventh real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-007-insert-char-tracked/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is insert `x` at the document start while track changes is enabled.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1688`
+  - Trace summary observed:
+    - `recordCount: 128`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 7`
+    - `rollbackCount: 7`
+  - The replay path now carries real single-character engineState snapshots instead of relying on insert/delete heuristics alone.
+- Eighth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-008-comment-draft-open/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is select the first character, then open `Comments -> New Comment`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 14`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - The replay path now preserves empty expected lookahead/rollback arrays for annotation-only steps.
+- `sample-007-insert-char-tracked` and `sample-008-comment-draft-open` now both pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 8`.
+- Ninth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-009-comment-submit-anchor/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is select the first character, open `Comments -> New Comment`, type `ok`, then commit the comment.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1687`
+  - Runtime behavior observed:
+    - the committed comment appears in rendered annotation DOM state
+    - a blank draft editor is reopened immediately after submit
+    - the first visible line range shifts from `0:1` to `0:2`
+    - the pre-existing format revision shifts from `pos=0` to `pos=1`
+  - `trace.ndjson` is intentionally empty for this sample because the current runtime session emitted no `doc_viewupdater` hook records for the comment-submit UI workflow.
+- `sample-009-comment-submit-anchor` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 9`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
-- Extend the executable replay path from the first six verified step types to the next sample class while keeping all regressions green.
-- Capture and implement the next real sample class beyond font-size change, ideally a revision or comment workflow.
-- Extend the baseline schema and replay model so revision/comment state is captured explicitly instead of being implicit in the live document.
+- Extend the executable replay path from the first nine verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment submit, ideally tracked delete or comment deletion/acceptance.
+- Tighten annotation replay from snapshot overwrite toward semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target revision/comment semantics, which will need capture-time interaction design and baseline inference beyond font-size changes.
-- Existing style samples were captured while the live document's `Track Changes` state is on, so revision metadata is currently outside the replay contract.
+- The next executable replay step should target a mutation that produces durable revision/comment model changes and ideally non-empty hook traces.
+- Comment submit is now in-contract, but the hook layer can stay silent for this UI workflow, so trace-less samples need separate handling from hook-driven edits.
 
 ## Backlog
 

@@ -1,0 +1,1444 @@
+{
+  "schemaVersion": "0.2.0",
+  "sampleId": "sample-007-insert-char-tracked",
+  "document": {
+    "docId": "cmmpje3vf000oh64838a6zvn7",
+    "title": "民事起诉状【（合同纠纷）凯里市御景生活超市、吴香琴】",
+    "sourceHash": "f771ba441a1813765b5b55b46baceaec730d7299b7a43f7016cedfdd506e0a37",
+    "environment": {
+      "engine": "wps-web-office",
+      "fontsHash": "9bcad381afd31eee0c5d41119f641057e650983f608032e19b5520783143102f",
+      "metricsHash": "7505b7dee7375c65b04befbdbd207fd1d417919fce7a7b8cba2262333e2b51b8"
+    },
+    "initialState": {
+      "pageCount": 5,
+      "sections": [
+        {
+          "sectionIndex": 0,
+          "startPage": 0,
+          "pageNum": 1
+        }
+      ],
+      "pages": [
+        {
+          "layoutIndex": 0,
+          "pageNum": 1,
+          "outerRect": {
+            "left": 467,
+            "top": 8,
+            "right": 1260.7333333333336,
+            "bottom": 1130.5333333333333
+          },
+          "isBroken": false,
+          "lines": [
+            {
+              "index": 0,
+              "range": {
+                "pos": 0,
+                "len": 1
+              },
+              "top": 0,
+              "bottom": 24,
+              "baseline": 19.200000000000003
+            },
+            {
+              "index": 1,
+              "range": {
+                "pos": 1,
+                "len": 6
+              },
+              "top": 24,
+              "bottom": 60.666666666666664,
+              "baseline": 29.333333333333332
+            },
+            {
+              "index": 2,
+              "range": {
+                "pos": 7,
+                "len": 1
+              },
+              "top": 60.666666666666664,
+              "bottom": 84.66666666666666,
+              "baseline": 19.200000000000003
+            },
+            {
+              "index": 3,
+              "range": {
+                "pos": 8,
+                "len": 32
+              },
+              "top": 84.66666666666666,
+              "bottom": 122,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 4,
+              "range": {
+                "pos": 40,
+                "len": 32
+              },
+              "top": 122,
+              "bottom": 159.33333333333334,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 5,
+              "range": {
+                "pos": 72,
+                "len": 14
+              },
+              "top": 159.33333333333334,
+              "bottom": 196.66666666666669,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 6,
+              "range": {
+                "pos": 86,
+                "len": 29
+              },
+              "top": 196.66666666666669,
+              "bottom": 234.00000000000003,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 7,
+              "range": {
+                "pos": 115,
+                "len": 31
+              },
+              "top": 234.00000000000003,
+              "bottom": 271.33333333333337,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 8,
+              "range": {
+                "pos": 146,
+                "len": 17
+              },
+              "top": 271.33333333333337,
+              "bottom": 308.6666666666667,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 9,
+              "range": {
+                "pos": 163,
+                "len": 29
+              },
+              "top": 308.6666666666667,
+              "bottom": 346,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 10,
+              "range": {
+                "pos": 192,
+                "len": 29
+              },
+              "top": 346,
+              "bottom": 383.3333333333333,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 11,
+              "range": {
+                "pos": 221,
+                "len": 39
+              },
+              "top": 383.3333333333333,
+              "bottom": 420.66666666666663,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 12,
+              "range": {
+                "pos": 260,
+                "len": 10
+              },
+              "top": 420.66666666666663,
+              "bottom": 457.99999999999994,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 13,
+              "range": {
+                "pos": 270,
+                "len": 29
+              },
+              "top": 457.99999999999994,
+              "bottom": 495.33333333333326,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 14,
+              "range": {
+                "pos": 299,
+                "len": 32
+              },
+              "top": 495.33333333333326,
+              "bottom": 532.6666666666666,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 15,
+              "range": {
+                "pos": 331,
+                "len": 45
+              },
+              "top": 532.6666666666666,
+              "bottom": 570,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 16,
+              "range": {
+                "pos": 376,
+                "len": 1
+              },
+              "top": 570,
+              "bottom": 607.3333333333334,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 17,
+              "range": {
+                "pos": 377,
+                "len": 5
+              },
+              "top": 607.3333333333334,
+              "bottom": 644.6666666666667,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 18,
+              "range": {
+                "pos": 382,
+                "len": 29
+              },
+              "top": 644.6666666666667,
+              "bottom": 682.0000000000001,
+              "baseline": 29.86666666666667
+            },
+            {
+              "index": 19,
+              "range": {
+                "pos": 411,
+                "len": 26
+              },
+              "top": 682.0000000000001,
+              "bottom": 719.3333333333335,
+              "baseline": 29.86666666666667
+            }
+          ]
+        }
+      ],
+      "objects": [],
+      "engineState": {
+        "updatedPages": [],
+        "lookaheads": [],
+        "rollbacks": [],
+        "settled": true
+      },
+      "annotations": {
+        "trackChanges": true,
+        "revisionVisible": true,
+        "commentsVisible": true,
+        "revisions": [
+          {
+            "rcId": "zvfitq9_vxruwze",
+            "pos": 0,
+            "len": 0,
+            "revisionType": 2,
+            "content": "Font: NotBold",
+            "userId": null,
+            "username": null
+          }
+        ],
+        "comments": [],
+        "rendered": [
+          {
+            "kind": "revision-modal",
+            "id": null,
+            "className": "cr-content",
+            "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+            "rect": {
+              "left": 1260,
+              "top": 88,
+              "right": 1588,
+              "bottom": 1213
+            }
+          },
+          {
+            "kind": "revision-modal",
+            "id": null,
+            "className": "did-mount cr-modal cr-revision cr_modal_zvfitq9_vxruwze show active-shadow",
+            "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+            "rect": {
+              "left": 1286,
+              "top": 185.84375,
+              "right": 1546,
+              "bottom": 308.84375
+            }
+          },
+          {
+            "kind": "revision-modal",
+            "id": null,
+            "className": "revision-modal revision-modal-active",
+            "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+            "rect": {
+              "left": 1286,
+              "top": 185.84375,
+              "right": 1546,
+              "bottom": 308.84375
+            }
+          }
+        ],
+        "commentDraft": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "stepId": "sample-007-step-01",
+      "type": "insert-char-tracked",
+      "input": {
+        "operation": "insert-x-at-document-start-with-track-changes-enabled",
+        "capture": "real-wps-direct-session",
+        "revertOperation": "Meta+Z",
+        "beforeSummary": {
+          "page": "1/5",
+          "section": "1/2",
+          "line": "1",
+          "column": "1",
+          "words": "1687"
+        },
+        "stableAfterSummary": {
+          "page": "1/5",
+          "section": "1/2",
+          "line": "1",
+          "column": "2",
+          "words": "1688",
+          "recordCount": 128
+        },
+        "revertedSummary": {
+          "page": "1/5",
+          "section": "1/2",
+          "line": "1",
+          "column": "1",
+          "words": "1687"
+        },
+        "traceFile": "trace.ndjson",
+        "traceRecordCount": 128,
+        "traceSessionId": "wps-20260330155905208-d7mtud",
+        "captureStartedAt": "2026-03-30T15:59:05.208Z",
+        "captureEndedAt": "2026-03-30T15:59:11.930Z",
+        "rangeHint": {
+          "pos": 0,
+          "len": 1
+        },
+        "trackedChange": {
+          "enabled": true,
+          "revisionDelta": {
+            "beforeCount": 1,
+            "afterCount": 2
+          }
+        }
+      },
+      "before": {
+        "pageCount": 5,
+        "sections": [
+          {
+            "sectionIndex": 0,
+            "startPage": 0,
+            "pageNum": 1
+          }
+        ],
+        "pages": [
+          {
+            "layoutIndex": 0,
+            "pageNum": 1,
+            "outerRect": {
+              "left": 467,
+              "top": 8,
+              "right": 1260.7333333333336,
+              "bottom": 1130.5333333333333
+            },
+            "isBroken": false,
+            "lines": [
+              {
+                "index": 0,
+                "range": {
+                  "pos": 0,
+                  "len": 1
+                },
+                "top": 0,
+                "bottom": 24,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 1,
+                "range": {
+                  "pos": 1,
+                  "len": 6
+                },
+                "top": 24,
+                "bottom": 60.666666666666664,
+                "baseline": 29.333333333333332
+              },
+              {
+                "index": 2,
+                "range": {
+                  "pos": 7,
+                  "len": 1
+                },
+                "top": 60.666666666666664,
+                "bottom": 84.66666666666666,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 3,
+                "range": {
+                  "pos": 8,
+                  "len": 32
+                },
+                "top": 84.66666666666666,
+                "bottom": 122,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 4,
+                "range": {
+                  "pos": 40,
+                  "len": 32
+                },
+                "top": 122,
+                "bottom": 159.33333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 5,
+                "range": {
+                  "pos": 72,
+                  "len": 14
+                },
+                "top": 159.33333333333334,
+                "bottom": 196.66666666666669,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 6,
+                "range": {
+                  "pos": 86,
+                  "len": 29
+                },
+                "top": 196.66666666666669,
+                "bottom": 234.00000000000003,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 7,
+                "range": {
+                  "pos": 115,
+                  "len": 31
+                },
+                "top": 234.00000000000003,
+                "bottom": 271.33333333333337,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 8,
+                "range": {
+                  "pos": 146,
+                  "len": 17
+                },
+                "top": 271.33333333333337,
+                "bottom": 308.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 9,
+                "range": {
+                  "pos": 163,
+                  "len": 29
+                },
+                "top": 308.6666666666667,
+                "bottom": 346,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 10,
+                "range": {
+                  "pos": 192,
+                  "len": 29
+                },
+                "top": 346,
+                "bottom": 383.3333333333333,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 11,
+                "range": {
+                  "pos": 221,
+                  "len": 39
+                },
+                "top": 383.3333333333333,
+                "bottom": 420.66666666666663,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 12,
+                "range": {
+                  "pos": 260,
+                  "len": 10
+                },
+                "top": 420.66666666666663,
+                "bottom": 457.99999999999994,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 13,
+                "range": {
+                  "pos": 270,
+                  "len": 29
+                },
+                "top": 457.99999999999994,
+                "bottom": 495.33333333333326,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 14,
+                "range": {
+                  "pos": 299,
+                  "len": 32
+                },
+                "top": 495.33333333333326,
+                "bottom": 532.6666666666666,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 15,
+                "range": {
+                  "pos": 331,
+                  "len": 45
+                },
+                "top": 532.6666666666666,
+                "bottom": 570,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 16,
+                "range": {
+                  "pos": 376,
+                  "len": 1
+                },
+                "top": 570,
+                "bottom": 607.3333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 17,
+                "range": {
+                  "pos": 377,
+                  "len": 5
+                },
+                "top": 607.3333333333334,
+                "bottom": 644.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 18,
+                "range": {
+                  "pos": 382,
+                  "len": 29
+                },
+                "top": 644.6666666666667,
+                "bottom": 682.0000000000001,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 19,
+                "range": {
+                  "pos": 411,
+                  "len": 26
+                },
+                "top": 682.0000000000001,
+                "bottom": 719.3333333333335,
+                "baseline": 29.86666666666667
+              }
+            ]
+          }
+        ],
+        "objects": [],
+        "engineState": {
+          "updatedPages": [],
+          "lookaheads": [],
+          "rollbacks": [],
+          "settled": true
+        },
+        "annotations": {
+          "trackChanges": true,
+          "revisionVisible": true,
+          "commentsVisible": true,
+          "revisions": [
+            {
+              "rcId": "zvfitq9_vxruwze",
+              "pos": 0,
+              "len": 0,
+              "revisionType": 2,
+              "content": "Font: NotBold",
+              "userId": null,
+              "username": null
+            }
+          ],
+          "comments": [],
+          "rendered": [
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "cr-content",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1260,
+                "top": 88,
+                "right": 1588,
+                "bottom": 1213
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "did-mount cr-modal cr-revision cr_modal_zvfitq9_vxruwze show active-shadow",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 308.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "revision-modal revision-modal-active",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 308.84375
+              }
+            }
+          ],
+          "commentDraft": null
+        }
+      },
+      "after": {
+        "pageCount": 5,
+        "sections": [
+          {
+            "sectionIndex": 0,
+            "startPage": 0,
+            "pageNum": 1
+          }
+        ],
+        "pages": [
+          {
+            "layoutIndex": 0,
+            "pageNum": 1,
+            "outerRect": {
+              "left": 467,
+              "top": 8,
+              "right": 1260.7333333333336,
+              "bottom": 1130.5333333333333
+            },
+            "isBroken": false,
+            "lines": [
+              {
+                "index": 0,
+                "range": {
+                  "pos": 0,
+                  "len": 2
+                },
+                "top": 0,
+                "bottom": 24,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 1,
+                "range": {
+                  "pos": 2,
+                  "len": 6
+                },
+                "top": 24,
+                "bottom": 60.666666666666664,
+                "baseline": 29.333333333333332
+              },
+              {
+                "index": 2,
+                "range": {
+                  "pos": 8,
+                  "len": 1
+                },
+                "top": 60.666666666666664,
+                "bottom": 84.66666666666666,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 3,
+                "range": {
+                  "pos": 9,
+                  "len": 32
+                },
+                "top": 84.66666666666666,
+                "bottom": 122,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 4,
+                "range": {
+                  "pos": 41,
+                  "len": 32
+                },
+                "top": 122,
+                "bottom": 159.33333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 5,
+                "range": {
+                  "pos": 73,
+                  "len": 14
+                },
+                "top": 159.33333333333334,
+                "bottom": 196.66666666666669,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 6,
+                "range": {
+                  "pos": 87,
+                  "len": 29
+                },
+                "top": 196.66666666666669,
+                "bottom": 234.00000000000003,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 7,
+                "range": {
+                  "pos": 116,
+                  "len": 31
+                },
+                "top": 234.00000000000003,
+                "bottom": 271.33333333333337,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 8,
+                "range": {
+                  "pos": 147,
+                  "len": 17
+                },
+                "top": 271.33333333333337,
+                "bottom": 308.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 9,
+                "range": {
+                  "pos": 164,
+                  "len": 29
+                },
+                "top": 308.6666666666667,
+                "bottom": 346,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 10,
+                "range": {
+                  "pos": 193,
+                  "len": 29
+                },
+                "top": 346,
+                "bottom": 383.3333333333333,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 11,
+                "range": {
+                  "pos": 222,
+                  "len": 39
+                },
+                "top": 383.3333333333333,
+                "bottom": 420.66666666666663,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 12,
+                "range": {
+                  "pos": 261,
+                  "len": 10
+                },
+                "top": 420.66666666666663,
+                "bottom": 457.99999999999994,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 13,
+                "range": {
+                  "pos": 271,
+                  "len": 29
+                },
+                "top": 457.99999999999994,
+                "bottom": 495.33333333333326,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 14,
+                "range": {
+                  "pos": 300,
+                  "len": 32
+                },
+                "top": 495.33333333333326,
+                "bottom": 532.6666666666666,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 15,
+                "range": {
+                  "pos": 332,
+                  "len": 45
+                },
+                "top": 532.6666666666666,
+                "bottom": 570,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 16,
+                "range": {
+                  "pos": 377,
+                  "len": 1
+                },
+                "top": 570,
+                "bottom": 607.3333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 17,
+                "range": {
+                  "pos": 378,
+                  "len": 5
+                },
+                "top": 607.3333333333334,
+                "bottom": 644.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 18,
+                "range": {
+                  "pos": 383,
+                  "len": 29
+                },
+                "top": 644.6666666666667,
+                "bottom": 682.0000000000001,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 19,
+                "range": {
+                  "pos": 412,
+                  "len": 26
+                },
+                "top": 682.0000000000001,
+                "bottom": 719.3333333333335,
+                "baseline": 29.86666666666667
+              }
+            ]
+          }
+        ],
+        "objects": [],
+        "engineState": {
+          "updatedPages": [
+            0
+          ],
+          "lookaheads": [
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            }
+          ],
+          "rollbacks": [
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            }
+          ],
+          "settled": true
+        },
+        "annotations": {
+          "trackChanges": true,
+          "revisionVisible": true,
+          "commentsVisible": true,
+          "revisions": [
+            {
+              "rcId": "b3nk3aj_ntfaeys",
+              "pos": 0,
+              "len": 0,
+              "revisionType": 0,
+              "content": "x",
+              "userId": null,
+              "username": null
+            },
+            {
+              "rcId": "zvfitq9_vxruwze",
+              "pos": 1,
+              "len": 0,
+              "revisionType": 2,
+              "content": "Font: NotBold",
+              "userId": null,
+              "username": null
+            }
+          ],
+          "comments": [],
+          "rendered": [
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "cr-content",
+              "text": "boomyao\nJust now\nAdded: x\nboomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1260,
+                "top": 88,
+                "right": 1588,
+                "bottom": 1213
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "did-mount cr-modal cr-revision cr_modal_b3nk3aj_ntfaeys",
+              "text": "boomyao\nJust now\nAdded: x",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 259.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "revision-modal",
+              "text": "boomyao\nJust now\nAdded: x",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 259.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "did-mount cr-modal cr-revision cr_modal_zvfitq9_vxruwze show active-shadow",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 279.84375,
+                "right": 1546,
+                "bottom": 402.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "revision-modal revision-modal-active",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 279.84375,
+                "right": 1546,
+                "bottom": 402.84375
+              }
+            }
+          ],
+          "commentDraft": null
+        }
+      },
+      "stableAfter": {
+        "pageCount": 5,
+        "sections": [
+          {
+            "sectionIndex": 0,
+            "startPage": 0,
+            "pageNum": 1
+          }
+        ],
+        "pages": [
+          {
+            "layoutIndex": 0,
+            "pageNum": 1,
+            "outerRect": {
+              "left": 467,
+              "top": 8,
+              "right": 1260.7333333333336,
+              "bottom": 1130.5333333333333
+            },
+            "isBroken": false,
+            "lines": [
+              {
+                "index": 0,
+                "range": {
+                  "pos": 0,
+                  "len": 2
+                },
+                "top": 0,
+                "bottom": 24,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 1,
+                "range": {
+                  "pos": 2,
+                  "len": 6
+                },
+                "top": 24,
+                "bottom": 60.666666666666664,
+                "baseline": 29.333333333333332
+              },
+              {
+                "index": 2,
+                "range": {
+                  "pos": 8,
+                  "len": 1
+                },
+                "top": 60.666666666666664,
+                "bottom": 84.66666666666666,
+                "baseline": 19.200000000000003
+              },
+              {
+                "index": 3,
+                "range": {
+                  "pos": 9,
+                  "len": 32
+                },
+                "top": 84.66666666666666,
+                "bottom": 122,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 4,
+                "range": {
+                  "pos": 41,
+                  "len": 32
+                },
+                "top": 122,
+                "bottom": 159.33333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 5,
+                "range": {
+                  "pos": 73,
+                  "len": 14
+                },
+                "top": 159.33333333333334,
+                "bottom": 196.66666666666669,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 6,
+                "range": {
+                  "pos": 87,
+                  "len": 29
+                },
+                "top": 196.66666666666669,
+                "bottom": 234.00000000000003,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 7,
+                "range": {
+                  "pos": 116,
+                  "len": 31
+                },
+                "top": 234.00000000000003,
+                "bottom": 271.33333333333337,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 8,
+                "range": {
+                  "pos": 147,
+                  "len": 17
+                },
+                "top": 271.33333333333337,
+                "bottom": 308.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 9,
+                "range": {
+                  "pos": 164,
+                  "len": 29
+                },
+                "top": 308.6666666666667,
+                "bottom": 346,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 10,
+                "range": {
+                  "pos": 193,
+                  "len": 29
+                },
+                "top": 346,
+                "bottom": 383.3333333333333,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 11,
+                "range": {
+                  "pos": 222,
+                  "len": 39
+                },
+                "top": 383.3333333333333,
+                "bottom": 420.66666666666663,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 12,
+                "range": {
+                  "pos": 261,
+                  "len": 10
+                },
+                "top": 420.66666666666663,
+                "bottom": 457.99999999999994,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 13,
+                "range": {
+                  "pos": 271,
+                  "len": 29
+                },
+                "top": 457.99999999999994,
+                "bottom": 495.33333333333326,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 14,
+                "range": {
+                  "pos": 300,
+                  "len": 32
+                },
+                "top": 495.33333333333326,
+                "bottom": 532.6666666666666,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 15,
+                "range": {
+                  "pos": 332,
+                  "len": 45
+                },
+                "top": 532.6666666666666,
+                "bottom": 570,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 16,
+                "range": {
+                  "pos": 377,
+                  "len": 1
+                },
+                "top": 570,
+                "bottom": 607.3333333333334,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 17,
+                "range": {
+                  "pos": 378,
+                  "len": 5
+                },
+                "top": 607.3333333333334,
+                "bottom": 644.6666666666667,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 18,
+                "range": {
+                  "pos": 383,
+                  "len": 29
+                },
+                "top": 644.6666666666667,
+                "bottom": 682.0000000000001,
+                "baseline": 29.86666666666667
+              },
+              {
+                "index": 19,
+                "range": {
+                  "pos": 412,
+                  "len": 26
+                },
+                "top": 682.0000000000001,
+                "bottom": 719.3333333333335,
+                "baseline": 29.86666666666667
+              }
+            ]
+          }
+        ],
+        "objects": [],
+        "engineState": {
+          "updatedPages": [
+            0
+          ],
+          "lookaheads": [
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "type": "rollback",
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            }
+          ],
+          "rollbacks": [
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            },
+            {
+              "begin": 0,
+              "end": 1,
+              "host_path": null
+            }
+          ],
+          "settled": true
+        },
+        "annotations": {
+          "trackChanges": true,
+          "revisionVisible": true,
+          "commentsVisible": true,
+          "revisions": [
+            {
+              "rcId": "b3nk3aj_ntfaeys",
+              "pos": 0,
+              "len": 0,
+              "revisionType": 0,
+              "content": "x",
+              "userId": null,
+              "username": null
+            },
+            {
+              "rcId": "zvfitq9_vxruwze",
+              "pos": 1,
+              "len": 0,
+              "revisionType": 2,
+              "content": "Font: NotBold",
+              "userId": null,
+              "username": null
+            }
+          ],
+          "comments": [],
+          "rendered": [
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "cr-content",
+              "text": "boomyao\nJust now\nAdded: x\nboomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1260,
+                "top": 88,
+                "right": 1588,
+                "bottom": 1213
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "did-mount cr-modal cr-revision cr_modal_b3nk3aj_ntfaeys",
+              "text": "boomyao\nJust now\nAdded: x",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 259.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "revision-modal",
+              "text": "boomyao\nJust now\nAdded: x",
+              "rect": {
+                "left": 1286,
+                "top": 185.84375,
+                "right": 1546,
+                "bottom": 259.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "did-mount cr-modal cr-revision cr_modal_zvfitq9_vxruwze show active-shadow",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 279.84375,
+                "right": 1546,
+                "bottom": 402.84375
+              }
+            },
+            {
+              "kind": "revision-modal",
+              "id": null,
+              "className": "revision-modal revision-modal-active",
+              "text": "boomyao\nToday 23:18\nFormatted: Font: NotBold",
+              "rect": {
+                "left": 1286,
+                "top": 279.84375,
+                "right": 1546,
+                "bottom": 402.84375
+              }
+            }
+          ],
+          "commentDraft": null
+        }
+      },
+      "status": "pass"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import type {
+  AnnotationState,
   BaselineStep,
   LayoutPage,
   Lookahead,
@@ -23,11 +24,13 @@ export function compareReplaySnapshot(
   sections: Section[],
   view: ViewModel,
   result: UpdateResult,
+  annotations?: AnnotationState,
 ): ReplayComparison {
   const replayComparison = compareReplayToStep(step, view, result);
   const mismatches = [...replayComparison.mismatches];
 
   compareObject("sections", step.stableAfter.sections, sections, mismatches);
+  compareObject("annotations", step.stableAfter.annotations ?? null, annotations ?? null, mismatches);
 
   return {
     ok: mismatches.length === 0,

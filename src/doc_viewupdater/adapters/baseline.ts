@@ -1,8 +1,14 @@
 import type {
+  AnnotationState,
+  AnnotationRenderSnapshot,
   BaselineSample,
   BaselineStep,
+  CommentDraftSnapshot,
+  CommentSnapshot,
   LayoutPage,
   Range,
+  Rect,
+  RevisionSnapshot,
   Section,
   TextDelta,
   UpdaterSnapshot,
@@ -11,6 +17,10 @@ import type {
 
 function cloneRange(range?: Range): Range | undefined {
   return range ? { ...range } : undefined;
+}
+
+function cloneRect(rect?: Rect): Rect | undefined {
+  return rect ? { ...rect } : undefined;
 }
 
 function cloneSection(section: Section): Section {
@@ -27,6 +37,49 @@ function clonePage(page: LayoutPage): LayoutPage {
       ...line,
       range: { ...line.range },
     })),
+  };
+}
+
+function cloneRevision(revision: RevisionSnapshot): RevisionSnapshot {
+  return { ...revision };
+}
+
+function cloneComment(comment: CommentSnapshot): CommentSnapshot {
+  return {
+    ...comment,
+    range: { ...comment.range },
+    bodyRange: cloneRange(comment.bodyRange),
+  };
+}
+
+function cloneRender(rendered: AnnotationRenderSnapshot): AnnotationRenderSnapshot {
+  return {
+    ...rendered,
+    rect: cloneRect(rendered.rect),
+  };
+}
+
+function cloneCommentDraft(commentDraft?: CommentDraftSnapshot | null): CommentDraftSnapshot | null | undefined {
+  if (commentDraft == null) {
+    return commentDraft;
+  }
+  return {
+    ...commentDraft,
+    anchor: cloneRange(commentDraft.anchor),
+    rect: cloneRect(commentDraft.rect),
+  };
+}
+
+function cloneAnnotations(annotations?: AnnotationState): AnnotationState | undefined {
+  if (!annotations) {
+    return undefined;
+  }
+  return {
+    ...annotations,
+    revisions: annotations.revisions.map(cloneRevision),
+    comments: annotations.comments.map(cloneComment),
+    rendered: annotations.rendered.map(cloneRender),
+    commentDraft: cloneCommentDraft(annotations.commentDraft),
   };
 }
 
@@ -48,6 +101,7 @@ export function toUpdaterSnapshot(sample: BaselineSample, stepIndex = 0): Update
       sections: step.before.sections.map(cloneSection),
     },
     view: cloneViewModel(step),
+    annotations: cloneAnnotations(step.before.annotations),
     lookaheads: step.before.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     rollbacks: step.before.engineState.rollbacks.map((rollback) => ({ ...rollback })),
   };
@@ -69,6 +123,11 @@ export function inferSingleCharDelta(step: BaselineStep): TextDelta | null {
     kind: deltaLen > 0 ? "insert" : "delete",
     pos: beforeLine.range.pos,
     len: 1,
+    expectedPageCount: step.stableAfter.pageCount,
+    expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+    expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
   };
 }
 
@@ -117,6 +176,7 @@ export function inferParagraphBreakDelta(step: BaselineStep): TextDelta | null {
       expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
       expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
       expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+      expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
     };
   }
 
@@ -173,11 +233,62 @@ export function inferStyleChangeDelta(step: BaselineStep): TextDelta | null {
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+  };
+}
+
+function layoutSignature(step: BaselineStep): string {
+  return JSON.stringify({
+    pageCount: step.stableAfter.pageCount,
+    sections: step.stableAfter.sections,
+    pages: step.stableAfter.pages,
+    objects: step.stableAfter.objects,
+  });
+}
+
+function beforeLayoutSignature(step: BaselineStep): string {
+  return JSON.stringify({
+    pageCount: step.before.pageCount,
+    sections: step.before.sections,
+    pages: step.before.pages,
+    objects: step.before.objects,
+  });
+}
+
+export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null {
+  const beforeAnnotations = JSON.stringify(step.before.annotations ?? null);
+  const afterAnnotations = JSON.stringify(step.stableAfter.annotations ?? null);
+  const annotationsChanged = beforeAnnotations !== afterAnnotations;
+  const layoutUnchanged = beforeLayoutSignature(step) === layoutSignature(step);
+
+  if (!annotationsChanged || !layoutUnchanged) {
+    return null;
+  }
+
+  const rangeHint = readRangeHint(step) ?? { pos: 0, len: 0 };
+
+  return {
+    kind: "annotation-change",
+    pos: rangeHint.pos,
+    len: rangeHint.len,
+    pageIndex: step.stableAfter.engineState.updatedPages[0],
+    expectedPageCount: step.stableAfter.pageCount,
+    expectedSections: step.stableAfter.sections.map(cloneSection),
+    expectedPages: step.stableAfter.pages.map(clonePage),
+    expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+    expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
   };
 }
 
 export function inferReplayDelta(step: BaselineStep): TextDelta | null {
-  return inferSingleCharDelta(step) ?? inferParagraphBreakDelta(step) ?? inferStyleChangeDelta(step);
+  return (
+    inferSingleCharDelta(step) ??
+    inferParagraphBreakDelta(step) ??
+    inferStyleChangeDelta(step) ??
+    inferAnnotationChangeDelta(step)
+  );
 }
 
 export function inferSingleCharInsertion(step: BaselineStep): TextDelta | null {

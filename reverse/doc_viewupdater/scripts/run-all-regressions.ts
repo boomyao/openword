@@ -34,7 +34,13 @@ async function runSample(sampleDir: string): Promise<SampleReport> {
   } else {
     const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
     const result = updater.applyTextDelta(inferred);
-    const replayComparison = compareReplaySnapshot(step, updater.document.sections, updater.view, result);
+    const replayComparison = compareReplaySnapshot(
+      step,
+      updater.document.sections,
+      updater.view,
+      result,
+      updater.annotations ?? undefined,
+    );
     mismatches.push(...replayComparison.mismatches.map((item) => `${baseline.sampleId}: replay ${item}`));
     replayOk = replayComparison.ok;
   }

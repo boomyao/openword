@@ -24,7 +24,13 @@ async function main(): Promise<void> {
 
   const updater = new DocViewUpdater(toUpdaterSnapshot(baseline));
   const result = updater.applyTextDelta(inferred);
-  const replayComparison = compareReplaySnapshot(step, updater.document.sections, updater.view, result);
+  const replayComparison = compareReplaySnapshot(
+    step,
+    updater.document.sections,
+    updater.view,
+    result,
+    updater.annotations ?? undefined,
+  );
   const mismatches = [...replayComparison.mismatches];
 
   const report = {
