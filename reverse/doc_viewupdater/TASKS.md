@@ -119,7 +119,7 @@ Keep it updated as new evidence lands.
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Expand runtime capture beyond `insert-char` and `delete-char` to the next reproducible step sequence.
-- Extend the executable replay path from the first two step types to the next sample class while keeping all regressions green.
+- Extend the executable replay path from the first three step types to the next sample class while keeping all regressions green.
 - Capture and implement the next real sample class beyond paragraph break, ideally style change.
 
 ## Blocked
