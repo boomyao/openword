@@ -88,12 +88,24 @@
 - Updated trace regression logic so zero-trace samples are treated as valid when the formal baseline explicitly expects `traceRecordCount: 0`.
 - Confirmed `sample-009` passes trace regression and strict replay diff.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 9`.
+- Captured `baseline/samples/sample-010-delete-char-tracked/` as the first tracked-delete sample.
+- Confirmed the tracked-delete sample is a real `Delete` at document start while track changes is enabled.
+- Confirmed the tracked-delete sample changes the visible status from `Line 1 / Column 1 / Words 1687` to `Line 1 / Column 3 / Words 1/1687`.
+- Confirmed the tracked-delete sample produces `recordCount: 214`, `updatedPages: [0,1,2,3]`, `lookaheadCount: 8`, and `rollbackCount: 8`.
+- Confirmed tracked delete does not behave like plain char delete:
+  - the first visible line expands from `0:1` to `0:7`
+  - the pre-existing formatted revision disappears from rendered annotation state
+  - a new `Deleted:` revision bubble is rendered in its place
+- Extended `src/doc_viewupdater/types.ts`, `src/doc_viewupdater/adapters/baseline.ts`, and `src/doc_viewupdater/updater.ts` so the tracked-delete workflow now has explicit support instead of relying on plain delete semantics.
+- Confirmed `sample-010-delete-char-tracked` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 10`.
+- Confirmed the live document was structurally restored with `Meta+Z`, but the status-bar word counter stayed stale at `1682` in this runtime session.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first nine verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from snapshot-backed state capture toward explicit semantic delta types for comment anchors and tracked deletions.
+- Extending the implementation scaffold from the first ten verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from snapshot-backed state capture toward explicit semantic delta types for comment deletion and more durable tracked-delete variants.
 
 ## Next Entry
 
-- Use the now-green tracked insert, comment-draft, and committed-comment baselines as the reference point for the next revision/comment workflow sample, ideally tracked delete or comment deletion.
+- Use the now-green tracked insert, tracked delete, comment-draft, and committed-comment baselines as the reference point for the next revision/comment workflow sample, ideally comment deletion or a more durable tracked-delete variant.

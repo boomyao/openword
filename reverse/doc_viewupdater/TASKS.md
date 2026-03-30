@@ -256,13 +256,43 @@ Keep it updated as new evidence lands.
   - `trace.ndjson` is intentionally empty for this sample because the current runtime session emitted no `doc_viewupdater` hook records for the comment-submit UI workflow.
 - `sample-009-comment-submit-anchor` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 9`.
+- Tenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-010-delete-char-tracked/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is move the caret to `pos=1` with `ArrowRight`, then press `Delete` while track changes is enabled.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 2`
+    - `column: 2`
+    - `words: 1686`
+  - Trace summary observed:
+    - `recordCount: 120`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 8`
+    - `rollbackCount: 8`
+  - Runtime behavior observed:
+    - the visible layout ranges remain stable
+    - the revision stack gains a new `Deleted: 民` bubble at `pos=1`
+    - rollback spans cover both the deleted glyph range `1..2` and the containing line span `1..6`
+  - The live document was restored after capture with `Meta+Z`, then `ArrowLeft`.
+- Tracked-delete replay now has an explicit semantic delta:
+  - `src/doc_viewupdater/types.ts` now includes `tracked-delete`.
+  - `src/doc_viewupdater/adapters/baseline.ts` now infers `delete-char-tracked`.
+  - `src/doc_viewupdater/updater.ts` now handles tracked-delete snapshot-backed replay.
+- `sample-010-delete-char-tracked` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 10`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first nine verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment submit, ideally tracked delete or comment deletion/acceptance.
-- Tighten annotation replay from snapshot overwrite toward semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
+- Extend the executable replay path from the first ten verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond tracked delete, ideally comment deletion or a more durable tracked-delete variant.
+- Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
@@ -276,3 +306,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
+- Track comment deletion and any additional tracked-delete variants once their real baselines land.
