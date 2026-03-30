@@ -129,12 +129,18 @@
 - Confirmed `sample-015-revision-reject-single` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 15`.
 - Confirmed the live document was restored after both revision captures to `Line 1 / Column 1 / Words 1687`.
+- Captured `baseline/samples/sample-016-comment-draft-cancel/` as the paired inverse of the earlier comment-draft-open sample.
+- Confirmed the comment-draft-cancel sample starts from a real empty draft modal with `commentDraft.visible === true` and visible status `Line 1 / Column 2 / Words 1687`.
+- Confirmed the cancel workflow closes the temporary draft, keeps the first visible line at `0:1`, and returns the live document to `Line 1 / Column 1 / Words 1687`.
+- Confirmed the comment-draft-cancel sample produces `recordCount: 6`, empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-016-comment-draft-cancel` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 16`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first fifteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from revision accept/reject toward comment draft cancellation, resolve/unresolve, or reply deletion.
+- Extending the implementation scaffold from the first sixteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from draft cancellation toward comment resolve/unresolve or reply deletion.
 
 ## Next Entry
 
-- Use the now-green revision accept/reject baselines as the reference point for the next comment workflow sample, ideally draft cancellation, resolve/unresolve, or reply deletion, while preserving full trace and replay coverage.
+- Use the now-green comment draft open/cancel pair as the reference point for the next comment workflow sample, ideally resolve/unresolve or reply deletion, while preserving full trace and replay coverage.

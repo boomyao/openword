@@ -428,12 +428,41 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required because the captured behavior is annotation-only with stable layout geometry.
 - `sample-014-revision-accept-single` and `sample-015-revision-reject-single` now both pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 15`.
+- Sixteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-016-comment-draft-cancel/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is open `Comments > New Comment` on the first selected character, then press `Escape` to cancel the empty draft.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 6`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state is the live empty comment draft with `commentDraft.visible === true`
+    - the before visible status is `Line 1 / Column 2 / Words 1687`
+    - the first visible line stays at `0:1`
+    - the after state removes the temporary draft and returns the live document to `Line 1 / Column 1 / Words 1687`
+- Comment draft cancellation now has a captured executable contract:
+  - `sample-016-comment-draft-cancel` replays through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required because the captured behavior removes overlay state without changing layout geometry or engineState ranges.
+- `sample-016-comment-draft-cancel` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 16`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first fifteen verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond revision accept/reject, ideally comment draft cancellation, comment resolve/unresolve, or reply deletion.
+- Extend the executable replay path from the first sixteen verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment draft cancellation, ideally comment resolve/unresolve or reply deletion.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -444,7 +473,8 @@ Keep it updated as new evidence lands.
   - layout-stable but trace-rich edit (`sample-012`)
   - trace-rich reply with anchor-like line drift (`sample-013`)
   - annotation-only revision removal with stable geometry (`sample-014` and `sample-015`)
-  - the harness still has to tolerate all four without special-casing the runtime session.
+  - zero-page-invalidation draft cancellation (`sample-016`)
+  - the harness still has to tolerate all five without special-casing the runtime session.
 
 ## Backlog
 
@@ -453,4 +483,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment draft cancellation, resolve/unresolve, reply deletion, and any additional tracked-delete variants once their real baselines land.
+- Track comment resolve/unresolve, reply deletion, and any additional tracked-delete variants once their real baselines land.
