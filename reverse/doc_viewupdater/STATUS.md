@@ -118,12 +118,23 @@
 - Confirmed `sample-013-comment-reply-submit` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the current insert-like replay inference without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 13`.
 - Confirmed the live document was restored after the reply-submit capture to `Line 1 / Column 1 / Words 1687`.
+- Captured `baseline/samples/sample-014-revision-accept-single/` as the first explicit revision-accept sample.
+- Confirmed the revision-accept sample starts from the existing live format revision `Formatted: Font: NotBold` at range `0..1`.
+- Confirmed the accept workflow keeps page geometry stable while removing the only visible revision annotation.
+- Confirmed the revision-accept sample produces `recordCount: 42`, `updatedPages: [0]`, `lookaheadCount: 3`, and `rollbackCount: 3`.
+- Confirmed `sample-014-revision-accept-single` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-015-revision-reject-single/` as the paired explicit revision-reject sample.
+- Confirmed the revision-reject workflow also keeps page geometry stable while removing the only visible revision annotation.
+- Confirmed the revision-reject sample produces `recordCount: 42`, `updatedPages: [0]`, `lookaheadCount: 3`, and `rollbackCount: 3`.
+- Confirmed `sample-015-revision-reject-single` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 15`.
+- Confirmed the live document was restored after both revision captures to `Line 1 / Column 1 / Words 1687`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first thirteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from edit/reply toward draft cancellation, resolve/unresolve, or revision accept/reject.
+- Extending the implementation scaffold from the first fifteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from revision accept/reject toward comment draft cancellation, resolve/unresolve, or reply deletion.
 
 ## Next Entry
 
-- Use the now-green comment edit/reply baselines as the reference point for the next revision/comment workflow sample, ideally draft cancellation, resolve/unresolve, or revision accept/reject, while preserving full trace and replay coverage.
+- Use the now-green revision accept/reject baselines as the reference point for the next comment workflow sample, ideally draft cancellation, resolve/unresolve, or reply deletion, while preserving full trace and replay coverage.

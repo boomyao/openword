@@ -375,22 +375,76 @@ Keep it updated as new evidence lands.
   - No code changes were required for promotion because the existing updater already matched the captured line drift, page invalidation, and annotation render state.
 - `sample-013-comment-reply-submit` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 13`.
+- Fourteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-014-revision-accept-single/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is accept the existing format revision through the live revision object.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 42`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 3`
+    - `rollbackCount: 3`
+  - Runtime behavior observed:
+    - the before state contains one visible format revision `Formatted: Font: NotBold`
+    - the after state removes that revision without moving the first visible line from `0:1`
+    - rendered annotations become empty
+    - the live document was restored with `APP.editor.undo()` to `Line 1 / Column 1 / Words 1687`
+- Fifteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-015-revision-reject-single/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is reject the same existing format revision through the live revision object.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 42`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 3`
+    - `rollbackCount: 3`
+  - Runtime behavior observed:
+    - the before state contains one visible format revision `Formatted: Font: NotBold`
+    - the after state also removes that revision without moving the first visible line from `0:1`
+    - rendered annotations become empty
+    - the live document was restored with `APP.editor.undo()` to `Line 1 / Column 1 / Words 1687`
+- Revision accept/reject replay now has a captured executable contract:
+  - `sample-014-revision-accept-single` and `sample-015-revision-reject-single` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required because the captured behavior is annotation-only with stable layout geometry.
+- `sample-014-revision-accept-single` and `sample-015-revision-reject-single` now both pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 15`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first thirteen verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment reply, ideally comment draft cancellation, comment resolve/unresolve, or revision accept/reject.
+- Extend the executable replay path from the first fifteen verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond revision accept/reject, ideally comment draft cancellation, comment resolve/unresolve, or reply deletion.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment model changes beyond edit/reply while preserving the now-green regression set.
+- The next executable replay step should target a mutation that produces durable comment lifecycle changes beyond edit/reply/delete while preserving the now-green regression set.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
   - trace-rich reply with anchor-like line drift (`sample-013`)
-  - the harness still has to tolerate all three without special-casing the runtime session.
+  - annotation-only revision removal with stable geometry (`sample-014` and `sample-015`)
+  - the harness still has to tolerate all four without special-casing the runtime session.
 
 ## Backlog
 
@@ -399,4 +453,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment draft cancellation, resolve/unresolve, and any additional tracked-delete variants once their real baselines land.
+- Track comment draft cancellation, resolve/unresolve, reply deletion, and any additional tracked-delete variants once their real baselines land.
