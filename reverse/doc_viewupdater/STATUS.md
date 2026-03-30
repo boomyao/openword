@@ -135,12 +135,19 @@
 - Confirmed the comment-draft-cancel sample produces `recordCount: 6`, empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-016-comment-draft-cancel` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 16`.
+- Captured `baseline/samples/sample-017-comment-reply-delete/` as the first explicit reply-delete sample.
+- Confirmed the reply-delete sample starts from a live thread with root comment `ok` and one reply `reply`, with visible status `Line 1 / Column 2 / Words 1687`.
+- Confirmed the delete workflow removes only the reply, keeps the root comment card alive, and contracts the first visible line from `0:3` to `0:2`.
+- Confirmed the reply-delete sample produces `recordCount: 218`, `updatedPages: [0]`, `lookaheadCount: 32`, and `rollbackCount: 32`.
+- Corrected the sample metadata so the reverted live-document summary reflects the actual restore sequence: delete the remaining root comment, then press `ArrowLeft` back to `Column 1`.
+- Confirmed `sample-017-comment-reply-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the current generic delete replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 17`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first sixteen verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from draft cancellation toward comment resolve/unresolve or reply deletion.
+- Extending the implementation scaffold from the first seventeen verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from reply deletion toward comment resolve/unresolve.
 
 ## Next Entry
 
-- Use the now-green comment draft open/cancel pair as the reference point for the next comment workflow sample, ideally resolve/unresolve or reply deletion, while preserving full trace and replay coverage.
+- Use the now-green reply lifecycle baselines as the reference point for the next comment workflow sample, ideally resolve/unresolve, while preserving full trace and replay coverage.

@@ -457,12 +457,41 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required because the captured behavior removes overlay state without changing layout geometry or engineState ranges.
 - `sample-016-comment-draft-cancel` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 16`.
+- Seventeenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-017-comment-reply-delete/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one base comment and one reply, then delete the reply by id.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 2`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 218`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 32`
+    - `rollbackCount: 32`
+  - Runtime behavior observed:
+    - the before state is a live thread with root comment `ok` and one reply `reply`
+    - the first visible line contracts from `0:3` to `0:2`
+    - the delete workflow removes only the reply while keeping the root comment card alive
+    - the live document was restored after capture by deleting the remaining root comment and pressing `ArrowLeft`
+- Comment reply deletion now has a captured executable contract:
+  - `sample-017-comment-reply-delete` currently replays through the generic single-character delete path with full annotation and engineState expectations.
+  - No new updater primitive was required for promotion because the current delete path already matches the captured anchor contraction and comment render state.
+- `sample-017-comment-reply-delete` now passes trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 17`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first sixteen verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment draft cancellation, ideally comment resolve/unresolve or reply deletion.
+- Extend the executable replay path from the first seventeen verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment reply deletion, ideally comment resolve/unresolve.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -474,7 +503,8 @@ Keep it updated as new evidence lands.
   - trace-rich reply with anchor-like line drift (`sample-013`)
   - annotation-only revision removal with stable geometry (`sample-014` and `sample-015`)
   - zero-page-invalidation draft cancellation (`sample-016`)
-  - the harness still has to tolerate all five without special-casing the runtime session.
+  - trace-rich reply deletion with page-0 invalidation and root-comment survival (`sample-017`)
+  - the harness still has to tolerate all six without special-casing the runtime session.
 
 ## Backlog
 
@@ -483,4 +513,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment resolve/unresolve, reply deletion, and any additional tracked-delete variants once their real baselines land.
+- Track comment resolve/unresolve and any additional tracked-delete variants once their real baselines land.
