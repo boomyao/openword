@@ -375,12 +375,36 @@
 - Confirmed the revisions-mode-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-070-revisions-mode-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 70`.
+- Captured `baseline/samples/sample-071-revision-filter-insert-only/` as the next explicit stable revision-filter type sample.
+- Confirmed the revision-filter-insert-only sample starts from the open dual-revision filter baseline, keeps the full five-page layout stable, and narrows `annotations.revisionFilterParams.types` to a single `Insertions` item.
+- Confirmed the revision-filter-insert-only sample reduces the rendered revision stack from `7` items to `2` while preserving both underlying revision entries.
+- Confirmed the revision-filter-insert-only sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-071-revision-filter-insert-only` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-072-revision-filter-restore-insert-only/` as the paired insert-only restore sample.
+- Confirmed the revision-filter-restore-insert-only sample starts from that reduced insert-only state, keeps layout stable, and restores `annotations.revisionFilterParams.types` back to the default all-types state.
+- Confirmed the revision-filter-restore-insert-only sample expands the rendered revision stack from `2` items back to `7` while preserving both underlying revision entries.
+- Confirmed the revision-filter-restore-insert-only sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-072-revision-filter-restore-insert-only` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Generalized the single-sample regression harness so newer review-filter samples can coexist with older canonical summaries:
+  - `reverse/doc_viewupdater/scripts/run-sample-regression.ts` now validates that `finalSummary.words` and `finalSummary.column` are present instead of hardcoding `Words 1687 / Column 1`.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 72`.
+- Captured `baseline/samples/sample-073-revision-filter-clear-reviewers/` as the next explicit stable revision-filter reviewer-clear sample.
+- Confirmed the revision-filter-clear-reviewers sample starts from the open dual-revision filter baseline, keeps the full five-page layout stable, and clears `annotations.revisionFilterParams.users` to an empty reviewer set.
+- Confirmed the revision-filter-clear-reviewers sample reduces the rendered revision stack from `7` items to `2` while preserving both underlying revision entries.
+- Confirmed the revision-filter-clear-reviewers sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-073-revision-filter-clear-reviewers` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-074-revision-filter-restore-reviewers/` as the paired reviewer-restore sample.
+- Confirmed the revision-filter-restore-reviewers sample starts from that empty-reviewer state, keeps layout stable, and restores `annotations.revisionFilterParams.users` back to the default current-user selection.
+- Confirmed the revision-filter-restore-reviewers sample expands the rendered revision stack from `2` items back to `7` while preserving both underlying revision entries.
+- Confirmed the revision-filter-restore-reviewers sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-074-revision-filter-restore-reviewers` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 74`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first seventy verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first seventy-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations, true panel-level clear/reset behavior, or another stable review-filter workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally true panel-level clear/reset behavior, a richer filter-param combination, or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.

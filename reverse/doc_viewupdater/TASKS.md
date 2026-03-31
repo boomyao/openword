@@ -1162,11 +1162,44 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-069` and `sample-070` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 70`.
+- Seventy-first through seventy-fourth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-071-revision-filter-insert-only/` created.
+  - `baseline/samples/sample-072-revision-filter-restore-insert-only/` created.
+  - `baseline/samples/sample-073-revision-filter-clear-reviewers/` created.
+  - `baseline/samples/sample-074-revision-filter-restore-reviewers/` created.
+  - Artifacts landed for all four:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - narrow the open revision-filter panel to an `Insertions`-only type selection
+    - restore the open revision-filter panel from `Insertions`-only back to the default all-types selection
+    - clear the reviewer selection in the open revision-filter panel to an empty reviewer set
+    - restore the reviewer selection from the empty set back to the default current-user state
+  - Trace summaries observed:
+    - `sample-071`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-072`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-073`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-074`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - all four workflows keep page geometry stable at `pageCount: 5`
+    - `sample-071` contracts `annotations.revisionFilterParams.types` from all-types to `Insertions` only and reduces the rendered revision stack from `7` items to `2`
+    - `sample-072` restores `annotations.revisionFilterParams.types` from `Insertions` only back to all-types and expands the rendered revision stack from `2` items back to `7`
+    - `sample-073` clears `annotations.revisionFilterParams.users` from the default current-user selection to an empty reviewer set and reduces the rendered revision stack from `7` items to `2`
+    - `sample-074` restores `annotations.revisionFilterParams.users` from the empty reviewer set back to the default current-user selection and expands the rendered revision stack from `2` items back to `7`
+- Additional stable review-filter transitions now have captured executable contracts:
+  - `sample-071` through `sample-074` all replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- The single-sample regression harness now tolerates mixed stable status-bar summaries across newer review-filter samples:
+  - `reverse/doc_viewupdater/scripts/run-sample-regression.ts` now checks only that `finalSummary.words` and `finalSummary.column` are present, instead of hardcoding `Words 1687 / Column 1`.
+- `sample-071` through `sample-074` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 74`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first seventy verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Extend the executable replay path from the first seventy-four verified step types to the next real revision/comment workflow while keeping all regressions green.
 - Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel, filter-value, and reviewer-filter toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
@@ -1208,7 +1241,9 @@ Keep it updated as new evidence lands.
   - layout-stable `setShowRevisionsAndComments(...)` hide/show with both format and delete revisions present (`sample-065` and `sample-066`)
   - layout-changing `setShowRevisionsFrame(false)` hide plus reduced-layout restore with both format and delete revisions present (`sample-067` and `sample-068`)
   - layout-changing `setRevisionsMode(1)` hide plus reduced-layout restore with both format and delete revisions present (`sample-069` and `sample-070`)
-  - the harness still has to tolerate all seventy without special-casing the runtime session.
+  - layout-stable revision-filter type narrowing to `Insertions` only plus restore (`sample-071` and `sample-072`)
+  - layout-stable revision-filter reviewer clear/restore through an empty reviewer set (`sample-073` and `sample-074`)
+  - the harness still has to tolerate all seventy-four without special-casing the runtime session.
 
 ## Backlog
 
@@ -1217,4 +1252,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as true panel-level clear/reset behavior, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as true panel-level clear/reset behavior, richer filter-param combinations, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
