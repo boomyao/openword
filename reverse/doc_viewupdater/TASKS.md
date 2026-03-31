@@ -1041,11 +1041,59 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-059` and `sample-060` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 60`.
+- Sixty-first and sixty-second real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-061-revision-hide-current-user-with-delete/` created.
+  - `baseline/samples/sample-062-revision-show-current-user-with-delete/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - hide current-user revision marks while both the format revision and tracked delete revision are present
+    - show current-user revision marks again from that hidden dual-revision state
+  - Trace summaries observed:
+    - `sample-061`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-062`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - both workflows preserve the underlying format revision and tracked delete revision entries
+    - `sample-061` clears all rendered revision cards for both revisions
+    - `sample-062` restores the full rendered revision stack for both revisions
+- Dual-revision current-user visibility transitions now have captured executable contracts:
+  - `sample-061` and `sample-062` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-061` and `sample-062` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 62`.
+- Sixty-third and sixty-fourth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-063-revision-bubbles-hide-with-delete/` created.
+  - `baseline/samples/sample-064-revision-bubbles-show-with-delete/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - hide revision bubbles while both the format revision and tracked delete revision are present
+    - show revision bubbles again from that hidden dual-revision state
+  - Trace summaries observed:
+    - `sample-063`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-064`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - both workflows preserve the underlying format revision and tracked delete revision entries
+    - `sample-063` clears all rendered revision cards for both revisions
+    - `sample-064` restores the full rendered revision stack for both revisions
+- Dual-revision revision-bubble visibility transitions now have captured executable contracts:
+  - `sample-063` and `sample-064` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-063` and `sample-064` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 64`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first sixty verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Extend the executable replay path from the first sixty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
 - Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel, filter-value, and reviewer-filter toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
@@ -1082,7 +1130,9 @@ Keep it updated as new evidence lands.
   - layout-stable revision-filter from-date set/clear with no rendered drift (`sample-055` and `sample-056`)
   - layout-stable revision-filter to-date set/clear with no rendered drift (`sample-057` and `sample-058`)
   - layout-stable composite revision-filter set/clear across types plus bounded dates (`sample-059` and `sample-060`)
-  - the harness still has to tolerate all sixty without special-casing the runtime session.
+  - layout-stable current-user visibility hide/show with both format and delete revisions present (`sample-061` and `sample-062`)
+  - layout-stable revision-bubble hide/show with both format and delete revisions present (`sample-063` and `sample-064`)
+  - the harness still has to tolerate all sixty-four without special-casing the runtime session.
 
 ## Backlog
 

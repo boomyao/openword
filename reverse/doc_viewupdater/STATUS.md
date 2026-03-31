@@ -331,12 +331,29 @@
 - Confirmed the revision-filter-clear-composite sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-060-revision-filter-clear-composite` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 60`.
+- Captured `baseline/samples/sample-061-revision-hide-current-user-with-delete/` as the first explicit dual-revision current-user-visibility sample.
+- Confirmed the revision-hide-current-user-with-delete sample starts from the visible dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and clears all rendered revision cards.
+- Confirmed the revision-hide-current-user-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-061-revision-hide-current-user-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-062-revision-show-current-user-with-delete/` as the paired dual-revision current-user-visibility-restore sample.
+- Confirmed the revision-show-current-user-with-delete sample starts from that hidden dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and restores the full rendered revision stack.
+- Confirmed the revision-show-current-user-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-062-revision-show-current-user-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-063-revision-bubbles-hide-with-delete/` as the first explicit dual-revision bubble-visibility sample.
+- Confirmed the revision-bubbles-hide-with-delete sample starts from the visible dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and clears all rendered revision cards.
+- Confirmed the revision-bubbles-hide-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-063-revision-bubbles-hide-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-064-revision-bubbles-show-with-delete/` as the paired dual-revision bubble-visibility-restore sample.
+- Confirmed the revision-bubbles-show-with-delete sample starts from that hidden dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and restores the full rendered revision stack.
+- Confirmed the revision-bubbles-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-064-revision-bubbles-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 64`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first sixty verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, and composite-filter toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first sixty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations, true panel-level clear/reset behavior, or another stable review-filter workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations, true panel-level clear/reset behavior, or another stable review-filter workflow, while preserving full trace and replay coverage.
