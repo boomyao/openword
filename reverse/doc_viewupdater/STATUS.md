@@ -215,12 +215,21 @@
 - Confirmed the revision-bubbles-show sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-034-revision-bubbles-show` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 34`.
+- Captured `baseline/samples/sample-035-comment-disable-global/` as the first explicit global comment-disable sample.
+- Confirmed the comment-disable sample runs with a real root comment present, keeps page geometry stable, and removes rendered comment cards while flipping `annotations.commentsVisible` from `true` to `false`.
+- Confirmed the comment-disable sample produces `recordCount: 14` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-035-comment-disable-global` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-036-comment-enable-global/` as the paired explicit global comment-enable sample.
+- Confirmed the comment-enable sample starts from a disabled-comment state with a real root comment present and restores rendered comment cards while flipping `annotations.commentsVisible` back to `true`.
+- Confirmed the comment-enable sample produces `recordCount: 14` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-036-comment-enable-global` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 36`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first thirty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond comment active-state and revision-bubble visibility toward deeper revision-display variants and tracked-delete combinations.
+- Extending the implementation scaffold from the first thirty-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond global comment enablement and revision-bubble visibility toward deeper revision-display variants and tracked-delete combinations.
 
 ## Next Entry
 
-- Use the now-green comment active-state and revision-bubble baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.
+- Use the now-green global comment-enable and revision-bubble baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.

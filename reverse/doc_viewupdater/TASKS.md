@@ -760,12 +760,35 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-031` through `sample-034` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 34`.
+- Thirty-fifth and thirty-sixth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-035-comment-disable-global/` created.
+  - `baseline/samples/sample-036-comment-enable-global/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - disable comments globally through `APP.view.openApi.comment.setCommentEnabled(false)`
+    - re-enable comments globally through `APP.view.openApi.comment.setCommentEnabled(true)`
+  - Trace summaries observed:
+    - `sample-035`: `recordCount: 14`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-036`: `recordCount: 14`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows run with a real root comment card present at the document start
+    - `sample-035` removes rendered comment cards and flips `commentsVisible` to `false` without changing layout
+    - `sample-036` restores rendered comment cards and flips `commentsVisible` back to `true`
+- Global comment-enable toggles now have captured executable contracts:
+  - `sample-035` and `sample-036` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-035` and `sample-036` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 36`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first thirty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment active-state and revision-bubble visibility, ideally deeper revision-display variants or tracked-delete combinations.
+- Extend the executable replay path from the first thirty-six verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment enable/disable and revision-bubble visibility, ideally deeper revision-display variants or tracked-delete combinations.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -787,7 +810,8 @@ Keep it updated as new evidence lands.
   - zero-trace global track-changes disable/enable (`sample-029` and `sample-030`)
   - layout-stable comment active/inactive transitions driven by openApi jump (`sample-031` and `sample-032`)
   - layout-stable revision-bubble hide/show at the workspace level (`sample-033` and `sample-034`)
-  - the harness still has to tolerate all twenty-two without special-casing the runtime session.
+  - layout-stable global comment enable/disable with a real root comment present (`sample-035` and `sample-036`)
+  - the harness still has to tolerate all twenty-four without special-casing the runtime session.
 
 ## Backlog
 
@@ -796,4 +820,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revision-display variants, comment focus-state transitions, and any additional tracked-delete variants once their real baselines land.
+- Track deeper revision-display variants, comment focus-state transitions beyond global enablement, and any additional tracked-delete variants once their real baselines land.
