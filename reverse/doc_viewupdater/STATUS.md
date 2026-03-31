@@ -156,12 +156,29 @@
 - Confirmed the resolved-delete sample produces `recordCount: 100`, `updatedPages: [0]`, `lookaheadCount: 31`, and `rollbackCount: 31`.
 - Confirmed `sample-020-comment-delete-resolved` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `comment-deletion` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 20`.
+- Captured `baseline/samples/sample-021-revision-hide-current-user/` as the first explicit revision-visibility-hide sample.
+- Confirmed the revision-hide sample starts from the visible `Formatted: Font: NotBold` revision card for `boomyao` and removes it without changing page geometry.
+- Confirmed the revision-hide sample produces `recordCount: 2` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-021-revision-hide-current-user` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-022-revision-show-current-user/` as the paired explicit revision-visibility-show sample.
+- Confirmed the revision-show sample starts from a hidden revision-card state and restores the same current-user revision card without changing page geometry.
+- Confirmed the revision-show sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-022-revision-show-current-user` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-023-comment-hide-cards/` as the first explicit comment-visibility-hide sample.
+- Confirmed the comment-hide sample starts from one visible root comment card and hides it while keeping the comment anchor and page geometry stable.
+- Confirmed the comment-hide sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-023-comment-hide-cards` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-024-comment-show-cards/` as the paired explicit comment-visibility-show sample.
+- Confirmed the comment-show sample starts from a hidden-card state for one root comment and restores the visible comment cards without changing page geometry.
+- Confirmed the comment-show sample produces `recordCount: 8` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-024-comment-show-cards` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 24`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first twenty verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from resolve/unresolve and resolved delete toward revision/comment visibility toggles.
+- Extending the implementation scaffold from the first twenty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from visibility toggles toward thread-state and revision-display variants.
 
 ## Next Entry
 
-- Use the now-green resolve/unresolve and resolved-delete baselines as the reference point for the next revision/comment workflow sample, ideally revision visibility or comment visibility, while preserving full trace and replay coverage.
+- Use the now-green revision/comment visibility baselines as the reference point for the next revision/comment workflow sample, ideally thread-state toggles or revision-display variants, while preserving full trace and replay coverage.

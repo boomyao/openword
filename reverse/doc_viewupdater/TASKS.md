@@ -563,17 +563,117 @@ Keep it updated as new evidence lands.
     - the action itself restores the live document to the no-comment baseline
 - `sample-018`, `sample-019`, and `sample-020` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 20`.
+- Twenty-first real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-021-revision-hide-current-user/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is hide current-user revision marks through `APP.view.openApi.revision.setRevisionMarkVisibilityByUserInfo`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 2`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state shows the existing `Formatted: Font: NotBold` revision card for `boomyao`
+    - the after state hides all current-user revision cards without changing layout geometry
+    - the live document was restored after capture by forcing revision-visible state back to `true`
+- Twenty-second real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-022-revision-show-current-user/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is hide current-user revision marks in setup, then show them again through the same revision-visibility API.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 4`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state has no visible revision cards for `boomyao`
+    - the after state restores the same revision cards without changing layout geometry
+    - the live document was restored after capture by forcing revision-visible state back to `true`
+- Revision visibility hide/show now have captured executable contracts:
+  - `sample-021-revision-hide-current-user` and `sample-022-revision-show-current-user` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required because both workflows only change revision annotation visibility and the visibility-config snapshot.
+- Twenty-third real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-023-comment-hide-cards/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one root comment, then hide comment cards through `revisionComment.showCommentsHandle`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 6`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state has one visible root comment card
+    - the after state hides the comment cards and flips `commentVisible` / `_commentVisible` to `false`
+    - the live document was restored after capture by deleting the temporary comment and re-enabling comment visibility
+- Twenty-fourth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-024-comment-show-cards/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one root comment, hide comment cards in setup, then show them again through `revisionComment.showCommentsHandle`.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 8`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state hides all comment cards for the temporary root comment
+    - the after state restores the visible comment cards and flips `commentVisible` / `_commentVisible` back to `true`
+    - the live document was restored after capture by deleting the temporary comment and leaving comment visibility enabled
+- Comment visibility hide/show now have captured executable contracts:
+  - `sample-023-comment-hide-cards` and `sample-024-comment-show-cards` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required because both workflows only change comment-card visibility and comment-visibility state.
+- `sample-021`, `sample-022`, `sample-023`, and `sample-024` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 24`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first twenty verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond resolve/unresolve and resolved delete, ideally revision visibility or comment visibility.
+- Extend the executable replay path from the first twenty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond revision/comment visibility, ideally thread-state toggles or revision-display variants.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment visibility changes beyond resolve/unresolve/delete while preserving the now-green regression set.
+- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond visibility toggles while preserving the now-green regression set.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
@@ -583,7 +683,9 @@ Keep it updated as new evidence lands.
   - trace-rich reply deletion with page-0 invalidation and root-comment survival (`sample-017`)
   - layout-stable resolve/unresolve with checkbox-only annotation drift (`sample-018` and `sample-019`)
   - trace-rich resolved-root deletion with page-0 invalidation and full anchor contraction (`sample-020`)
-  - the harness still has to tolerate all eight without special-casing the runtime session.
+  - layout-stable revision-card visibility hide/show (`sample-021` and `sample-022`)
+  - layout-stable comment-card visibility hide/show (`sample-023` and `sample-024`)
+  - the harness still has to tolerate all twelve without special-casing the runtime session.
 
 ## Backlog
 
@@ -592,4 +694,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track revision visibility, comment visibility, and any additional tracked-delete variants once their real baselines land.
+- Track thread-state toggles, revision-display variants, and any additional tracked-delete variants once their real baselines land.
