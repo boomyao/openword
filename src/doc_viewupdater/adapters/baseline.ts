@@ -237,6 +237,39 @@ export function inferStyleChangeDelta(step: BaselineStep): TextDelta | null {
   };
 }
 
+export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
+  if (step.type !== "revisions-mode-hide" && step.type !== "revisions-mode-show") {
+    return null;
+  }
+
+  const rangeHint =
+    readRangeHint(step) ??
+    (step.before.pages[0]?.lines[0]
+      ? {
+          pos: step.before.pages[0].lines[0].range.pos,
+          len: Math.max(1, step.before.pages[0].lines[0].range.len),
+        }
+      : null);
+
+  if (!rangeHint) {
+    return null;
+  }
+
+  return {
+    kind: "view-mode-change",
+    pos: rangeHint.pos,
+    len: rangeHint.len,
+    pageIndex: step.stableAfter.engineState.updatedPages[0],
+    expectedPageCount: step.stableAfter.pageCount,
+    expectedSections: step.stableAfter.sections.map(cloneSection),
+    expectedPages: step.stableAfter.pages.map(clonePage),
+    expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
+    expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
+    expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
+    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+  };
+}
+
 export function inferTrackedDeleteDelta(step: BaselineStep): TextDelta | null {
   if (step.type !== "delete-char-tracked") {
     return null;
@@ -355,6 +388,7 @@ export function inferReplayDelta(step: BaselineStep): TextDelta | null {
     inferParagraphBreakDelta(step) ??
     inferTrackedDeleteDelta(step) ??
     inferStyleChangeDelta(step) ??
+    inferViewModeChangeDelta(step) ??
     inferAnnotationChangeDelta(step)
   );
 }

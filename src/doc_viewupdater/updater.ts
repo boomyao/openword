@@ -125,6 +125,9 @@ export class DocViewUpdater implements UpdaterHooks {
     if (delta.kind === "style-change") {
       return this.applyStyleChange(delta);
     }
+    if (delta.kind === "view-mode-change") {
+      return this.applyViewModeChange(delta);
+    }
     if (delta.kind === "annotation-change") {
       return this.applyAnnotationChange(delta);
     }
@@ -209,122 +212,27 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private applyStyleChange(delta: TextDelta): UpdateResult {
-    const affectedRange: Range = {
-      pos: delta.pos,
-      len: delta.len,
-    };
-    const outdated = pendingByOutdatedRange(affectedRange);
-    if (outdated) {
-      this.pendingOutdated = [outdated];
-    }
-
-    const affectedPage = this.findFirstAffectedPage(delta);
-    const affectedLine = this.findFirstAffectedLine(delta);
-    if (delta.expectedSections?.length) {
-      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
-    }
-    if (delta.expectedPages?.length) {
-      this.view = {
-        ...this.view,
-        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
-        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
-      };
-    }
-    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
-    this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
-    this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
-    this.applyExpectedAnnotations(delta);
-    return this.updateUntil();
+    return this.applySnapshotBackedDelta(delta, {
+      invalidateRange: true,
+      fallbackFromAffectedLine: true,
+      returnPendingWhenUntouched: true,
+    });
   }
 
   private applyTrackedDelete(delta: TextDelta): UpdateResult {
-    const affectedRange: Range = {
-      pos: delta.pos,
-      len: delta.len,
-    };
-    const outdated = pendingByOutdatedRange(affectedRange);
-    if (outdated) {
-      this.pendingOutdated = [outdated];
-    }
-
-    if (delta.expectedSections?.length) {
-      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
-    }
-    if (delta.expectedPages?.length) {
-      this.view = {
-        ...this.view,
-        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
-        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
-      };
-    }
-    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? [];
-    this.lookaheads = this.buildReplayLookaheads(delta, null);
-    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
-    this.applyExpectedAnnotations(delta);
-    return {
-      status: "ok",
-      updated_pages: this.updatedPages.slice(),
-      lookaheads: this.lookaheads.slice(),
-      rollbacks: this.pendingRollbacks.slice(),
-      stable: true,
-    };
+    return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
   }
 
   private applyCommentDeletion(delta: TextDelta): UpdateResult {
-    const affectedRange: Range = {
-      pos: delta.pos,
-      len: delta.len,
-    };
-    const outdated = pendingByOutdatedRange(affectedRange);
-    if (outdated) {
-      this.pendingOutdated = [outdated];
-    }
+    return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
+  }
 
-    if (delta.expectedSections?.length) {
-      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
-    }
-    if (delta.expectedPages?.length) {
-      this.view = {
-        ...this.view,
-        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
-        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
-      };
-    }
-    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? [];
-    this.lookaheads = this.buildReplayLookaheads(delta, null);
-    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
-    this.applyExpectedAnnotations(delta);
-    return {
-      status: "ok",
-      updated_pages: this.updatedPages.slice(),
-      lookaheads: this.lookaheads.slice(),
-      rollbacks: this.pendingRollbacks.slice(),
-      stable: true,
-    };
+  private applyViewModeChange(delta: TextDelta): UpdateResult {
+    return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
   }
 
   private applyAnnotationChange(delta: TextDelta): UpdateResult {
-    if (delta.expectedSections?.length) {
-      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
-    }
-    if (delta.expectedPages?.length) {
-      this.view = {
-        ...this.view,
-        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
-        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
-      };
-    }
-    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? [];
-    this.lookaheads = this.buildReplayLookaheads(delta, null);
-    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
-    this.applyExpectedAnnotations(delta);
-    return {
-      status: "ok",
-      updated_pages: this.updatedPages.slice(),
-      lookaheads: this.lookaheads.slice(),
-      rollbacks: this.pendingRollbacks.slice(),
-      stable: true,
-    };
+    return this.applySnapshotBackedDelta(delta);
   }
 
   private buildReplayLookaheads(delta: TextDelta, affectedLine: TextLine | null): Lookahead[] {
@@ -571,6 +479,63 @@ export class DocViewUpdater implements UpdaterHooks {
     if (delta.expectedAnnotations) {
       this.annotations = this.cloneAnnotations(delta.expectedAnnotations);
     }
+  }
+
+  private applySnapshotBackedDelta(
+    delta: TextDelta,
+    options: {
+      invalidateRange?: boolean;
+      fallbackFromAffectedLine?: boolean;
+      returnPendingWhenUntouched?: boolean;
+    } = {},
+  ): UpdateResult {
+    if (options.invalidateRange) {
+      const affectedRange: Range = {
+        pos: delta.pos,
+        len: delta.len,
+      };
+      const outdated = pendingByOutdatedRange(affectedRange);
+      if (outdated) {
+        this.pendingOutdated = [outdated];
+      }
+    }
+
+    const affectedPage = this.findFirstAffectedPage(delta);
+    const affectedLine = options.fallbackFromAffectedLine ? this.findFirstAffectedLine(delta) : null;
+
+    if (delta.expectedSections?.length) {
+      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
+    }
+
+    if (delta.expectedPages) {
+      this.view = {
+        ...this.view,
+        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
+        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
+      };
+    } else if (delta.expectedPageCount !== undefined) {
+      this.view = {
+        ...this.view,
+        pageCount: delta.expectedPageCount,
+      };
+    }
+
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
+    this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
+    this.applyExpectedAnnotations(delta);
+
+    if (options.returnPendingWhenUntouched) {
+      return this.updateUntil();
+    }
+
+    return {
+      status: "ok",
+      updated_pages: this.updatedPages.slice(),
+      lookaheads: this.lookaheads.slice(),
+      rollbacks: this.pendingRollbacks.slice(),
+      stable: true,
+    };
   }
 
   private lineHeight(line: TextLine | null | undefined): number {

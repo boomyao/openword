@@ -189,6 +189,7 @@ export interface TextDelta {
     | "delete"
     | "paragraph-break"
     | "style-change"
+    | "view-mode-change"
     | "annotation-change"
     | "tracked-delete"
     | "comment-deletion";

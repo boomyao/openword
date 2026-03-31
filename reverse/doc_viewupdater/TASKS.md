@@ -824,17 +824,46 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-037` through `sample-040` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 40`.
+- Forty-first through forty-fourth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-041-revisions-mode-hide/` created.
+  - `baseline/samples/sample-042-revisions-mode-show/` created.
+  - `baseline/samples/sample-043-show-revisions-and-comments-hide/` created.
+  - `baseline/samples/sample-044-show-revisions-and-comments-show/` created.
+  - Artifacts landed for all four:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - hide revisions through `APP.view.openApi.setRevisionsMode(1)`
+    - restore revisions through `APP.view.openApi.setRevisionsMode(0)`
+    - hide revisions/comments through `APP.view.openApi.setShowRevisionsAndComments(false)`
+    - show revisions/comments through `APP.view.openApi.setShowRevisionsAndComments(true)`
+  - Trace summaries observed:
+    - `sample-041`: `recordCount: 50`, `updatedPages: [0]`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-042`: `recordCount: 82`, `updatedPages: [0,1]`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-043`: `recordCount: 36`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-044`: `recordCount: 44`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - `sample-041` collapses the captured layout from `pageCount: 5` to `pageCount: 1` while clearing rendered revision cards
+    - `sample-042` restores the captured layout from `pageCount: 1` to `pageCount: 2` while bringing rendered revision cards back
+    - `sample-043` and `sample-044` keep layout stable and only change rendered revision/comment visibility
+- Revision-mode transitions now have captured executable contracts:
+  - `sample-041` and `sample-042` replay through a new snapshot-backed `view-mode-change` semantic delta.
+  - `sample-043` and `sample-044` continue to replay through the existing `annotation-change` semantic delta.
+- `sample-041` through `sample-044` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 44`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first forty verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment-panel and empty-modal toggles, ideally deeper revision-display variants or tracked-delete combinations.
+- Extend the executable replay path from the first forty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode and show/hide toggles, ideally deeper revisions-view variants or tracked-delete combinations.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond visibility, thread-state, and track-changes toggles while preserving the now-green regression set.
+- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond current visibility, mode, thread-state, and track-changes toggles while preserving the now-green regression set.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
@@ -854,7 +883,9 @@ Keep it updated as new evidence lands.
   - layout-stable global comment enable/disable with a real root comment present (`sample-035` and `sample-036`)
   - layout-stable comment-panel open/close while a real root comment is present (`sample-037` and `sample-038`)
   - layout-stable empty temporary comment modal open/discard from the no-comment baseline (`sample-039` and `sample-040`)
-  - the harness still has to tolerate all twenty-eight without special-casing the runtime session.
+  - layout-changing revisions-mode hide/show via `setRevisionsMode(...)` (`sample-041` and `sample-042`)
+  - layout-stable `setShowRevisionsAndComments(...)` hide/show (`sample-043` and `sample-044`)
+  - the harness still has to tolerate all thirty-two without special-casing the runtime session.
 
 ## Backlog
 
@@ -863,4 +894,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revision-display variants, comment focus-state transitions beyond panel and empty-modal toggles, and any additional tracked-delete variants once their real baselines land.
+- Track deeper revisions-view variants, comment focus-state transitions beyond panel and empty-modal toggles, and any additional tracked-delete variants once their real baselines land.

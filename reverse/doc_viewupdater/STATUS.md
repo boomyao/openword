@@ -241,12 +241,26 @@
 - Confirmed the empty-comment-modal-discard sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-040-comment-modal-discard-empty` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 40`.
+- Captured `baseline/samples/sample-041-revisions-mode-hide/` as the first explicit revision-mode-hide sample.
+- Confirmed the revision-mode-hide sample switches `APP.view.openApi.setRevisionsMode(1)` from the default visible mode to the hidden mode, collapses the captured layout from `pageCount: 5` to `pageCount: 1`, and clears rendered revision cards.
+- Confirmed the revision-mode-hide sample produces `recordCount: 50`, `updatedPages: [0]`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Captured `baseline/samples/sample-042-revisions-mode-show/` as the paired explicit revision-mode-show sample.
+- Confirmed the revision-mode-show sample restores `APP.view.openApi.setRevisionsMode(0)` from the hidden mode to the visible mode, expands the captured layout from `pageCount: 1` to `pageCount: 2`, and restores rendered revision cards.
+- Confirmed the revision-mode-show sample produces `recordCount: 82`, `updatedPages: [0,1]`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Captured `baseline/samples/sample-043-show-revisions-and-comments-hide/` as the first explicit `setShowRevisionsAndComments(false)` sample.
+- Confirmed the show-revisions-and-comments-hide sample keeps layout stable, clears rendered revision/comment cards, and leaves `updatedPages`, `lookaheadCount`, and `rollbackCount` empty.
+- Captured `baseline/samples/sample-044-show-revisions-and-comments-show/` as the paired explicit `setShowRevisionsAndComments(true)` sample.
+- Confirmed the show-revisions-and-comments-show sample restores rendered revision/comment cards without layout drift and also leaves `updatedPages`, `lookaheadCount`, and `rollbackCount` empty.
+- Added a new snapshot-backed `view-mode-change` replay delta for `revisions-mode-hide` and `revisions-mode-show`.
+- Refactored snapshot-backed updater paths through a shared helper so style, tracked-delete, comment-deletion, annotation-change, and view-mode transitions all reuse the same section/page/annotation restore path.
+- Confirmed `sample-041` through `sample-044` all pass `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 44`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first forty verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond comment-panel and empty-modal toggles toward deeper revision-display variants and tracked-delete combinations.
+- Extending the implementation scaffold from the first forty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode and show/hide toggles toward deeper revisions-view variants and tracked-delete combinations.
 
 ## Next Entry
 
-- Use the now-green comment-panel and empty-modal baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.
+- Use the now-green revision-mode and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally deeper revisions-view variants or tracked-delete combinations, while preserving full trace and replay coverage.
