@@ -1274,12 +1274,34 @@ Keep it updated as new evidence lands.
 - Real clear-button behavior is now better constrained even though it is not yet promotable as a formal sample:
   - under a real open panel state whose `users/types/from/to/timeRange` were all non-default, clicking the panel clear button left `revisionFilterParams` unchanged in the current runtime
   - because that path produced no semantic delta, it was recorded as runtime evidence rather than promoted to a replay sample
+- Two additional `timeRange` workflows now prove that local time-range state can also drive visible rendered-output changes:
+  - `baseline/samples/sample-083-revision-filter-set-time-range-future-hide-cards/` created.
+  - `baseline/samples/sample-084-revision-filter-clear-time-range-future-restore-cards/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions:
+    - apply a future-only `timeRange` on the open revision-filter panel
+    - clear that future-only `timeRange` back to the default open-panel filter state
+  - Trace summaries observed:
+    - `sample-083`: `recordCount: 4`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-084`: `recordCount: 6`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - `sample-083` contracts the captured rendered revision layer from `4` nodes to `1` node while moving the semantic delta into `annotations.revisionFilterParams.timeRange`
+    - `sample-084` restores that rendered revision layer from `1` node back to `4` while clearing `timeRange` to `null`
+- `sample-083` and `sample-084` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-083` and `sample-084` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 84`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first eighty-two verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, `timeRange` transitions, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
+- Extend the executable replay path from the first eighty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, `timeRange` transitions, visible `timeRange` rendered-output changes, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -1325,7 +1347,8 @@ Keep it updated as new evidence lands.
   - layout-stable revision-filter panel close reset plus reopen normalization from a real active type-filtered UI state (`sample-075` and `sample-076`)
   - layout-stable revision-filter reviewer/date composite set plus clear (`sample-077` and `sample-078`)
   - layout-stable local `timeRange` set plus close-reset and full composite set/clear with `timeRange` (`sample-079` through `sample-082`)
-  - the harness still has to tolerate all eighty-two without special-casing the runtime session.
+  - layout-stable future-only `timeRange` hide/restore workflows with visible rendered-output drift (`sample-083` and `sample-084`)
+  - the harness still has to tolerate all eighty-four without special-casing the runtime session.
 
 ## Backlog
 
@@ -1334,4 +1357,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as reviewer/date combinations that visibly alter rendered output, additional `timeRange` workflows that produce visible output rather than local-only state, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as reviewer/date/time-range combinations on richer revision sets, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.

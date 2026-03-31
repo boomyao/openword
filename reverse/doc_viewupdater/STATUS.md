@@ -445,12 +445,23 @@
   - with a non-default `users/types/from/to/timeRange` filter state already applied, clicking the panel clear button left `revisionFilterParams` unchanged in the current runtime
   - because that path produced no semantic delta, it was recorded as runtime evidence rather than promoted to a formal replay sample
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 82`.
+- Captured `baseline/samples/sample-083-revision-filter-set-time-range-future-hide-cards/` as the first explicit visible-output `timeRange` sample.
+- Confirmed the revision-filter-set-time-range-future-hide-cards sample starts from the default open filter-panel state, keeps page geometry stable, and moves the semantic delta into `annotations.revisionFilterParams.timeRange`.
+- Confirmed the revision-filter-set-time-range-future-hide-cards sample contracts the rendered revision layer from `4` nodes to `1` node in the current runtime, proving that future-only `timeRange` can affect visible revision-card rendering rather than behaving like a purely local panel field.
+- Confirmed the revision-filter-set-time-range-future-hide-cards sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-083-revision-filter-set-time-range-future-hide-cards` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-084-revision-filter-clear-time-range-future-restore-cards/` as the paired visible-output `timeRange` restore sample.
+- Confirmed the revision-filter-clear-time-range-future-restore-cards sample starts from that future-only `timeRange` state, keeps layout stable, and clears `annotations.revisionFilterParams.timeRange` back to `null`.
+- Confirmed the revision-filter-clear-time-range-future-restore-cards sample restores the rendered revision layer from `1` node back to `4`, proving the hidden side revision cards come back as soon as the future-only `timeRange` is removed.
+- Confirmed the revision-filter-clear-time-range-future-restore-cards sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-084-revision-filter-clear-time-range-future-restore-cards` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 84`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first eighty-two verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first eighty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, visible `timeRange` output drift, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally a reviewer/date/time-range combination that visibly changes rendered output or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, visible `timeRange` rendered-output drift, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally a reviewer/date/time-range combination on a richer revision set or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
