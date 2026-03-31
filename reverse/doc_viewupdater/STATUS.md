@@ -292,12 +292,34 @@
 - Confirmed the revision-filter-restore-current-user sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-052-revision-filter-restore-current-user` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 52`.
+- Extended the executable annotation contract so revision-filter state is now captured and replayed explicitly:
+  - `src/doc_viewupdater/types.ts` now includes `revisionFilterOpen` and normalized `revisionFilterParams`.
+  - `reverse/doc_viewupdater/runtime/capture-helper.js` now snapshots filter-panel open state plus normalized `users/types/from/to` values.
+  - `src/doc_viewupdater/adapters/baseline.ts` now clones those fields into replay expectations.
+- Captured `baseline/samples/sample-053-revision-filter-exclude-delete/` as the next explicit revision-filter-value sample for the live delete revision.
+- Confirmed the revision-filter-exclude-delete sample starts from the open filter-panel state, keeps the full five-page layout stable, and contracts the rendered revision stack from the full format+delete state to the filtered format-only state.
+- Confirmed the revision-filter-exclude-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-053-revision-filter-exclude-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-054-revision-filter-restore-delete/` as the paired explicit delete-filter-restore sample.
+- Confirmed the revision-filter-restore-delete sample starts from that filtered format-only state, keeps the full five-page layout stable, and restores the rendered revision stack back to the full format+delete state without layout drift.
+- Confirmed the revision-filter-restore-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-054-revision-filter-restore-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 54`.
+- Captured `baseline/samples/sample-055-revision-filter-set-from-date/` as the first explicit revision-filter-date sample.
+- Confirmed the revision-filter-set-from-date sample starts from the open filter-panel baseline, keeps page geometry and rendered revision cards stable, and moves the semantic delta entirely into `annotations.revisionFilterParams.from`.
+- Confirmed the revision-filter-set-from-date sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-055-revision-filter-set-from-date` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-056-revision-filter-clear-from-date/` as the paired explicit revision-filter-date-clear sample.
+- Confirmed the revision-filter-clear-from-date sample starts from the future-date-filtered state, keeps page geometry and rendered revision cards stable, and clears `annotations.revisionFilterParams.from` back to `null`.
+- Confirmed the revision-filter-clear-from-date sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-056-revision-filter-clear-from-date` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 56`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first fifty-two verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, and reviewer-filter toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first fifty-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, and date-filter toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations, `to`-date/clear transitions, or another stable review-filter workflow, while preserving full trace and replay coverage.

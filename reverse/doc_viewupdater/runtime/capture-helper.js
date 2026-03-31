@@ -330,6 +330,40 @@
     }
   }
 
+  function snapshotFilterOption(option) {
+    if (!option || typeof option !== "object") {
+      return null;
+    }
+    const label = typeof option.label === "string" ? option.label : null;
+    const value = typeof option.value === "string" ? option.value : null;
+    if (!label && !value) {
+      return null;
+    }
+    return {
+      label: label || "",
+      value: value || "",
+    };
+  }
+
+  function snapshotRevisionFilterParams(globalThis) {
+    try {
+      const params = globalThis.APP?.view?.workspace?.revisionComment?.revisionFilterParams;
+      if (!params || typeof params !== "object") {
+        return null;
+      }
+      const users = Array.isArray(params.users) ? params.users.map(snapshotFilterOption).filter(Boolean) : [];
+      const types = Array.isArray(params.types) ? params.types.map(snapshotFilterOption).filter(Boolean) : [];
+      return {
+        users,
+        types,
+        from: typeof params.from === "string" ? params.from : null,
+        to: typeof params.to === "string" ? params.to : null,
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
   function snapshotAnnotations(globalThis) {
     const revisionStream =
       globalThis.APP?.data?.doc?.textStream?.getRevisionTextStream?.() ||
@@ -347,6 +381,8 @@
           ? revisionComment.revisionVisibleStatus
           : !!revisionComment?.revisionVisible,
       commentsVisible: !!revisionComment?._commentVisible,
+      revisionFilterOpen: !!globalThis.document.querySelector(".revision-filter-panel"),
+      revisionFilterParams: snapshotRevisionFilterParams(globalThis),
       revisions: snapshotRevisions(globalThis),
       comments: snapshotComments(globalThis),
       rendered: snapshotRenderedAnnotations(globalThis),

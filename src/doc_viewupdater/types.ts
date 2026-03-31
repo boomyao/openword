@@ -100,10 +100,24 @@ export interface CommentDraftSnapshot {
   rect?: Rect;
 }
 
+export interface AnnotationFilterOption {
+  label: string;
+  value: string;
+}
+
+export interface RevisionFilterSnapshot {
+  users: AnnotationFilterOption[];
+  types: AnnotationFilterOption[];
+  from?: string | null;
+  to?: string | null;
+}
+
 export interface AnnotationState {
   trackChanges: boolean;
   revisionVisible?: boolean;
   commentsVisible?: boolean;
+  revisionFilterOpen?: boolean;
+  revisionFilterParams?: RevisionFilterSnapshot | null;
   revisions: RevisionSnapshot[];
   comments: CommentSnapshot[];
   rendered: AnnotationRenderSnapshot[];

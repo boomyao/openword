@@ -1,5 +1,6 @@
 import type {
   AnnotationState,
+  AnnotationFilterOption,
   AnnotationRenderSnapshot,
   BaselineSample,
   BaselineStep,
@@ -9,6 +10,7 @@ import type {
   Range,
   Rect,
   RevisionSnapshot,
+  RevisionFilterSnapshot,
   Section,
   TextDelta,
   UpdaterSnapshot,
@@ -70,12 +72,30 @@ function cloneCommentDraft(commentDraft?: CommentDraftSnapshot | null): CommentD
   };
 }
 
+function cloneFilterOption(option: AnnotationFilterOption): AnnotationFilterOption {
+  return { ...option };
+}
+
+function cloneRevisionFilter(
+  revisionFilter?: RevisionFilterSnapshot | null,
+): RevisionFilterSnapshot | null | undefined {
+  if (revisionFilter == null) {
+    return revisionFilter;
+  }
+  return {
+    ...revisionFilter,
+    users: revisionFilter.users.map(cloneFilterOption),
+    types: revisionFilter.types.map(cloneFilterOption),
+  };
+}
+
 function cloneAnnotations(annotations?: AnnotationState): AnnotationState | undefined {
   if (!annotations) {
     return undefined;
   }
   return {
     ...annotations,
+    revisionFilterParams: cloneRevisionFilter(annotations.revisionFilterParams),
     revisions: annotations.revisions.map(cloneRevision),
     comments: annotations.comments.map(cloneComment),
     rendered: annotations.rendered.map(cloneRender),
