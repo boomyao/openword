@@ -265,12 +265,30 @@
 - Confirmed `sample-045-revisions-frame-hide` passes through `view-mode-change`, while `sample-046-revisions-frame-show` passes through the existing `annotation-change` replay path without any additional source edits.
 - Confirmed `sample-045` and `sample-046` both pass `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 46`.
+- Captured `baseline/samples/sample-047-revision-filter-panel-open/` as the first explicit revision-filter-panel-open sample.
+- Confirmed the revision-filter-panel-open sample starts from the closed filter-panel baseline, keeps the full five-page layout stable, and adds one extra rendered `revision-modal` layer.
+- Confirmed the revision-filter-panel-open sample produces `recordCount: 26` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-047-revision-filter-panel-open` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-048-revision-filter-panel-close/` as the paired explicit revision-filter-panel-close sample.
+- Confirmed the revision-filter-panel-close sample starts from the open filter-panel state, keeps the full five-page layout stable, and restores the closed rendered revision stack without layout drift.
+- Confirmed the revision-filter-panel-close sample produces `recordCount: 26` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-048-revision-filter-panel-close` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 48`.
+- Captured `baseline/samples/sample-049-revision-filter-exclude-format/` as the first explicit revision-filter-value sample.
+- Confirmed the revision-filter-exclude-format sample starts from the open filter-panel state, keeps the full five-page layout stable, and shrinks the rendered revision-filter stack from four layers to one while preserving the underlying revision data.
+- Confirmed the revision-filter-exclude-format sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-049-revision-filter-exclude-format` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-050-revision-filter-restore-format/` as the paired explicit revision-filter-value-restore sample.
+- Confirmed the revision-filter-restore-format sample starts from the filtered one-layer state, keeps the full five-page layout stable, and restores the rendered revision-filter stack from one layer back to four without layout drift.
+- Confirmed the revision-filter-restore-format sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-050-revision-filter-restore-format` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 50`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first forty-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode and frame/show toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first fifty verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, and filter-value toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.

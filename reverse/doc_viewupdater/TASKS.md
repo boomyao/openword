@@ -875,12 +875,58 @@ Keep it updated as new evidence lands.
   - `sample-046-revisions-frame-show` replays through the existing `annotation-change` semantic delta.
 - `sample-045` and `sample-046` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 46`.
+- Forty-seventh and forty-eighth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-047-revision-filter-panel-open/` created.
+  - `baseline/samples/sample-048-revision-filter-panel-close/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - open the revision filter panel through `APP.view.openApi.toggleRevisionFilterPanel(true)`
+    - close the revision filter panel through `APP.view.openApi.toggleRevisionFilterPanel(false)`
+  - Trace summaries observed:
+    - `sample-047`: `recordCount: 26`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-048`: `recordCount: 26`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - `sample-047` adds one extra rendered revision-modal layer from the closed-panel baseline
+    - `sample-048` restores the closed-panel rendered revision stack without layout drift
+- Revision-filter panel transitions now have captured executable contracts:
+  - `sample-047` and `sample-048` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-047` and `sample-048` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 48`.
+- Forty-ninth and fiftieth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-049-revision-filter-exclude-format/` created.
+  - `baseline/samples/sample-050-revision-filter-restore-format/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - exclude the `Formatting` revision type from the open revision-filter panel through `handleRevisionFilterParamsChange(...)`
+    - restore the `Formatting` revision type in the same revision-filter panel through `handleRevisionFilterParamsChange(...)`
+  - Trace summaries observed:
+    - `sample-049`: `recordCount: 4`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-050`: `recordCount: 6`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - `sample-049` shrinks the rendered revision-filter stack from four layers to one while preserving the underlying revision data
+    - `sample-050` restores that rendered revision-filter stack from one layer back to four without layout drift
+- Revision-filter value transitions now have captured executable contracts:
+  - `sample-049` and `sample-050` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-049` and `sample-050` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 50`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first forty-six verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode and frame/show toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
+- Extend the executable replay path from the first fifty verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel, and filter-value toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -909,7 +955,9 @@ Keep it updated as new evidence lands.
   - layout-stable `setShowRevisionsAndComments(...)` hide/show (`sample-043` and `sample-044`)
   - layout-changing `setShowRevisionsFrame(false)` hide (`sample-045`)
   - reduced-layout `setShowRevisionsFrame(true)` restore (`sample-046`)
-  - the harness still has to tolerate all thirty-four without special-casing the runtime session.
+  - layout-stable revision-filter panel open/close (`sample-047` and `sample-048`)
+  - layout-stable revision-filter value exclude/restore for the current `Formatting` revision type (`sample-049` and `sample-050`)
+  - the harness still has to tolerate all thirty-eight without special-casing the runtime session.
 
 ## Backlog
 
@@ -918,4 +966,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus comment focus-state transitions beyond panel and empty-modal toggles and any additional tracked-delete variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter value workflows, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
