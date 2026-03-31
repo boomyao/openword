@@ -486,17 +486,94 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for promotion because the current delete path already matches the captured anchor contraction and comment render state.
 - `sample-017-comment-reply-delete` now passes trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 17`.
+- Runtime annotation capture now preserves comment resolve-state UI:
+  - `runtime/capture-helper.js` now folds comment-modal checkbox state and editor-open state into rendered annotation `className`.
+  - This makes `resolve/unresolve` workflows structurally visible to the executable baseline contract.
+- Eighteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-018-comment-resolve-existing/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one root comment, then click the comment resolve checkbox once.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 40`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state is an unresolved root comment with the checkbox icon unchecked
+    - the after state flips the checkbox to checked and opens the comment editor affordance
+    - the live document was restored after capture by deleting the temporary comment
+- Nineteenth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-019-comment-unresolve-existing/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one root comment, resolve it in setup, then click the resolve checkbox again to unresolve it.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 28`
+    - `updatedPages: []`
+    - `lookaheadCount: 0`
+    - `rollbackCount: 0`
+  - Runtime behavior observed:
+    - the before state is a resolved root comment with the checkbox icon checked
+    - the after state flips the checkbox back to unchecked while keeping layout stable
+    - the live document was restored after capture by deleting the temporary comment
+- Resolve and unresolve now have captured executable contracts:
+  - `sample-018-comment-resolve-existing` and `sample-019-comment-unresolve-existing` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required because both workflows change annotation render state without changing layout geometry or engineState ranges.
+- Twentieth real sample captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-020-comment-delete-resolved/` created.
+  - Artifacts landed:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample action is create one root comment, resolve it in setup, then delete the resolved root comment by id.
+  - Stable summary observed:
+    - `page: 1/5`
+    - `section: 1/2`
+    - `line: 1`
+    - `column: 1`
+    - `words: 1687`
+  - Trace summary observed:
+    - `recordCount: 100`
+    - `updatedPages: [0]`
+    - `lookaheadCount: 31`
+    - `rollbackCount: 31`
+  - Runtime behavior observed:
+    - the before state is a resolved root comment with the checkbox icon checked
+    - the delete action removes the comment, the checkbox disappears, and the first visible line contracts from `0:2` to `0:1`
+    - the action itself restores the live document to the no-comment baseline
+- `sample-018`, `sample-019`, and `sample-020` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 20`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first seventeen verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment reply deletion, ideally comment resolve/unresolve.
+- Extend the executable replay path from the first twenty verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond resolve/unresolve and resolved delete, ideally revision visibility or comment visibility.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable comment lifecycle changes beyond edit/reply/delete while preserving the now-green regression set.
+- The next executable replay step should target a mutation that produces durable revision/comment visibility changes beyond resolve/unresolve/delete while preserving the now-green regression set.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
@@ -504,7 +581,9 @@ Keep it updated as new evidence lands.
   - annotation-only revision removal with stable geometry (`sample-014` and `sample-015`)
   - zero-page-invalidation draft cancellation (`sample-016`)
   - trace-rich reply deletion with page-0 invalidation and root-comment survival (`sample-017`)
-  - the harness still has to tolerate all six without special-casing the runtime session.
+  - layout-stable resolve/unresolve with checkbox-only annotation drift (`sample-018` and `sample-019`)
+  - trace-rich resolved-root deletion with page-0 invalidation and full anchor contraction (`sample-020`)
+  - the harness still has to tolerate all eight without special-casing the runtime session.
 
 ## Backlog
 
@@ -513,4 +592,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track comment resolve/unresolve and any additional tracked-delete variants once their real baselines land.
+- Track revision visibility, comment visibility, and any additional tracked-delete variants once their real baselines land.

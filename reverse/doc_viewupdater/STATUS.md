@@ -142,12 +142,26 @@
 - Corrected the sample metadata so the reverted live-document summary reflects the actual restore sequence: delete the remaining root comment, then press `ArrowLeft` back to `Column 1`.
 - Confirmed `sample-017-comment-reply-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the current generic delete replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 17`.
+- Extended `runtime/capture-helper.js` so rendered annotation snapshots now encode comment resolve checkbox state and editor-open state in `className`.
+- Captured `baseline/samples/sample-018-comment-resolve-existing/` as the first explicit comment-resolve sample.
+- Confirmed the resolve sample starts from an unresolved root comment and flips the checkbox icon from unchecked to checked without changing page geometry.
+- Confirmed the resolve sample produces `recordCount: 40` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-018-comment-resolve-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-019-comment-unresolve-existing/` as the paired explicit comment-unresolve sample.
+- Confirmed the unresolve sample starts from a resolved root comment and flips the checkbox icon from checked back to unchecked while keeping page geometry stable.
+- Confirmed the unresolve sample produces `recordCount: 28` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-019-comment-unresolve-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-020-comment-delete-resolved/` as the first explicit resolved-root-delete sample.
+- Confirmed the resolved-delete sample starts from a resolved root comment and removes it by id, contracting the first visible line from `0:2` back to `0:1`.
+- Confirmed the resolved-delete sample produces `recordCount: 100`, `updatedPages: [0]`, `lookaheadCount: 31`, and `rollbackCount: 31`.
+- Confirmed `sample-020-comment-delete-resolved` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `comment-deletion` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 20`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first seventeen verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from reply deletion toward comment resolve/unresolve.
+- Extending the implementation scaffold from the first twenty verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves from resolve/unresolve and resolved delete toward revision/comment visibility toggles.
 
 ## Next Entry
 
-- Use the now-green reply lifecycle baselines as the reference point for the next comment workflow sample, ideally resolve/unresolve, while preserving full trace and replay coverage.
+- Use the now-green resolve/unresolve and resolved-delete baselines as the reference point for the next revision/comment workflow sample, ideally revision visibility or comment visibility, while preserving full trace and replay coverage.

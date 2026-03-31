@@ -271,7 +271,24 @@
             return null;
           }
           const rect = snapshotRect(element.getBoundingClientRect());
-          const key = [element.className, text, rect?.top, rect?.left].join("|");
+          const stateTokens = [];
+          if (element.matches(".comment-modal, .cr-comment, .cr-comment .comment-modal")) {
+            const resolveIconClass = element.querySelector(".resolve-status i")?.className;
+            if (typeof resolveIconClass === "string" && resolveIconClass.length > 0) {
+              stateTokens.push(`resolve:${resolveIconClass}`);
+            }
+            const hasEditor =
+              !!element.querySelector(".comment-editor-wrap") ||
+              !!element.querySelector(".comment-editor-placeholder") ||
+              !!element.querySelector("[contenteditable='true']") ||
+              !!element.querySelector("textarea");
+            stateTokens.push(`editor:${hasEditor ? "open" : "closed"}`);
+          }
+          const className =
+            typeof element.className === "string"
+              ? [element.className, ...stateTokens].join(" ").trim()
+              : stateTokens.join(" ");
+          const key = [className, text, rect?.top, rect?.left].join("|");
           if (seen.has(key)) {
             return null;
           }
@@ -284,7 +301,7 @@
                   ? "comment-modal"
                   : "annotation-render",
             id: typeof element.dataset?.id === "string" ? element.dataset.id : null,
-            className: typeof element.className === "string" ? element.className : "",
+            className,
             text,
             rect: rect || undefined,
           };
