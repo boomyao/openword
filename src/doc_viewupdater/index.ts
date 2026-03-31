@@ -9,4 +9,7 @@ export * from "./measurement/font-metrics";
 export * from "./render/canvas-renderer";
 export * from "./adapters/wps-trace";
 export * from "./adapters/baseline";
+export * from "./annotation/fields";
+export * from "./annotation/runtime";
 export * from "./annotation/state";
+export * from "./annotation/semantic";

@@ -142,6 +142,14 @@ export interface AnnotationPatch {
   commentDraft?: CommentDraftSnapshot | null;
 }
 
+export type AnnotationSemanticDeltaKind =
+  | "annotation-change"
+  | "revision-filter-change"
+  | "review-visibility-change"
+  | "comment-state-change"
+  | "revision-state-change"
+  | "annotation-render-change";
+
 export interface EngineState {
   updatedPages: number[];
   lookaheads: Lookahead[];
@@ -222,12 +230,7 @@ export interface TextDelta {
     | "paragraph-break"
     | "style-change"
     | "view-mode-change"
-    | "annotation-change"
-    | "revision-filter-change"
-    | "review-visibility-change"
-    | "comment-state-change"
-    | "revision-state-change"
-    | "annotation-render-change"
+    | AnnotationSemanticDeltaKind
     | "tracked-delete"
     | "comment-deletion";
   pos: number;

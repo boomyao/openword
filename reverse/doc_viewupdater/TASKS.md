@@ -5,6 +5,23 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Shared-field semantic runtime landed:
+  - `src/doc_viewupdater/annotation/fields.ts` now owns the field surface for every annotation semantic family.
+  - `src/doc_viewupdater/annotation/runtime.ts` now applies semantic annotation deltas through family-specific runtime entry points instead of a generic merge path.
+  - Those runtime entry points now split again by patch shape:
+    - revision-filter panel vs param vs render
+    - review visibility track-changes vs comment visibility vs revision visibility vs render-only
+    - comment draft/state vs render-only
+    - revision collection vs render-only
+  - `src/doc_viewupdater/annotation/state.ts` now exposes `pickAnnotationPatchFields(...)` so baseline projection and runtime execution share one field picker.
+  - `src/doc_viewupdater/updater.ts` now delegates semantic annotation replay to those family runtimes.
+  - Representative patch surfaces remain stable after the refactor:
+    - `sample-014` -> `revision-state-change` with `["rendered","revisions"]`
+    - `sample-021` -> `review-visibility-change` with `["rendered"]`
+    - `sample-025` -> `comment-state-change` with `["commentDraft","rendered"]`
+    - `sample-047` -> `revision-filter-change` with `["rendered"]`
+    - `sample-091` -> `revision-filter-change` with `["rendered","revisionFilterParams"]`
+  - `run-all-regressions.ts` stays `ok: true` with `sampleCount: 94`.
 - `README.md` created for the static reverse scaffold.
 - Static scaffold scripts created:
   - `scripts/beautify.mjs`

@@ -14,6 +14,10 @@ import {
   cloneAnnotationState,
   diffAnnotationState,
 } from "../annotation/state";
+import {
+  classifyAnnotationSemanticKind,
+  projectAnnotationPatch,
+} from "../annotation/semantic";
 
 function cloneRange(range?: Range): Range | undefined {
   return range ? { ...range } : undefined;
@@ -299,10 +303,6 @@ export function inferCommentDeletionDelta(step: BaselineStep): TextDelta | null 
   };
 }
 
-function hasOwn<T extends object>(value: T, key: keyof T): boolean {
-  return Object.prototype.hasOwnProperty.call(value, key);
-}
-
 function layoutSnapshotsChanged(step: BaselineStep): boolean {
   return (
     step.before.pageCount !== step.stableAfter.pageCount ||
@@ -310,58 +310,6 @@ function layoutSnapshotsChanged(step: BaselineStep): boolean {
     JSON.stringify(step.before.pages) !== JSON.stringify(step.stableAfter.pages) ||
     JSON.stringify(step.before.objects) !== JSON.stringify(step.stableAfter.objects)
   );
-}
-
-function inferSemanticAnnotationKind(step: BaselineStep, annotationPatch: NonNullable<ReturnType<typeof diffAnnotationState>>) {
-  const operation = typeof step.input.operation === "string" ? step.input.operation : "";
-
-  if (
-    step.type.startsWith("revision-filter-") ||
-    operation.startsWith("revision-filter-") ||
-    hasOwn(annotationPatch, "revisionFilterOpen") ||
-    hasOwn(annotationPatch, "revisionFilterParams")
-  ) {
-    return "revision-filter-change" as const;
-  }
-
-  if (
-    step.type.startsWith("track-changes-") ||
-    step.type.startsWith("revision-visibility-") ||
-    step.type.startsWith("comment-visibility-") ||
-    step.type.startsWith("revision-bubbles-") ||
-    step.type.startsWith("comment-disable-") ||
-    step.type.startsWith("comment-enable-") ||
-    step.type.startsWith("comment-panel-") ||
-    step.type.startsWith("show-revisions-and-comments-") ||
-    hasOwn(annotationPatch, "trackChanges") ||
-    hasOwn(annotationPatch, "revisionVisible") ||
-    hasOwn(annotationPatch, "commentsVisible")
-  ) {
-    return "review-visibility-change" as const;
-  }
-
-  if (
-    step.type.startsWith("comment-") ||
-    operation.includes("comment") ||
-    hasOwn(annotationPatch, "comments") ||
-    hasOwn(annotationPatch, "commentDraft")
-  ) {
-    return "comment-state-change" as const;
-  }
-
-  if (
-    step.type.startsWith("revision-") ||
-    operation.includes("revision") ||
-    hasOwn(annotationPatch, "revisions")
-  ) {
-    return "revision-state-change" as const;
-  }
-
-  if (hasOwn(annotationPatch, "rendered")) {
-    return "annotation-render-change" as const;
-  }
-
-  return "annotation-change" as const;
 }
 
 export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null {
@@ -379,7 +327,11 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
 
   const rangeHint = readRangeHint(step) ?? { pos: 0, len: 0 };
   const annotationPatch = diffAnnotationState(step.before.annotations, step.stableAfter.annotations);
-  const kind = annotationPatch ? inferSemanticAnnotationKind(step, annotationPatch) : "annotation-change";
+  const operation = typeof step.input.operation === "string" ? step.input.operation : "";
+  const kind = annotationPatch
+    ? classifyAnnotationSemanticKind(step.type, operation, annotationPatch)
+    : "annotation-change";
+  const semanticPatch = projectAnnotationPatch(kind, annotationPatch ?? undefined);
   const includeLayoutSnapshot = layoutSnapshotsChanged(step);
 
   return {
@@ -396,7 +348,7 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
     expectedAnnotations: kind === "annotation-change"
       ? cloneAnnotationState(step.stableAfter.annotations) ?? undefined
       : undefined,
-    annotationPatch: cloneAnnotationPatch(annotationPatch ?? undefined),
+    annotationPatch: cloneAnnotationPatch(semanticPatch),
   };
 }
 

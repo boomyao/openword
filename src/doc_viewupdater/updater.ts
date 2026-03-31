@@ -2,9 +2,11 @@ import { pendingByOutdatedRange } from "./invalidation/range";
 import { closureRollback, pendingByOutdatedAndResumeInfo, resumeByLookaheads } from "./recovery/lookahead";
 import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
-import { applyAnnotationPatch, cloneAnnotationState } from "./annotation/state";
+import { cloneAnnotationState } from "./annotation/state";
+import { applySemanticAnnotationPatch } from "./annotation/runtime";
 import type {
   AnnotationState,
+  AnnotationSemanticDeltaKind,
   DocumentModel,
   LayoutPage,
   Lookahead,
@@ -243,23 +245,23 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private applyRevisionFilterChange(delta: TextDelta): UpdateResult {
-    return this.applySemanticAnnotationDelta(delta);
+    return this.applySemanticAnnotationDelta("revision-filter-change", delta);
   }
 
   private applyReviewVisibilityChange(delta: TextDelta): UpdateResult {
-    return this.applySemanticAnnotationDelta(delta);
+    return this.applySemanticAnnotationDelta("review-visibility-change", delta);
   }
 
   private applyCommentStateChange(delta: TextDelta): UpdateResult {
-    return this.applySemanticAnnotationDelta(delta);
+    return this.applySemanticAnnotationDelta("comment-state-change", delta);
   }
 
   private applyRevisionStateChange(delta: TextDelta): UpdateResult {
-    return this.applySemanticAnnotationDelta(delta);
+    return this.applySemanticAnnotationDelta("revision-state-change", delta);
   }
 
   private applyAnnotationRenderChange(delta: TextDelta): UpdateResult {
-    return this.applySemanticAnnotationDelta(delta);
+    return this.applySemanticAnnotationDelta("annotation-render-change", delta);
   }
 
   private applyAnnotationChange(delta: TextDelta): UpdateResult {
@@ -468,7 +470,7 @@ export class DocViewUpdater implements UpdaterHooks {
     }
   }
 
-  private applySemanticAnnotationDelta(delta: TextDelta): UpdateResult {
+  private applySemanticAnnotationDelta(kind: AnnotationSemanticDeltaKind, delta: TextDelta): UpdateResult {
     const affectedPage = this.findFirstAffectedPage(delta);
 
     if (delta.expectedSections?.length) {
@@ -493,7 +495,12 @@ export class DocViewUpdater implements UpdaterHooks {
     this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
 
     if (delta.annotationPatch) {
-      this.annotations = applyAnnotationPatch(this.annotations, delta.annotationPatch, delta.expectedAnnotations);
+      this.annotations = applySemanticAnnotationPatch(
+        kind,
+        this.annotations,
+        delta.annotationPatch,
+        delta.expectedAnnotations,
+      );
     } else {
       this.applyExpectedAnnotations(delta);
     }

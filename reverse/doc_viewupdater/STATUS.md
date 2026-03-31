@@ -2,6 +2,25 @@
 
 ## Completed This Round
 
+- Tightened the annotation semantic runtime so baseline inference and updater execution now share one field-ownership table instead of maintaining separate semantic field lists.
+- Added `src/doc_viewupdater/annotation/fields.ts` to centralize the allowed patch surface for every annotation semantic family.
+- Added `src/doc_viewupdater/annotation/runtime.ts` so semantic annotation deltas now execute through family-specific runtime applicators:
+  - `revision-filter-change`
+  - `review-visibility-change`
+  - `comment-state-change`
+  - `revision-state-change`
+  - `annotation-render-change`
+- Split those family applicators one layer deeper by patch shape, so runtime dispatch now distinguishes panel/filter-param/render paths for revision filters, track/comment/revision visibility paths, comment draft vs render paths, and revision collection vs render paths.
+- Extended `src/doc_viewupdater/annotation/state.ts` with `pickAnnotationPatchFields(...)` so both baseline projection and runtime patch application use the same field picker.
+- Reworked `src/doc_viewupdater/updater.ts` so semantic annotation replay delegates to the family runtime applicator instead of directly projecting and merging a generic patch in `DocViewUpdater`.
+- Reconfirmed representative patch surfaces after the runtime refactor:
+  - `sample-014` -> `revision-state-change` with `["rendered","revisions"]`
+  - `sample-021` -> `review-visibility-change` with `["rendered"]`
+  - `sample-025` -> `comment-state-change` with `["commentDraft","rendered"]`
+  - `sample-047` -> `revision-filter-change` with `["rendered"]`
+  - `sample-091` -> `revision-filter-change` with `["rendered","revisionFilterParams"]`
+- Confirmed `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94` after the shared-field/runtime refactor.
+
 - Reoriented the implementation from sample accumulation toward code reconstruction, while keeping the existing 94-sample regression set as the executable guardrail.
 - Added `src/doc_viewupdater/annotation/state.ts` so annotation state now has explicit clone, diff, and patch-apply helpers instead of relying only on full snapshot overwrite.
 - Extended `src/doc_viewupdater/types.ts` with `AnnotationPatch` plus semantic delta kinds for:

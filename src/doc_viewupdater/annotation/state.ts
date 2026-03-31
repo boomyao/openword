@@ -11,6 +11,7 @@ import type {
   RevisionFilterTimeRange,
   RevisionSnapshot,
 } from "../types";
+import type { AnnotationPatchField } from "./fields";
 
 function cloneRange(range?: Range): Range | undefined {
   return range ? { ...range } : undefined;
@@ -131,6 +132,33 @@ export function cloneAnnotationPatch(annotationPatch?: AnnotationPatch): Annotat
     patch.commentDraft = cloneCommentDraft(annotationPatch.commentDraft) ?? null;
   }
   return patch;
+}
+
+function hasOwn<T extends object>(value: T, key: keyof T): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+export function pickAnnotationPatchFields(
+  annotationPatch: AnnotationPatch | undefined,
+  fields: AnnotationPatchField[],
+): AnnotationPatch | undefined {
+  if (!annotationPatch) {
+    return undefined;
+  }
+
+  const source = cloneAnnotationPatch(annotationPatch);
+  if (!source) {
+    return undefined;
+  }
+
+  const patch: AnnotationPatch = {};
+  for (const field of fields) {
+    if (hasOwn(source, field)) {
+      patch[field] = source[field];
+    }
+  }
+
+  return Object.keys(patch).length > 0 ? patch : undefined;
 }
 
 function stableEqual(left: unknown, right: unknown): boolean {
