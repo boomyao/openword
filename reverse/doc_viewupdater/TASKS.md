@@ -1217,12 +1217,34 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-075` and `sample-076` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 76`.
+- Two richer reviewer/date reset combinations now have captured executable contracts:
+  - `baseline/samples/sample-077-revision-filter-set-reviewer-date-composite/` created.
+  - `baseline/samples/sample-078-revision-filter-clear-reviewer-date-composite/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions:
+    - apply an empty-reviewer plus bounded-date composite on the open revision-filter panel
+    - clear that empty-reviewer plus bounded-date composite back to the default open filter state
+  - Trace summaries observed:
+    - `sample-077`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-078`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - `sample-077` moves the semantic delta across `annotations.revisionFilterParams.users`, `from`, and `to` together while leaving the rendered revision stack visually stable
+    - `sample-078` restores the default current-user plus unbounded-date state while still leaving the rendered revision stack visually stable
+- `sample-077` and `sample-078` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-077` and `sample-078` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 78`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first seventy-six verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
+- Extend the executable replay path from the first seventy-eight verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -1266,7 +1288,8 @@ Keep it updated as new evidence lands.
   - layout-stable revision-filter type narrowing to `Insertions` only plus restore (`sample-071` and `sample-072`)
   - layout-stable revision-filter reviewer clear/restore through an empty reviewer set (`sample-073` and `sample-074`)
   - layout-stable revision-filter panel close reset plus reopen normalization from a real active type-filtered UI state (`sample-075` and `sample-076`)
-  - the harness still has to tolerate all seventy-six without special-casing the runtime session.
+  - layout-stable revision-filter reviewer/date composite set plus clear (`sample-077` and `sample-078`)
+  - the harness still has to tolerate all seventy-eight without special-casing the runtime session.
 
 ## Backlog
 
@@ -1275,4 +1298,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as true clear-button behavior under real UI-derived filter state, richer reviewer/date reset combinations, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as true clear-button behavior under real UI-derived filter state, reviewer/date combinations that visibly alter rendered output, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.

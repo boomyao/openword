@@ -410,12 +410,23 @@
 - Confirmed the revision-filter-panel-open-normalize-reset-state sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-076-revision-filter-panel-open-normalize-reset-state` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 76`.
+- Captured `baseline/samples/sample-077-revision-filter-set-reviewer-date-composite/` as the next explicit reviewer/date composite sample.
+- Confirmed the revision-filter-set-reviewer-date-composite sample starts from the default open filter state, keeps layout stable, and moves the semantic delta across `annotations.revisionFilterParams.users`, `from`, and `to` together.
+- Confirmed the revision-filter-set-reviewer-date-composite sample leaves the rendered revision stack visually stable in this runtime even though reviewer and both date bounds change together.
+- Confirmed the revision-filter-set-reviewer-date-composite sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-077-revision-filter-set-reviewer-date-composite` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-078-revision-filter-clear-reviewer-date-composite/` as the paired reviewer/date composite clear sample.
+- Confirmed the revision-filter-clear-reviewer-date-composite sample starts from that empty-reviewer plus bounded-date state, keeps layout stable, and restores the default current-user plus unbounded-date selection.
+- Confirmed the revision-filter-clear-reviewer-date-composite sample also leaves the rendered revision stack visually stable in this runtime while resetting all three filter axes together.
+- Confirmed the revision-filter-clear-reviewer-date-composite sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-078-revision-filter-clear-reviewer-date-composite` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 78`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first seventy-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first seventy-eight verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally true clear-button behavior under a real UI-derived filter state, a richer reviewer/date reset combination, or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally true clear-button behavior under a real UI-derived filter state, a reviewer/date combination that visibly changes rendered output, or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
