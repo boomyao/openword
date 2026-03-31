@@ -11,6 +11,7 @@ import type {
   Rect,
   RevisionSnapshot,
   RevisionFilterSnapshot,
+  RevisionFilterTimeRange,
   Section,
   TextDelta,
   UpdaterSnapshot,
@@ -76,6 +77,21 @@ function cloneFilterOption(option: AnnotationFilterOption): AnnotationFilterOpti
   return { ...option };
 }
 
+function cloneRevisionFilterTimeRange(
+  timeRange?: RevisionFilterTimeRange,
+): RevisionFilterTimeRange | undefined {
+  if (timeRange == null) {
+    return timeRange;
+  }
+  if (Array.isArray(timeRange)) {
+    return [...timeRange];
+  }
+  if (typeof timeRange === "object") {
+    return { ...timeRange };
+  }
+  return timeRange;
+}
+
 function cloneRevisionFilter(
   revisionFilter?: RevisionFilterSnapshot | null,
 ): RevisionFilterSnapshot | null | undefined {
@@ -86,6 +102,7 @@ function cloneRevisionFilter(
     ...revisionFilter,
     users: revisionFilter.users.map(cloneFilterOption),
     types: revisionFilter.types.map(cloneFilterOption),
+    timeRange: cloneRevisionFilterTimeRange(revisionFilter.timeRange),
   };
 }
 

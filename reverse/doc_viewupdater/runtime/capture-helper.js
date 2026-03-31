@@ -358,6 +358,12 @@
         types,
         from: typeof params.from === "string" ? params.from : null,
         to: typeof params.to === "string" ? params.to : null,
+        timeRange:
+          Array.isArray(params.timeRange)
+            ? params.timeRange.filter((item) => typeof item === "string")
+            : params.timeRange && typeof params.timeRange === "object"
+              ? { ...params.timeRange }
+              : null,
       };
     } catch (error) {
       return null;

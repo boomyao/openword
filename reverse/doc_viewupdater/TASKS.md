@@ -1239,12 +1239,47 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-077` and `sample-078` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 78`.
+- The revision-filter executable contract now models the previously missing local `timeRange` field:
+  - `reverse/doc_viewupdater/runtime/capture-helper.js` now captures `annotations.revisionFilterParams.timeRange`.
+  - `src/doc_viewupdater/types.ts` and `src/doc_viewupdater/adapters/baseline.ts` now preserve `timeRange` through snapshot clone and replay.
+- Four additional `timeRange`-aware review-filter workflows now have captured executable contracts:
+  - `baseline/samples/sample-079-revision-filter-set-time-range-local/` created.
+  - `baseline/samples/sample-080-revision-filter-panel-close-reset-time-range/` created.
+  - `baseline/samples/sample-081-revision-filter-set-full-composite-with-time-range/` created.
+  - `baseline/samples/sample-082-revision-filter-clear-full-composite-with-time-range/` created.
+  - Artifacts landed for all four:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions:
+    - apply a local `timeRange` value on the open revision-filter panel
+    - close the revision-filter panel from that local `timeRange` state through the real close button path
+    - apply a full composite revision-filter state across `users`, `types`, `from`, `to`, and `timeRange`
+    - clear that full composite state back to the default open-panel filter selection
+  - Trace summaries observed:
+    - `sample-079`: `recordCount: 0`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-080`: `recordCount: 34`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-081`: `recordCount: 4`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-082`: `recordCount: 6`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - `sample-079` adds `annotations.revisionFilterParams.timeRange` while keeping page geometry stable and leaving the rendered revision stack unchanged in this runtime
+    - `sample-080` proves the real close button is a state-reset transition, not a pure hide: it clears `users/types` and `timeRange` together and emits a real `updateUntil` trace
+    - `sample-081` moves the semantic delta across `annotations.revisionFilterParams.users`, `types`, `from`, `to`, and `timeRange` together while keeping layout stable
+    - `sample-082` clears that full composite state back to the default current-user plus all-types open-panel baseline, again without layout drift
+- `sample-079` through `sample-082` all replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-079` through `sample-082` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 82`.
+- Real clear-button behavior is now better constrained even though it is not yet promotable as a formal sample:
+  - under a real open panel state whose `users/types/from/to/timeRange` were all non-default, clicking the panel clear button left `revisionFilterParams` unchanged in the current runtime
+  - because that path produced no semantic delta, it was recorded as runtime evidence rather than promoted to a replay sample
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first seventy-eight verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
+- Extend the executable replay path from the first eighty-two verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, `timeRange` transitions, and panel-close reset toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -1289,7 +1324,8 @@ Keep it updated as new evidence lands.
   - layout-stable revision-filter reviewer clear/restore through an empty reviewer set (`sample-073` and `sample-074`)
   - layout-stable revision-filter panel close reset plus reopen normalization from a real active type-filtered UI state (`sample-075` and `sample-076`)
   - layout-stable revision-filter reviewer/date composite set plus clear (`sample-077` and `sample-078`)
-  - the harness still has to tolerate all seventy-eight without special-casing the runtime session.
+  - layout-stable local `timeRange` set plus close-reset and full composite set/clear with `timeRange` (`sample-079` through `sample-082`)
+  - the harness still has to tolerate all eighty-two without special-casing the runtime session.
 
 ## Backlog
 
@@ -1298,4 +1334,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as true clear-button behavior under real UI-derived filter state, reviewer/date combinations that visibly alter rendered output, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows such as reviewer/date combinations that visibly alter rendered output, additional `timeRange` workflows that produce visible output rather than local-only state, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.

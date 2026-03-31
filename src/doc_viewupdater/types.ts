@@ -105,11 +105,17 @@ export interface AnnotationFilterOption {
   value: string;
 }
 
+export type RevisionFilterTimeRange =
+  | string[]
+  | Record<string, unknown>
+  | null;
+
 export interface RevisionFilterSnapshot {
   users: AnnotationFilterOption[];
   types: AnnotationFilterOption[];
   from?: string | null;
   to?: string | null;
+  timeRange?: RevisionFilterTimeRange;
 }
 
 export interface AnnotationState {

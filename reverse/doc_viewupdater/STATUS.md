@@ -421,12 +421,36 @@
 - Confirmed the revision-filter-clear-reviewer-date-composite sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-078-revision-filter-clear-reviewer-date-composite` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 78`.
+- Extended the revision-filter snapshot contract with the previously missing local `timeRange` field:
+  - `reverse/doc_viewupdater/runtime/capture-helper.js` now captures `annotations.revisionFilterParams.timeRange`.
+  - `src/doc_viewupdater/types.ts` now models `RevisionFilterTimeRange`.
+  - `src/doc_viewupdater/adapters/baseline.ts` now clones `timeRange` through snapshot-backed replay inputs.
+- Captured `baseline/samples/sample-079-revision-filter-set-time-range-local/` as the first explicit local-`timeRange` filter sample.
+- Confirmed the revision-filter-set-time-range-local sample starts from the default open filter-panel state, keeps page geometry stable, and moves the semantic delta entirely into `annotations.revisionFilterParams.timeRange`.
+- Confirmed the revision-filter-set-time-range-local sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-079-revision-filter-set-time-range-local` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Re-captured `baseline/samples/sample-080-revision-filter-panel-close-reset-time-range/` as the paired close-reset sample from a real open `timeRange` state.
+- Confirmed the revision-filter-panel-close-reset-time-range sample starts from an open panel whose only extra semantic delta is `annotations.revisionFilterParams.timeRange`, keeps the five-page layout stable, and clears `users`, `types`, and `timeRange` together while closing the panel.
+- Confirmed the revision-filter-panel-close-reset-time-range sample produces `recordCount: 34`, empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`, proving the real close button emits an `updateUntil` trace rather than behaving like a pure visibility toggle.
+- Confirmed `sample-080-revision-filter-panel-close-reset-time-range` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-081-revision-filter-set-full-composite-with-time-range/` as the first explicit full-composite plus `timeRange` sample.
+- Confirmed the revision-filter-set-full-composite-with-time-range sample starts from the default open filter state, keeps layout stable, and moves the semantic delta across `annotations.revisionFilterParams.users`, `types`, `from`, `to`, and `timeRange` together.
+- Confirmed the revision-filter-set-full-composite-with-time-range sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-081-revision-filter-set-full-composite-with-time-range` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-082-revision-filter-clear-full-composite-with-time-range/` as the paired full-composite clear sample.
+- Confirmed the revision-filter-clear-full-composite-with-time-range sample starts from that narrowed full-composite plus `timeRange` state, keeps layout stable, and restores the default current-user plus all-types open-panel selection while explicitly clearing `from`, `to`, and `timeRange`.
+- Confirmed the revision-filter-clear-full-composite-with-time-range sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-082-revision-filter-clear-full-composite-with-time-range` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed a real runtime divergence between the panel clear button and the panel close button:
+  - with a non-default `users/types/from/to/timeRange` filter state already applied, clicking the panel clear button left `revisionFilterParams` unchanged in the current runtime
+  - because that path produced no semantic delta, it was recorded as runtime evidence rather than promoted to a formal replay sample
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 82`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first seventy-eight verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first eighty-two verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, panel-close reset, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally true clear-button behavior under a real UI-derived filter state, a reviewer/date combination that visibly changes rendered output, or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, panel-close reset, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally a reviewer/date/time-range combination that visibly changes rendered output or another tracked-delete plus revision-display workflow, while preserving full trace and replay coverage.
