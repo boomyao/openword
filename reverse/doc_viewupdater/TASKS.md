@@ -14,6 +14,7 @@ Keep it updated as new evidence lands.
     - comment draft/state vs render-only
     - revision collection vs render-only
   - `TextDelta` now carries `semanticOperation`, and baseline inference prefers `step.input.operation` over generic `step.type` when a later sample was normalized to `annotation-change`.
+  - `src/doc_viewupdater/annotation/workflows.ts` now centralizes workflow routing, so annotation runtime no longer hardcodes workflow-name string checks inline.
   - `src/doc_viewupdater/annotation/state.ts` now exposes `pickAnnotationPatchFields(...)` so baseline projection and runtime execution share one field picker.
   - `src/doc_viewupdater/updater.ts` now delegates semantic annotation replay to those family runtimes.
   - Representative patch surfaces remain stable after the refactor:
@@ -25,6 +26,13 @@ Keep it updated as new evidence lands.
   - Representative operation provenance is now preserved even on normalized samples:
     - `sample-080` -> `document.querySelectorAll('.revision-filter-panel button')[1].click()`
     - `sample-091` -> `revision-filter-set-full-composite-with-time-range-dual-revision`
+  - Representative workflow routes after the router extraction:
+    - `sample-021` -> `review-revision-visibility`
+    - `sample-023` -> `review-comment-visibility`
+    - `sample-025` -> `comment-draft`
+    - `sample-047` -> `revision-filter-panel`
+    - `sample-049` -> `revision-filter-params`
+    - `sample-091` -> `revision-filter-params`
   - `run-all-regressions.ts` stays `ok: true` with `sampleCount: 94`.
 - `README.md` created for the static reverse scaffold.
 - Static scaffold scripts created:

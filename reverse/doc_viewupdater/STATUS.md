@@ -13,6 +13,14 @@
 - Split those family applicators one layer deeper by patch shape, so runtime dispatch now distinguishes panel/filter-param/render paths for revision filters, track/comment/revision visibility paths, comment draft vs render paths, and revision collection vs render paths.
 - Extended `TextDelta` with `semanticOperation` and now carry the captured workflow name into runtime dispatch.
 - `inferAnnotationChangeDelta(...)` now prefers `step.input.operation` over `step.type` when the sample was normalized to generic `annotation-change`, so richer filter workflows still route through operation-aware subpaths.
+- Added `src/doc_viewupdater/annotation/workflows.ts` and moved annotation workflow routing into a standalone classifier instead of embedding workflow-name heuristics directly in the runtime applicators.
+- Confirmed representative workflow routes after the router extraction:
+  - `sample-021` -> `review-revision-visibility`
+  - `sample-023` -> `review-comment-visibility`
+  - `sample-025` -> `comment-draft`
+  - `sample-047` -> `revision-filter-panel`
+  - `sample-049` -> `revision-filter-params`
+  - `sample-091` -> `revision-filter-params`
 - Extended `src/doc_viewupdater/annotation/state.ts` with `pickAnnotationPatchFields(...)` so both baseline projection and runtime patch application use the same field picker.
 - Reworked `src/doc_viewupdater/updater.ts` so semantic annotation replay delegates to the family runtime applicator instead of directly projecting and merging a generic patch in `DocViewUpdater`.
 - Reconfirmed representative patch surfaces after the runtime refactor:

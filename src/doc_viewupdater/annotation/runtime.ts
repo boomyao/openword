@@ -1,21 +1,13 @@
 import type {
   AnnotationPatch,
-  AnnotationSemanticDeltaKind,
   AnnotationState,
 } from "../types";
 import { ANNOTATION_SEMANTIC_FIELDS } from "./fields";
 import { applyAnnotationPatch, pickAnnotationPatchFields } from "./state";
-
-function hasOwn<T extends object>(value: T, key: keyof T): boolean {
-  return Object.prototype.hasOwnProperty.call(value, key);
-}
-
-function startsWithAny(value: string | undefined, prefixes: string[]): boolean {
-  return prefixes.some((prefix) => value?.startsWith(prefix));
-}
+import { classifyAnnotationWorkflow } from "./workflows";
 
 function applyFamilyPatch(
-  kind: AnnotationSemanticDeltaKind,
+  kind: keyof typeof ANNOTATION_SEMANTIC_FIELDS,
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
@@ -61,19 +53,15 @@ export function applyRevisionFilterPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (
-    startsWithAny(operation, [
-      "revision-filter-panel-open",
-      "revision-filter-panel-close",
-    ]) ||
-    hasOwn(familyPatch, "revisionFilterOpen")
-  ) {
-    return applyRevisionFilterPanelPatch(current, familyPatch, fallback);
+  switch (classifyAnnotationWorkflow("revision-filter-change", operation, familyPatch)) {
+    case "revision-filter-panel":
+      return applyRevisionFilterPanelPatch(current, familyPatch, fallback);
+    case "revision-filter-params":
+      return applyRevisionFilterParamsPatch(current, familyPatch, fallback);
+    case "revision-filter-render":
+    default:
+      return applyRevisionFilterRenderPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "revisionFilterParams")) {
-    return applyRevisionFilterParamsPatch(current, familyPatch, fallback);
-  }
-  return applyRevisionFilterRenderPatch(current, familyPatch, fallback);
 }
 
 function applyTrackChangesPatch(
@@ -121,31 +109,17 @@ export function applyReviewVisibilityPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (startsWithAny(operation, ["track-changes-"]) || hasOwn(familyPatch, "trackChanges")) {
-    return applyTrackChangesPatch(current, familyPatch, fallback);
+  switch (classifyAnnotationWorkflow("review-visibility-change", operation, familyPatch)) {
+    case "review-track-changes":
+      return applyTrackChangesPatch(current, familyPatch, fallback);
+    case "review-comment-visibility":
+      return applyCommentVisibilityPatch(current, familyPatch, fallback);
+    case "review-revision-visibility":
+      return applyRevisionVisibilityPatch(current, familyPatch, fallback);
+    case "review-render":
+    default:
+      return applyReviewRenderPatch(current, familyPatch, fallback);
   }
-  if (
-    startsWithAny(operation, [
-      "comment-visibility-",
-      "comment-disable-",
-      "comment-enable-",
-    ]) ||
-    hasOwn(familyPatch, "commentsVisible")
-  ) {
-    return applyCommentVisibilityPatch(current, familyPatch, fallback);
-  }
-  if (
-    startsWithAny(operation, [
-      "revision-visibility-",
-      "revision-bubbles-",
-      "show-revisions-and-comments-",
-      "comment-panel-",
-    ]) ||
-    hasOwn(familyPatch, "revisionVisible")
-  ) {
-    return applyRevisionVisibilityPatch(current, familyPatch, fallback);
-  }
-  return applyReviewRenderPatch(current, familyPatch, fallback);
 }
 
 function applyCommentDraftPatch(
@@ -177,21 +151,13 @@ export function applyCommentStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (
-    startsWithAny(operation, [
-      "comment-draft-",
-      "comment-reply-editor-",
-      "comment-edit-editor-",
-      "comment-modal-",
-      "comment-activate-",
-      "comment-deactivate-",
-    ]) ||
-    hasOwn(familyPatch, "commentDraft") ||
-    hasOwn(familyPatch, "comments")
-  ) {
-    return applyCommentDraftPatch(current, familyPatch, fallback);
+  switch (classifyAnnotationWorkflow("comment-state-change", operation, familyPatch)) {
+    case "comment-draft":
+      return applyCommentDraftPatch(current, familyPatch, fallback);
+    case "comment-render":
+    default:
+      return applyCommentRenderPatch(current, familyPatch, fallback);
   }
-  return applyCommentRenderPatch(current, familyPatch, fallback);
 }
 
 function applyRevisionCollectionPatch(
@@ -223,16 +189,13 @@ export function applyRevisionStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (
-    startsWithAny(operation, [
-      "revision-accept-",
-      "revision-reject-",
-    ]) ||
-    hasOwn(familyPatch, "revisions")
-  ) {
-    return applyRevisionCollectionPatch(current, familyPatch, fallback);
+  switch (classifyAnnotationWorkflow("revision-state-change", operation, familyPatch)) {
+    case "revision-collection":
+      return applyRevisionCollectionPatch(current, familyPatch, fallback);
+    case "revision-render":
+    default:
+      return applyRevisionRenderPatch(current, familyPatch, fallback);
   }
-  return applyRevisionRenderPatch(current, familyPatch, fallback);
 }
 
 export function applyAnnotationRenderPatch(
@@ -244,7 +207,7 @@ export function applyAnnotationRenderPatch(
 }
 
 export function applySemanticAnnotationPatch(
-  kind: AnnotationSemanticDeltaKind,
+  kind: keyof typeof ANNOTATION_SEMANTIC_FIELDS,
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
