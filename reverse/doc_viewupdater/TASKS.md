@@ -783,12 +783,53 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-035` and `sample-036` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 36`.
+- Thirty-seventh and thirty-eighth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-037-comment-panel-open/` created.
+  - `baseline/samples/sample-038-comment-panel-close/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - enter comment-panel mode through `APP.view.workspace.revisionComment.onCommentShowStatusUpdate({ detail: { commentPanel: true } })`
+    - leave comment-panel mode through `APP.view.workspace.revisionComment.onCommentShowStatusUpdate({ detail: { commentPanel: false } })`
+  - Trace summaries observed:
+    - `sample-037`: `recordCount: 2`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-038`: `recordCount: 2`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows run with a real root comment card present at the document start
+    - `sample-037` suppresses workspace `revisionVisible` while keeping rendered cards and layout stable
+    - `sample-038` restores workspace `revisionVisible` from that panel-open state
+- Thirty-ninth and fortieth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-039-comment-modal-open-empty/` created.
+  - `baseline/samples/sample-040-comment-modal-discard-empty/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - open an empty temporary comment modal through `APP.view.workspace.revisionComment.openCommentsModal({})`
+    - discard that empty temporary comment modal through `discardTempComment(...)`
+  - Trace summaries observed:
+    - `sample-039`: `recordCount: 16`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-040`: `recordCount: 6`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows run from the no-comment baseline with no pre-existing root comment
+    - `sample-039` opens a temporary empty modal and sets `commentDraft.visible === true` while keeping the first line at `0:1`
+    - `sample-040` removes that temporary empty modal and returns to the no-comment baseline without layout drift
+- Comment-panel toggles and empty comment-modal toggles now have captured executable contracts:
+  - `sample-037` through `sample-040` all replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-037` through `sample-040` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 40`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first thirty-six verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond comment enable/disable and revision-bubble visibility, ideally deeper revision-display variants or tracked-delete combinations.
+- Extend the executable replay path from the first forty verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment-panel and empty-modal toggles, ideally deeper revision-display variants or tracked-delete combinations.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -811,7 +852,9 @@ Keep it updated as new evidence lands.
   - layout-stable comment active/inactive transitions driven by openApi jump (`sample-031` and `sample-032`)
   - layout-stable revision-bubble hide/show at the workspace level (`sample-033` and `sample-034`)
   - layout-stable global comment enable/disable with a real root comment present (`sample-035` and `sample-036`)
-  - the harness still has to tolerate all twenty-four without special-casing the runtime session.
+  - layout-stable comment-panel open/close while a real root comment is present (`sample-037` and `sample-038`)
+  - layout-stable empty temporary comment modal open/discard from the no-comment baseline (`sample-039` and `sample-040`)
+  - the harness still has to tolerate all twenty-eight without special-casing the runtime session.
 
 ## Backlog
 
@@ -820,4 +863,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revision-display variants, comment focus-state transitions beyond global enablement, and any additional tracked-delete variants once their real baselines land.
+- Track deeper revision-display variants, comment focus-state transitions beyond panel and empty-modal toggles, and any additional tracked-delete variants once their real baselines land.

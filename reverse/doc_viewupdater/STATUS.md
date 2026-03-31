@@ -224,12 +224,29 @@
 - Confirmed the comment-enable sample produces `recordCount: 14` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-036-comment-enable-global` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 36`.
+- Captured `baseline/samples/sample-037-comment-panel-open/` as the first explicit comment-panel-open sample.
+- Confirmed the comment-panel-open sample runs with a real root comment present, keeps layout stable, and suppresses workspace `revisionVisible` while leaving rendered cards in place.
+- Confirmed the comment-panel-open sample produces `recordCount: 2` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-037-comment-panel-open` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-038-comment-panel-close/` as the paired explicit comment-panel-close sample.
+- Confirmed the comment-panel-close sample starts from the panel-open state with a real root comment present and restores workspace `revisionVisible` without layout drift.
+- Confirmed the comment-panel-close sample produces `recordCount: 2` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-038-comment-panel-close` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-039-comment-modal-open-empty/` as the first explicit empty-comment-modal-open sample.
+- Confirmed the empty-comment-modal-open sample starts from the no-comment baseline, keeps the first line at `0:1`, and opens a temporary empty modal with `commentDraft.visible === true`.
+- Confirmed the empty-comment-modal-open sample produces `recordCount: 16` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-039-comment-modal-open-empty` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-040-comment-modal-discard-empty/` as the paired explicit empty-comment-modal-discard sample.
+- Confirmed the empty-comment-modal-discard sample starts from that temporary empty modal, keeps the first line at `0:1`, and returns to the no-comment baseline without layout drift.
+- Confirmed the empty-comment-modal-discard sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-040-comment-modal-discard-empty` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 40`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first thirty-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond global comment enablement and revision-bubble visibility toward deeper revision-display variants and tracked-delete combinations.
+- Extending the implementation scaffold from the first forty verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond comment-panel and empty-modal toggles toward deeper revision-display variants and tracked-delete combinations.
 
 ## Next Entry
 
-- Use the now-green global comment-enable and revision-bubble baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.
+- Use the now-green comment-panel and empty-modal baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.
