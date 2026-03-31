@@ -255,12 +255,22 @@
 - Refactored snapshot-backed updater paths through a shared helper so style, tracked-delete, comment-deletion, annotation-change, and view-mode transitions all reuse the same section/page/annotation restore path.
 - Confirmed `sample-041` through `sample-044` all pass `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 44`.
+- Captured `baseline/samples/sample-045-revisions-frame-hide/` as the first explicit `setShowRevisionsFrame(false)` sample.
+- Confirmed the revisions-frame-hide sample starts from the five-page default visible-revision baseline, collapses the captured layout from `pageCount: 5` to `pageCount: 1`, flips revisions mode from `0` to `1`, and removes rendered revision cards.
+- Confirmed the revisions-frame-hide sample produces `recordCount: 52`, `updatedPages: [0]`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Captured `baseline/samples/sample-046-revisions-frame-show/` as the paired explicit `setShowRevisionsFrame(true)` sample.
+- Confirmed the revisions-frame-show sample starts from the hidden-frame state, keeps the reduced two-page layout, flips revisions mode from `1` back to `0`, and restores rendered revision cards.
+- Confirmed the revisions-frame-show sample produces `recordCount: 88`, `updatedPages: [0,1]`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Extended the existing snapshot-backed `view-mode-change` replay delta so `revisions-frame-hide` is executable without introducing a new updater primitive.
+- Confirmed `sample-045-revisions-frame-hide` passes through `view-mode-change`, while `sample-046-revisions-frame-show` passes through the existing `annotation-change` replay path without any additional source edits.
+- Confirmed `sample-045` and `sample-046` both pass `run-sample-regression.ts` and `replay-sample-through-updater.ts`.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 46`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first forty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode and show/hide toggles toward deeper revisions-view variants and tracked-delete combinations.
+- Extending the implementation scaffold from the first forty-six verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode and frame/show toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally deeper revisions-view variants or tracked-delete combinations, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.

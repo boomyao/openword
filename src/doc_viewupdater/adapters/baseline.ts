@@ -238,7 +238,11 @@ export function inferStyleChangeDelta(step: BaselineStep): TextDelta | null {
 }
 
 export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
-  if (step.type !== "revisions-mode-hide" && step.type !== "revisions-mode-show") {
+  if (
+    step.type !== "revisions-mode-hide" &&
+    step.type !== "revisions-mode-show" &&
+    step.type !== "revisions-frame-hide"
+  ) {
     return null;
   }
 

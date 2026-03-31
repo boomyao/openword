@@ -853,12 +853,34 @@ Keep it updated as new evidence lands.
   - `sample-043` and `sample-044` continue to replay through the existing `annotation-change` semantic delta.
 - `sample-041` through `sample-044` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 44`.
+- Forty-fifth and forty-sixth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-045-revisions-frame-hide/` created.
+  - `baseline/samples/sample-046-revisions-frame-show/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - hide revision frames through `APP.view.openApi.setShowRevisionsFrame(false)`
+    - restore revision frames through `APP.view.openApi.setShowRevisionsFrame(true)`
+  - Trace summaries observed:
+    - `sample-045`: `recordCount: 52`, `updatedPages: [0]`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-046`: `recordCount: 88`, `updatedPages: [0,1]`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - `sample-045` collapses the captured layout from `pageCount: 5` to `pageCount: 1`, flips revisions mode from `0` to `1`, and removes rendered revision cards
+    - `sample-046` starts from the hidden-frame state, keeps the reduced two-page layout, flips revisions mode from `1` back to `0`, and restores rendered revision cards
+- Revision-frame transitions now have captured executable contracts:
+  - `sample-045-revisions-frame-hide` replays through the existing snapshot-backed `view-mode-change` semantic delta.
+  - `sample-046-revisions-frame-show` replays through the existing `annotation-change` semantic delta.
+- `sample-045` and `sample-046` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 46`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first forty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode and show/hide toggles, ideally deeper revisions-view variants or tracked-delete combinations.
+- Extend the executable replay path from the first forty-six verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode and frame/show toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -885,7 +907,9 @@ Keep it updated as new evidence lands.
   - layout-stable empty temporary comment modal open/discard from the no-comment baseline (`sample-039` and `sample-040`)
   - layout-changing revisions-mode hide/show via `setRevisionsMode(...)` (`sample-041` and `sample-042`)
   - layout-stable `setShowRevisionsAndComments(...)` hide/show (`sample-043` and `sample-044`)
-  - the harness still has to tolerate all thirty-two without special-casing the runtime session.
+  - layout-changing `setShowRevisionsFrame(false)` hide (`sample-045`)
+  - reduced-layout `setShowRevisionsFrame(true)` restore (`sample-046`)
+  - the harness still has to tolerate all thirty-four without special-casing the runtime session.
 
 ## Backlog
 
@@ -894,4 +918,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants, comment focus-state transitions beyond panel and empty-modal toggles, and any additional tracked-delete variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus comment focus-state transitions beyond panel and empty-modal toggles and any additional tracked-delete variants once their real baselines land.
