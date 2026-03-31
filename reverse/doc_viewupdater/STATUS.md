@@ -283,12 +283,21 @@
 - Confirmed the revision-filter-restore-format sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-050-revision-filter-restore-format` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 50`.
+- Captured `baseline/samples/sample-051-revision-filter-exclude-current-user/` as the next explicit revision-filter-reviewer sample.
+- Confirmed the revision-filter-exclude-current-user sample starts from the open filter-panel state, keeps the full five-page layout stable, and shrinks the rendered revision-filter stack from four layers to one while preserving the underlying revision data.
+- Confirmed the revision-filter-exclude-current-user sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-051-revision-filter-exclude-current-user` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-052-revision-filter-restore-current-user/` as the paired explicit revision-filter-reviewer-restore sample.
+- Confirmed the revision-filter-restore-current-user sample starts from the filtered one-layer state, keeps the full five-page layout stable, and restores the rendered revision-filter stack from one layer back to four without layout drift.
+- Confirmed the revision-filter-restore-current-user sample produces `recordCount: 6` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-052-revision-filter-restore-current-user` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 52`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first fifty verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, and filter-value toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Extending the implementation scaffold from the first fifty-two verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, and reviewer-filter toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.
+- Use the now-green revision-mode, frame-toggle, filter-panel, filter-value, reviewer-filter, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally tracked-delete plus revision-display combinations or another stable review-filter workflow, while preserving full trace and replay coverage.

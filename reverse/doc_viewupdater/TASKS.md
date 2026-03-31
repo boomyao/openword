@@ -921,12 +921,35 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-049` and `sample-050` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 50`.
+- Fifty-first and fifty-second real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-051-revision-filter-exclude-current-user/` created.
+  - `baseline/samples/sample-052-revision-filter-restore-current-user/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - exclude the current reviewer from the open revision-filter panel through `handleRevisionFilterParamsChange(...)`
+    - restore the current reviewer in the same revision-filter panel through `handleRevisionFilterParamsChange(...)`
+  - Trace summaries observed:
+    - `sample-051`: `recordCount: 4`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-052`: `recordCount: 6`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - both workflows keep page geometry stable at `pageCount: 5`
+    - `sample-051` shrinks the rendered revision-filter stack from four layers to one while preserving the underlying revision data
+    - `sample-052` restores that rendered revision-filter stack from one layer back to four without layout drift
+- Revision-filter reviewer transitions now have captured executable contracts:
+  - `sample-051` and `sample-052` both replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-051` and `sample-052` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 52`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first fifty verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel, and filter-value toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
+- Extend the executable replay path from the first fifty-two verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel, filter-value, and reviewer-filter toggles, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
@@ -957,7 +980,8 @@ Keep it updated as new evidence lands.
   - reduced-layout `setShowRevisionsFrame(true)` restore (`sample-046`)
   - layout-stable revision-filter panel open/close (`sample-047` and `sample-048`)
   - layout-stable revision-filter value exclude/restore for the current `Formatting` revision type (`sample-049` and `sample-050`)
-  - the harness still has to tolerate all thirty-eight without special-casing the runtime session.
+  - layout-stable revision-filter reviewer exclude/restore for the current user (`sample-051` and `sample-052`)
+  - the harness still has to tolerate all forty without special-casing the runtime session.
 
 ## Backlog
 
@@ -966,4 +990,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter value workflows, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
+- Track deeper revisions-view variants once their delayed-settle behavior is modeled explicitly, plus any remaining stable review-filter workflows, comment focus-state transitions beyond panel and empty-modal toggles, and additional tracked-delete or tracked-delete-plus-display variants once their real baselines land.
