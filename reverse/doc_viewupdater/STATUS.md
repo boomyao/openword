@@ -348,10 +348,37 @@
 - Confirmed the revision-bubbles-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-064-revision-bubbles-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 64`.
+- Extended view-mode replay inference so the dual-revision layout-changing hide samples can reuse the existing snapshot-backed `view-mode-change` path:
+  - `src/doc_viewupdater/adapters/baseline.ts` now recognizes `revisions-frame-hide-with-delete` and `revisions-mode-hide-with-delete`.
+- Captured `baseline/samples/sample-065-show-revisions-and-comments-hide-with-delete/` as the first explicit dual-revision `setShowRevisionsAndComments(false)` sample.
+- Confirmed the show-revisions-and-comments-hide-with-delete sample starts from the visible dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and clears all rendered revision cards.
+- Confirmed the show-revisions-and-comments-hide-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-065-show-revisions-and-comments-hide-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-066-show-revisions-and-comments-show-with-delete/` as the paired dual-revision `setShowRevisionsAndComments(true)` sample.
+- Confirmed the show-revisions-and-comments-show-with-delete sample starts from that hidden dual-revision state, keeps page geometry stable, preserves both underlying revision entries, and restores the full rendered revision stack.
+- Confirmed the show-revisions-and-comments-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-066-show-revisions-and-comments-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-067-revisions-frame-hide-with-delete/` as the first explicit dual-revision frame-hide sample.
+- Confirmed the revisions-frame-hide-with-delete sample starts from the visible dual-revision state, changes layout from the five-page visible state to the reduced hidden-frame state, and preserves both underlying revision entries.
+- Confirmed the revisions-frame-hide-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-067-revisions-frame-hide-with-delete` now passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the widened `view-mode-change` replay path.
+- Captured `baseline/samples/sample-068-revisions-frame-show-with-delete/` as the paired dual-revision frame-show sample.
+- Confirmed the revisions-frame-show-with-delete sample starts from the reduced hidden-frame state, restores rendered revision cards, and preserves both underlying revision entries.
+- Confirmed the revisions-frame-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-068-revisions-frame-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Captured `baseline/samples/sample-069-revisions-mode-hide-with-delete/` as the first explicit dual-revision revisions-mode-hide sample.
+- Confirmed the revisions-mode-hide-with-delete sample starts from the visible dual-revision state, changes layout from the five-page visible state to the hidden revisions-mode state, and preserves both underlying revision entries.
+- Confirmed the revisions-mode-hide-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-069-revisions-mode-hide-with-delete` now passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the widened `view-mode-change` replay path.
+- Captured `baseline/samples/sample-070-revisions-mode-show-with-delete/` as the paired dual-revision revisions-mode-show sample.
+- Confirmed the revisions-mode-show-with-delete sample starts from the reduced hidden mode state, restores rendered revision cards, and preserves both underlying revision entries.
+- Confirmed the revisions-mode-show-with-delete sample produces `recordCount: 0` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-070-revisions-mode-show-with-delete` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any new updater primitive.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 70`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first sixty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Extending the implementation scaffold from the first seventy verified step types to the next durable revision/comment workflow while keeping all regressions green.
 - Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, and dual-revision display toggles toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
 
 ## Next Entry
