@@ -1,22 +1,19 @@
 import type {
-  AnnotationState,
-  AnnotationFilterOption,
-  AnnotationRenderSnapshot,
   BaselineSample,
   BaselineStep,
-  CommentDraftSnapshot,
-  CommentSnapshot,
   LayoutPage,
   Range,
   Rect,
-  RevisionSnapshot,
-  RevisionFilterSnapshot,
-  RevisionFilterTimeRange,
   Section,
   TextDelta,
   UpdaterSnapshot,
   ViewModel,
 } from "../types";
+import {
+  cloneAnnotationPatch,
+  cloneAnnotationState,
+  diffAnnotationState,
+} from "../annotation/state";
 
 function cloneRange(range?: Range): Range | undefined {
   return range ? { ...range } : undefined;
@@ -43,83 +40,6 @@ function clonePage(page: LayoutPage): LayoutPage {
   };
 }
 
-function cloneRevision(revision: RevisionSnapshot): RevisionSnapshot {
-  return { ...revision };
-}
-
-function cloneComment(comment: CommentSnapshot): CommentSnapshot {
-  return {
-    ...comment,
-    range: { ...comment.range },
-    bodyRange: cloneRange(comment.bodyRange),
-  };
-}
-
-function cloneRender(rendered: AnnotationRenderSnapshot): AnnotationRenderSnapshot {
-  return {
-    ...rendered,
-    rect: cloneRect(rendered.rect),
-  };
-}
-
-function cloneCommentDraft(commentDraft?: CommentDraftSnapshot | null): CommentDraftSnapshot | null | undefined {
-  if (commentDraft == null) {
-    return commentDraft;
-  }
-  return {
-    ...commentDraft,
-    anchor: cloneRange(commentDraft.anchor),
-    rect: cloneRect(commentDraft.rect),
-  };
-}
-
-function cloneFilterOption(option: AnnotationFilterOption): AnnotationFilterOption {
-  return { ...option };
-}
-
-function cloneRevisionFilterTimeRange(
-  timeRange?: RevisionFilterTimeRange,
-): RevisionFilterTimeRange | undefined {
-  if (timeRange == null) {
-    return timeRange;
-  }
-  if (Array.isArray(timeRange)) {
-    return [...timeRange];
-  }
-  if (typeof timeRange === "object") {
-    return { ...timeRange };
-  }
-  return timeRange;
-}
-
-function cloneRevisionFilter(
-  revisionFilter?: RevisionFilterSnapshot | null,
-): RevisionFilterSnapshot | null | undefined {
-  if (revisionFilter == null) {
-    return revisionFilter;
-  }
-  return {
-    ...revisionFilter,
-    users: revisionFilter.users.map(cloneFilterOption),
-    types: revisionFilter.types.map(cloneFilterOption),
-    timeRange: cloneRevisionFilterTimeRange(revisionFilter.timeRange),
-  };
-}
-
-function cloneAnnotations(annotations?: AnnotationState): AnnotationState | undefined {
-  if (!annotations) {
-    return undefined;
-  }
-  return {
-    ...annotations,
-    revisionFilterParams: cloneRevisionFilter(annotations.revisionFilterParams),
-    revisions: annotations.revisions.map(cloneRevision),
-    comments: annotations.comments.map(cloneComment),
-    rendered: annotations.rendered.map(cloneRender),
-    commentDraft: cloneCommentDraft(annotations.commentDraft),
-  };
-}
-
 function cloneViewModel(step: BaselineStep): ViewModel {
   return {
     layout_pages: step.before.pages.map(clonePage),
@@ -138,7 +58,7 @@ export function toUpdaterSnapshot(sample: BaselineSample, stepIndex = 0): Update
       sections: step.before.sections.map(cloneSection),
     },
     view: cloneViewModel(step),
-    annotations: cloneAnnotations(step.before.annotations),
+    annotations: cloneAnnotationState(step.before.annotations) ?? undefined,
     lookaheads: step.before.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     rollbacks: step.before.engineState.rollbacks.map((rollback) => ({ ...rollback })),
   };
@@ -164,7 +84,7 @@ export function inferSingleCharDelta(step: BaselineStep): TextDelta | null {
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
   };
 }
 
@@ -213,7 +133,7 @@ export function inferParagraphBreakDelta(step: BaselineStep): TextDelta | null {
       expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
       expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
       expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-      expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+      expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
     };
   }
 
@@ -270,7 +190,7 @@ export function inferStyleChangeDelta(step: BaselineStep): TextDelta | null {
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
   };
 }
 
@@ -309,7 +229,7 @@ export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
   };
 }
 
@@ -342,7 +262,7 @@ export function inferTrackedDeleteDelta(step: BaselineStep): TextDelta | null {
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
   };
 }
 
@@ -375,8 +295,73 @@ export function inferCommentDeletionDelta(step: BaselineStep): TextDelta | null 
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
   };
+}
+
+function hasOwn<T extends object>(value: T, key: keyof T): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
+function layoutSnapshotsChanged(step: BaselineStep): boolean {
+  return (
+    step.before.pageCount !== step.stableAfter.pageCount ||
+    JSON.stringify(step.before.sections) !== JSON.stringify(step.stableAfter.sections) ||
+    JSON.stringify(step.before.pages) !== JSON.stringify(step.stableAfter.pages) ||
+    JSON.stringify(step.before.objects) !== JSON.stringify(step.stableAfter.objects)
+  );
+}
+
+function inferSemanticAnnotationKind(step: BaselineStep, annotationPatch: NonNullable<ReturnType<typeof diffAnnotationState>>) {
+  const operation = typeof step.input.operation === "string" ? step.input.operation : "";
+
+  if (
+    step.type.startsWith("revision-filter-") ||
+    operation.startsWith("revision-filter-") ||
+    hasOwn(annotationPatch, "revisionFilterOpen") ||
+    hasOwn(annotationPatch, "revisionFilterParams")
+  ) {
+    return "revision-filter-change" as const;
+  }
+
+  if (
+    step.type.startsWith("track-changes-") ||
+    step.type.startsWith("revision-visibility-") ||
+    step.type.startsWith("comment-visibility-") ||
+    step.type.startsWith("revision-bubbles-") ||
+    step.type.startsWith("comment-disable-") ||
+    step.type.startsWith("comment-enable-") ||
+    step.type.startsWith("comment-panel-") ||
+    step.type.startsWith("show-revisions-and-comments-") ||
+    hasOwn(annotationPatch, "trackChanges") ||
+    hasOwn(annotationPatch, "revisionVisible") ||
+    hasOwn(annotationPatch, "commentsVisible")
+  ) {
+    return "review-visibility-change" as const;
+  }
+
+  if (
+    step.type.startsWith("comment-") ||
+    operation.includes("comment") ||
+    hasOwn(annotationPatch, "comments") ||
+    hasOwn(annotationPatch, "commentDraft")
+  ) {
+    return "comment-state-change" as const;
+  }
+
+  if (
+    step.type.startsWith("revision-") ||
+    operation.includes("revision") ||
+    hasOwn(annotationPatch, "revisions")
+  ) {
+    return "revision-state-change" as const;
+  }
+
+  if (hasOwn(annotationPatch, "rendered")) {
+    return "annotation-render-change" as const;
+  }
+
+  return "annotation-change" as const;
 }
 
 export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null {
@@ -393,19 +378,25 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
   }
 
   const rangeHint = readRangeHint(step) ?? { pos: 0, len: 0 };
+  const annotationPatch = diffAnnotationState(step.before.annotations, step.stableAfter.annotations);
+  const kind = annotationPatch ? inferSemanticAnnotationKind(step, annotationPatch) : "annotation-change";
+  const includeLayoutSnapshot = layoutSnapshotsChanged(step);
 
   return {
-    kind: "annotation-change",
+    kind,
     pos: rangeHint.pos,
     len: rangeHint.len,
     pageIndex: step.stableAfter.engineState.updatedPages[0],
-    expectedPageCount: step.stableAfter.pageCount,
-    expectedSections: step.stableAfter.sections.map(cloneSection),
-    expectedPages: step.stableAfter.pages.map(clonePage),
+    expectedPageCount: includeLayoutSnapshot ? step.stableAfter.pageCount : undefined,
+    expectedSections: includeLayoutSnapshot ? step.stableAfter.sections.map(cloneSection) : undefined,
+    expectedPages: includeLayoutSnapshot ? step.stableAfter.pages.map(clonePage) : undefined,
     expectedUpdatedPages: step.stableAfter.engineState.updatedPages.slice(),
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
-    expectedAnnotations: cloneAnnotations(step.stableAfter.annotations),
+    expectedAnnotations: kind === "annotation-change"
+      ? cloneAnnotationState(step.stableAfter.annotations) ?? undefined
+      : undefined,
+    annotationPatch: cloneAnnotationPatch(annotationPatch ?? undefined),
   };
 }
 

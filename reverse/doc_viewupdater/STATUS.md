@@ -2,6 +2,23 @@
 
 ## Completed This Round
 
+- Reoriented the implementation from sample accumulation toward code reconstruction, while keeping the existing 94-sample regression set as the executable guardrail.
+- Added `src/doc_viewupdater/annotation/state.ts` so annotation state now has explicit clone, diff, and patch-apply helpers instead of relying only on full snapshot overwrite.
+- Extended `src/doc_viewupdater/types.ts` with `AnnotationPatch` plus semantic delta kinds for:
+  - `revision-filter-change`
+  - `review-visibility-change`
+  - `comment-state-change`
+  - `revision-state-change`
+  - `annotation-render-change`
+- Reworked `src/doc_viewupdater/adapters/baseline.ts` so annotation samples are inferred through semantic patch classification first, with layout snapshots attached only when the captured layout actually drifted.
+- Reworked `src/doc_viewupdater/updater.ts` so the new annotation delta kinds merge semantic annotation patches into the live updater state instead of defaulting to whole-annotation replacement.
+- Confirmed representative deltas are now inferred as explicit kinds:
+  - `sample-014` -> `revision-state-change`
+  - `sample-021` -> `review-visibility-change`
+  - `sample-047` -> `revision-filter-change`
+  - `sample-091` -> `revision-filter-change`
+- Confirmed `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94` after the semantic-delta refactor.
+
 - Built the live task board and the workplan scaffold.
 - Recorded the current static reverse outputs, runtime capture docs, and baseline schema docs.
 - Added a browser-side hook template for the first real WPS capture.

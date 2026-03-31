@@ -2,18 +2,14 @@ import { pendingByOutdatedRange } from "./invalidation/range";
 import { closureRollback, pendingByOutdatedAndResumeInfo, resumeByLookaheads } from "./recovery/lookahead";
 import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
+import { applyAnnotationPatch, cloneAnnotationState } from "./annotation/state";
 import type {
-  AnnotationRenderSnapshot,
   AnnotationState,
-  CommentDraftSnapshot,
-  CommentSnapshot,
   DocumentModel,
   LayoutPage,
   Lookahead,
   OutdatedRange,
   Range,
-  Rect,
-  RevisionSnapshot,
   Rollback,
   TextLine,
   TextDelta,
@@ -43,7 +39,7 @@ export class DocViewUpdater implements UpdaterHooks {
     this.glyphpool = snapshot.glyphpool;
     this.autonum = snapshot.autonum;
     this.lookaheads = snapshot.lookaheads ?? [];
-    this.annotations = snapshot.annotations ? this.cloneAnnotations(snapshot.annotations) : null;
+    this.annotations = cloneAnnotationState(snapshot.annotations) ?? null;
     this.scheduler = snapshot.scheduler;
     this.pendingOutdated = [];
     this.pendingRollbacks = snapshot.rollbacks ?? [];
@@ -127,6 +123,21 @@ export class DocViewUpdater implements UpdaterHooks {
     }
     if (delta.kind === "view-mode-change") {
       return this.applyViewModeChange(delta);
+    }
+    if (delta.kind === "revision-filter-change") {
+      return this.applyRevisionFilterChange(delta);
+    }
+    if (delta.kind === "review-visibility-change") {
+      return this.applyReviewVisibilityChange(delta);
+    }
+    if (delta.kind === "comment-state-change") {
+      return this.applyCommentStateChange(delta);
+    }
+    if (delta.kind === "revision-state-change") {
+      return this.applyRevisionStateChange(delta);
+    }
+    if (delta.kind === "annotation-render-change") {
+      return this.applyAnnotationRenderChange(delta);
     }
     if (delta.kind === "annotation-change") {
       return this.applyAnnotationChange(delta);
@@ -229,6 +240,26 @@ export class DocViewUpdater implements UpdaterHooks {
 
   private applyViewModeChange(delta: TextDelta): UpdateResult {
     return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
+  }
+
+  private applyRevisionFilterChange(delta: TextDelta): UpdateResult {
+    return this.applySemanticAnnotationDelta(delta);
+  }
+
+  private applyReviewVisibilityChange(delta: TextDelta): UpdateResult {
+    return this.applySemanticAnnotationDelta(delta);
+  }
+
+  private applyCommentStateChange(delta: TextDelta): UpdateResult {
+    return this.applySemanticAnnotationDelta(delta);
+  }
+
+  private applyRevisionStateChange(delta: TextDelta): UpdateResult {
+    return this.applySemanticAnnotationDelta(delta);
+  }
+
+  private applyAnnotationRenderChange(delta: TextDelta): UpdateResult {
+    return this.applySemanticAnnotationDelta(delta);
   }
 
   private applyAnnotationChange(delta: TextDelta): UpdateResult {
@@ -431,54 +462,49 @@ export class DocViewUpdater implements UpdaterHooks {
     };
   }
 
-  private cloneRevision(revision: RevisionSnapshot): RevisionSnapshot {
-    return { ...revision };
-  }
-
-  private cloneComment(comment: CommentSnapshot): CommentSnapshot {
-    return {
-      ...comment,
-      range: { ...comment.range },
-      bodyRange: comment.bodyRange ? { ...comment.bodyRange } : undefined,
-    };
-  }
-
-  private cloneRect(rect?: Rect): Rect | undefined {
-    return rect ? { ...rect } : undefined;
-  }
-
-  private cloneRender(rendered: AnnotationRenderSnapshot): AnnotationRenderSnapshot {
-    return {
-      ...rendered,
-      rect: this.cloneRect(rendered.rect),
-    };
-  }
-
-  private cloneCommentDraft(commentDraft?: CommentDraftSnapshot | null): CommentDraftSnapshot | null | undefined {
-    if (commentDraft == null) {
-      return commentDraft;
-    }
-    return {
-      ...commentDraft,
-      anchor: commentDraft.anchor ? { ...commentDraft.anchor } : undefined,
-      rect: this.cloneRect(commentDraft.rect),
-    };
-  }
-
-  private cloneAnnotations(annotations: AnnotationState): AnnotationState {
-    return {
-      ...annotations,
-      revisions: annotations.revisions.map((revision) => this.cloneRevision(revision)),
-      comments: annotations.comments.map((comment) => this.cloneComment(comment)),
-      rendered: annotations.rendered.map((rendered) => this.cloneRender(rendered)),
-      commentDraft: this.cloneCommentDraft(annotations.commentDraft),
-    };
-  }
-
   private applyExpectedAnnotations(delta: TextDelta): void {
     if (delta.expectedAnnotations) {
-      this.annotations = this.cloneAnnotations(delta.expectedAnnotations);
+      this.annotations = cloneAnnotationState(delta.expectedAnnotations) ?? null;
     }
+  }
+
+  private applySemanticAnnotationDelta(delta: TextDelta): UpdateResult {
+    const affectedPage = this.findFirstAffectedPage(delta);
+
+    if (delta.expectedSections?.length) {
+      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
+    }
+
+    if (delta.expectedPages) {
+      this.view = {
+        ...this.view,
+        layout_pages: delta.expectedPages.map((page) => this.cloneLayoutPage(page)),
+        pageCount: delta.expectedPageCount ?? delta.expectedPages.length,
+      };
+    } else if (delta.expectedPageCount !== undefined) {
+      this.view = {
+        ...this.view,
+        pageCount: delta.expectedPageCount,
+      };
+    }
+
+    this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
+    this.lookaheads = this.buildReplayLookaheads(delta, null);
+    this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+
+    if (delta.annotationPatch) {
+      this.annotations = applyAnnotationPatch(this.annotations, delta.annotationPatch, delta.expectedAnnotations);
+    } else {
+      this.applyExpectedAnnotations(delta);
+    }
+
+    return {
+      status: "ok",
+      updated_pages: this.updatedPages.slice(),
+      lookaheads: this.lookaheads.slice(),
+      rollbacks: this.pendingRollbacks.slice(),
+      stable: true,
+    };
   }
 
   private applySnapshotBackedDelta(

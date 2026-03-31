@@ -130,6 +130,18 @@ export interface AnnotationState {
   commentDraft?: CommentDraftSnapshot | null;
 }
 
+export interface AnnotationPatch {
+  trackChanges?: boolean;
+  revisionVisible?: boolean;
+  commentsVisible?: boolean;
+  revisionFilterOpen?: boolean;
+  revisionFilterParams?: RevisionFilterSnapshot | null;
+  revisions?: RevisionSnapshot[];
+  comments?: CommentSnapshot[];
+  rendered?: AnnotationRenderSnapshot[];
+  commentDraft?: CommentDraftSnapshot | null;
+}
+
 export interface EngineState {
   updatedPages: number[];
   lookaheads: Lookahead[];
@@ -211,6 +223,11 @@ export interface TextDelta {
     | "style-change"
     | "view-mode-change"
     | "annotation-change"
+    | "revision-filter-change"
+    | "review-visibility-change"
+    | "comment-state-change"
+    | "revision-state-change"
+    | "annotation-render-change"
     | "tracked-delete"
     | "comment-deletion";
   pos: number;
@@ -225,6 +242,7 @@ export interface TextDelta {
   expectedLookaheads?: Lookahead[];
   expectedRollbacks?: Rollback[];
   expectedAnnotations?: AnnotationState;
+  annotationPatch?: AnnotationPatch;
 }
 
 export interface UpdateResult {

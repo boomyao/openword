@@ -1379,6 +1379,19 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required for this tranche.
 - `sample-091` through `sample-094` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 94`.
+- The first code-reconstruction tranche for annotation workflows is now in place:
+  - `src/doc_viewupdater/annotation/state.ts` created as the shared annotation-state clone/diff/patch module.
+  - `src/doc_viewupdater/types.ts` now models explicit semantic annotation delta kinds instead of routing everything through `annotation-change`.
+  - `src/doc_viewupdater/adapters/baseline.ts` now classifies annotation samples into `revision-filter-change`, `review-visibility-change`, `comment-state-change`, `revision-state-change`, and `annotation-render-change`.
+  - `src/doc_viewupdater/updater.ts` now applies semantic annotation patches directly and only falls back to whole-snapshot replacement for legacy generic paths.
+  - Representative inference now resolves as:
+    - `sample-014` -> `revision-state-change`
+    - `sample-021` -> `review-visibility-change`
+    - `sample-047` -> `revision-filter-change`
+    - `sample-091` -> `revision-filter-change`
+  - Current batch check stays green after the refactor:
+    - `ok: true`
+    - `sampleCount: 94`
 
 ## Active
 

@@ -9,3 +9,4 @@ export * from "./measurement/font-metrics";
 export * from "./render/canvas-renderer";
 export * from "./adapters/wps-trace";
 export * from "./adapters/baseline";
+export * from "./annotation/state";
