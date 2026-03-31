@@ -198,12 +198,29 @@
 - Confirmed the track-changes-enable sample is also a zero-trace runtime transition with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-030-track-changes-enable` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 30`.
+- Captured `baseline/samples/sample-031-comment-activate-existing/` as the first explicit comment-active-state sample driven by `openApi.comment.goToComment`.
+- Confirmed the comment-activate sample starts from an inactive root comment, keeps layout stable, and opens the active placeholder editor without changing the comment text.
+- Confirmed the comment-activate sample produces `recordCount: 10` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-031-comment-activate-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-032-comment-deactivate-existing/` as the paired explicit comment-deactivate sample.
+- Confirmed the comment-deactivate sample starts from the active placeholder editor opened by `goToComment`, keeps layout stable, and restores the inactive comment-card render without deleting the root comment.
+- Confirmed the comment-deactivate sample produces `recordCount: 18` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-032-comment-deactivate-existing` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-033-revision-bubbles-hide/` as the first explicit workspace-level revision-bubble-hide sample.
+- Confirmed the revision-bubbles-hide sample starts from visible revision bubbles and removes all rendered revision cards while preserving revision data and page geometry.
+- Confirmed the revision-bubbles-hide sample produces `recordCount: 2` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-033-revision-bubbles-hide` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-034-revision-bubbles-show/` as the paired explicit workspace-level revision-bubble-show sample.
+- Confirmed the revision-bubbles-show sample starts from a hidden-bubble state and restores the same rendered revision cards without layout drift.
+- Confirmed the revision-bubbles-show sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-034-revision-bubbles-show` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 34`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first thirty verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond thread-state and track-changes toggles toward revision-display variants and comment active-state transitions.
+- Extending the implementation scaffold from the first thirty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond comment active-state and revision-bubble visibility toward deeper revision-display variants and tracked-delete combinations.
 
 ## Next Entry
 
-- Use the now-green reply/editor and track-changes toggle baselines as the reference point for the next revision/comment workflow sample, ideally revision-display variants or comment active-state transitions, while preserving full trace and replay coverage.
+- Use the now-green comment active-state and revision-bubble baselines as the reference point for the next revision/comment workflow sample, ideally deeper revision-display variants or tracked-delete combinations, while preserving full trace and replay coverage.
