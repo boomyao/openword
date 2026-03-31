@@ -328,6 +328,7 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
   const rangeHint = readRangeHint(step) ?? { pos: 0, len: 0 };
   const annotationPatch = diffAnnotationState(step.before.annotations, step.stableAfter.annotations);
   const operation = typeof step.input.operation === "string" ? step.input.operation : "";
+  const semanticOperation = operation || step.type;
   const kind = annotationPatch
     ? classifyAnnotationSemanticKind(step.type, operation, annotationPatch)
     : "annotation-change";
@@ -339,6 +340,7 @@ export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null
     pos: rangeHint.pos,
     len: rangeHint.len,
     pageIndex: step.stableAfter.engineState.updatedPages[0],
+    semanticOperation,
     expectedPageCount: includeLayoutSnapshot ? step.stableAfter.pageCount : undefined,
     expectedSections: includeLayoutSnapshot ? step.stableAfter.sections.map(cloneSection) : undefined,
     expectedPages: includeLayoutSnapshot ? step.stableAfter.pages.map(clonePage) : undefined,

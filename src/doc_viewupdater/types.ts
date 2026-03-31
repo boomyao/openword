@@ -238,6 +238,7 @@ export interface TextDelta {
   pageIndex?: number;
   lineIndex?: number;
   style?: string;
+  semanticOperation?: string;
   expectedPageCount?: number;
   expectedSections?: Section[];
   expectedPages?: LayoutPage[];

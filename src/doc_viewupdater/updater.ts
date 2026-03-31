@@ -500,6 +500,7 @@ export class DocViewUpdater implements UpdaterHooks {
         this.annotations,
         delta.annotationPatch,
         delta.expectedAnnotations,
+        delta.semanticOperation,
       );
     } else {
       this.applyExpectedAnnotations(delta);

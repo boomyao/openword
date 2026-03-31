@@ -13,6 +13,7 @@ Keep it updated as new evidence lands.
     - review visibility track-changes vs comment visibility vs revision visibility vs render-only
     - comment draft/state vs render-only
     - revision collection vs render-only
+  - `TextDelta` now carries `semanticOperation`, and baseline inference prefers `step.input.operation` over generic `step.type` when a later sample was normalized to `annotation-change`.
   - `src/doc_viewupdater/annotation/state.ts` now exposes `pickAnnotationPatchFields(...)` so baseline projection and runtime execution share one field picker.
   - `src/doc_viewupdater/updater.ts` now delegates semantic annotation replay to those family runtimes.
   - Representative patch surfaces remain stable after the refactor:
@@ -21,6 +22,9 @@ Keep it updated as new evidence lands.
     - `sample-025` -> `comment-state-change` with `["commentDraft","rendered"]`
     - `sample-047` -> `revision-filter-change` with `["rendered"]`
     - `sample-091` -> `revision-filter-change` with `["rendered","revisionFilterParams"]`
+  - Representative operation provenance is now preserved even on normalized samples:
+    - `sample-080` -> `document.querySelectorAll('.revision-filter-panel button')[1].click()`
+    - `sample-091` -> `revision-filter-set-full-composite-with-time-range-dual-revision`
   - `run-all-regressions.ts` stays `ok: true` with `sampleCount: 94`.
 - `README.md` created for the static reverse scaffold.
 - Static scaffold scripts created:

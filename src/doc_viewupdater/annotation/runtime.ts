@@ -10,6 +10,10 @@ function hasOwn<T extends object>(value: T, key: keyof T): boolean {
   return Object.prototype.hasOwnProperty.call(value, key);
 }
 
+function startsWithAny(value: string | undefined, prefixes: string[]): boolean {
+  return prefixes.some((prefix) => value?.startsWith(prefix));
+}
+
 function applyFamilyPatch(
   kind: AnnotationSemanticDeltaKind,
   current?: AnnotationState | null,
@@ -48,6 +52,7 @@ export function applyRevisionFilterPatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
+  operation?: string,
 ): AnnotationState | null {
   const familyPatch = pickAnnotationPatchFields(
     patch,
@@ -56,7 +61,13 @@ export function applyRevisionFilterPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "revisionFilterOpen")) {
+  if (
+    startsWithAny(operation, [
+      "revision-filter-panel-open",
+      "revision-filter-panel-close",
+    ]) ||
+    hasOwn(familyPatch, "revisionFilterOpen")
+  ) {
     return applyRevisionFilterPanelPatch(current, familyPatch, fallback);
   }
   if (hasOwn(familyPatch, "revisionFilterParams")) {
@@ -101,6 +112,7 @@ export function applyReviewVisibilityPatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
+  operation?: string,
 ): AnnotationState | null {
   const familyPatch = pickAnnotationPatchFields(
     patch,
@@ -109,13 +121,28 @@ export function applyReviewVisibilityPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "trackChanges")) {
+  if (startsWithAny(operation, ["track-changes-"]) || hasOwn(familyPatch, "trackChanges")) {
     return applyTrackChangesPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "commentsVisible")) {
+  if (
+    startsWithAny(operation, [
+      "comment-visibility-",
+      "comment-disable-",
+      "comment-enable-",
+    ]) ||
+    hasOwn(familyPatch, "commentsVisible")
+  ) {
     return applyCommentVisibilityPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "revisionVisible")) {
+  if (
+    startsWithAny(operation, [
+      "revision-visibility-",
+      "revision-bubbles-",
+      "show-revisions-and-comments-",
+      "comment-panel-",
+    ]) ||
+    hasOwn(familyPatch, "revisionVisible")
+  ) {
     return applyRevisionVisibilityPatch(current, familyPatch, fallback);
   }
   return applyReviewRenderPatch(current, familyPatch, fallback);
@@ -141,6 +168,7 @@ export function applyCommentStatePatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
+  operation?: string,
 ): AnnotationState | null {
   const familyPatch = pickAnnotationPatchFields(
     patch,
@@ -149,7 +177,18 @@ export function applyCommentStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "commentDraft") || hasOwn(familyPatch, "comments")) {
+  if (
+    startsWithAny(operation, [
+      "comment-draft-",
+      "comment-reply-editor-",
+      "comment-edit-editor-",
+      "comment-modal-",
+      "comment-activate-",
+      "comment-deactivate-",
+    ]) ||
+    hasOwn(familyPatch, "commentDraft") ||
+    hasOwn(familyPatch, "comments")
+  ) {
     return applyCommentDraftPatch(current, familyPatch, fallback);
   }
   return applyCommentRenderPatch(current, familyPatch, fallback);
@@ -175,6 +214,7 @@ export function applyRevisionStatePatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
+  operation?: string,
 ): AnnotationState | null {
   const familyPatch = pickAnnotationPatchFields(
     patch,
@@ -183,7 +223,13 @@ export function applyRevisionStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  if (hasOwn(familyPatch, "revisions")) {
+  if (
+    startsWithAny(operation, [
+      "revision-accept-",
+      "revision-reject-",
+    ]) ||
+    hasOwn(familyPatch, "revisions")
+  ) {
     return applyRevisionCollectionPatch(current, familyPatch, fallback);
   }
   return applyRevisionRenderPatch(current, familyPatch, fallback);
@@ -202,16 +248,17 @@ export function applySemanticAnnotationPatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
+  operation?: string,
 ): AnnotationState | null {
   switch (kind) {
     case "revision-filter-change":
-      return applyRevisionFilterPatch(current, patch, fallback);
+      return applyRevisionFilterPatch(current, patch, fallback, operation);
     case "review-visibility-change":
-      return applyReviewVisibilityPatch(current, patch, fallback);
+      return applyReviewVisibilityPatch(current, patch, fallback, operation);
     case "comment-state-change":
-      return applyCommentStatePatch(current, patch, fallback);
+      return applyCommentStatePatch(current, patch, fallback, operation);
     case "revision-state-change":
-      return applyRevisionStatePatch(current, patch, fallback);
+      return applyRevisionStatePatch(current, patch, fallback, operation);
     case "annotation-render-change":
       return applyAnnotationRenderPatch(current, patch, fallback);
     case "annotation-change":

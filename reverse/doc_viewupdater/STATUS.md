@@ -11,6 +11,8 @@
   - `revision-state-change`
   - `annotation-render-change`
 - Split those family applicators one layer deeper by patch shape, so runtime dispatch now distinguishes panel/filter-param/render paths for revision filters, track/comment/revision visibility paths, comment draft vs render paths, and revision collection vs render paths.
+- Extended `TextDelta` with `semanticOperation` and now carry the captured workflow name into runtime dispatch.
+- `inferAnnotationChangeDelta(...)` now prefers `step.input.operation` over `step.type` when the sample was normalized to generic `annotation-change`, so richer filter workflows still route through operation-aware subpaths.
 - Extended `src/doc_viewupdater/annotation/state.ts` with `pickAnnotationPatchFields(...)` so both baseline projection and runtime patch application use the same field picker.
 - Reworked `src/doc_viewupdater/updater.ts` so semantic annotation replay delegates to the family runtime applicator instead of directly projecting and merging a generic patch in `DocViewUpdater`.
 - Reconfirmed representative patch surfaces after the runtime refactor:
@@ -19,6 +21,9 @@
   - `sample-025` -> `comment-state-change` with `["commentDraft","rendered"]`
   - `sample-047` -> `revision-filter-change` with `["rendered"]`
   - `sample-091` -> `revision-filter-change` with `["rendered","revisionFilterParams"]`
+- Reconfirmed operation provenance on normalized samples:
+  - `sample-080` now carries `semanticOperation: document.querySelectorAll('.revision-filter-panel button')[1].click()`
+  - `sample-091` now carries `semanticOperation: revision-filter-set-full-composite-with-time-range-dual-revision`
 - Confirmed `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94` after the shared-field/runtime refactor.
 
 - Reoriented the implementation from sample accumulation toward code reconstruction, while keeping the existing 94-sample regression set as the executable guardrail.
