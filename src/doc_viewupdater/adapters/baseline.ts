@@ -379,31 +379,16 @@ export function inferCommentDeletionDelta(step: BaselineStep): TextDelta | null 
   };
 }
 
-function layoutSignature(step: BaselineStep): string {
-  return JSON.stringify({
-    pageCount: step.stableAfter.pageCount,
-    sections: step.stableAfter.sections,
-    pages: step.stableAfter.pages,
-    objects: step.stableAfter.objects,
-  });
-}
-
-function beforeLayoutSignature(step: BaselineStep): string {
-  return JSON.stringify({
-    pageCount: step.before.pageCount,
-    sections: step.before.sections,
-    pages: step.before.pages,
-    objects: step.before.objects,
-  });
-}
-
 export function inferAnnotationChangeDelta(step: BaselineStep): TextDelta | null {
   const beforeAnnotations = JSON.stringify(step.before.annotations ?? null);
   const afterAnnotations = JSON.stringify(step.stableAfter.annotations ?? null);
   const annotationsChanged = beforeAnnotations !== afterAnnotations;
-  const layoutUnchanged = beforeLayoutSignature(step) === layoutSignature(step);
 
-  if (!annotationsChanged || !layoutUnchanged) {
+  // Some review-filter and side-panel workflows change only annotation state
+  // semantically, but the captured layout snapshot still reflows because the
+  // rendered annotation layer expands or contracts. The generic snapshot-backed
+  // replay path can still reproduce those transitions faithfully.
+  if (!annotationsChanged) {
     return null;
   }
 
