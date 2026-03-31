@@ -173,12 +173,37 @@
 - Confirmed the comment-show sample produces `recordCount: 8` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
 - Confirmed `sample-024-comment-show-cards` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
 - Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 24`.
+- Captured `baseline/samples/sample-025-comment-reply-editor-open/` as the first explicit reply-editor-open thread-state sample.
+- Confirmed the reply-editor-open sample starts from a clean root comment, keeps layout stable, and moves temp state from `hasTempComment: false` to `true`.
+- Confirmed the reply-editor-open sample produces `recordCount: 8` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-025-comment-reply-editor-open` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-026-comment-reply-editor-cancel/` as the paired explicit reply-editor-cancel sample.
+- Confirmed the reply-editor-cancel sample starts from an open temporary reply editor, keeps layout stable, and returns temp state from `hasTempComment: true` to `false`.
+- Confirmed the reply-editor-cancel sample produces `recordCount: 18` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-026-comment-reply-editor-cancel` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-027-comment-edit-editor-open/` as the first explicit existing-comment-editor-open sample.
+- Confirmed the existing-comment-editor-open sample starts from a clean root comment, keeps the full five-page snapshot stable, and flips the rendered comment card into `editor:open`.
+- Confirmed the existing-comment-editor-open sample produces `recordCount: 4` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-027-comment-edit-editor-open` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-028-comment-edit-editor-cancel/` as the paired explicit existing-comment-editor-cancel sample.
+- Confirmed the existing-comment-editor-cancel sample starts from an open temporary editor, keeps layout stable, and removes the temp editor without deleting the root comment.
+- Confirmed the existing-comment-editor-cancel sample produces `recordCount: 18` with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-028-comment-edit-editor-cancel` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-029-track-changes-disable/` as the first explicit global track-changes-disable sample.
+- Confirmed the track-changes-disable sample preserves page geometry, sections, objects, and rendered revision cards while toggling `annotations.trackChanges` from `true` to `false`.
+- Confirmed the track-changes-disable sample is a zero-trace runtime transition with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-029-track-changes-disable` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Captured `baseline/samples/sample-030-track-changes-enable/` as the paired explicit global track-changes-enable sample.
+- Confirmed the track-changes-enable sample restores `annotations.trackChanges` from `false` to `true` while leaving layout and rendered revision cards unchanged.
+- Confirmed the track-changes-enable sample is also a zero-trace runtime transition with empty `updatedPages`, empty `lookaheadCount`, and empty `rollbackCount`.
+- Confirmed `sample-030-track-changes-enable` passes `run-sample-regression.ts` and `replay-sample-through-updater.ts` through the existing `annotation-change` replay path without any source edits.
+- Confirmed `run-all-regressions.ts` is now `ok: true` with `sampleCount: 30`.
 
 ## In Progress
 
-- Extending the implementation scaffold from the first twenty-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves from visibility toggles toward thread-state and revision-display variants.
+- Extending the implementation scaffold from the first thirty verified step types to the next durable revision/comment workflow while keeping all regressions green.
+- Preparing the next promoted sample class so revision/comment handling moves beyond thread-state and track-changes toggles toward revision-display variants and comment active-state transitions.
 
 ## Next Entry
 
-- Use the now-green revision/comment visibility baselines as the reference point for the next revision/comment workflow sample, ideally thread-state toggles or revision-display variants, while preserving full trace and replay coverage.
+- Use the now-green reply/editor and track-changes toggle baselines as the reference point for the next revision/comment workflow sample, ideally revision-display variants or comment active-state transitions, while preserving full trace and replay coverage.

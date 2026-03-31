@@ -663,17 +663,73 @@ Keep it updated as new evidence lands.
   - No new updater primitive was required because both workflows only change comment-card visibility and comment-visibility state.
 - `sample-021`, `sample-022`, `sample-023`, and `sample-024` now pass trace regression and strict replay diff.
   - Current batch check resolves to `ok: true` across `sampleCount: 24`.
+- Twenty-fifth and twenty-sixth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-025-comment-reply-editor-open/` created.
+  - `baseline/samples/sample-026-comment-reply-editor-cancel/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - create one root comment, then open the reply editor without submitting
+    - create one root comment, open the reply editor in setup, then cancel it
+  - Trace summaries observed:
+    - `sample-025`: `recordCount: 8`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-026`: `recordCount: 18`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - `sample-025` moves temp state from `hasTempComment: false` to `true` with `tempReplyId` bound to the root comment id
+    - `sample-026` inverts that state and closes the temporary reply editor
+    - both workflows are layout-stable and keep the live document at `Line 1 / Column 1 / Words 1687`
+- Twenty-seventh and twenty-eighth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-027-comment-edit-editor-open/` created.
+  - `baseline/samples/sample-028-comment-edit-editor-cancel/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - create one root comment, then open the existing-comment editor without submitting a modification
+    - create one root comment, open the existing-comment editor in setup, then cancel the temporary editor
+  - Trace summaries observed:
+    - `sample-027`: `recordCount: 4`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+    - `sample-028`: `recordCount: 18`, `updatedPages: []`, `lookaheadCount: 0`, `rollbackCount: 0`
+  - Runtime behavior observed:
+    - `sample-027` moves temp state from `hasTempComment: false` to `true` and flips the rendered comment card into `editor:open`
+    - `sample-028` closes that temporary editor and returns `hasTempComment` to `false`
+    - both workflows preserve the full five-page snapshot and the existing section/object footprint
+- Twenty-ninth and thirtieth real samples captured and promoted to the formal baseline set:
+  - `baseline/samples/sample-029-track-changes-disable/` created.
+  - `baseline/samples/sample-030-track-changes-enable/` created.
+  - Artifacts landed for both:
+    - `README.md`
+    - `baseline.json`
+    - `baseline.seed.json`
+    - `trace.ndjson`
+  - Sample actions are:
+    - disable track changes through `APP.changeTrackRevisions(false, undefined, true)`
+    - re-enable track changes through `APP.changeTrackRevisions(true, undefined, true)`
+  - Runtime behavior observed:
+    - both workflows preserve page geometry, sections, and rendered revision cards
+    - both workflows are currently zero-trace annotation-state transitions in the live runtime
+    - the only structural delta is `annotations.trackChanges` toggling `true -> false` or `false -> true`
+- Reply-editor, existing-comment-editor, and track-changes toggles now have captured executable contracts:
+  - `sample-025` through `sample-030` all replay through the existing `annotation-change` semantic delta.
+  - No new updater primitive was required for this tranche.
+- `sample-025` through `sample-030` now pass trace regression and strict replay diff.
+  - Current batch check resolves to `ok: true` across `sampleCount: 30`.
 
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first twenty-four verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond revision/comment visibility, ideally thread-state toggles or revision-display variants.
+- Extend the executable replay path from the first thirty verified step types to the next real revision/comment workflow while keeping all regressions green.
+- Capture and implement the next promoted sample class beyond comment thread-state and track-changes toggles, ideally revision-display variants or active-state transitions.
 - Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond visibility toggles while preserving the now-green regression set.
+- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond visibility, thread-state, and track-changes toggles while preserving the now-green regression set.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
@@ -685,7 +741,10 @@ Keep it updated as new evidence lands.
   - trace-rich resolved-root deletion with page-0 invalidation and full anchor contraction (`sample-020`)
   - layout-stable revision-card visibility hide/show (`sample-021` and `sample-022`)
   - layout-stable comment-card visibility hide/show (`sample-023` and `sample-024`)
-  - the harness still has to tolerate all twelve without special-casing the runtime session.
+  - layout-stable reply-editor open/cancel for an existing root comment (`sample-025` and `sample-026`)
+  - layout-stable existing-comment editor open/cancel (`sample-027` and `sample-028`)
+  - zero-trace global track-changes disable/enable (`sample-029` and `sample-030`)
+  - the harness still has to tolerate all eighteen without special-casing the runtime session.
 
 ## Backlog
 
@@ -694,4 +753,4 @@ Keep it updated as new evidence lands.
 - Expand the baseline set from the first sample to the full coverage matrix.
 - Move from method inventory to module-level pseudo-source reconstruction and executable components.
 - Reconcile canonical model fields with live trace output and baseline schema.
-- Track thread-state toggles, revision-display variants, and any additional tracked-delete variants once their real baselines land.
+- Track revision-display variants, comment active-state transitions, and any additional tracked-delete variants once their real baselines land.
