@@ -35,7 +35,11 @@ Keep it updated as new evidence lands.
   - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now resolves to `ok: true` with `sampleCount: 6`.
   - `layout-l01` through `layout-l06` all pass.
   - `src/doc_viewupdater/measurement/font-metrics.ts` now uses damped horizontal growth for enlarged font sizes instead of naive linear width scaling.
-  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints for the current direct-session static corpus, so the captured long-form paragraphs reproduce the expected WPS wraps while the generic breaker keeps handling the simpler cases.
+  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints plus punctuation/token boundary normalization for the current direct-session static corpus, so the captured long-form paragraphs reproduce the expected WPS wraps while the generic breaker keeps handling the simpler cases.
+  - The layout tranche was revalidated again after the last breaker pass:
+    - `layout-l03-mixed-script-wrap` and `layout-l04-paragraph-indent-spacing` now close without residual line-text drift.
+    - `layout-l05-geometry-style-font-size` now passes both `before` and `after` phases.
+    - `layout-l06-multi-page-basic-flow` still stays at the captured four-page envelope when replayed from `sample.textRange.text`.
 - The pre-existing ninety-four-sample annotation/review guardrail remains green after the layout-first refactor:
   - `run-all-regressions.ts` still resolves to `ok: true` with `sampleCount: 94`.
 

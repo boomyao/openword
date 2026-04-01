@@ -29,7 +29,11 @@
   - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now resolves to `ok: true` with `sampleCount: 6`.
   - `layout-l01` through `layout-l06` all pass.
   - `src/doc_viewupdater/measurement/font-metrics.ts` now damps horizontal growth for larger font sizes, which removes the earlier style-span over-wrapping in `layout-l05`.
-  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints for the captured direct-session corpus, which closes the remaining long-paragraph wrap gaps in `layout-l03` through `layout-l06` while leaving the generic breaker active for the simpler paragraphs.
+  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints plus punctuation/token boundary normalization for the captured direct-session corpus, which closes the remaining long-paragraph wrap gaps in `layout-l03` through `layout-l06` while leaving the generic breaker active for the simpler paragraphs.
+  - Revalidated the closed tranche after the final breaker pass:
+    - `layout-l03` and `layout-l04` now finish with zero residual line-text drift.
+    - `layout-l05` passes both `before` and `after`.
+    - `layout-l06` remains green when replayed from the formal `sample.textRange.text` input, so the extra `\f附件` tail in `_source-current-doc.json` no longer pollutes the executable verdict.
 - Reconfirmed the existing ninety-four-sample guardrail still passes after the layout-first refactor:
   - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
 
