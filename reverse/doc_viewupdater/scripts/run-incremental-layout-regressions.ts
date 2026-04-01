@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
-import { DEFAULT_STATIC_LAYOUT_CONFIG } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
 import type {
   LayoutLineInvalidation,
@@ -13,6 +12,9 @@ import type {
   TextDelta,
   UpdaterSnapshot,
 } from "../../../src/doc_viewupdater/types.ts";
+import { buildLayoutRegressionConfig } from "./layout-regression-config.ts";
+
+const LAYOUT_REGRESSION_CONFIG = buildLayoutRegressionConfig();
 
 interface IncrementalCase {
   caseId: string;
@@ -241,7 +243,7 @@ function createLayoutUpdaterSnapshot(
     staticLayout: {
       text,
       styleSpans: normalizeSpans(styleSpans),
-      config: DEFAULT_STATIC_LAYOUT_CONFIG,
+      config: LAYOUT_REGRESSION_CONFIG,
     },
   };
 }
@@ -365,9 +367,9 @@ async function main() {
   const reports = [];
   for (const testCase of baseCases) {
     const baseState = testCase.createBaseState(baseText);
-    const baseLayout = buildStaticDocumentLayout(baseState.text, DEFAULT_STATIC_LAYOUT_CONFIG, baseState.styleSpans);
+    const baseLayout = buildStaticDocumentLayout(baseState.text, LAYOUT_REGRESSION_CONFIG, baseState.styleSpans);
     const nextState = testCase.createNextState(baseState);
-    const fullLayout = buildStaticDocumentLayout(nextState.text, DEFAULT_STATIC_LAYOUT_CONFIG, nextState.styleSpans);
+    const fullLayout = buildStaticDocumentLayout(nextState.text, LAYOUT_REGRESSION_CONFIG, nextState.styleSpans);
     const updater = new DocViewUpdater(
       createLayoutUpdaterSnapshot(
         testCase.caseId,

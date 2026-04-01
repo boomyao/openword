@@ -2,6 +2,17 @@
 
 ## Completed This Round
 
+- Removed the most obvious corpus-specific layout overfitting from the runtime code:
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer embeds whole captured lawsuit paragraphs as runtime `STATIC_WRAP_HINTS` / `LEADING_WRAP_HINTS`
+  - `src/doc_viewupdater/types.ts` now models optional `paragraphWrapHints` / `paragraphLeadingWrapHints` on `StaticLayoutConfig`
+  - the captured wrap hints were moved into `reverse/doc_viewupdater/scripts/layout-regression-config.ts`, so they are now explicit regression assets instead of production layout code
+  - `run-layout-regressions.ts`, `run-incremental-layout-regressions.ts`, and `inspect-real-incremental-layout-samples.ts` now inject those hints on purpose for the current layout tranche
+  - `DocViewUpdater` still accepts hinted layout configs through `snapshot.staticLayout.config`, but the default runtime path no longer carries those concrete document paragraphs in `src/`
+- Revalidated that moving the hints out of `src/` did not break any current executable guardrail:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Tightened carry-page invalidation again so leading carry-in pages can close on line-surface continuity instead of absolute y-position continuity:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` now detects leading carry shifts by line surface (`text` / `indentX` / `fontSize` / `policy`) instead of `top` / `bottom`, which lets the scheduler recognize pages whose content was only prefixed by carried text from the previous page
   - the style-span synthetic carry chain no longer treats the full middle pages as dirty:

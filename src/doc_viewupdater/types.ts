@@ -228,6 +228,11 @@ export type FontScriptClass =
   | "punct"
   | "symbol";
 
+export interface StaticLayoutWrapHint {
+  prefix: string;
+  lines: string[];
+}
+
 export interface StaticLayoutConfig {
   pageWidth: number;
   pageHeight: number;
@@ -244,6 +249,8 @@ export interface StaticLayoutConfig {
   titleLineHeight: number;
   blankLineHeight: number;
   baselineRatio: number;
+  paragraphWrapHints?: StaticLayoutWrapHint[];
+  paragraphLeadingWrapHints?: StaticLayoutWrapHint[];
 }
 
 export interface StaticParagraph {

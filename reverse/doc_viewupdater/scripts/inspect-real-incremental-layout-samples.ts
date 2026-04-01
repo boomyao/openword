@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
-import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
+import { sanitizeLayoutText } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
 import type {
   LayoutLineInvalidation,
@@ -13,6 +13,9 @@ import type {
   TextDelta,
   UpdaterSnapshot,
 } from "../../../src/doc_viewupdater/types.ts";
+import { buildLayoutRegressionConfig } from "./layout-regression-config.ts";
+
+const LAYOUT_REGRESSION_CONFIG = buildLayoutRegressionConfig();
 
 interface IncrementalLayoutSample {
   sampleId: string;
@@ -108,7 +111,7 @@ function createLayoutUpdaterSnapshot(
     staticLayout: {
       text: sample.before.text,
       styleSpans: [],
-      config: DEFAULT_STATIC_LAYOUT_CONFIG,
+      config: LAYOUT_REGRESSION_CONFIG,
     },
   };
 }
@@ -159,7 +162,7 @@ async function main() {
       continue;
     }
 
-    const base = buildStaticDocumentLayout(sample.before.text, DEFAULT_STATIC_LAYOUT_CONFIG, []);
+    const base = buildStaticDocumentLayout(sample.before.text, LAYOUT_REGRESSION_CONFIG, []);
     const updater = new DocViewUpdater(createLayoutUpdaterSnapshot(sample, base.pages));
     const result = updater.applyTextDelta(createIncrementalDelta(sample));
     const expectedUpdatedPages = sample.after.layout.engineState.updatedPages;

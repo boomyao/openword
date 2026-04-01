@@ -806,7 +806,7 @@ function tryBuildLeadingHintSuffixLines(
   templates: StaticTextLine[],
   config: StaticLayoutConfig,
 ): StaticTextLine[] | null {
-  const leadingHintLines = resolveParagraphLeadingWrapHint(paragraph.text);
+  const leadingHintLines = resolveParagraphLeadingWrapHint(paragraph.text, config);
   if (!leadingHintLines?.length) {
     return null;
   }

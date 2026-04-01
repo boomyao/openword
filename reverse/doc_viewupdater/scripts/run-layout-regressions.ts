@@ -2,10 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DEFAULT_STATIC_LAYOUT_CONFIG } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
 import { layoutTextDocument, paginateParagraphs } from "../../../src/doc_viewupdater/layout/page-updater.ts";
 import { CanvasRenderer } from "../../../src/doc_viewupdater/render/canvas-renderer.ts";
 import type { LayoutPage, StaticParagraph, StaticStyleSpan } from "../../../src/doc_viewupdater/types.ts";
+import { buildLayoutRegressionConfig } from "./layout-regression-config.ts";
 
 interface LayoutSample {
   sampleId: string;
@@ -46,11 +46,10 @@ function buildConfig() {
   const heightRaw = process.env.LAYOUT_CONTENT_HEIGHT;
   const contentWidth = widthRaw ? Number(widthRaw) : Number.NaN;
   const contentHeight = heightRaw ? Number(heightRaw) : Number.NaN;
-  return {
-    ...DEFAULT_STATIC_LAYOUT_CONFIG,
+  return buildLayoutRegressionConfig({
     ...(Number.isFinite(contentWidth) ? { contentWidth } : {}),
     ...(Number.isFinite(contentHeight) ? { contentHeight } : {}),
-  };
+  });
 }
 
 function decodeSampleMarkers(text: string): string {

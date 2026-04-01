@@ -1538,6 +1538,9 @@ Keep it updated as new evidence lands.
   - the newest carry-surface refinement is also green:
     - middle carry pages in `incremental-style-title-span` now narrow to single-line invalidations on page 1 and page 2 instead of full-page dirty windows
     - live `L07/L08` remain exact on `updatedPages`, touched-page windows, and rollback-style `lookaheads/rollbacks`
+  - the captured lawsuit-specific wrap hints are no longer embedded in `src/doc_viewupdater/layout/line-updater.ts`
+    - they now live in `reverse/doc_viewupdater/scripts/layout-regression-config.ts`
+    - layout regression scripts inject them explicitly, so runtime code no longer hardcodes whole document paragraphs
 - Push the incremental layout scaffold from page-group invalidation toward finer-grained execution:
   - keep the new line-window invalidation slices stable instead of falling back to one anchor-wide range
   - keep the new rollback-style recovery windows aligned with the live `L07/L08` shape instead of mirroring one lookahead/rollback directly per updated page
