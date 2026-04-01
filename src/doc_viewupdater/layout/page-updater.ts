@@ -25,19 +25,18 @@ export interface StaticParagraphDocument {
   paragraphs: StaticParagraph[];
 }
 
-function startsWithConfiguredMarker(text: string, markers: string[] | undefined): boolean {
-  return (markers ?? []).some((marker) => text.startsWith(marker));
+function hasLeadingFieldLabel(text: string): boolean {
+  return /^[\u4e00-\u9fff]{2,8}[一二三四五六七八九十0-9]*：/u.test(text);
 }
 
-function endsWithConfiguredMarker(text: string, markers: string[] | undefined): boolean {
-  return (markers ?? []).some((marker) => text.endsWith(marker));
+function hasPersonalDetailSignals(text: string): boolean {
+  return /(?:身份证号|联系电话|住址|出生|现住)/u.test(text);
 }
 
 function isIdentityDetailParagraph(
   text: string,
-  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): boolean {
-  return startsWithConfiguredMarker(text, config.identityDetailMarkers);
+  return hasLeadingFieldLabel(text) && text.length > 12 && hasPersonalDetailSignals(text);
 }
 
 function isShortHeadingParagraph(text: string): boolean {
@@ -57,6 +56,15 @@ function isLikelyDocumentTitle(
     return false;
   }
   return /^[\u4e00-\u9fff]{3,8}$/u.test(text);
+}
+
+function isLikelyClosingParagraph(text: string): boolean {
+  return (
+    text === "此致" ||
+    /人民法院$/u.test(text) ||
+    /^[\u4e00-\u9fff]{2,6}：$/u.test(text) ||
+    text.startsWith("《")
+  );
 }
 
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
@@ -136,13 +144,9 @@ export function buildStaticParagraphsFromText(
     const trimmed = sanitizeLayoutText(paragraph).trim();
     const isTitle = isLikelyDocumentTitle(trimmed, index, firstNonEmptyIndex);
     const isHeading = !isTitle && isShortHeadingParagraph(trimmed);
-    const isClosing =
-      (config.closingParagraphTexts ?? []).includes(trimmed) ||
-      startsWithConfiguredMarker(trimmed, config.closingParagraphPrefixes) ||
-      endsWithConfiguredMarker(trimmed, config.closingParagraphSuffixes) ||
-      trimmed.startsWith("《");
+    const isClosing = isLikelyClosingParagraph(trimmed);
     const firstLineIndent =
-      isIdentityDetailParagraph(trimmed, config) ||
+      isIdentityDetailParagraph(trimmed) ||
       (inIndentedBody && trimmed.length && !isHeading && !isClosing)
         ? config.defaultFontSize * 2
         : 0;

@@ -2,6 +2,18 @@
 
 ## Completed This Round
 
+- Reduced the regression-config surface again by pulling identity-detail and closing-paragraph detection back into generic runtime structure rules:
+  - `src/doc_viewupdater/layout/page-updater.ts` now recognizes identity-detail paragraphs through leading-field-label plus personal-detail signals instead of regression-config label lists
+  - `src/doc_viewupdater/layout/page-updater.ts` now recognizes legal-form closings structurally through generic `此致` / `...人民法院` / short-label / appendix-title rules instead of regression-config closing strings
+  - `src/doc_viewupdater/layout/line-updater.ts` now uses the same narrowed identity-detail predicate when suppressing line lookahead on person-detail paragraphs
+  - `src/doc_viewupdater/types.ts` no longer models `identityDetailMarkers`, `closingParagraphTexts`, `closingParagraphPrefixes`, or `closingParagraphSuffixes`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects those identity/closing sample strings
+  - a transient over-broad identity rule that accidentally treated the `原告一：...统一社会信用代码...` organization line as a person-detail paragraph was corrected by narrowing the predicate to paragraphs that also carry personal-detail signals
+- Revalidated that the generic identity/closing logic preserves every current executable surface:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Reduced the regression-only structure-hint surface again by removing title/heading text dependencies from the runtime layout path:
   - `src/doc_viewupdater/layout/page-updater.ts` now detects the first non-empty short CJK paragraph as a document title structurally instead of matching the captured title text from regression config
   - short heading detection is now generic structure logic in `page-updater.ts` / `line-updater.ts`, so the current `诉讼请求` / `事实与理由` samples no longer require explicit `headingParagraphTexts`

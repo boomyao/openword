@@ -5,6 +5,17 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Identity-detail and closing detection in the layout core now rely less on sample-config labels:
+  - `src/doc_viewupdater/layout/page-updater.ts` now derives identity-detail paragraphs from generic leading-field-label plus personal-detail signals, instead of injected `经营者/原告二/被告/...` marker lists
+  - `src/doc_viewupdater/layout/page-updater.ts` now derives legal-form closings from generic structure rules (`此致`, `...人民法院`, short label paragraphs, appendix titles) instead of injected closing strings
+  - `src/doc_viewupdater/layout/line-updater.ts` now uses that narrower generic identity predicate for lookahead suppression
+  - `src/doc_viewupdater/types.ts` no longer carries `identityDetailMarkers` / `closingParagraphTexts` / `closingParagraphPrefixes` / `closingParagraphSuffixes`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects those identity/closing strings
+  - all current executable surfaces stayed green after the correction for the over-broad `原告一：...` false-positive:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Title and section-heading detection in the layout core now rely less on sample text:
   - `src/doc_viewupdater/layout/page-updater.ts` now structurally recognizes the first non-empty short CJK paragraph as a title and uses generic short-heading detection for section labels
   - `src/doc_viewupdater/layout/line-updater.ts` now resolves title/heading layout primarily from paragraph structure/style instead of regression-config title/heading strings

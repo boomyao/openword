@@ -87,9 +87,12 @@ export function resolveParagraphLeadingWrapHint(
 
 function isIdentityDetailText(
   text: string,
-  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): boolean {
-  return hasConfiguredMarker(text, config.identityDetailMarkers);
+  return (
+    /^[\u4e00-\u9fff]{2,8}[一二三四五六七八九十0-9]*：/u.test(text) &&
+    text.length > 12 &&
+    /(?:身份证号|联系电话|住址|出生|现住)/u.test(text)
+  );
 }
 
 function isCjkChar(char: string): boolean {
@@ -173,7 +176,7 @@ function shouldUseLineLookahead(
   text: string,
   config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): boolean {
-  if (isIdentityDetailText(text, config)) {
+  if (isIdentityDetailText(text)) {
     return false;
   }
   return (
@@ -613,7 +616,7 @@ export function breakParagraphIntoLines(
       candidate = pullLeadingPunctuationBack(text, begin, candidate, availableWidth, metrics);
       candidate = moveBoundaryBeforeDelimitedPhrase(text, begin, candidate, config);
       candidate = extendStructuredTokenBoundary(text, begin, candidate, availableWidth, metrics, config);
-      candidate = isIdentityDetailText(text, config)
+      candidate = isIdentityDetailText(text)
         ? alignIdentityKeywordBoundary(text, begin, candidate, availableWidth, metrics, config)
         : alignLabelBoundary(text, begin, candidate, availableWidth, metrics, config);
       return candidate;

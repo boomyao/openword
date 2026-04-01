@@ -263,10 +263,6 @@ export interface StaticLayoutConfig {
   baselineRatio: number;
   paragraphWrapHints?: StaticLayoutWrapHint[];
   paragraphLeadingWrapHints?: StaticLayoutWrapHint[];
-  identityDetailMarkers?: string[];
-  closingParagraphTexts?: string[];
-  closingParagraphPrefixes?: string[];
-  closingParagraphSuffixes?: string[];
   lineLookaheadMarkers?: string[];
   trailingDigitJoinMarkers?: string[];
   nonBreakingDelimitedPhrases?: StaticLayoutDelimitedPhraseHint[];
