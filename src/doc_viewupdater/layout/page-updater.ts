@@ -25,12 +25,19 @@ export interface StaticParagraphDocument {
   paragraphs: StaticParagraph[];
 }
 
-function isIdentityDetailParagraph(text: string): boolean {
-  return (
-    text.startsWith("经营者：") ||
-    text.startsWith("原告二：") ||
-    text.startsWith("被告：")
-  );
+function startsWithConfiguredMarker(text: string, markers: string[] | undefined): boolean {
+  return (markers ?? []).some((marker) => text.startsWith(marker));
+}
+
+function endsWithConfiguredMarker(text: string, markers: string[] | undefined): boolean {
+  return (markers ?? []).some((marker) => text.endsWith(marker));
+}
+
+function isIdentityDetailParagraph(
+  text: string,
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+): boolean {
+  return startsWithConfiguredMarker(text, config.identityDetailMarkers);
 }
 
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
@@ -106,15 +113,16 @@ export function buildStaticParagraphsFromText(
     const begin = all.slice(0, index).reduce((sum, item) => sum + item.length + 1, 0);
     const end = begin + paragraph.length;
     const trimmed = sanitizeLayoutText(paragraph).trim();
-    const isHeading = trimmed === "诉讼请求" || trimmed === "事实与理由";
+    const isHeading =
+      (config.headingParagraphTexts ?? []).includes(trimmed) ||
+      /^第[一二三四五六七八九十0-9]+[章节条款]/.test(trimmed);
     const isClosing =
-      trimmed === "此致" ||
-      trimmed.endsWith("人民法院") ||
-      trimmed.startsWith("具状人：") ||
-      trimmed.startsWith("附件：") ||
+      (config.closingParagraphTexts ?? []).includes(trimmed) ||
+      startsWithConfiguredMarker(trimmed, config.closingParagraphPrefixes) ||
+      endsWithConfiguredMarker(trimmed, config.closingParagraphSuffixes) ||
       trimmed.startsWith("《");
     const firstLineIndent =
-      isIdentityDetailParagraph(trimmed) ||
+      isIdentityDetailParagraph(trimmed, config) ||
       (inIndentedBody && trimmed.length && !isHeading && !isClosing)
         ? config.defaultFontSize * 2
         : 0;

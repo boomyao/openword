@@ -130,6 +130,28 @@ export function buildLayoutRegressionConfig(
     ...DEFAULT_STATIC_LAYOUT_CONFIG,
     paragraphWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_WRAP_HINTS),
     paragraphLeadingWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_LEADING_HINTS),
+    identityDetailMarkers: ["经营者：", "原告二：", "被告：", "身份证号", "联系电话", "住址："],
+    titleParagraphTexts: ["民事起诉状"],
+    headingParagraphTexts: ["诉讼请求", "事实与理由"],
+    closingParagraphTexts: ["此致"],
+    closingParagraphPrefixes: ["具状人：", "附件："],
+    closingParagraphSuffixes: ["人民法院"],
+    lineLookaheadMarkers: ["资金占用费", "LPR", "《"],
+    trailingDigitJoinMarkers: ["联系电话："],
+    nonBreakingDelimitedPhrases: [{ opener: "（LPR", closer: "）" }],
+    splitLabelBoundaryHints: [
+      { lineSuffix: "联系", nextPrefix: "电话：", extendBy: -1 },
+      { lineSuffix: "统一社会信用", nextPrefix: "代码：", extendBy: 3 },
+    ],
+    structuredBoundaryHints: [
+      { lineSuffix: "为", nextPrefix: "基", extendBy: 1 },
+      { lineSuffix: "银行间", nextPrefix: "同", extendBy: 1 },
+      { lineSuffix: "年利率", nextPrefix: "LPR", extendBy: 3 },
+      { lineSuffix: "费用", nextPrefix: "，包括", extendBy: 3 },
+      { lineSuffix: "差旅费", nextPrefix: "。解决争议的方式：", extendBy: "。解决争议的方式：".length },
+      { lineSuffix: "计", nextPrefix: "算", extendBy: 1 },
+      { lineSuffix: "和", nextPrefix: "天下", extendBy: 2 },
+    ],
     ...overrides,
   };
 }

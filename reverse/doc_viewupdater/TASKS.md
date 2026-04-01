@@ -5,6 +5,17 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Runtime layout code no longer hardcodes the remaining legal-form literals from the captured lawsuit corpus:
+  - `src/doc_viewupdater/layout/line-updater.ts` now consumes config-driven markers for identity/detail blocks, title/heading/closing recognition, lookahead triggers, delimited phrase protection, and structured boundary corrections
+  - `src/doc_viewupdater/layout/page-updater.ts` now consumes config-driven markers for legal-form identity blocks, headings, and closing paragraphs
+  - `src/doc_viewupdater/types.ts` now models those regression-only marker families on `StaticLayoutConfig`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` now injects the current legal-form markers explicitly, so runtime `src/` no longer embeds the direct-session lawsuit strings while the layout-first harness still reproduces the captured WPS wraps
+  - `rg` over `src/doc_viewupdater` no longer matches the current lawsuit/title/LPR/token marker strings that had previously leaked into runtime code
+  - The cleanup was revalidated across all current executable surfaces:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Chrome DevTools attach was recovered through the auto-allow flow:
   - `chrome-devtools` MCP is usable again against the real WPS direct page.
   - `list_pages`, `new_page`, and `evaluate_script` all recovered from the earlier timeout / cancel failure mode.

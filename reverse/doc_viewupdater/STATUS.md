@@ -2,6 +2,28 @@
 
 ## Completed This Round
 
+- Removed the remaining legal-form/sample-biased layout markers from runtime `src/` and pushed them behind explicit regression config:
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer hardcodes lawsuit-specific identity/title/heading/closing/lookahead/boundary strings
+  - `src/doc_viewupdater/layout/page-updater.ts` no longer hardcodes the current legal-form paragraph markers for identity blocks, headings, or closings
+  - `src/doc_viewupdater/types.ts` now models config-driven layout markers on `StaticLayoutConfig`:
+    - `identityDetailMarkers`
+    - `titleParagraphTexts`
+    - `headingParagraphTexts`
+    - `closingParagraphTexts`
+    - `closingParagraphPrefixes`
+    - `closingParagraphSuffixes`
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - `splitLabelBoundaryHints`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` now owns those current-tranche legal-form markers explicitly, so the regression harness still reproduces the captured WPS line/page behavior without keeping those strings in production runtime code
+- Revalidated that stripping the remaining legal-form literals out of `src/` did not break the current executable guardrail:
+  - `rg` over `src/doc_viewupdater` no longer matches the current captured lawsuit strings
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Removed the most obvious corpus-specific layout overfitting from the runtime code:
   - `src/doc_viewupdater/layout/line-updater.ts` no longer embeds whole captured lawsuit paragraphs as runtime `STATIC_WRAP_HINTS` / `LEADING_WRAP_HINTS`
   - `src/doc_viewupdater/types.ts` now models optional `paragraphWrapHints` / `paragraphLeadingWrapHints` on `StaticLayoutConfig`
