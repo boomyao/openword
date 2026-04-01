@@ -162,7 +162,11 @@ export interface OutdatedRange {
   begin: number;
   end: number;
   lines?: TextLine[];
+  pageIndex?: number;
+  beginLineIndex?: number;
+  endLineIndex?: number;
   hostUpdater?: string;
+  hostPath?: string;
 }
 
 export interface LayoutPage {
@@ -263,6 +267,16 @@ export interface StaticTextLine extends TextLine {
   text: string;
   fontSize: number;
   measuredWidth: number;
+}
+
+export interface LayoutLineInvalidation {
+  pageIndex: number;
+  beginLineIndex: number;
+  endLineIndex: number;
+  beginPos: number;
+  endPos: number;
+  hostPath: string;
+  lines: StaticTextLine[];
 }
 
 export interface RenderPageCommand {

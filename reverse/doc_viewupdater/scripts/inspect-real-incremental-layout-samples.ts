@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url";
 import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
 import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
-import type { LayoutPage, TextDelta, UpdaterSnapshot } from "../../../src/doc_viewupdater/types.ts";
+import type {
+  LayoutLineInvalidation,
+  LayoutPage,
+  Lookahead,
+  Rollback,
+  TextDelta,
+  UpdaterSnapshot,
+} from "../../../src/doc_viewupdater/types.ts";
 
 interface IncrementalLayoutSample {
   sampleId: string;
@@ -29,7 +36,7 @@ interface IncrementalLayoutSample {
     layout: {
       pageCount: number;
       pages: LayoutPage[];
-      engineState: { updatedPages: number[] };
+      engineState: { updatedPages: number[]; lookaheads: Lookahead[]; rollbacks: Rollback[] };
     };
   };
   trace: {
@@ -61,6 +68,29 @@ function clonePage(page: LayoutPage): LayoutPage {
       ...line,
       range: { ...line.range },
     })),
+  };
+}
+
+function normalizeLookahead(lookahead: Lookahead | undefined) {
+  if (!lookahead) {
+    return null;
+  }
+  return {
+    begin: lookahead.begin,
+    end: lookahead.end,
+    type: lookahead.type,
+    host_path: lookahead.host_path ?? lookahead.hostPath ?? null,
+  };
+}
+
+function normalizeRollback(rollback: Rollback | undefined) {
+  if (!rollback) {
+    return null;
+  }
+  return {
+    begin: rollback.begin,
+    end: rollback.end,
+    host_path: rollback.host_path ?? rollback.hostPath ?? null,
   };
 }
 
@@ -134,9 +164,18 @@ async function main() {
     const result = updater.applyTextDelta(createIncrementalDelta(sample));
     const expectedUpdatedPages = sample.after.layout.engineState.updatedPages;
     const actualUpdatedPages = result.updated_pages;
+    const lineInvalidations = Array.isArray(
+      (result.result as { line_invalidations?: LayoutLineInvalidation[] } | undefined)?.line_invalidations,
+    )
+      ? ((result.result as { line_invalidations?: LayoutLineInvalidation[] }).line_invalidations ?? [])
+      : [];
     const touchedPageIndex = expectedUpdatedPages[0] ?? 0;
     const actualWindow = collectPageWindow(updater.view.layout_pages[touchedPageIndex], sample.operation.diffStart);
     const expectedWindow = collectPageWindow(sample.after.layout.pages[touchedPageIndex], sample.operation.diffStart);
+    const expectedLookaheads = sample.after.layout.engineState.lookaheads.map(normalizeLookahead);
+    const actualLookaheads = result.lookaheads.map(normalizeLookahead);
+    const expectedRollbacks = sample.after.layout.engineState.rollbacks.map(normalizeRollback);
+    const actualRollbacks = result.rollbacks.map(normalizeRollback);
 
     reports.push({
       sampleId: sample.sampleId,
@@ -144,7 +183,20 @@ async function main() {
       traceRecordCount: sample.trace.recordCount,
       expectedUpdatedPages,
       actualUpdatedPages,
+      lineInvalidations: lineInvalidations.map((lineInvalidation) => ({
+        pageIndex: lineInvalidation.pageIndex,
+        beginLineIndex: lineInvalidation.beginLineIndex,
+        endLineIndex: lineInvalidation.endLineIndex,
+        beginPos: lineInvalidation.beginPos,
+        endPos: lineInvalidation.endPos,
+      })),
       updatedPagesExact: JSON.stringify(expectedUpdatedPages) === JSON.stringify(actualUpdatedPages),
+      expectedLookaheads,
+      actualLookaheads,
+      lookaheadsExact: JSON.stringify(expectedLookaheads) === JSON.stringify(actualLookaheads),
+      expectedRollbacks,
+      actualRollbacks,
+      rollbacksExact: JSON.stringify(expectedRollbacks) === JSON.stringify(actualRollbacks),
       touchedPageIndex,
       expectedWindow,
       actualWindow,
@@ -152,7 +204,9 @@ async function main() {
     });
   }
 
-  const ok = reports.every((report) => report.updatedPagesExact && report.windowExact);
+  const ok = reports.every(
+    (report) => report.updatedPagesExact && report.windowExact && report.lookaheadsExact && report.rollbacksExact,
+  );
   console.log(JSON.stringify({ ok, sampleCount: reports.length, reports }, null, 2));
 }
 

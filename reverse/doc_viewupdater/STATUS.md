@@ -2,6 +2,24 @@
 
 ## Completed This Round
 
+- Made the incremental layout recovery scheduler operation-aware instead of mirroring one line-invalidated slice into one lookahead/rollback:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now derives rollback-style recovery windows from the edit operation itself, then adds carry-page windows only for uncovered trailing updated pages
+  - single-point text edits now emit cursor-sized rollback windows
+  - paragraph splits now additionally emit a paragraph-cluster rollback window that spans the split block up to the next untouched paragraph
+  - the resulting incremental `lookaheads` now follow the real WPS live shape more closely by using `type: "rollback"` plus duplicated closure entries instead of synthetic line-index `breakingLine` items
+- Tightened the live incremental inspection surface so it now checks the full recovery contract, not just `updatedPages` and touched-page text:
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` now compares `lookaheads` and `rollbacks` against the captured live `engineState`
+  - `layout-l07-paragraph-split-mid-legal` now matches the real duplicated cursor rollback pair plus duplicated paragraph-cluster rollback pair exactly
+  - `layout-l08-mixed-script-delete-open-paren` now matches the real duplicated cursor rollback pair exactly
+- Tightened the updater-owned incremental layout path from coarse page groups to explicit line-window invalidation:
+  - `src/doc_viewupdater/types.ts` now models `LayoutLineInvalidation` and lets `OutdatedRange` carry `pageIndex`, `beginLineIndex`, `endLineIndex`, and `hostPath`
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now derives one invalidation slice per updated page, using the first/last changed line window instead of a single anchor-wide range
+  - incremental `lookaheads` now use `type: "breakingLine"` plus `hostPath`
+  - incremental `rollbacks` now point at the concrete text window for each updated page slice instead of only coarse grouped pages
+  - `src/doc_viewupdater/updater.ts` now surfaces those line invalidations through `result.line_invalidations` while keeping `pendingOutdated` in sync
+- Upgraded the incremental regression harness so it validates the new finer-grained recovery contract:
+  - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts` now checks that `lineInvalidations`, `outdatedRanges`, and `updatedPages` stay aligned on every synthetic case
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` now reports the real live invalidation slice for `L07/L08`, not just `updatedPages`
 - Routed the incremental layout scaffold back through the main `DocViewUpdater` execution path:
   - `src/doc_viewupdater/types.ts` now lets `UpdaterSnapshot` carry static layout state and lets `TextDelta` carry `nextLayoutText`, `nextStyleSpans`, and the layout strategy
   - `src/doc_viewupdater/updater.ts` now owns an optional static layout state and dispatches `insert` / `delete` / `paragraph-break` / `style-change` through `reflowStaticDocumentIncrementally(...)` instead of only through the legacy snapshot-backed page shifter
@@ -682,8 +700,9 @@
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 - Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
+- The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, especially on multi-page synthetic edits where later pages still resolve to whole-page windows.
 
 ## Next Entry
 
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
-- Replace the current grouped page invalidation inside the updater-owned incremental path with more explicit line/page recovery behavior.
+- Build on the new rollback-style recovery windows so later carry pages can close on narrower line/page boundaries instead of still falling back to full trailing-page windows in the synthetic multi-page cases.

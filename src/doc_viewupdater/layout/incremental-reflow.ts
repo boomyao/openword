@@ -10,6 +10,7 @@ import {
 import { breakParagraphIntoLines, resolveParagraphLeadingWrapHint } from "./line-updater";
 import { buildStaticParagraphsFromText } from "./page-updater";
 import type {
+  LayoutLineInvalidation,
   LayoutPage,
   Lookahead,
   OutdatedRange,
@@ -31,6 +32,7 @@ export interface StaticDocumentLayout {
 export interface StaticIncrementalLayoutResult extends StaticDocumentLayout {
   updatedPages: number[];
   reusedPages: number[];
+  lineInvalidations: LayoutLineInvalidation[];
   outdatedRanges: OutdatedRange[];
   lookaheads: Lookahead[];
   rollbacks: Rollback[];
@@ -40,6 +42,14 @@ export interface StaticIncrementalLayoutResult extends StaticDocumentLayout {
 
 export interface StaticIncrementalReflowOptions {
   strategy?: "generic" | "templated";
+  deltaKind?: "insert" | "delete" | "paragraph-break" | "style-change";
+  deltaPos?: number;
+  deltaLen?: number;
+}
+
+interface RecoveryWindow {
+  begin: number;
+  end: number;
 }
 
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
@@ -336,23 +346,260 @@ function compactPageGroups(updatedPages: number[]): Array<{ begin: number; end: 
   return groups;
 }
 
-function buildRecoveryArtifacts(updatedPages: number[]): { lookaheads: Lookahead[]; rollbacks: Rollback[] } {
+function compareLineWithShape(
+  left: LayoutPage["lines"][number] | undefined,
+  right: LayoutPage["lines"][number] | undefined,
+): boolean {
+  return compareLineShape(left, right);
+}
+
+function collectLineInvalidation(
+  pageIndex: number,
+  previousPage: LayoutPage | undefined,
+  nextPage: LayoutPage | undefined,
+): LayoutLineInvalidation | null {
+  const previousLines = previousPage?.lines ?? [];
+  const nextLines = nextPage?.lines ?? [];
+  const maxLength = Math.max(previousLines.length, nextLines.length);
+  if (!maxLength) {
+    return null;
+  }
+
+  let beginLineIndex = 0;
+  while (
+    beginLineIndex < maxLength &&
+    compareLineWithShape(previousLines[beginLineIndex], nextLines[beginLineIndex])
+  ) {
+    beginLineIndex += 1;
+  }
+
+  if (beginLineIndex >= maxLength) {
+    return null;
+  }
+
+  let previousTailIndex = previousLines.length - 1;
+  let nextTailIndex = nextLines.length - 1;
+  while (
+    previousTailIndex >= beginLineIndex &&
+    nextTailIndex >= beginLineIndex &&
+    compareLineWithShape(previousLines[previousTailIndex], nextLines[nextTailIndex])
+  ) {
+    previousTailIndex -= 1;
+    nextTailIndex -= 1;
+  }
+
+  const endLineIndex = Math.max(beginLineIndex, nextTailIndex);
+  const nextSlice = nextLines
+    .slice(beginLineIndex, nextTailIndex + 1)
+    .map((line) => cloneLine(line as StaticTextLine));
+  const previousBeginLine = previousLines[beginLineIndex];
+  const nextBeginLine = nextLines[beginLineIndex];
+  const previousEndLine = previousLines[Math.max(beginLineIndex, previousTailIndex)];
+  const nextEndLine = nextLines[Math.max(beginLineIndex, nextTailIndex)];
+  const beginPos = Math.min(
+    previousBeginLine?.range.pos ?? Number.POSITIVE_INFINITY,
+    nextBeginLine?.range.pos ?? Number.POSITIVE_INFINITY,
+  );
+  const endPos = Math.max(
+    previousEndLine ? previousEndLine.range.pos + previousEndLine.range.len : Number.NEGATIVE_INFINITY,
+    nextEndLine ? nextEndLine.range.pos + nextEndLine.range.len : Number.NEGATIVE_INFINITY,
+  );
+
+  return {
+    pageIndex,
+    beginLineIndex,
+    endLineIndex,
+    beginPos: Number.isFinite(beginPos) ? beginPos : 0,
+    endPos: Number.isFinite(endPos) ? endPos : 0,
+    hostPath: `layout_pages[${pageIndex}]`,
+    lines: nextSlice,
+  };
+}
+
+function collectLineInvalidations(
+  previousPages: LayoutPage[],
+  nextPages: LayoutPage[],
+  updatedPages: number[],
+): LayoutLineInvalidation[] {
+  return updatedPages
+    .map((pageIndex) => collectLineInvalidation(pageIndex, previousPages[pageIndex], nextPages[pageIndex]))
+    .filter((item): item is LayoutLineInvalidation => Boolean(item));
+}
+
+function toOutdatedRanges(lineInvalidations: LayoutLineInvalidation[]): OutdatedRange[] {
+  return lineInvalidations.map((lineInvalidation) => ({
+    begin: lineInvalidation.beginPos,
+    end: lineInvalidation.endPos,
+    lines: lineInvalidation.lines.map((line) => cloneLine(line)),
+    pageIndex: lineInvalidation.pageIndex,
+    beginLineIndex: lineInvalidation.beginLineIndex,
+    endLineIndex: lineInvalidation.endLineIndex,
+    hostUpdater: lineInvalidation.hostPath,
+    hostPath: lineInvalidation.hostPath,
+  }));
+}
+
+function buildRecoveryArtifacts(
+  updatedPages: number[],
+  lineInvalidations: LayoutLineInvalidation[],
+  options: StaticIncrementalReflowOptions,
+  previousParagraphs: StaticParagraph[],
+  nextParagraphs: StaticParagraph[],
+  anchorParagraphIndex: number,
+): { lookaheads: Lookahead[]; rollbacks: Rollback[] } {
   const groups = compactPageGroups(updatedPages);
-  const rawLookaheads = groups.map((group) => ({
-    begin: group.begin,
-    end: group.end,
-    type: "rollback" as const,
-    hostPath: null,
-  }));
-  const rawRollbacks = groups.map((group) => ({
-    begin: group.begin,
-    end: group.end,
-    hostPath: null,
-  }));
+  const recoveryWindows = buildRecoveryWindows(
+    lineInvalidations,
+    options,
+    previousParagraphs,
+    nextParagraphs,
+    anchorParagraphIndex,
+  );
+  const duplicatedRecoveryWindows = recoveryWindows.flatMap((window) => [window, window]);
+  const rawLookaheads = duplicatedRecoveryWindows.length
+    ? duplicatedRecoveryWindows.map((window) => ({
+        begin: window.begin,
+        end: window.end,
+        type: "rollback" as const,
+        hostPath: null,
+        host_path: null,
+      }))
+    : groups.map((group) => ({
+        begin: group.begin,
+        end: group.end,
+        type: "rollback" as const,
+        hostPath: null,
+      }));
+  const rawRollbacks = duplicatedRecoveryWindows.length
+    ? duplicatedRecoveryWindows.map((window) => ({
+        begin: window.begin,
+        end: window.end,
+        hostPath: null,
+        host_path: null,
+      }))
+    : groups.map((group) => ({
+        begin: group.begin,
+        end: group.end,
+        hostPath: null,
+      }));
   return {
     lookaheads: resumeByLookaheads(rawLookaheads),
     rollbacks: closureRollback(rawRollbacks),
   };
+}
+
+function rangesOverlap(left: RecoveryWindow, right: RecoveryWindow): boolean {
+  return left.begin < right.end && right.begin < left.end;
+}
+
+function dedupeRecoveryWindows(windows: RecoveryWindow[]): RecoveryWindow[] {
+  const deduped: RecoveryWindow[] = [];
+  const seen = new Set<string>();
+  for (const window of windows) {
+    if (!(window.end > window.begin)) {
+      continue;
+    }
+    const key = `${window.begin}:${window.end}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    deduped.push(window);
+  }
+  return deduped;
+}
+
+function buildCursorRecoveryWindow(options: StaticIncrementalReflowOptions): RecoveryWindow | null {
+  if (
+    (options.deltaKind !== "insert" &&
+      options.deltaKind !== "delete" &&
+      options.deltaKind !== "paragraph-break") ||
+    typeof options.deltaPos !== "number"
+  ) {
+    return null;
+  }
+  return {
+    begin: options.deltaPos,
+    end: options.deltaPos + Math.max(1, options.deltaLen ?? 1),
+  };
+}
+
+function buildParagraphBreakRecoveryWindow(
+  options: StaticIncrementalReflowOptions,
+  previousParagraphs: StaticParagraph[],
+  nextParagraphs: StaticParagraph[],
+  anchorParagraphIndex: number,
+): RecoveryWindow | null {
+  if (options.deltaKind !== "paragraph-break") {
+    return null;
+  }
+  const previousAnchor = previousParagraphs[anchorParagraphIndex];
+  const nextFirst = nextParagraphs[anchorParagraphIndex];
+  const nextSecond = nextParagraphs[anchorParagraphIndex + 1];
+  if (!previousAnchor || !nextFirst || !nextSecond) {
+    return null;
+  }
+  return {
+    begin: nextFirst.begin,
+    end: nextParagraphs[anchorParagraphIndex + 2]?.begin ?? nextSecond.end,
+  };
+}
+
+function buildRecoveryWindows(
+  lineInvalidations: LayoutLineInvalidation[],
+  options: StaticIncrementalReflowOptions,
+  previousParagraphs: StaticParagraph[],
+  nextParagraphs: StaticParagraph[],
+  anchorParagraphIndex: number,
+): RecoveryWindow[] {
+  if (!lineInvalidations.length) {
+    return [];
+  }
+
+  const windows: RecoveryWindow[] = [];
+  const coveredPages = new Set<number>();
+  const cursorWindow = buildCursorRecoveryWindow(options);
+  if (cursorWindow) {
+    windows.push(cursorWindow);
+    const cursorPage = lineInvalidations.find((lineInvalidation) =>
+      cursorWindow.begin >= lineInvalidation.beginPos && cursorWindow.begin < lineInvalidation.endPos
+    );
+    if (cursorPage) {
+      coveredPages.add(cursorPage.pageIndex);
+    }
+  }
+
+  const paragraphBreakWindow = buildParagraphBreakRecoveryWindow(
+    options,
+    previousParagraphs,
+    nextParagraphs,
+    anchorParagraphIndex,
+  );
+  if (paragraphBreakWindow) {
+    windows.push(paragraphBreakWindow);
+    lineInvalidations.forEach((lineInvalidation) => {
+      if (
+        rangesOverlap(paragraphBreakWindow, {
+          begin: lineInvalidation.beginPos,
+          end: lineInvalidation.endPos,
+        })
+      ) {
+        coveredPages.add(lineInvalidation.pageIndex);
+      }
+    });
+  }
+
+  lineInvalidations.forEach((lineInvalidation) => {
+    if (coveredPages.has(lineInvalidation.pageIndex)) {
+      return;
+    }
+    windows.push({
+      begin: lineInvalidation.beginPos,
+      end: lineInvalidation.endPos,
+    });
+  });
+
+  return dedupeRecoveryWindows(windows);
 }
 
 function paragraphLineTemplates(
@@ -816,11 +1063,24 @@ export function reflowStaticDocumentIncrementally(
           anchorPageIndex,
         )
       : rawUpdatedPages;
-  const outdated = pendingByOutdatedRange({
-    pos: anchorBegin,
-    len: Math.max(previous.text.length, nextText.length) - anchorBegin,
-  });
-  const recovery = buildRecoveryArtifacts(updatedPages);
+  const lineInvalidations = collectLineInvalidations(previous.pages, pages, updatedPages);
+  const outdatedRanges = lineInvalidations.length
+    ? toOutdatedRanges(lineInvalidations)
+    : (() => {
+        const outdated = pendingByOutdatedRange({
+          pos: anchorBegin,
+          len: Math.max(previous.text.length, nextText.length) - anchorBegin,
+        });
+        return outdated ? [outdated] : [];
+      })();
+  const recovery = buildRecoveryArtifacts(
+    updatedPages,
+    lineInvalidations,
+    options,
+    previous.paragraphs,
+    nextParagraphs,
+    anchorParagraphIndex,
+  );
   const reusedPageIndexes = Array.from(
     new Set(
       reusedPages
@@ -842,7 +1102,8 @@ export function reflowStaticDocumentIncrementally(
     pages,
     updatedPages,
     reusedPages: reusedPageIndexes,
-    outdatedRanges: outdated ? [outdated] : [],
+    lineInvalidations,
+    outdatedRanges,
     lookaheads: recovery.lookaheads,
     rollbacks: recovery.rollbacks,
     anchorParagraphIndex,

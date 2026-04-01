@@ -218,7 +218,12 @@ export class DocViewUpdater implements UpdaterHooks {
       this.staticLayoutState,
       nextText,
       nextStyleSpans,
-      { strategy: delta.layoutStrategy ?? "generic" },
+      {
+        strategy: delta.layoutStrategy ?? "generic",
+        deltaKind: delta.kind === "style-change" ? "style-change" : delta.kind,
+        deltaPos: delta.pos,
+        deltaLen: delta.len,
+      },
     );
 
     this.staticLayoutState = {
@@ -258,6 +263,13 @@ export class DocViewUpdater implements UpdaterHooks {
       stable: true,
       result: {
         reused_pages: nextLayout.reusedPages.slice(),
+        line_invalidations: nextLayout.lineInvalidations.map((lineInvalidation) => ({
+          ...lineInvalidation,
+          lines: lineInvalidation.lines.map((line) => ({
+            ...line,
+            range: { ...line.range },
+          })),
+        })),
         anchorParagraphIndex: nextLayout.anchorParagraphIndex,
         anchorPageIndex: nextLayout.anchorPageIndex,
       },

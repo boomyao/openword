@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url";
 import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
 import { DEFAULT_STATIC_LAYOUT_CONFIG } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
 import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
-import type { LayoutPage, StaticStyleSpan, TextDelta, UpdaterSnapshot } from "../../../src/doc_viewupdater/types.ts";
+import type {
+  LayoutLineInvalidation,
+  LayoutPage,
+  OutdatedRange,
+  StaticStyleSpan,
+  TextDelta,
+  UpdaterSnapshot,
+} from "../../../src/doc_viewupdater/types.ts";
 
 interface IncrementalCase {
   caseId: string;
@@ -132,6 +139,77 @@ function normalizeSpans(styleSpans: StaticStyleSpan[]): StaticStyleSpan[] {
   return styleSpans
     .map((span) => ({ ...span }))
     .sort((left, right) => left.begin - right.begin || left.end - right.end);
+}
+
+function collectRecoveryConsistencyErrors(
+  updatedPages: number[],
+  outdatedRanges: OutdatedRange[],
+  lineInvalidations: LayoutLineInvalidation[],
+): string[] {
+  const errors: string[] = [];
+  const invalidationPages = lineInvalidations.map((item) => item.pageIndex).sort((left, right) => left - right);
+  if (JSON.stringify(invalidationPages) !== JSON.stringify(updatedPages)) {
+    errors.push(
+      `lineInvalidations pages mismatch: actual=${JSON.stringify(invalidationPages)} expected=${JSON.stringify(updatedPages)}`,
+    );
+  }
+  if (outdatedRanges.length !== lineInvalidations.length) {
+    errors.push(
+      `outdatedRanges length mismatch: actual=${outdatedRanges.length} expected=${lineInvalidations.length}`,
+    );
+  }
+  lineInvalidations.forEach((lineInvalidation, index) => {
+    const outdated = outdatedRanges[index];
+    if (!outdated) {
+      return;
+    }
+    if (outdated.pageIndex !== lineInvalidation.pageIndex) {
+      errors.push(
+        `outdatedRanges[${index}].pageIndex mismatch: actual=${outdated.pageIndex} expected=${lineInvalidation.pageIndex}`,
+      );
+    }
+    if (outdated.beginLineIndex !== lineInvalidation.beginLineIndex) {
+      errors.push(
+        `outdatedRanges[${index}].beginLineIndex mismatch: actual=${outdated.beginLineIndex} expected=${lineInvalidation.beginLineIndex}`,
+      );
+    }
+    if (outdated.endLineIndex !== lineInvalidation.endLineIndex) {
+      errors.push(
+        `outdatedRanges[${index}].endLineIndex mismatch: actual=${outdated.endLineIndex} expected=${lineInvalidation.endLineIndex}`,
+      );
+    }
+    if (outdated.begin !== lineInvalidation.beginPos || outdated.end !== lineInvalidation.endPos) {
+      errors.push(
+        `outdatedRanges[${index}] range mismatch: actual=${JSON.stringify({ begin: outdated.begin, end: outdated.end })} expected=${JSON.stringify({ begin: lineInvalidation.beginPos, end: lineInvalidation.endPos })}`,
+      );
+    }
+  });
+  return errors;
+}
+
+function summarizeLineInvalidations(lineInvalidations: LayoutLineInvalidation[]) {
+  return lineInvalidations.map((lineInvalidation) => ({
+    pageIndex: lineInvalidation.pageIndex,
+    beginLineIndex: lineInvalidation.beginLineIndex,
+    endLineIndex: lineInvalidation.endLineIndex,
+    beginPos: lineInvalidation.beginPos,
+    endPos: lineInvalidation.endPos,
+    lineCount: lineInvalidation.lines.length,
+    hostPath: lineInvalidation.hostPath,
+  }));
+}
+
+function summarizeOutdatedRanges(outdatedRanges: OutdatedRange[]) {
+  return outdatedRanges.map((outdatedRange) => ({
+    begin: outdatedRange.begin,
+    end: outdatedRange.end,
+    pageIndex: outdatedRange.pageIndex,
+    beginLineIndex: outdatedRange.beginLineIndex,
+    endLineIndex: outdatedRange.endLineIndex,
+    lineCount: outdatedRange.lines?.length ?? 0,
+    hostUpdater: outdatedRange.hostUpdater,
+    hostPath: outdatedRange.hostPath,
+  }));
 }
 
 function clonePage(page: LayoutPage): LayoutPage {
@@ -310,22 +388,34 @@ async function main() {
     const actualReusedPages = Array.isArray((result.result as { reused_pages?: number[] } | undefined)?.reused_pages)
       ? ((result.result as { reused_pages?: number[] }).reused_pages ?? [])
       : [];
+    const lineInvalidations = Array.isArray(
+      (result.result as { line_invalidations?: LayoutLineInvalidation[] } | undefined)?.line_invalidations,
+    )
+      ? ((result.result as { line_invalidations?: LayoutLineInvalidation[] }).line_invalidations ?? [])
+      : [];
+    const recoveryConsistencyErrors = collectRecoveryConsistencyErrors(
+      result.updated_pages,
+      updater.pendingOutdated,
+      lineInvalidations,
+    );
     const reusedPagesMatch =
       JSON.stringify(actualReusedPages) === JSON.stringify(expectedReusedPages);
     reports.push({
       caseId: testCase.caseId,
-      ok: !firstMismatch && updatedPagesMatch && reusedPagesMatch,
+      ok: !firstMismatch && updatedPagesMatch && reusedPagesMatch && recoveryConsistencyErrors.length === 0,
       expectedUpdatedPages,
       actualUpdatedPages: result.updated_pages,
       reusedPages: actualReusedPages,
+      lineInvalidations: summarizeLineInvalidations(lineInvalidations),
       anchorParagraphIndex: (result.result as { anchorParagraphIndex?: number } | undefined)?.anchorParagraphIndex,
       anchorPageIndex: (result.result as { anchorPageIndex?: number } | undefined)?.anchorPageIndex,
-      outdatedRanges: updater.pendingOutdated,
+      outdatedRanges: summarizeOutdatedRanges(updater.pendingOutdated),
       lookaheads: result.lookaheads,
       rollbacks: result.rollbacks,
       mismatch: firstMismatch,
       updatedPagesMatch,
       reusedPagesMatch,
+      recoveryConsistencyErrors,
     });
   }
 
