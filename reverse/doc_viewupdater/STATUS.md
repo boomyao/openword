@@ -2,6 +2,19 @@
 
 ## Completed This Round
 
+- Closed the current same-paragraph full-generic incremental experiment and turned it into an evidence-backed diagnosis instead of leaving the extra fallback in runtime code:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` was temporarily widened to bypass the templated same-paragraph path with a full `breakParagraphIntoLines(...)` rebuild
+  - direct no-leading-hint inspection proved that this was the wrong cut:
+    - `layout-l08-mixed-script-delete-open-paren` still diverges under a full generic rebuild, with the key touched-page line lengths landing at `36 / 27 / 33 / 31` instead of the live `34 / 29 / 33 / 32`
+    - `layout-l07-paragraph-split-mid-legal` stays much closer, but still shows one-character boundary carry drift across the split-second-paragraph path (`履|行`, `或|者`) plus the preceding split-line carriage
+  - the direct implication is now clearer:
+    - `paragraphLeadingWrapHints[1]` is covering a same-paragraph target-rebalance gap
+    - `paragraphLeadingWrapHints[0]` is covering a split-second-paragraph boundary/carry gap
+    - these are not the same failure mode
+  - because that temporary full-generic route removed no paragraph-level dependency and only widened the `L08` no-hint output, it has been dropped again from `src/doc_viewupdater/layout/incremental-reflow.ts`
+  - the next removal target is now explicit:
+    - keep the templated incremental route alive
+    - replace hard `segmentTextByTargets(...)` slicing with break-aware target rebalance on the affected prefix lines
 - Added a dual-surface wrap-hint dependency probe so paragraph-level overfit is measured against both static and live-incremental behavior:
   - added `reverse/doc_viewupdater/scripts/probe-layout-wrap-hint-dependencies.ts`
   - it now checks both:
