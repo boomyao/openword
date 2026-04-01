@@ -5,6 +5,21 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added a generic long-body no-hint line rebalance pass to the runtime breaker:
+  - `src/doc_viewupdater/layout/line-updater.ts` now runs a second dense-paragraph boundary pass for long body paragraphs (`text.length > 120`, at least four lines) on the no-hint path
+  - the pass is generic rather than corpus-bound:
+    - it only looks at local left/right line text, measured width, and dense CJK compression budget
+    - it does not depend on document literals or per-sample character allowlists
+  - this pass does not yet remove any `paragraphWrapHints`, but it advances the generic no-hint path without regressing current green surfaces:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 7 / removableHintCount: 0`
+  - current evidence says this is an enabling genericization step, not a completed hint removal:
+    - long legal-paragraph no-hint output now rebalances from an earlier boundary on the `[4]` path
+    - but no current `paragraphWrapHints[index]` entry is yet removable
 - Added an executable inspector for the remaining paragraph-level wrap-hint debt:
   - added `reverse/doc_viewupdater/scripts/inspect-layout-wrap-hint-failures.ts`
   - it removes one `paragraphWrapHints[index]` entry at a time and prints the exact failed samples plus the first line-text drift windows

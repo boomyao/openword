@@ -243,6 +243,160 @@ function previewGreedyBreak(
   };
 }
 
+function estimateDenseLineCompressionBudget(
+  text: string,
+  metrics: FontMetrics,
+): number {
+  const clean = sanitizeLayoutText(text);
+  if (clean.length < 16) {
+    return 0;
+  }
+  const cjkLikeCount = Array.from(clean).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  if (cjkLikeCount / clean.length < 0.72) {
+    return 0;
+  }
+  return Math.min(metrics.size * 2.35, Math.max(0, cjkLikeCount - 12) * 0.72);
+}
+
+function leadingDenseTransferToken(text: string): string | null {
+  const parenthesizedAscii = text.match(/^[（(][A-Za-z]{1,4}/)?.[0];
+  if (parenthesizedAscii) {
+    return parenthesizedAscii;
+  }
+  const cjkRun = text.match(/^[\u4e00-\u9fff\u3400-\u4dbf]{1,3}/u)?.[0];
+  return cjkRun ?? null;
+}
+
+function shiftDenseBoundary(
+  left: string,
+  right: string,
+  shift: number,
+): { left: string; right: string } | null {
+  if (shift === 0) {
+    return { left, right };
+  }
+  if (shift > 0) {
+    if (right.length <= shift) {
+      return null;
+    }
+    return {
+      left: `${left}${right.slice(0, shift)}`,
+      right: right.slice(shift),
+    };
+  }
+  const amount = Math.abs(shift);
+  if (left.length <= amount) {
+    return null;
+  }
+  return {
+    left: left.slice(0, -amount),
+    right: `${left.slice(-amount)}${right}`,
+  };
+}
+
+function densePairScore(
+  left: string,
+  right: string,
+  metrics: FontMetrics,
+  leftAvailableWidth: number,
+  rightAvailableWidth: number,
+): number {
+  const leftWidth = lineTextWidth(left, metrics);
+  const rightWidth = lineTextWidth(right, metrics);
+  const leftBudget = estimateDenseLineCompressionBudget(left, metrics);
+  const rightBudget = estimateDenseLineCompressionBudget(right, metrics);
+  const leftOverflow = Math.max(0, leftWidth - (leftAvailableWidth + leftBudget));
+  const rightOverflow = Math.max(0, rightWidth - (rightAvailableWidth + rightBudget));
+  if (leftOverflow > 0 || rightOverflow > 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const leftSlack = Math.max(0, leftAvailableWidth + leftBudget - leftWidth);
+  const rightSlack = Math.max(0, rightAvailableWidth + rightBudget - rightWidth);
+  const balancePenalty = Math.abs(leftSlack - rightSlack);
+  const danglingPenalty =
+    leadingDenseTransferToken(right)?.length === 1 && /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left)
+      ? 40
+      : 0;
+  return leftSlack * 0.6 + rightSlack * 0.8 + balancePenalty * 0.4 + danglingPenalty;
+}
+
+function rebalanceDenseParagraphLines(
+  lines: StaticTextLine[],
+  paragraphBegin: number,
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): StaticTextLine[] {
+  if (lines.length < 2) {
+    return lines;
+  }
+
+  const texts = lines.map((line) => line.text);
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (let index = 0; index < texts.length - 1; index += 1) {
+      const left = texts[index] ?? "";
+      const right = texts[index + 1] ?? "";
+      if (!left || !right) {
+        continue;
+      }
+      const denseSpan = sanitizeLayoutText(`${left}${right}`);
+      if (denseSpan.length < 24) {
+        continue;
+      }
+      const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
+      const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
+      const shifts = new Set<number>([0]);
+      const transferToken = leadingDenseTransferToken(right);
+      if (transferToken) {
+        for (let amount = 1; amount <= transferToken.length; amount += 1) {
+          shifts.add(amount);
+        }
+      }
+      if (/[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left) && /[\u4e00-\u9fff\u3400-\u4dbf]/u.test(right[0] ?? "")) {
+        shifts.add(-1);
+      }
+      let best = { left, right };
+      let bestScore = densePairScore(left, right, metrics, leftAvailableWidth, rightAvailableWidth);
+      for (const shift of shifts) {
+        const candidate = shiftDenseBoundary(left, right, shift);
+        if (!candidate) {
+          continue;
+        }
+        const score = densePairScore(
+          candidate.left,
+          candidate.right,
+          metrics,
+          leftAvailableWidth,
+          rightAvailableWidth,
+        );
+        if (score < bestScore - 0.001) {
+          best = candidate;
+          bestScore = score;
+        }
+      }
+      texts[index] = best.left;
+      texts[index + 1] = best.right;
+    }
+  }
+
+  let pos = paragraphBegin;
+  return lines.map((line, index) => {
+    const text = texts[index] ?? "";
+    const nextLine = {
+      ...line,
+      text,
+      range: {
+        pos,
+        len: text.length,
+      },
+      measuredWidth: lineTextWidth(text, metrics),
+    };
+    pos += text.length;
+    return nextLine;
+  });
+}
+
 function extendBoundaryAcrossOpeningPunct(
   text: string,
   begin: number,
@@ -368,23 +522,33 @@ function chooseBalancedBreak(
 
   for (const end of candidates) {
     const width = lineTextWidth(text.slice(begin, end), metrics);
-    if (width > availableWidth + 1.2) {
+    const currentCompressionBudget = estimateDenseLineCompressionBudget(text.slice(begin, end), metrics);
+    const effectiveCurrentWidth = availableWidth + currentCompressionBudget;
+    if (width > effectiveCurrentWidth + 1.2) {
       continue;
     }
 
-    const currentSlack = Math.max(0, availableWidth - width);
-    const overflow = Math.max(0, width - availableWidth);
+    const currentSlack = Math.max(0, effectiveCurrentWidth - width);
+    const overflow = Math.max(0, width - effectiveCurrentWidth);
     const nextBreak = end < text.length
       ? previewGreedyBreak(text, end, nextLineWidthLimit, metrics)
       : { end, width: 0 };
     const nextWidth = nextBreak.width;
-    const nextSlack = end < text.length ? Math.max(0, nextLineWidthLimit - nextWidth) : 0;
+    const nextCompressionBudget = end < text.length
+      ? estimateDenseLineCompressionBudget(text.slice(end, nextBreak.end), metrics)
+      : 0;
+    const nextSlack = end < text.length
+      ? Math.max(0, nextLineWidthLimit + nextCompressionBudget - nextWidth)
+      : 0;
     const next2Break = nextBreak.end < text.length
       ? previewGreedyBreak(text, nextBreak.end, nextLineWidthLimit, metrics)
       : { end: nextBreak.end, width: 0 };
     const next2Width = next2Break.width;
+    const next2CompressionBudget = nextBreak.end < text.length
+      ? estimateDenseLineCompressionBudget(text.slice(nextBreak.end, next2Break.end), metrics)
+      : 0;
     const next2Slack = nextBreak.end < text.length
-      ? Math.max(0, nextLineWidthLimit - next2Width)
+      ? Math.max(0, nextLineWidthLimit + next2CompressionBudget - next2Width)
       : 0;
     const shortNextPenalty =
       end < text.length && nextWidth < nextLineWidthLimit * 0.34
@@ -612,7 +776,9 @@ export function breakParagraphIntoLines(
     begin = end;
   }
 
-  return lines;
+  return !hasLocalStyleSpan && style === "body" && text.length > 120 && lines.length >= 4
+    ? rebalanceDenseParagraphLines(lines, paragraph.begin, metrics, config)
+    : lines;
 }
 
 export function adjustTextLineEnd(line: TextLine, _pack?: Pack): TextLine {

@@ -2,6 +2,23 @@
 
 ## Completed This Round
 
+- Added a generic long-body no-hint line rebalance pass to the runtime breaker:
+  - `src/doc_viewupdater/layout/line-updater.ts` now runs a second dense-paragraph boundary pass for long body paragraphs (`text.length > 120`, at least four lines) on the no-hint path
+  - it stays generic:
+    - local dense line text only
+    - measured width only
+    - dense CJK compression budget only
+    - no sample text and no sample character whitelist
+  - current value is bounded but real:
+    - it does not yet make any `paragraphWrapHints` removable
+    - but it moves the runtime closer to a generic long-body rebalance model without reopening any existing green guardrail
+  - current guardrail after landing the pass stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 7 / removableHintCount: 0`
 - Added an executable inspector for the remaining paragraph-level wrap-hint debt:
   - added `reverse/doc_viewupdater/scripts/inspect-layout-wrap-hint-failures.ts`
   - it now reports the exact line-text drift after removing a specific `paragraphWrapHints[index]` entry instead of only saying a hint is still active
