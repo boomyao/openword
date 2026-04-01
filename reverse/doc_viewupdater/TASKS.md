@@ -5,6 +5,26 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added a dual-surface wrap-hint dependency probe:
+  - added `reverse/doc_viewupdater/scripts/probe-layout-wrap-hint-dependencies.ts`
+  - it now checks both:
+    - static layout regression coverage (`L01-L06`)
+    - live incremental exactness (`L07/L08`)
+  - current evidence is stricter than the earlier static-only read:
+    - no remaining paragraph-level hint is fully removable yet
+    - `paragraphLeadingWrapHints` are static-removable but still live-incremental dependencies:
+      - hint `0` gates `layout-l07-paragraph-split-mid-legal`
+      - hint `1` gates `layout-l08-mixed-script-delete-open-paren`
+    - several `paragraphWrapHints` are also live-incremental dependencies in addition to their static tranche role:
+      - wrap hint `0` also gates `layout-l08`
+      - wrap hint `4` also gates `layout-l07`
+  - the full current guardrail stayed green after adding that probe:
+    - `probe-layout-wrap-hint-dependencies.ts`: `ok: false / removableHintCount: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
 - The unused legacy layout hook surface has now been removed from runtime and config types:
   - `src/doc_viewupdater/types.ts` no longer carries:
     - `lineLookaheadMarkers`
@@ -1704,6 +1724,8 @@ Keep it updated as new evidence lands.
 - Reduce the remaining sample-biased layout surface further:
   - `paragraphWrapHints`
   - `paragraphLeadingWrapHints`
+  - next step: replace the two leading-hint live incremental dependencies with a generic suffix-reuse / templated prefix policy before trying to delete them again
+  - then shrink the wrap-hint family, prioritizing the two entries that still gate live incremental exactness (`wrap[0]` for `layout-l08`, `wrap[4]` for `layout-l07`)
 - Replace the normalization placeholder with a parser-based AST pass.
 - Tighten the call graph using extracted method slices and runtime evidence.
 - Expand the baseline set from the first sample to the full coverage matrix.

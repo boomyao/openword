@@ -2,6 +2,24 @@
 
 ## Completed This Round
 
+- Added a dual-surface wrap-hint dependency probe so paragraph-level overfit is measured against both static and live-incremental behavior:
+  - added `reverse/doc_viewupdater/scripts/probe-layout-wrap-hint-dependencies.ts`
+  - it now checks both:
+    - `run-layout-regressions.ts` style static fidelity (`L01-L06`)
+    - `inspect-real-incremental-layout-samples.ts` style live exactness (`L07/L08`)
+  - current result is intentionally not green:
+    - `ok: false / hintCount: 9 / removableHintCount: 0`
+  - the key finding is that the earlier static-only reading was incomplete:
+    - `paragraphLeadingWrapHints[0]` is still required by live `layout-l07-paragraph-split-mid-legal`
+    - `paragraphLeadingWrapHints[1]` is still required by live `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[0]` also still affects live `layout-l08`
+    - `paragraphWrapHints[4]` also still affects live `layout-l07`
+- Revalidated that adding the stricter wrap-hint dependency probe does not perturb the current green execution surfaces:
+  - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Removed the now-unused legacy layout hook surface from the runtime and config types:
   - `src/doc_viewupdater/types.ts` no longer models:
     - `lineLookaheadMarkers`
