@@ -30,7 +30,10 @@ function hasLeadingFieldLabel(text: string): boolean {
 }
 
 function hasPersonalDetailSignals(text: string): boolean {
-  return /(?:身份证号|联系电话|住址|出生|现住)/u.test(text);
+  const commaCount = (text.match(/，/g) ?? []).length;
+  const digitRuns = text.match(/\d+/g) ?? [];
+  const hasLongDigitRun = digitRuns.some((segment) => segment.length >= 8);
+  return commaCount >= 2 && (hasLongDigitRun || digitRuns.length >= 2);
 }
 
 function isIdentityDetailParagraph(
@@ -61,7 +64,7 @@ function isLikelyDocumentTitle(
 function isLikelyClosingParagraph(text: string): boolean {
   return (
     text === "此致" ||
-    /人民法院$/u.test(text) ||
+    /[\u4e00-\u9fff]{2,12}法院$/u.test(text) ||
     /^[\u4e00-\u9fff]{2,6}：$/u.test(text) ||
     text.startsWith("《")
   );

@@ -5,6 +5,16 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- The runtime layout core no longer contains the remaining person-detail / court-label literals from the current legal corpus:
+  - `src/doc_viewupdater/layout/page-updater.ts` now identifies person-detail paragraphs by structural shape plus digit density, instead of explicit `身份证号/联系电话/住址/出生/现住` terms
+  - `src/doc_viewupdater/layout/page-updater.ts` now treats court-address closing lines through a generic `...法院` suffix, not the previous `人民法院` literal
+  - `src/doc_viewupdater/layout/line-updater.ts` now uses that same structure-only person-detail predicate for lookahead suppression
+  - `rg` over `src/doc_viewupdater` no longer matches those remaining person-detail / court-label strings
+  - all current executable surfaces stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Identity-detail and closing detection in the layout core now rely less on sample-config labels:
   - `src/doc_viewupdater/layout/page-updater.ts` now derives identity-detail paragraphs from generic leading-field-label plus personal-detail signals, instead of injected `经营者/原告二/被告/...` marker lists
   - `src/doc_viewupdater/layout/page-updater.ts` now derives legal-form closings from generic structure rules (`此致`, `...人民法院`, short label paragraphs, appendix titles) instead of injected closing strings

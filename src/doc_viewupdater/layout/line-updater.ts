@@ -88,10 +88,13 @@ export function resolveParagraphLeadingWrapHint(
 function isIdentityDetailText(
   text: string,
 ): boolean {
+  const commaCount = (text.match(/，/g) ?? []).length;
+  const digitRuns = text.match(/\d+/g) ?? [];
   return (
     /^[\u4e00-\u9fff]{2,8}[一二三四五六七八九十0-9]*：/u.test(text) &&
     text.length > 12 &&
-    /(?:身份证号|联系电话|住址|出生|现住)/u.test(text)
+    commaCount >= 2 &&
+    (digitRuns.some((segment) => segment.length >= 8) || digitRuns.length >= 2)
   );
 }
 

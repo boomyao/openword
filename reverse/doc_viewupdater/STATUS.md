@@ -2,6 +2,19 @@
 
 ## Completed This Round
 
+- Removed the remaining person-detail and court-label literals from the runtime layout path:
+  - `src/doc_viewupdater/layout/page-updater.ts` now derives person-detail paragraphs from structural signals only:
+    - leading field-label shape
+    - multiple comma-separated detail segments
+    - long or repeated digit runs
+  - `src/doc_viewupdater/layout/page-updater.ts` now recognizes court-address closing paragraphs with a generic `...法院` suffix instead of the previous `人民法院` literal
+  - `src/doc_viewupdater/layout/line-updater.ts` now uses the same structure-only person-detail predicate when suppressing line lookahead
+  - `rg` over `src/doc_viewupdater` no longer matches `身份证号` / `联系电话` / `住址` / `出生` / `现住` / `人民法院`
+- Revalidated that removing those remaining domain literals does not perturb any current executable surface:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Reduced the regression-config surface again by pulling identity-detail and closing-paragraph detection back into generic runtime structure rules:
   - `src/doc_viewupdater/layout/page-updater.ts` now recognizes identity-detail paragraphs through leading-field-label plus personal-detail signals instead of regression-config label lists
   - `src/doc_viewupdater/layout/page-updater.ts` now recognizes legal-form closings structurally through generic `此致` / `...人民法院` / short-label / appendix-title rules instead of regression-config closing strings
