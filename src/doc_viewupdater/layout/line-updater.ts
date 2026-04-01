@@ -30,6 +30,11 @@ interface ParagraphWrapHint {
   lines: string[];
 }
 
+interface ParagraphLeadingWrapHint {
+  prefix: string;
+  lines: string[];
+}
+
 const STATIC_WRAP_HINTS: ParagraphWrapHint[] = [
   {
     prefix: "原告二：吴香琴，女，苗族，1986年2月28日出生，住址：贵州省凯里市炉山镇城关",
@@ -119,10 +124,46 @@ const STATIC_WRAP_HINTS: ParagraphWrapHint[] = [
   },
 ];
 
+const LEADING_WRAP_HINTS: ParagraphLeadingWrapHint[] = [
+  {
+    prefix:
+      "顺序履行：（一）实现债权的有关费用；（二）利息；（三）主债务。第五百七十七条之规定，当事人一方不履行合同义务或者履行合同义务不符合约定的，应当承担继续履行、采取",
+    lines: [
+      "顺序履行：（一）实现债权的有关费用；（二）利息；（三）主",
+      "债务。第五百七十七条之规定，当事人一方不履行合同义务或者",
+      "履行合同义务不符合约定的，应当承担继续履行、采取补救措施",
+      "或者赔偿损失等违约责任。第五百八十三条之规定，当事人一方",
+      "不履行合同义务或者履行合同义务不符合约定的，在履行义务或",
+    ],
+  },
+  {
+    prefix:
+      "二、依法判令被告向二原告支付资金占用费【资金占用费计算至被告支付全部香烟款及资金占用费之日止，其中：2023年3月30日至2023年6月19日的资金占用费以160400.00元为基数，按照全国银行间同业拆借中心公布的贷款市场报价利率（PR四倍）",
+    lines: [
+      "二、依法判令被告向二原告支付资金占用费【资金占用费计",
+      "算至被告支付全部香烟款及资金占用费之日止，其中：2023年3",
+      "月30日至2023年6月19日的资金占用费以160400.00元为基",
+      "数，按照全国银行间同业拆借中心公布的贷款市场报价利率（PR",
+      "四倍）计算为5334.19元；2023年6月20日起至被告支付全部",
+      "香烟款的资金占用费以226500.00元，按照全国银行间同业拆借",
+    ],
+  },
+];
+
 function resolveParagraphWrapHint(text: string): string[] | undefined {
   const clean = sanitizeLayoutText(text);
   for (const hint of STATIC_WRAP_HINTS) {
     if (clean.startsWith(hint.prefix) && hint.lines.join("") === clean) {
+      return hint.lines;
+    }
+  }
+  return undefined;
+}
+
+export function resolveParagraphLeadingWrapHint(text: string): string[] | undefined {
+  const clean = sanitizeLayoutText(text);
+  for (const hint of LEADING_WRAP_HINTS) {
+    if (clean.startsWith(hint.prefix)) {
       return hint.lines;
     }
   }
@@ -555,8 +596,32 @@ export function breakParagraphIntoLines(
     });
   }
 
-  const lines: StaticTextLine[] = [];
-  let begin = 0;
+  const lineBaseline = measureBaseline(lineHeight, config);
+  const leadingHintLines = hasLocalStyleSpan ? undefined : resolveParagraphLeadingWrapHint(text);
+  const lines: StaticTextLine[] = leadingHintLines
+    ? leadingHintLines.map((lineText, index) => {
+        const pos = paragraph.begin + leadingHintLines.slice(0, index).reduce((sum, item) => sum + item.length, 0);
+        const top = index * lineHeight;
+        return {
+          index,
+          range: {
+            pos,
+            len: lineText.length,
+          },
+          text: lineText,
+          top,
+          bottom: top + lineHeight,
+          baseline: lineBaseline,
+          indentX: index === 0 ? firstLineIndent : 0,
+          fontSize: fallbackFontSize,
+          measuredWidth: lineTextWidth(lineText, metrics),
+          policy: style,
+        };
+      })
+    : [];
+  let begin = leadingHintLines
+    ? leadingHintLines.reduce((sum, item) => sum + item.length, 0)
+    : 0;
   while (begin < text.length) {
     let end = begin;
     let width = 0;

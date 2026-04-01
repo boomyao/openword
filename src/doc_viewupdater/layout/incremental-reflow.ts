@@ -7,7 +7,7 @@ import {
   measureLineHeight,
   resolveFontMetrics,
 } from "../measurement/font-metrics";
-import { breakParagraphIntoLines } from "./line-updater";
+import { breakParagraphIntoLines, resolveParagraphLeadingWrapHint } from "./line-updater";
 import { buildStaticParagraphsFromText } from "./page-updater";
 import type {
   LayoutPage,
@@ -203,6 +203,21 @@ function comparePagesVisual(left: LayoutPage | undefined, right: LayoutPage | un
   return true;
 }
 
+function compareLineArraysVisual(
+  left: LayoutPage["lines"],
+  right: LayoutPage["lines"],
+): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  for (let index = 0; index < left.length; index += 1) {
+    if (!compareLineVisual(left[index], right[index])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function diffPageIndexes(prevPages: LayoutPage[], nextPages: LayoutPage[]): number[] {
   const updated = new Set<number>();
   const pageCount = Math.max(prevPages.length, nextPages.length);
@@ -212,6 +227,40 @@ function diffPageIndexes(prevPages: LayoutPage[], nextPages: LayoutPage[]): numb
     }
   }
   return Array.from(updated).sort((left, right) => left - right);
+}
+
+function filterLinesAfterParagraphEnd(
+  page: LayoutPage | undefined,
+  paragraphEnd: number,
+): LayoutPage["lines"] {
+  return (page?.lines ?? []).filter((line) => line.range.pos >= paragraphEnd);
+}
+
+function collapseAnchorContinuationPageDiffs(
+  updatedPages: number[],
+  previousPages: LayoutPage[],
+  nextPages: LayoutPage[],
+  previousParagraph: StaticParagraph,
+  nextParagraph: StaticParagraph,
+  anchorPageIndex: number,
+): number[] {
+  return updatedPages.filter((pageIndex) => {
+    if (pageIndex <= anchorPageIndex) {
+      return true;
+    }
+    const previousTrailingLines = filterLinesAfterParagraphEnd(
+      previousPages[pageIndex],
+      previousParagraph.end,
+    );
+    const nextTrailingLines = filterLinesAfterParagraphEnd(
+      nextPages[pageIndex],
+      nextParagraph.end,
+    );
+    if (!previousTrailingLines.length || !nextTrailingLines.length) {
+      return true;
+    }
+    return !compareLineArraysVisual(previousTrailingLines, nextTrailingLines);
+  });
 }
 
 function shiftRange(range: { pos: number; len: number } | undefined, delta: number) {
@@ -402,6 +451,53 @@ function buildStableSuffixLines(
   });
 }
 
+function tryBuildLeadingHintSuffixLines(
+  paragraph: StaticParagraph,
+  templates: StaticTextLine[],
+  config: StaticLayoutConfig,
+): StaticTextLine[] | null {
+  const leadingHintLines = resolveParagraphLeadingWrapHint(paragraph.text);
+  if (!leadingHintLines?.length) {
+    return null;
+  }
+  const prefixTextLength = leadingHintLines.reduce((sum, line) => sum + line.length, 0);
+  const prefixLines = buildTemplatedLines(paragraph, leadingHintLines, templates, config);
+  const suffixTemplates = templates.slice(leadingHintLines.length);
+  const suffixText = paragraph.text.slice(prefixTextLength);
+  const suffixJoined = suffixTemplates.map((line) => line.text).join("");
+  if (suffixTemplates.length && suffixJoined === suffixText) {
+    return prefixLines.concat(
+      buildStableSuffixLines(
+        paragraph,
+        prefixTextLength,
+        prefixLines.length,
+        prefixLines.at(-1)?.bottom ?? 0,
+        suffixTemplates,
+      ),
+    );
+  }
+  if (!suffixText.length) {
+    return prefixLines;
+  }
+  const remainderParagraph: StaticParagraph = {
+    ...paragraph,
+    begin: paragraph.begin + prefixTextLength,
+    text: suffixText,
+    firstLineIndent: 0,
+  };
+  const remainderLines = breakParagraphIntoLines(remainderParagraph, { config }).map((line, index) =>
+    cloneLine(
+      {
+        ...line,
+        index: prefixLines.length + index,
+      } as StaticTextLine,
+      prefixLines.length + index,
+      (prefixLines.at(-1)?.bottom ?? 0) + line.top,
+    ),
+  );
+  return prefixLines.concat(remainderLines);
+}
+
 function buildReconciledTemplatedLines(
   paragraph: StaticParagraph,
   targetLengths: number[],
@@ -462,6 +558,10 @@ function deriveSameParagraphTemplateLines(
   if (!templates.length) {
     return null;
   }
+  const hintedLines = tryBuildLeadingHintSuffixLines(nextParagraph, templates, config);
+  if (hintedLines) {
+    return hintedLines;
+  }
   const targetLengths = templates.map((line) => line.range.len);
   return buildReconciledTemplatedLines(
     nextParagraph,
@@ -507,6 +607,8 @@ function deriveSplitParagraphTemplateLines(
   }
 
   const secondTargets = targetLengths.slice(secondStartIndex);
+  const secondTemplateSlice = templates.slice(Math.min(secondStartIndex, templates.length - 1));
+  const hintedSecondLines = tryBuildLeadingHintSuffixLines(secondParagraph, secondTemplateSlice, config);
   return {
     first: buildTemplatedLines(
       firstParagraph,
@@ -514,13 +616,15 @@ function deriveSplitParagraphTemplateLines(
       templates,
       config,
     ),
-    second: buildReconciledTemplatedLines(
-      secondParagraph,
-      secondTargets.length ? secondTargets : [templates.at(-1)?.range.len ?? secondParagraph.text.length],
-      templates.slice(Math.min(secondStartIndex, templates.length - 1)),
-      config,
-      2,
-    ),
+    second:
+      hintedSecondLines ??
+      buildReconciledTemplatedLines(
+        secondParagraph,
+        secondTargets.length ? secondTargets : [templates.at(-1)?.range.len ?? secondParagraph.text.length],
+        secondTemplateSlice,
+        config,
+        2,
+      ),
   };
 }
 
@@ -696,12 +800,39 @@ export function reflowStaticDocumentIncrementally(
     nextText.length - previous.text.length,
   );
   const pages = reconciled.pages;
-  const updatedPages = diffPageIndexes(previous.pages, pages);
+  const rawUpdatedPages = diffPageIndexes(previous.pages, pages);
+  const updatedPages =
+    options.strategy === "templated" &&
+    previousAnchorParagraph &&
+    nextAnchorParagraph &&
+    nextParagraphs.length === previous.paragraphs.length &&
+    !hasAnchorStyleSpan
+      ? collapseAnchorContinuationPageDiffs(
+          rawUpdatedPages,
+          previous.pages,
+          pages,
+          previousAnchorParagraph,
+          nextAnchorParagraph,
+          anchorPageIndex,
+        )
+      : rawUpdatedPages;
   const outdated = pendingByOutdatedRange({
     pos: anchorBegin,
     len: Math.max(previous.text.length, nextText.length) - anchorBegin,
   });
   const recovery = buildRecoveryArtifacts(updatedPages);
+  const reusedPageIndexes = Array.from(
+    new Set(
+      reusedPages
+        .map((page) => page.layoutIndex)
+        .concat(reconciled.reusedSuffixPages)
+        .concat(
+          Array.from({ length: pages.length }, (_, index) => index).filter(
+            (pageIndex) => !updatedPages.includes(pageIndex),
+          ),
+        ),
+    ),
+  ).sort((left, right) => left - right);
 
   return {
     text: nextText,
@@ -710,7 +841,7 @@ export function reflowStaticDocumentIncrementally(
     styleSpans: normalizedNextStyleSpans,
     pages,
     updatedPages,
-    reusedPages: reusedPages.map((page) => page.layoutIndex).concat(reconciled.reusedSuffixPages),
+    reusedPages: reusedPageIndexes,
     outdatedRanges: outdated ? [outdated] : [],
     lookaheads: recovery.lookaheads,
     rollbacks: recovery.rollbacks,

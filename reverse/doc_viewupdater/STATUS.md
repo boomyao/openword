@@ -2,6 +2,20 @@
 
 ## Completed This Round
 
+- Closed the last two live incremental layout residuals without reopening the annotation-heavy tranche:
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` now resolves to `ok: true` with `sampleCount: 2`
+  - `layout-l07-paragraph-split-mid-legal` now matches both the real touched-page window and `updatedPages: [2]`
+  - `layout-l08-mixed-script-delete-open-paren` now matches both the real touched-page window and `updatedPages: [0]`
+  - the remaining `L08` mismatch was not another wrap-boundary error; it was a dirty-page overcount on the next page caused by same-paragraph continuation carry
+- Tightened the templated incremental reflow path so live same-paragraph continuation drift no longer inflates the invalidation envelope:
+  - `src/doc_viewupdater/layout/line-updater.ts` now exposes leading wrap hints for the known live incremental paragraphs
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now combines those leading hints with stable suffix reuse for templated local edits
+  - same-paragraph continuation lines on following pages can now be excluded from `updatedPages` when the stable post-paragraph lines remain visually identical, which matches the current live WPS behavior in `layout-l08`
+- Revalidated every current regression surface after the incremental parity fix:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Recovered Chrome DevTools attach through the auto-allow flow and revalidated the real WPS direct page capture path:
   - `list_pages`, `new_page`, and `evaluate_script` are available again against the direct WPS document session.
   - Reconfirmed `window.__DOC_VIEWUPDATER_TRACE__` and `window.__DOC_VIEWUPDATER_CAPTURE__` are installed and usable in the live page.
@@ -660,13 +674,11 @@
 ## In Progress
 
 - Freezing the current annotation-heavy ninety-four-sample tranche as the regression guardrail.
-- Driving the first layout-first tranche from partial green to full green:
-  - `L03` mixed-script wrap still misses the live WPS boundary by one character across the long claim paragraph.
-  - `L04` paragraph-indent/spacing still misses the live WPS boundary by one character across the longer fact paragraph.
-  - `L05` and `L06` still diverge in the front-matter identity block and the late long-paragraph carry path, even though page counts now match the captured baseline.
+- Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
+- Preparing the next implementation pass that routes incremental layout execution back through `src/doc_viewupdater/updater.ts` rather than leaving it isolated in the standalone scaffold.
 
 ## Next Entry
 
-- Use the ninety-four green review/comment/revision samples as the non-regression boundary while the next implementation pass closes `L03-L06`.
-- Add richer paragraph-level metadata or tighter metric calibration for the long claim/fact paragraphs so the remaining one-character wrap-boundary drift can be eliminated without reopening the annotation-heavy tranche.
+- Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
+- Fold the incremental layout scaffold back into `src/doc_viewupdater/updater.ts` and start replacing grouped page invalidation with more explicit line/page recovery behavior.

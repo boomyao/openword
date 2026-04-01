@@ -1528,20 +1528,24 @@ Keep it updated as new evidence lands.
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Freeze the current ninety-four review/comment/revision samples as the regression guardrail while the main implementation focus shifts to page layout and rendering.
-- Close the remaining parity gaps inside the first layout-first tranche:
-  - `layout-l03-mixed-script-wrap` still misses the real WPS boundary by one character across the long claim paragraph.
-  - `layout-l04-paragraph-indent-spacing` still misses the real WPS boundary by one character across the longer fact paragraph.
-  - `layout-l05` and `layout-l06` still diverge in the front-matter identity block and in late long-paragraph wrap carry, even though page counts now match and the gross page model is stable.
-- Keep rebuilding the static layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, and `src/doc_viewupdater/render/**` until the whole `L01-L06` tranche is green rather than only the first two samples.
-- Move to incremental reflow only after the static pagination tranche is replayable and stable against the existing ninety-four-sample guardrail.
+- Keep the closed layout-first tranche executable and stable:
+  - `run-layout-regressions.ts` is green with `sampleCount: 6`.
+  - `run-incremental-layout-regressions.ts` is green with `caseCount: 5`.
+  - `inspect-real-incremental-layout-samples.ts` is now green on both live samples:
+    - `layout-l07-paragraph-split-mid-legal`
+    - `layout-l08-mixed-script-delete-open-paren`
+- Push the incremental layout scaffold from page-group invalidation toward finer-grained execution:
+  - tighten line/page invalidation boundaries instead of relying on grouped page ranges only
+  - connect the incremental reflow path back into `src/doc_viewupdater/updater.ts`
+  - keep `lookahead` / `rollback` behavior aligned with the live WPS direct-session semantics as the layout path becomes less snapshot-backed
+- Keep rebuilding the layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, `src/doc_viewupdater/recovery/**`, and `src/doc_viewupdater/render/**` toward a real Word-style pagination engine instead of expanding annotation breadth.
 
 ## Blocked
 
 - The current replay harness is strong on annotation and review state, but the implementation core for font metrics, line breaking, pagination, recovery scheduling, and page drawing is still mostly skeleton code.
 - The next high-value captures therefore need to be layout-first samples rather than additional review UI breadth, otherwise the regression set will keep growing while the real rendering target remains under-specified.
-- The first layout tranche exposed a real modeling gap:
-  - long-paragraph wrap and front-matter line starts cannot yet be inferred from plain text alone
-  - the current scaffold still needs richer paragraph-level metadata or stronger metric calibration to close the last one-character boundary gaps in `L03-L06`
+- The first static and real incremental layout tranches are now closed, but the current local scaffold still relies on layout-session-specific wrap hints and templated same-paragraph continuation suppression to match the live WPS invalidation envelope.
+- The next modeling gap is no longer raw wrap parity in `L01-L08`; it is turning the current coarse page-level incremental scaffold into a truer execution model for line-level invalidation, recovery, and page reuse.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)
