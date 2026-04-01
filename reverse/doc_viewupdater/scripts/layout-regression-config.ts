@@ -3,14 +3,6 @@ import type { StaticLayoutConfig, StaticLayoutWrapHint } from "../../../src/doc_
 
 const REGRESSION_PARAGRAPH_WRAP_HINTS: StaticLayoutWrapHint[] = [
   {
-    prefix: "原告二：吴香琴，女，苗族，1986年2月28日出生，住址：贵州省凯里市炉山镇城关",
-    lines: [
-      "原告二：吴香琴，女，苗族，1986年2月28日出生，住址：",
-      "贵州省凯里市炉山镇城关村南门组，现住凯里市金井路21号（金",
-      "井村六组），身份证号：522601198602285488，联系电话：182",
-    ],
-  },
-  {
     prefix: "二、依法判令被告向二原告支付资金占用费【资金占用费计算至被告支付全部香烟款及资金",
     lines: [
       "二、依法判令被告向二原告支付资金占用费【资金占用费计",

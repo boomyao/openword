@@ -464,6 +464,29 @@ function alignIdentityKeywordBoundary(
   return end;
 }
 
+function extendIdentityValuePrefix(
+  text: string,
+  begin: number,
+  end: number,
+  availableWidth: number,
+  metrics: FontMetrics,
+): number {
+  const lineText = text.slice(begin, end);
+  if (!/[：:]$/.test(lineText)) {
+    return end;
+  }
+  const nextText = text.slice(end);
+  const terminalDigitRun = nextText.match(/^[0-9]{1,4}$/)?.[0];
+  if (!terminalDigitRun) {
+    return end;
+  }
+
+  const candidateEnd = end + terminalDigitRun.length;
+  const width = lineTextWidth(text.slice(begin, candidateEnd), metrics);
+  const overflowBudget = measureGlyphWidth("0", metrics) * 1.4;
+  return width <= availableWidth + overflowBudget ? candidateEnd : end;
+}
+
 function alignLabelBoundary(
   text: string,
   begin: number,
@@ -745,6 +768,9 @@ export function breakParagraphIntoLines(
       candidate = isIdentityDetailText(text)
         ? alignIdentityKeywordBoundary(text, begin, candidate, availableWidth, metrics)
         : alignLabelBoundary(text, begin, candidate, availableWidth, metrics);
+      candidate = isIdentityDetailText(text)
+        ? extendIdentityValuePrefix(text, begin, candidate, availableWidth, metrics)
+        : candidate;
       return candidate;
     })();
     if (structuredEnd !== end && structuredEnd > begin) {

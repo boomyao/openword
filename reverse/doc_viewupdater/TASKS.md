@@ -5,6 +5,26 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Removed the former first `paragraphWrapHints` dependency by translating identity-detail trailing short numeric suffix carry into runtime logic:
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer depends on the removed wrap hint for the `...联系电话：182` / `...身份证号：440` shape
+  - the runtime now keeps a terminal short numeric suffix (`1-4` digits) on the current identity-detail line when:
+    - the line ends with `：` / `:`
+    - the remaining paragraph text is only that short numeric suffix
+    - the carry fits within a bounded soft-overflow budget
+  - this replaces the previous ineffective experiment that tried to partially carry long digit runs and never removed the hint in practice
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer carries that former first hint entry
+  - current executable state after the removal:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: `ok: false / hintCount: 6 / removableHintCount: 0`
+  - the remaining live wrap-hint blockers have narrowed further:
+    - current `paragraphWrapHints[0]` gates `layout-l08-mixed-script-delete-open-paren`
+    - current `paragraphWrapHints[3]` gates `layout-l07-paragraph-split-mid-legal`
+    - the removed old `paragraphWrapHints[0]` field-label/value carry debt is now runtime-owned
+
 - Added a generic long-body no-hint line rebalance pass to the runtime breaker:
   - `src/doc_viewupdater/layout/line-updater.ts` now runs a second dense-paragraph boundary pass for long body paragraphs (`text.length > 120`, at least four lines) on the no-hint path
   - the pass is generic rather than corpus-bound:
