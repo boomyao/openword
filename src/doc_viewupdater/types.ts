@@ -25,6 +25,7 @@ export interface TextLine {
   top: number;
   bottom: number;
   baseline?: number;
+  indentX?: number;
   policy?: string;
   lineUpdater?: string;
   packStatus?: string;
@@ -213,6 +214,74 @@ export interface FontMetrics {
   size: number;
   width: number;
 }
+
+export type FontScriptClass =
+  | "cjk"
+  | "latin-upper"
+  | "latin-lower"
+  | "digit"
+  | "space"
+  | "punct"
+  | "symbol";
+
+export interface StaticLayoutConfig {
+  pageWidth: number;
+  pageHeight: number;
+  pageGap: number;
+  contentWidth: number;
+  contentHeight: number;
+  contentOriginX: number;
+  contentOriginY: number;
+  defaultFontFamily: string;
+  defaultFontSize: number;
+  titleFontFamily: string;
+  titleFontSize: number;
+  bodyLineHeight: number;
+  titleLineHeight: number;
+  blankLineHeight: number;
+  baselineRatio: number;
+}
+
+export interface StaticParagraph {
+  index: number;
+  begin: number;
+  end: number;
+  text: string;
+  style?: "title" | "heading" | "body" | "blank";
+  firstLineIndent?: number;
+  forcePageBreakBefore?: boolean;
+}
+
+export interface StaticStyleSpan {
+  begin: number;
+  end: number;
+  fontFamily?: string;
+  fontSize?: number;
+}
+
+export interface StaticTextLine extends TextLine {
+  text: string;
+  fontSize: number;
+  measuredWidth: number;
+}
+
+export interface RenderPageCommand {
+  kind: "page";
+  pageIndex: number;
+  rect: Rect;
+}
+
+export interface RenderTextCommand {
+  kind: "text";
+  pageIndex: number;
+  text: string;
+  x: number;
+  y: number;
+  fontFamily: string;
+  fontSize: number;
+}
+
+export type RenderCommand = RenderPageCommand | RenderTextCommand;
 
 export interface UpdateRequest {
   range?: Range;

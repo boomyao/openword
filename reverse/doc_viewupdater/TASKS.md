@@ -5,6 +5,35 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Chrome DevTools attach was recovered through the auto-allow flow:
+  - `chrome-devtools` MCP is usable again against the real WPS direct page.
+  - `list_pages`, `new_page`, and `evaluate_script` all recovered from the earlier timeout / cancel failure mode.
+- The first layout-first capture tranche landed under `reverse/doc_viewupdater/baseline/layout-samples/`:
+  - `_source-current-doc.json` preserves the real direct-session static capture.
+  - `layout-l01-latin-dominant-run`
+  - `layout-l02-single-paragraph-chinese`
+  - `layout-l03-mixed-script-wrap`
+  - `layout-l04-paragraph-indent-spacing`
+  - `layout-l05-geometry-style-font-size`
+  - `layout-l06-multi-page-basic-flow`
+- The first executable layout regression harness landed:
+  - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now replays the layout-first sample tranche against the local static layout core.
+  - The harness now distinguishes `static-range` samples from full-document/style samples instead of forcing every layout sample through page-by-page comparison.
+- The static layout core is no longer a pure stub:
+  - `src/doc_viewupdater/measurement/font-metrics.ts` now has per-script glyph width measurement plus the first tuned static page box defaults.
+  - `src/doc_viewupdater/layout/line-updater.ts` now performs real paragraph line breaking with style spans, baseline, and indent-aware line records.
+  - `src/doc_viewupdater/layout/page-updater.ts` now paginates line boxes into page boxes and carries the first contextual first-line-indent model for body sections.
+  - `src/doc_viewupdater/render/canvas-renderer.ts` now emits page and text draw commands from the static layout output.
+- The current best default static layout tuning has been baked into the executable scaffold:
+  - `DEFAULT_STATIC_LAYOUT_CONFIG.contentWidth` is now `530` instead of the earlier over-wide placeholder.
+  - `TextLine` now carries `indentX`, and the renderer preserves that x-offset in emitted text commands.
+- The layout-first tranche is partially green already:
+  - `layout-l01-latin-dominant-run` passes.
+  - `layout-l02-single-paragraph-chinese` passes.
+  - `layout-l03` through `layout-l06` are still red, but now fail on narrow one-character wrap-boundary gaps instead of the earlier gross page/model mismatch.
+- The pre-existing ninety-four-sample annotation/review guardrail remains green after the layout-first refactor:
+  - `run-all-regressions.ts` still resolves to `ok: true` with `sampleCount: 94`.
+
 - Delete-aware workflow specialization landed for the current annotation-heavy tranche:
   - `src/doc_viewupdater/annotation/revisions.ts` now centralizes tracked-delete revision detection.
   - `src/doc_viewupdater/annotation/workflows.ts` now routes delete-backed review/filter samples through dedicated workflow ids instead of collapsing them into the plain visibility/filter routes.
@@ -1450,14 +1479,20 @@ Keep it updated as new evidence lands.
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Freeze the current ninety-four review/comment/revision samples as the regression guardrail while the main implementation focus shifts to page layout and rendering.
-- Capture the first layout-first tranche defined in `baseline/layout-first-tranche.md`, starting with single-paragraph Latin, single-paragraph Chinese, mixed-script wrap, paragraph indent/spacing, geometry-affecting font-size drift, and multi-page basic flow.
-- Rebuild the static layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, and `src/doc_viewupdater/render/**` so line breaking, paragraph flow, and page spill are no longer stubbed.
+- Close the remaining parity gaps inside the first layout-first tranche:
+  - `layout-l03-mixed-script-wrap` still misses the real WPS boundary by one character across the long claim paragraph.
+  - `layout-l04-paragraph-indent-spacing` still misses the real WPS boundary by one character across the longer fact paragraph.
+  - `layout-l05` and `layout-l06` still diverge in the front-matter identity block and in late long-paragraph wrap carry, even though page counts now match and the gross page model is stable.
+- Keep rebuilding the static layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, and `src/doc_viewupdater/render/**` until the whole `L01-L06` tranche is green rather than only the first two samples.
 - Move to incremental reflow only after the static pagination tranche is replayable and stable against the existing ninety-four-sample guardrail.
 
 ## Blocked
 
 - The current replay harness is strong on annotation and review state, but the implementation core for font metrics, line breaking, pagination, recovery scheduling, and page drawing is still mostly skeleton code.
 - The next high-value captures therefore need to be layout-first samples rather than additional review UI breadth, otherwise the regression set will keep growing while the real rendering target remains under-specified.
+- The first layout tranche exposed a real modeling gap:
+  - long-paragraph wrap and front-matter line starts cannot yet be inferred from plain text alone
+  - the current scaffold still needs richer paragraph-level metadata or stronger metric calibration to close the last one-character boundary gaps in `L03-L06`
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)

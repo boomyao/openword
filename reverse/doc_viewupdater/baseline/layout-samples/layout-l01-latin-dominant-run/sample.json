@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "0.1.0",
+  "sampleId": "layout-l01-latin-dominant-run",
+  "capture": "real-wps-direct-session-static-layout",
+  "captureKind": "static-range",
+  "note": "Current source document does not contain a pure English paragraph. This sample uses the most Latin-dominant body run available in the live contract.",
+  "document": {
+    "docId": "cmmpje3vf000oh64838a6zvn7",
+    "title": "民事起诉状【（合同纠纷）凯里市御景生活超市、吴香琴】",
+    "textLength": 1983
+  },
+  "typography": {},
+  "textRange": {
+    "begin": 40,
+    "end": 85,
+    "len": 45,
+    "text": "MA6F21ED03，地址：贵州省黔东南苗族侗族自治州凯里市御景天下第7栋-1层4号门面。"
+  },
+  "paragraphs": [
+    {
+      "index": 4,
+      "begin": 40,
+      "end": 85,
+      "len": 45,
+      "text": "MA6F21ED03，地址：贵州省黔东南苗族侗族自治州凯里市御景天下第7栋-1层4号门面。"
+    }
+  ],
+  "layout": {
+    "pageCount": 5,
+    "sections": [
+      {
+        "sectionIndex": 0,
+        "startPage": 0,
+        "pageNum": 1
+      },
+      {
+        "sectionIndex": 1,
+        "startPage": 4,
+        "pageNum": 5
+      }
+    ],
+    "touchedPages": [
+      {
+        "layoutIndex": 0,
+        "pageNum": 1,
+        "outerRect": {
+          "left": 467,
+          "top": 8,
+          "right": 1260.7333333333336,
+          "bottom": 1130.5333333333333
+        },
+        "lines": [
+          {
+            "index": 4,
+            "range": {
+              "pos": 40,
+              "len": 32
+            },
+            "top": 122,
+            "bottom": 159.33333333333334,
+            "baseline": 29.86666666666667,
+            "text": "\\bMA6F21ED03\\b，地址：贵州省黔东南苗族侗族自治州凯里市御景"
+          },
+          {
+            "index": 5,
+            "range": {
+              "pos": 72,
+              "len": 14
+            },
+            "top": 159.33333333333334,
+            "bottom": 196.66666666666669,
+            "baseline": 29.86666666666667,
+            "text": "天下第\\b7\\b栋-\\b1\\b层\\b4\\b号门面。\r"
+          }
+        ]
+      }
+    ],
+    "objects": [
+      {
+        "kind": "embed-shape",
+        "range": {
+          "pos": 1976,
+          "len": 7
+        },
+        "rect": {
+          "left": -173.53333333333325,
+          "top": 264.33333333333326,
+          "right": 699.6000000000001,
+          "bottom": 683.7333333333332
+        },
+        "wrapMode": "7"
+      }
+    ]
+  }
+}

@@ -2,6 +2,32 @@
 
 ## Completed This Round
 
+- Recovered Chrome DevTools attach through the auto-allow flow and revalidated the real WPS direct page capture path:
+  - `list_pages`, `new_page`, and `evaluate_script` are available again against the direct WPS document session.
+  - Reconfirmed `window.__DOC_VIEWUPDATER_TRACE__` and `window.__DOC_VIEWUPDATER_CAPTURE__` are installed and usable in the live page.
+- Captured the first layout-first tranche from the real WPS direct document and landed it under `reverse/doc_viewupdater/baseline/layout-samples/`:
+  - `_source-current-doc.json`
+  - `layout-l01-latin-dominant-run`
+  - `layout-l02-single-paragraph-chinese`
+  - `layout-l03-mixed-script-wrap`
+  - `layout-l04-paragraph-indent-spacing`
+  - `layout-l05-geometry-style-font-size`
+  - `layout-l06-multi-page-basic-flow`
+- Added `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` so the new layout tranche is executable instead of documentation-only.
+- Replaced the first static layout stubs with an executable text-first pagination scaffold:
+  - `src/doc_viewupdater/measurement/font-metrics.ts` now classifies glyph scripts and measures widths instead of treating every character as length `1`.
+  - `src/doc_viewupdater/layout/line-updater.ts` now breaks paragraphs into real lines with measured widths, baseline, and `indentX`.
+  - `src/doc_viewupdater/layout/page-updater.ts` now paginates those lines into page boxes and carries the first contextual first-line-indent model for indented body sections.
+  - `src/doc_viewupdater/render/canvas-renderer.ts` now emits page and text draw commands from the static page model.
+- Tuned the default static layout box toward the real WPS capture:
+  - `DEFAULT_STATIC_LAYOUT_CONFIG.contentWidth` is now `530` instead of the earlier over-wide placeholder.
+- Confirmed the new layout tranche is partially green:
+  - `layout-l01-latin-dominant-run` passes.
+  - `layout-l02-single-paragraph-chinese` passes.
+  - `layout-l03` through `layout-l06` still fail, but the failure mode is now narrowed to residual one-character wrap-boundary drift in long paragraphs and front-matter lines rather than gross pagination collapse.
+- Reconfirmed the existing ninety-four-sample guardrail still passes after the layout-first refactor:
+  - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
+
 - Added delete-aware workflow specialization for the current annotation-heavy tranche:
   - `src/doc_viewupdater/annotation/revisions.ts` now centralizes tracked-delete revision detection.
   - `src/doc_viewupdater/annotation/workflows.ts` now emits delete-aware workflow routes for revision visibility and revision-filter transitions instead of collapsing them into the plain routes.
@@ -580,16 +606,13 @@
 ## In Progress
 
 - Freezing the current annotation-heavy ninety-four-sample tranche as the regression guardrail.
-- Preparing the first layout-first capture tranche:
-  - single-paragraph Latin
-  - single-paragraph Chinese
-  - mixed-script wrap
-  - paragraph indent/spacing
-  - geometry-affecting font-size drift
-  - multi-page basic flow
+- Driving the first layout-first tranche from partial green to full green:
+  - `L03` mixed-script wrap still misses the live WPS boundary by one character across the long claim paragraph.
+  - `L04` paragraph-indent/spacing still misses the live WPS boundary by one character across the longer fact paragraph.
+  - `L05` and `L06` still diverge in the front-matter identity block and the late long-paragraph carry path, even though page counts now match the captured baseline.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 
 ## Next Entry
 
-- Use the ninety-four green review/comment/revision samples as the non-regression boundary while the next captures move to layout-first documents and steps.
-- Start with the first two low-ambiguity layout samples from `baseline/layout-first-tranche.md` so line-breaking and metric behavior become the next executable contract instead of further review UI breadth.
+- Use the ninety-four green review/comment/revision samples as the non-regression boundary while the next implementation pass closes `L03-L06`.
+- Add richer paragraph-level metadata or tighter metric calibration for the long claim/fact paragraphs so the remaining one-character wrap-boundary drift can be eliminated without reopening the annotation-heavy tranche.

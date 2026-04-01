@@ -1,8 +1,124 @@
-import type { LayoutPage, Range, ViewModel } from "../types";
+import { breakParagraphIntoLines } from "./line-updater";
+import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../measurement/font-metrics";
+import type {
+  LayoutPage,
+  Range,
+  StaticLayoutConfig,
+  StaticParagraph,
+  StaticStyleSpan,
+  StaticTextLine,
+  ViewModel,
+} from "../types";
 
 export interface PageUpdateResult {
   page: LayoutPage;
   updatedPages: number[];
+}
+
+export interface StaticLayoutResult {
+  config: StaticLayoutConfig;
+  pages: LayoutPage[];
+}
+
+function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
+  const top = 8 + pageIndex * (config.pageHeight + config.pageGap);
+  return {
+    left: 467,
+    top,
+    right: 467 + config.pageWidth,
+    bottom: top + config.pageHeight,
+  };
+}
+
+function cloneLine(line: StaticTextLine, index: number, top: number): StaticTextLine {
+  const height = line.bottom - line.top;
+  return {
+    ...line,
+    index,
+    top,
+    bottom: top + height,
+  };
+}
+
+export function paginateParagraphs(
+  paragraphs: StaticParagraph[],
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+  styleSpans: StaticStyleSpan[] = [],
+): StaticLayoutResult {
+  const pages: LayoutPage[] = [];
+  let currentLines: StaticTextLine[] = [];
+  let currentTop = 0;
+
+  const commitPage = () => {
+    pages.push({
+      layoutIndex: pages.length,
+      pageNum: pages.length + 1,
+      outerRect: buildPageRect(pages.length, config),
+      lines: currentLines.map((line) => ({ ...line })),
+    });
+    currentLines = [];
+    currentTop = 0;
+  };
+
+  for (const paragraph of paragraphs) {
+    const forcePageBreakBefore = paragraph.forcePageBreakBefore || paragraph.text.startsWith("\f");
+    if (forcePageBreakBefore && currentLines.length) {
+      commitPage();
+    }
+
+    const lines = breakParagraphIntoLines(paragraph, { config, styleSpans });
+    for (const line of lines) {
+      const lineHeight = line.bottom - line.top;
+      if (currentLines.length && currentTop + lineHeight > config.contentHeight) {
+        commitPage();
+      }
+      currentLines.push(cloneLine(line, currentLines.length, currentTop));
+      currentTop += lineHeight;
+    }
+  }
+
+  if (currentLines.length || !pages.length) {
+    commitPage();
+  }
+
+  return { config, pages };
+}
+
+export function layoutTextDocument(
+  text: string,
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+  styleSpans: StaticStyleSpan[] = [],
+): StaticLayoutResult {
+  let inIndentedBody = false;
+  const paragraphs = text.split("\r").map((paragraph, index, all) => {
+    const begin = all.slice(0, index).reduce((sum, item) => sum + item.length + 1, 0);
+    const end = begin + paragraph.length;
+    const trimmed = sanitizeLayoutText(paragraph).trim();
+    const isHeading = trimmed === "诉讼请求" || trimmed === "事实与理由";
+    const isClosing =
+      trimmed === "此致" ||
+      trimmed.endsWith("人民法院") ||
+      trimmed.startsWith("具状人：") ||
+      trimmed.startsWith("附件：") ||
+      trimmed.startsWith("《");
+    const firstLineIndent = inIndentedBody && trimmed.length && !isHeading && !isClosing
+      ? config.defaultFontSize * 2
+      : 0;
+    if (isHeading) {
+      inIndentedBody = true;
+    } else if (isClosing) {
+      inIndentedBody = false;
+    }
+    return {
+      index,
+      begin,
+      end,
+      text: paragraph,
+      firstLineIndent,
+      forcePageBreakBefore: paragraph.startsWith("\f"),
+    } satisfies StaticParagraph;
+  });
+  return paginateParagraphs(paragraphs, config, styleSpans);
 }
 
 export function updatePage(page: LayoutPage, range?: Range): PageUpdateResult {
@@ -26,4 +142,3 @@ export function updateView(view: ViewModel, pages: LayoutPage[] = []): ViewModel
 export function updateZone(view: ViewModel, zonePageIndexes: number[] = []): number[] {
   return zonePageIndexes.filter((pageIndex) => pageIndex >= 0 && pageIndex < view.pageCount);
 }
-

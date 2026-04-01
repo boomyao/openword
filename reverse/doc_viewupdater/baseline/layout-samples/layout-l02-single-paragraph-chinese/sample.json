@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "0.1.0",
+  "sampleId": "layout-l02-single-paragraph-chinese",
+  "capture": "real-wps-direct-session-static-layout",
+  "captureKind": "static-range",
+  "note": null,
+  "document": {
+    "docId": "cmmpje3vf000oh64838a6zvn7",
+    "title": "民事起诉状【（合同纠纷）凯里市御景生活超市、吴香琴】",
+    "textLength": 1983
+  },
+  "typography": {},
+  "textRange": {
+    "begin": 747,
+    "end": 851,
+    "len": 104,
+    "text": "原告一系一家经营范围为烟、水果、蔬菜、预包装食品、散装食品、乳制品、文具用品、日用品零售的生活超市。原告一的经营者（白莉）与原告二吴香琴系亲戚关系，二人合伙经营原告一，并由原告二负责超市的日常经营、管理工作。"
+  },
+  "paragraphs": [
+    {
+      "index": 19,
+      "begin": 747,
+      "end": 851,
+      "len": 104,
+      "text": "原告一系一家经营范围为烟、水果、蔬菜、预包装食品、散装食品、乳制品、文具用品、日用品零售的生活超市。原告一的经营者（白莉）与原告二吴香琴系亲戚关系，二人合伙经营原告一，并由原告二负责超市的日常经营、管理工作。"
+    }
+  ],
+  "layout": {
+    "pageCount": 5,
+    "sections": [
+      {
+        "sectionIndex": 0,
+        "startPage": 0,
+        "pageNum": 1
+      },
+      {
+        "sectionIndex": 1,
+        "startPage": 4,
+        "pageNum": 5
+      }
+    ],
+    "touchedPages": [
+      {
+        "layoutIndex": 1,
+        "pageNum": 2,
+        "outerRect": {
+          "left": 467,
+          "top": 1149.3999999999999,
+          "right": 1260.7333333333336,
+          "bottom": 2271.9333333333334
+        },
+        "lines": [
+          {
+            "index": 8,
+            "range": {
+              "pos": 747,
+              "len": 26
+            },
+            "top": 298.6666666666667,
+            "bottom": 336,
+            "baseline": 29.86666666666667,
+            "text": "原告一系一家经营范围为烟、水果、蔬菜、预包装食品、散"
+          },
+          {
+            "index": 9,
+            "range": {
+              "pos": 773,
+              "len": 28
+            },
+            "top": 336,
+            "bottom": 373.3333333333333,
+            "baseline": 29.86666666666667,
+            "text": "装食品、乳制品、文具用品、日用品零售的生活超市。原告一的"
+          },
+          {
+            "index": 10,
+            "range": {
+              "pos": 801,
+              "len": 28
+            },
+            "top": 373.3333333333333,
+            "bottom": 410.66666666666663,
+            "baseline": 29.86666666666667,
+            "text": "经营者（白莉）与原告二吴香琴系亲戚关系，二人合伙经营原告"
+          },
+          {
+            "index": 11,
+            "range": {
+              "pos": 829,
+              "len": 23
+            },
+            "top": 410.66666666666663,
+            "bottom": 447.99999999999994,
+            "baseline": 29.86666666666667,
+            "text": "一，并由原告二负责超市的日常经营、管理工作。\r"
+          }
+        ]
+      }
+    ],
+    "objects": [
+      {
+        "kind": "embed-shape",
+        "range": {
+          "pos": 1976,
+          "len": 7
+        },
+        "rect": {
+          "left": -173.53333333333325,
+          "top": 264.33333333333326,
+          "right": 699.6000000000001,
+          "bottom": 683.7333333333332
+        },
+        "wrapMode": "7"
+      }
+    ]
+  }
+}
