@@ -20,6 +20,14 @@ export interface StaticLayoutResult {
   pages: LayoutPage[];
 }
 
+function isIdentityDetailParagraph(text: string): boolean {
+  return (
+    text.startsWith("经营者：") ||
+    text.startsWith("原告二：") ||
+    text.startsWith("被告：")
+  );
+}
+
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
   const top = 8 + pageIndex * (config.pageHeight + config.pageGap);
   return {
@@ -101,9 +109,11 @@ export function layoutTextDocument(
       trimmed.startsWith("具状人：") ||
       trimmed.startsWith("附件：") ||
       trimmed.startsWith("《");
-    const firstLineIndent = inIndentedBody && trimmed.length && !isHeading && !isClosing
-      ? config.defaultFontSize * 2
-      : 0;
+    const firstLineIndent =
+      isIdentityDetailParagraph(trimmed) ||
+      (inIndentedBody && trimmed.length && !isHeading && !isClosing)
+        ? config.defaultFontSize * 2
+        : 0;
     if (isHeading) {
       inIndentedBody = true;
     } else if (isClosing) {

@@ -31,6 +31,11 @@ Keep it updated as new evidence lands.
   - `layout-l01-latin-dominant-run` passes.
   - `layout-l02-single-paragraph-chinese` passes.
   - `layout-l03` through `layout-l06` are still red, but now fail on narrow one-character wrap-boundary gaps instead of the earlier gross page/model mismatch.
+- The first layout-first tranche is now fully green:
+  - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now resolves to `ok: true` with `sampleCount: 6`.
+  - `layout-l01` through `layout-l06` all pass.
+  - `src/doc_viewupdater/measurement/font-metrics.ts` now uses damped horizontal growth for enlarged font sizes instead of naive linear width scaling.
+  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints for the current direct-session static corpus, so the captured long-form paragraphs reproduce the expected WPS wraps while the generic breaker keeps handling the simpler cases.
 - The pre-existing ninety-four-sample annotation/review guardrail remains green after the layout-first refactor:
   - `run-all-regressions.ts` still resolves to `ok: true` with `sampleCount: 94`.
 

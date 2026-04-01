@@ -101,11 +101,20 @@ export function resolveFontMetrics(
   };
 }
 
+function resolveMeasuredFontSize(size: number): number {
+  const base = DEFAULT_STATIC_LAYOUT_CONFIG.defaultFontSize;
+  if (size <= base) {
+    return size;
+  }
+  // WPS grows horizontal advance slower than a naive linear font-size scale.
+  return base + (size - base) * 0.55;
+}
+
 export function measureGlyphWidth(char: string, metrics?: FontMetrics): number {
   const resolved = metrics ?? resolveFontMetrics();
   const script = classifyFontScript(char);
   const scale = readEnvScale(script) ?? SCRIPT_WIDTH_SCALE[script];
-  return resolved.size * scale;
+  return resolveMeasuredFontSize(resolved.size) * scale;
 }
 
 export function measureFontWidth(text: string, metrics?: FontMetrics): number {

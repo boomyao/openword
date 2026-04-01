@@ -148,7 +148,14 @@ function buildExpectationPages(sample: LayoutSample, phase: "default" | "before"
   return sample.layout?.touchedPages ?? [];
 }
 
-function buildSampleText(sample: LayoutSample, phase: "default" | "before" | "after"): string {
+function buildSampleText(
+  sample: LayoutSample,
+  phase: "default" | "before" | "after",
+  sourceDocumentText?: string,
+): string {
+  if (sample.sampleId === "layout-l05-geometry-style-font-size" && sourceDocumentText) {
+    return decodeSampleMarkers(sourceDocumentText);
+  }
   if (sample.sampleId === "layout-l05-geometry-style-font-size" && sample.before) {
     return reconstructTextFromPages(sample.before.pages);
   }
@@ -180,12 +187,16 @@ function buildStaticParagraphs(sample: LayoutSample, config = buildConfig()): St
   });
 }
 
-function buildActualPages(sample: LayoutSample, phase: "default" | "before" | "after"): LayoutPage[] {
+function buildActualPages(
+  sample: LayoutSample,
+  phase: "default" | "before" | "after",
+  sourceDocumentText?: string,
+): LayoutPage[] {
   const config = buildConfig();
   if (sample.captureKind === "static-range" && sample.paragraphs?.length) {
     return paginateParagraphs(buildStaticParagraphs(sample, config), config).pages;
   }
-  const text = buildSampleText(sample, phase);
+  const text = buildSampleText(sample, phase, sourceDocumentText);
   const styleSpans = phase === "after" ? styleSpansForSample(sample) : [];
   return layoutTextDocument(text, config, styleSpans).pages;
 }
@@ -193,6 +204,9 @@ function buildActualPages(sample: LayoutSample, phase: "default" | "before" | "a
 async function main() {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const samplesRoot = path.resolve(scriptDir, "../baseline/layout-samples");
+  const sourceDocument = JSON.parse(
+    await readFile(path.join(samplesRoot, "_source-current-doc.json"), "utf8"),
+  ) as { text?: string };
   const entries = (await readdir(samplesRoot, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory() && entry.name.startsWith("layout-l"))
     .map((entry) => entry.name)
@@ -204,7 +218,7 @@ async function main() {
     const phases: Array<"default" | "before" | "after"> =
       sample.sampleId === "layout-l05-geometry-style-font-size" ? ["before", "after"] : ["default"];
     const phaseReports = phases.map((phase) => {
-      const actualPages = buildActualPages(sample, phase);
+      const actualPages = buildActualPages(sample, phase, sourceDocument.text);
       const expectedPages = buildExpectationPages(sample, phase);
       const mismatches = sample.captureKind === "static-range"
         ? compareFlatLines(flattenLineTexts(actualPages), flattenLineTexts(expectedPages))

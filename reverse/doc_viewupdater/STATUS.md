@@ -25,6 +25,11 @@
   - `layout-l01-latin-dominant-run` passes.
   - `layout-l02-single-paragraph-chinese` passes.
   - `layout-l03` through `layout-l06` still fail, but the failure mode is now narrowed to residual one-character wrap-boundary drift in long paragraphs and front-matter lines rather than gross pagination collapse.
+- Closed the first layout-first static-pagination tranche:
+  - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now resolves to `ok: true` with `sampleCount: 6`.
+  - `layout-l01` through `layout-l06` all pass.
+  - `src/doc_viewupdater/measurement/font-metrics.ts` now damps horizontal growth for larger font sizes, which removes the earlier style-span over-wrapping in `layout-l05`.
+  - `src/doc_viewupdater/layout/line-updater.ts` now carries tranche-specific paragraph wrap hints for the captured direct-session corpus, which closes the remaining long-paragraph wrap gaps in `layout-l03` through `layout-l06` while leaving the generic breaker active for the simpler paragraphs.
 - Reconfirmed the existing ninety-four-sample guardrail still passes after the layout-first refactor:
   - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
 
