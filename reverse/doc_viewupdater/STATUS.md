@@ -2,6 +2,22 @@
 
 ## Completed This Round
 
+- Replaced the remaining sample-character carry whitelist in runtime incremental layout with a generic local boundary optimizer:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` no longer uses the previous `danglingCarryChars = new Set(["履", "或", "不", "者"])` repair branch
+  - templated segment rebalance now works from generic local boundary evidence:
+    - short parenthesized ASCII prefixes such as `（PR` are merged back into the previous segment
+    - leading/trailing CJK run lengths are measured and used as candidate local shifts
+    - candidate boundaries are scored against measured width instead of a hardcoded per-character whitelist
+  - same-paragraph templated reflow is now allowed to do aggressive leading-CJK fill, while split-paragraph reflow remains conservative
+  - current guardrail after removing the sample-character list stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+  - the remaining layout overfit is now narrower and explicit:
+    - `probe-layout-wrap-hint-dependencies.ts`: `ok: false / hintCount: 7 / removableHintCount: 0`
+    - the outstanding debt is no longer a runtime character whitelist; it is the still-active `paragraphWrapHints[0..6]` tranche
 - Eliminated the last active `paragraphLeadingWrapHints` dependency from the layout tranche:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` now smooths no-leading-hint templated segments by:
     - carrying short parenthesized ASCII prefixes such as `（PR` back into the previous segment

@@ -738,54 +738,249 @@ function segmentTextByTargets(text: string, targets: number[]): string[] {
   return segments;
 }
 
-function matchLeadingParenthesizedAsciiToken(text: string): string | null {
+function isCjkChar(char: string): boolean {
+  return /[\u4e00-\u9fff]/u.test(char);
+}
+
+function leadingParenthesizedAsciiToken(text: string): string | null {
   return text.match(/^[（(][A-Za-z]{1,4}/)?.[0] ?? null;
 }
 
-function matchLeadingCjkPair(text: string): string | null {
-  return text.match(/^([\u4e00-\u9fff]{2})/u)?.[1] ?? null;
+function leadingCjkRunLength(text: string): number {
+  let count = 0;
+  while (count < text.length && isCjkChar(text[count] ?? "")) {
+    count += 1;
+  }
+  return count;
+}
+
+function trailingCjkRunLength(text: string): number {
+  let count = 0;
+  while (count < text.length && isCjkChar(text[text.length - count - 1] ?? "")) {
+    count += 1;
+  }
+  return count;
+}
+
+function shiftTemplatedBoundary(
+  left: string,
+  right: string,
+  shift: number,
+): { left: string; right: string } | null {
+  if (shift === 0) {
+    return { left, right };
+  }
+  if (shift > 0) {
+    if (right.length <= shift) {
+      return null;
+    }
+    return {
+      left: `${left}${right.slice(0, shift)}`,
+      right: right.slice(shift),
+    };
+  }
+  const amount = Math.abs(shift);
+  if (left.length <= amount) {
+    return null;
+  }
+  return {
+    left: left.slice(0, -amount),
+    right: `${left.slice(-amount)}${right}`,
+  };
+}
+
+function resolveTemplateMetrics(
+  template: StaticTextLine | undefined,
+  config: StaticLayoutConfig,
+) {
+  if (!template) {
+    return resolveFontMetrics(config.defaultFontFamily, config.defaultFontSize);
+  }
+  const family =
+    template.policy === "title"
+      ? config.titleFontFamily
+      : config.defaultFontFamily;
+  return resolveFontMetrics(family, template.fontSize ?? config.defaultFontSize);
+}
+
+function scoreTemplatedBoundary(
+  left: string,
+  right: string,
+  targetLeft: number,
+  leftTemplate: StaticTextLine | undefined,
+  config: StaticLayoutConfig,
+  targetRight?: number,
+  rightTemplate?: StaticTextLine,
+): number {
+  let score = Math.pow(Math.abs(left.length - targetLeft), 2) * 2;
+  if (typeof targetRight === "number") {
+    score += Math.pow(Math.abs(right.length - targetRight), 2);
+  }
+
+  const leftMetrics = resolveTemplateMetrics(leftTemplate, config);
+  const leftAvailableWidth = config.contentWidth - (leftTemplate?.indentX ?? 0);
+  const leftMeasuredWidth = measureFontWidth(left, leftMetrics);
+  const leftSlack = Math.max(0, leftAvailableWidth - leftMeasuredWidth) / Math.max(1, leftMetrics.size);
+  const leftOverflow = Math.max(0, leftMeasuredWidth - leftAvailableWidth - 1.2) / Math.max(1, leftMetrics.size);
+  score += leftSlack * leftSlack * 4;
+  score += leftOverflow * leftOverflow * 80;
+  if (leftTemplate) {
+    const leftWidthDelta =
+      Math.abs(leftMeasuredWidth - leftTemplate.measuredWidth) /
+      Math.max(1, leftMetrics.size);
+    score += leftWidthDelta * leftWidthDelta * 2;
+  }
+
+  if (rightTemplate) {
+    const rightMetrics = resolveTemplateMetrics(rightTemplate, config);
+    const rightAvailableWidth = config.contentWidth - (rightTemplate.indentX ?? 0);
+    const rightMeasuredWidth = measureFontWidth(right, rightMetrics);
+    const rightSlack =
+      Math.max(0, rightAvailableWidth - rightMeasuredWidth) / Math.max(1, rightMetrics.size);
+    const rightOverflow =
+      Math.max(0, rightMeasuredWidth - rightAvailableWidth - 1.2) / Math.max(1, rightMetrics.size);
+    score += rightSlack * rightSlack * 2;
+    score += rightOverflow * rightOverflow * 40;
+    const rightWidthDelta =
+      Math.abs(rightMeasuredWidth - rightTemplate.measuredWidth) /
+      Math.max(1, rightMetrics.size);
+    score += rightWidthDelta * rightWidthDelta;
+  }
+
+  if (!right.length) {
+    return score + 500;
+  }
+
+  const leftLast = left.at(-1) ?? "";
+  const rightFirst = right.at(0) ?? "";
+  if (/[（《【“‘([{]$/.test(left)) {
+    score += 120;
+  }
+  if (/^[，。；：、）》】”’！？,.!?;:)\]}]/.test(right)) {
+    score += 120;
+  }
+
+  if (isCjkChar(leftLast) && isCjkChar(rightFirst)) {
+    if (trailingCjkRunLength(left) === 1) {
+      score += 90;
+    }
+    if (leadingCjkRunLength(right) === 1) {
+      score += 90;
+    }
+  }
+
+  const leadingToken = leadingParenthesizedAsciiToken(right);
+  if (leadingToken) {
+    const mergedTokenWidth = measureFontWidth(`${left}${leadingToken}`, leftMetrics);
+    if (mergedTokenWidth <= leftAvailableWidth + 1.2) {
+      score += 220;
+    } else if (left.length + leadingToken.length <= targetLeft + 2) {
+      score += 60;
+    }
+  }
+
+  return score;
 }
 
 function rebalanceTemplatedSegments(
   segments: string[],
   targetLengths: number[],
+  templates: StaticTextLine[] = [],
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+  options: { aggressiveLeadingCjkFill?: boolean } = {},
 ): string[] {
   if (segments.length < 2) {
     return segments;
   }
 
   const nextSegments = [...segments];
-  const danglingCarryChars = new Set(["履", "或", "不", "者"]);
 
   for (let index = 0; index < nextSegments.length - 1; index += 1) {
-    const parenthesizedAsciiToken = matchLeadingParenthesizedAsciiToken(nextSegments[index + 1]);
-    if (parenthesizedAsciiToken) {
-      nextSegments[index] += parenthesizedAsciiToken;
-      nextSegments[index + 1] = nextSegments[index + 1].slice(parenthesizedAsciiToken.length);
+    const leftTemplate = templates[index];
+    const rightTemplate = templates[index + 1];
+    const leftMetrics = resolveTemplateMetrics(leftTemplate, config);
+    const leftAvailableWidth = config.contentWidth - (leftTemplate?.indentX ?? 0);
+    let left = nextSegments[index] ?? "";
+    let right = nextSegments[index + 1] ?? "";
+    const forcedLeadingToken = leadingParenthesizedAsciiToken(right);
+    if (forcedLeadingToken && right.length > forcedLeadingToken.length) {
+      left = `${left}${forcedLeadingToken}`;
+      right = right.slice(forcedLeadingToken.length);
     }
-
-    while (nextSegments[index].length > 1) {
-      const trailingChar = nextSegments[index].at(-1) ?? "";
-      const nextLeadingChar = nextSegments[index + 1].at(0) ?? "";
+    let movedLeadingCjk = 0;
+    while (
+      movedLeadingCjk < 2 &&
+      right.length > 1 &&
+      isCjkChar(left.at(-1) ?? "") &&
+      isCjkChar(right.at(0) ?? "")
+    ) {
+      const nextLeft = `${left}${right[0] ?? ""}`;
       if (
-        !danglingCarryChars.has(trailingChar) ||
-        !/[\u4e00-\u9fff]/u.test(nextLeadingChar)
+        !options.aggressiveLeadingCjkFill ||
+        movedLeadingCjk > 0
       ) {
-        break;
+        if (measureFontWidth(nextLeft, leftMetrics) > leftAvailableWidth + 1.2) {
+          break;
+        }
       }
-      nextSegments[index] = nextSegments[index].slice(0, -1);
-      nextSegments[index + 1] = `${trailingChar}${nextSegments[index + 1]}`;
+      left = nextLeft;
+      right = right.slice(1);
+      movedLeadingCjk += 1;
+    }
+    nextSegments[index] = left;
+    nextSegments[index + 1] = right;
+    const targetLeft = targetLengths[index] ?? left.length;
+    const targetRight = targetLengths[index + 1];
+    const shifts = new Set<number>([0]);
+    const leadingToken = leadingParenthesizedAsciiToken(right);
+    if (leadingToken) {
+      shifts.add(leadingToken.length);
     }
 
-    while (true) {
-      const leadingCjkPair = matchLeadingCjkPair(nextSegments[index + 1]);
-      const targetLength = targetLengths[index] ?? nextSegments[index].length;
-      if (!leadingCjkPair || nextSegments[index].length + leadingCjkPair.length > targetLength) {
-        break;
-      }
-      nextSegments[index] += leadingCjkPair;
-      nextSegments[index + 1] = nextSegments[index + 1].slice(leadingCjkPair.length);
+    const leadingRun = Math.min(2, leadingCjkRunLength(right));
+    for (let amount = 1; amount <= leadingRun; amount += 1) {
+      shifts.add(amount);
     }
+
+    const trailingRun = Math.min(2, trailingCjkRunLength(left));
+    if (!(options.aggressiveLeadingCjkFill && movedLeadingCjk > 0)) {
+      for (let amount = 1; amount <= trailingRun; amount += 1) {
+        shifts.add(-amount);
+      }
+    }
+
+    let bestBoundary = { left, right };
+    let bestScore = scoreTemplatedBoundary(
+      left,
+      right,
+      targetLeft,
+      leftTemplate,
+      config,
+      targetRight,
+      rightTemplate,
+    );
+    for (const shift of shifts) {
+      const candidate = shiftTemplatedBoundary(left, right, shift);
+      if (!candidate) {
+        continue;
+      }
+      const score = scoreTemplatedBoundary(
+        candidate.left,
+        candidate.right,
+        targetLeft,
+        leftTemplate,
+        config,
+        targetRight,
+        rightTemplate,
+      );
+      if (score < bestScore - 0.001) {
+        bestBoundary = candidate;
+        bestScore = score;
+      }
+    }
+
+    nextSegments[index] = bestBoundary.left;
+    nextSegments[index + 1] = bestBoundary.right;
   }
 
   return nextSegments;
@@ -907,10 +1102,14 @@ function buildReconciledTemplatedLines(
   templates: StaticTextLine[],
   config: StaticLayoutConfig,
   minPrefixTemplateCount = 1,
+  options: { aggressiveLeadingCjkFill?: boolean } = {},
 ): StaticTextLine[] {
   const defaultSegments = rebalanceTemplatedSegments(
     segmentTextByTargets(paragraph.text, targetLengths),
     targetLengths,
+    templates,
+    config,
+    options,
   );
   if (!templates.length) {
     return buildTemplatedLines(paragraph, defaultSegments, templates, config);
@@ -937,6 +1136,9 @@ function buildReconciledTemplatedLines(
   const prefixSegments = rebalanceTemplatedSegments(
     segmentTextByTargets(prefixText, prefixTargetLengths),
     prefixTargetLengths,
+    prefixTemplates,
+    config,
+    options,
   );
   const prefixLines = buildTemplatedLines(
     paragraph,
@@ -984,7 +1186,7 @@ function deriveSameParagraphTemplateLines(
 
   if (
     fixedLeadingCount > 0 &&
-    matchLeadingParenthesizedAsciiToken(nextParagraph.text.slice(fixedLeadingTextLength))
+    leadingParenthesizedAsciiToken(nextParagraph.text.slice(fixedLeadingTextLength))
   ) {
     fixedLeadingCount -= 1;
     fixedLeadingTextLength -= templates[fixedLeadingCount]?.text.length ?? 0;
@@ -998,6 +1200,9 @@ function deriveSameParagraphTemplateLines(
     const rebalancedSegments = rebalanceTemplatedSegments(
       segmentTextByTargets(remainingText, remainingTargets),
       remainingTargets,
+      remainingTemplates,
+      config,
+      { aggressiveLeadingCjkFill: true },
     );
     return buildTemplatedLines(
       nextParagraph,
@@ -1012,6 +1217,8 @@ function deriveSameParagraphTemplateLines(
     targetLengths,
     templates,
     config,
+    1,
+    { aggressiveLeadingCjkFill: true },
   );
 }
 
