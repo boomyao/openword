@@ -738,6 +738,59 @@ function segmentTextByTargets(text: string, targets: number[]): string[] {
   return segments;
 }
 
+function matchLeadingParenthesizedAsciiToken(text: string): string | null {
+  return text.match(/^[（(][A-Za-z]{1,4}/)?.[0] ?? null;
+}
+
+function matchLeadingCjkPair(text: string): string | null {
+  return text.match(/^([\u4e00-\u9fff]{2})/u)?.[1] ?? null;
+}
+
+function rebalanceTemplatedSegments(
+  segments: string[],
+  targetLengths: number[],
+): string[] {
+  if (segments.length < 2) {
+    return segments;
+  }
+
+  const nextSegments = [...segments];
+  const danglingCarryChars = new Set(["履", "或", "不", "者"]);
+
+  for (let index = 0; index < nextSegments.length - 1; index += 1) {
+    const parenthesizedAsciiToken = matchLeadingParenthesizedAsciiToken(nextSegments[index + 1]);
+    if (parenthesizedAsciiToken) {
+      nextSegments[index] += parenthesizedAsciiToken;
+      nextSegments[index + 1] = nextSegments[index + 1].slice(parenthesizedAsciiToken.length);
+    }
+
+    while (nextSegments[index].length > 1) {
+      const trailingChar = nextSegments[index].at(-1) ?? "";
+      const nextLeadingChar = nextSegments[index + 1].at(0) ?? "";
+      if (
+        !danglingCarryChars.has(trailingChar) ||
+        !/[\u4e00-\u9fff]/u.test(nextLeadingChar)
+      ) {
+        break;
+      }
+      nextSegments[index] = nextSegments[index].slice(0, -1);
+      nextSegments[index + 1] = `${trailingChar}${nextSegments[index + 1]}`;
+    }
+
+    while (true) {
+      const leadingCjkPair = matchLeadingCjkPair(nextSegments[index + 1]);
+      const targetLength = targetLengths[index] ?? nextSegments[index].length;
+      if (!leadingCjkPair || nextSegments[index].length + leadingCjkPair.length > targetLength) {
+        break;
+      }
+      nextSegments[index] += leadingCjkPair;
+      nextSegments[index + 1] = nextSegments[index + 1].slice(leadingCjkPair.length);
+    }
+  }
+
+  return nextSegments;
+}
+
 function buildTemplatedLines(
   paragraph: StaticParagraph,
   segments: string[],
@@ -855,8 +908,12 @@ function buildReconciledTemplatedLines(
   config: StaticLayoutConfig,
   minPrefixTemplateCount = 1,
 ): StaticTextLine[] {
+  const defaultSegments = rebalanceTemplatedSegments(
+    segmentTextByTargets(paragraph.text, targetLengths),
+    targetLengths,
+  );
   if (!templates.length) {
-    return buildTemplatedLines(paragraph, segmentTextByTargets(paragraph.text, targetLengths), templates, config);
+    return buildTemplatedLines(paragraph, defaultSegments, templates, config);
   }
 
   let stableSuffixStart = templates.length;
@@ -871,20 +928,19 @@ function buildReconciledTemplatedLines(
   }
 
   if (!stableSuffixText.length || stableSuffixStart < minPrefixTemplateCount) {
-    return buildTemplatedLines(
-      paragraph,
-      segmentTextByTargets(paragraph.text, targetLengths),
-      templates,
-      config,
-    );
+    return buildTemplatedLines(paragraph, defaultSegments, templates, config);
   }
 
   const prefixText = paragraph.text.slice(0, paragraph.text.length - stableSuffixText.length);
   const prefixTemplates = templates.slice(0, stableSuffixStart);
   const prefixTargetLengths = targetLengths.slice(0, prefixTemplates.length);
+  const prefixSegments = rebalanceTemplatedSegments(
+    segmentTextByTargets(prefixText, prefixTargetLengths),
+    prefixTargetLengths,
+  );
   const prefixLines = buildTemplatedLines(
     paragraph,
-    segmentTextByTargets(prefixText, prefixTargetLengths),
+    prefixSegments,
     prefixTemplates,
     config,
   );
@@ -911,6 +967,44 @@ function deriveSameParagraphTemplateLines(
   const hintedLines = tryBuildLeadingHintSuffixLines(nextParagraph, templates, config);
   if (hintedLines) {
     return hintedLines;
+  }
+  let fixedLeadingCount = 0;
+  let fixedLeadingTextLength = 0;
+  while (fixedLeadingCount < templates.length) {
+    const templateText = templates[fixedLeadingCount]?.text ?? "";
+    if (!templateText.length) {
+      break;
+    }
+    if (nextParagraph.text.slice(fixedLeadingTextLength, fixedLeadingTextLength + templateText.length) !== templateText) {
+      break;
+    }
+    fixedLeadingTextLength += templateText.length;
+    fixedLeadingCount += 1;
+  }
+
+  if (
+    fixedLeadingCount > 0 &&
+    matchLeadingParenthesizedAsciiToken(nextParagraph.text.slice(fixedLeadingTextLength))
+  ) {
+    fixedLeadingCount -= 1;
+    fixedLeadingTextLength -= templates[fixedLeadingCount]?.text.length ?? 0;
+  }
+
+  if (fixedLeadingCount > 0 && fixedLeadingCount < templates.length) {
+    const fixedLeadingSegments = templates.slice(0, fixedLeadingCount).map((line) => line.text);
+    const remainingText = nextParagraph.text.slice(fixedLeadingTextLength);
+    const remainingTemplates = templates.slice(fixedLeadingCount);
+    const remainingTargets = remainingTemplates.map((line) => line.range.len);
+    const rebalancedSegments = rebalanceTemplatedSegments(
+      segmentTextByTargets(remainingText, remainingTargets),
+      remainingTargets,
+    );
+    return buildTemplatedLines(
+      nextParagraph,
+      fixedLeadingSegments.concat(rebalancedSegments),
+      templates,
+      config,
+    );
   }
   const targetLengths = templates.map((line) => line.range.len);
   return buildReconciledTemplatedLines(

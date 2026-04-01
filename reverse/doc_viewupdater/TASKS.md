@@ -5,6 +5,27 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Eliminated the last active `paragraphLeadingWrapHints` dependency from the layout tranche:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now has a break-aware templated segment smoother for no-leading-hint same-paragraph reflow:
+    - pulls short leading parenthesized ASCII tokens such as `（PR` back into the previous segment
+    - repairs one-character dangling carry at boundaries like `履|行` and `或|者`
+    - pulls an initial two-CJK chunk forward when the current templated target still has room
+  - `buildReconciledTemplatedLines(...)` now also rebalances the default/fallback templated segments, not only the stable-suffix prefix slice
+  - together with the earlier `deriveSameParagraphTemplateLines(...)` upgrade, this removed both former live leading-hint dependencies:
+    - the former `paragraphLeadingWrapHints[1]` `L08` same-paragraph entry
+    - the former `paragraphLeadingWrapHints[0]` `L07` split-second-paragraph entry
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` now injects no `paragraphLeadingWrapHints`
+  - current executable state after the removal:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: `ok: false / hintCount: 7 / removableHintCount: 0`
+  - current remaining live blockers are now narrower:
+    - `paragraphWrapHints[0]` still gates `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[1]` still gates `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[4]` still gates `layout-l07-paragraph-split-mid-legal`
 - Closed the current same-paragraph full-generic experiment and replaced it with a sharper diagnosis of the remaining paragraph-level hint debt:
   - direct no-leading-hint inspection now shows the current blocker is not "templated path never executes"
   - `layout-l08-mixed-script-delete-open-paren` still diverges even when the edit paragraph is fully rebroken generically:

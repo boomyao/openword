@@ -2,6 +2,23 @@
 
 ## Completed This Round
 
+- Eliminated the last active `paragraphLeadingWrapHints` dependency from the layout tranche:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now smooths no-leading-hint templated segments by:
+    - carrying short parenthesized ASCII prefixes such as `（PR` back into the previous segment
+    - repairing single-character dangling carry like `履|行` and `或|者`
+    - pulling a leading two-CJK chunk forward when the current target line is still short
+  - `deriveSameParagraphTemplateLines(...)` now keeps exact fixed leading template lines and rebalances the remaining target segments
+  - `buildReconciledTemplatedLines(...)` now also applies the same rebalance on its default/fallback templated segmentation, which closes the remaining `L07` split-second-paragraph carry drift
+  - both former live `paragraphLeadingWrapHints` entries are now gone from `reverse/doc_viewupdater/scripts/layout-regression-config.ts`
+  - guardrails after the removal stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+  - the stricter dependency probe now reports:
+    - `ok: false / hintCount: 7 / removableHintCount: 0`
+    - remaining live blockers are `paragraphWrapHints[0]`, `paragraphWrapHints[1]`, and `paragraphWrapHints[4]`
 - Closed the current same-paragraph full-generic incremental experiment and turned it into an evidence-backed diagnosis instead of leaving the extra fallback in runtime code:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` was temporarily widened to bypass the templated same-paragraph path with a full `breakParagraphIntoLines(...)` rebuild
   - direct no-leading-hint inspection proved that this was the wrong cut:
