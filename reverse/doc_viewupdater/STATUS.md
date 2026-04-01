@@ -45,8 +45,42 @@
     - `incremental-paragraph-split-before-legal`
     - `incremental-paragraph-merge-before-legal`
     - `incremental-style-title-span`
+- Captured the first real incremental layout tranche from the live WPS direct document:
+  - `layout-l07-paragraph-split-mid-legal`
+  - `layout-l08-mixed-script-delete-open-paren`
+  - Both samples now carry:
+    - full before/after text snapshots
+    - page snapshots for the first five live pages
+    - real updater NDJSON traces
+  - These captures currently use controlled document operations plus explicit updater settle:
+    - `pureTextStream.insertParagraph(...) + schedulerUpdateTask()`
+    - `pureTextStream.deleteText(...) + schedulerUpdateTask()`
+- Tightened the incremental scaffold so it can reuse a stable trailing suffix after the rebuilt pages reconverge to the previous layout:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now reconciles stable suffix pages instead of always treating the entire rebuilt suffix as dirty.
+- Added a dedicated live-sample inspection script:
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+  - It currently reports two active mismatch buckets against the live WPS samples:
+    - `updatedPages` still converge narrower in WPS than in the local scaffold
+    - the touched-page text windows still drift around the edit site even after suffix reuse
 - Reconfirmed the existing ninety-four-sample guardrail still passes after the layout-first refactor:
   - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
+- Split the verification surfaces so the new real incremental samples no longer poison the static layout tranche:
+  - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now skips `captureKind: incremental-edit`
+  - the static `L01-L06` tranche is green again as a pure static-layout harness
+- Reworked incremental page reuse so it tracks the real WPS behavior more closely:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now compares page updates by visual equivalence instead of raw range drift
+  - reused suffix pages are now range-rebased by the text-length delta instead of cloned with stale ranges
+  - paragraph-local templated reflow is now available through an explicit `{ strategy: "templated" }` option, so the real-sample path can use a stronger local-edit model without contaminating the generic synthetic harness
+  - templated reflow now carries stable line-suffix reuse plus a minimum-prefix gate for split paragraphs
+- Updated the synthetic incremental harness to match the new reuse semantics:
+  - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts` now computes `expectedUpdatedPages` by visual page difference and `expectedReusedPages` as the visual complement
+  - the synthetic incremental harness is green again with the tighter suffix reuse behavior
+- The real incremental tranche now reproduces the live WPS invalidation envelope exactly:
+  - `layout-l07-paragraph-split-mid-legal` now resolves to `actualUpdatedPages: [2]`
+  - `layout-l08-mixed-script-delete-open-paren` now resolves to `actualUpdatedPages: [0]`
+  - the remaining live mismatches are down to touched-page window text only:
+    - `layout-l07` still over-carries one trailing `"或"` at the end of the inspected page-2 window
+    - `layout-l08` still under-carries the tail of the page-0 `"...按照全国银行间同业拆借"` window
 
 - Added delete-aware workflow specialization for the current annotation-heavy tranche:
   - `src/doc_viewupdater/annotation/revisions.ts` now centralizes tracked-delete revision detection.

@@ -40,6 +40,22 @@ function compareLine(left: LayoutPage["lines"][number] | undefined, right: Layou
   );
 }
 
+function compareLineVisual(
+  left: LayoutPage["lines"][number] | undefined,
+  right: LayoutPage["lines"][number] | undefined,
+): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  return (
+    left.top === right.top &&
+    left.bottom === right.bottom &&
+    left.indentX === right.indentX &&
+    left.fontSize === right.fontSize &&
+    (left as { text?: string }).text === (right as { text?: string }).text
+  );
+}
+
 function comparePage(left: LayoutPage | undefined, right: LayoutPage | undefined): boolean {
   if (!left || !right) {
     return left === right;
@@ -55,11 +71,26 @@ function comparePage(left: LayoutPage | undefined, right: LayoutPage | undefined
   return true;
 }
 
+function comparePageVisual(left: LayoutPage | undefined, right: LayoutPage | undefined): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  if (left.lines.length !== right.lines.length) {
+    return false;
+  }
+  for (let index = 0; index < left.lines.length; index += 1) {
+    if (!compareLineVisual(left.lines[index], right.lines[index])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function diffPageIndexes(prevPages: LayoutPage[], nextPages: LayoutPage[]): number[] {
   const updatedPages: number[] = [];
   const pageCount = Math.max(prevPages.length, nextPages.length);
   for (let index = 0; index < pageCount; index += 1) {
-    if (!comparePage(prevPages[index], nextPages[index])) {
+    if (!comparePageVisual(prevPages[index], nextPages[index])) {
       updatedPages.push(index);
     }
   }
@@ -178,13 +209,14 @@ async function main() {
     const incremental = reflowStaticDocumentIncrementally(baseLayout, nextState.text, nextState.styleSpans);
     const expectedUpdatedPages = diffPageIndexes(baseLayout.pages, fullLayout.pages);
     const firstMismatch = findFirstMismatch(incremental.pages, fullLayout.pages);
-    const reusedPrefix = expectedUpdatedPages.length
-      ? Array.from({ length: expectedUpdatedPages[0] }, (_, index) => index)
-      : Array.from({ length: baseLayout.pages.length }, (_, index) => index);
+    const expectedReusedPages = Array.from(
+      { length: Math.max(baseLayout.pages.length, fullLayout.pages.length) },
+      (_, index) => index,
+    ).filter((pageIndex) => !expectedUpdatedPages.includes(pageIndex));
     const updatedPagesMatch =
       JSON.stringify(incremental.updatedPages) === JSON.stringify(expectedUpdatedPages);
     const reusedPagesMatch =
-      JSON.stringify(incremental.reusedPages) === JSON.stringify(reusedPrefix);
+      JSON.stringify(incremental.reusedPages) === JSON.stringify(expectedReusedPages);
     reports.push({
       caseId: testCase.caseId,
       ok: !firstMismatch && updatedPagesMatch && reusedPagesMatch,

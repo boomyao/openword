@@ -215,6 +215,9 @@ async function main() {
   const reports = [];
   for (const entry of entries) {
     const sample = JSON.parse(await readFile(path.join(samplesRoot, entry, "sample.json"), "utf8")) as LayoutSample;
+    if (sample.captureKind === "incremental-edit") {
+      continue;
+    }
     const phases: Array<"default" | "before" | "after"> =
       sample.sampleId === "layout-l05-geometry-style-font-size" ? ["before", "after"] : ["default"];
     const phaseReports = phases.map((phase) => {

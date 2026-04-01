@@ -55,6 +55,31 @@ Keep it updated as new evidence lands.
     - `outdatedRanges`
     - page-group `lookaheads`
     - page-group `rollbacks`
+- The first real incremental layout capture tranche landed:
+  - `reverse/doc_viewupdater/baseline/layout-samples/layout-l07-paragraph-split-mid-legal/`
+  - `reverse/doc_viewupdater/baseline/layout-samples/layout-l08-mixed-script-delete-open-paren/`
+  - Both samples were captured from the live WPS direct page with explicit updater traces, but via controlled document operations:
+    - `pureTextStream.insertParagraph(...) + schedulerUpdateTask()`
+    - `pureTextStream.deleteText(...) + schedulerUpdateTask()`
+  - The current executable scaffold still diverges from these real samples in two specific ways:
+    - real `updatedPages` converge narrower than the local suffix rebuild
+    - the touched-page line windows still differ from the live WPS layout around the edit site
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now reuses a stable trailing suffix when rebuilt pages converge back to the previous layout.
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` now reports those two live-sample mismatch buckets without perturbing the green synthetic harness.
+- The incremental scaffold now distinguishes three verification surfaces instead of forcing one policy onto all of them:
+  - `reverse/doc_viewupdater/scripts/run-layout-regressions.ts` now ignores `captureKind: incremental-edit`, so the static `L01-L06` tranche stays a pure static-layout harness and is green again.
+  - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts` now measures `updatedPages` and `reusedPages` by visual page equivalence instead of raw range drift, which matches the new suffix-reuse semantics and keeps the synthetic incremental harness green.
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` keeps the stricter live-sample window check for the real WPS captures.
+- `src/doc_viewupdater/layout/incremental-reflow.ts` now has the first real page-reuse model instead of suffix-clone only:
+  - stable suffix pages are reused by visual equivalence and then range-rebased by the text-length delta
+  - paragraph-local templated reflow is available for real live-sample inspection through an explicit `{ strategy: "templated" }` option
+  - that templated reflow now carries stable line-suffix reuse plus split-paragraph minimum-prefix gating
+- The live incremental gap is now narrower and better localized:
+  - `layout-l07` and `layout-l08` now both reproduce the real WPS `updatedPages` exactly
+  - the remaining mismatches are only touched-page text windows near the edit site
+  - specifically:
+    - `layout-l07` still over-carries one trailing `"或"` at the end of the inspected page-2 window
+    - `layout-l08` still under-carries the tail of the page-0 `"...按照全国银行间同业拆借"` window
 - The pre-existing ninety-four-sample annotation/review guardrail remains green after the layout-first refactor:
   - `run-all-regressions.ts` still resolves to `ok: true` with `sampleCount: 94`.
 

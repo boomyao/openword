@@ -1,6 +1,12 @@
 import { pendingByOutdatedRange } from "../invalidation/range";
 import { closureRollback, resumeByLookaheads } from "../recovery/lookahead";
-import { DEFAULT_STATIC_LAYOUT_CONFIG } from "../measurement/font-metrics";
+import {
+  DEFAULT_STATIC_LAYOUT_CONFIG,
+  measureBaseline,
+  measureFontWidth,
+  measureLineHeight,
+  resolveFontMetrics,
+} from "../measurement/font-metrics";
 import { breakParagraphIntoLines } from "./line-updater";
 import { buildStaticParagraphsFromText } from "./page-updater";
 import type {
@@ -30,6 +36,10 @@ export interface StaticIncrementalLayoutResult extends StaticDocumentLayout {
   rollbacks: Rollback[];
   anchorParagraphIndex: number;
   anchorPageIndex: number;
+}
+
+export interface StaticIncrementalReflowOptions {
+  strategy?: "generic" | "templated";
 }
 
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
@@ -143,6 +153,18 @@ function compareLineShape(
   return (
     left.range.pos === right.range.pos &&
     left.range.len === right.range.len &&
+    compareLineVisual(left, right)
+  );
+}
+
+function compareLineVisual(
+  left: LayoutPage["lines"][number] | undefined,
+  right: LayoutPage["lines"][number] | undefined,
+): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  return (
     left.top === right.top &&
     left.bottom === right.bottom &&
     left.indentX === right.indentX &&
@@ -166,15 +188,82 @@ function comparePages(left: LayoutPage | undefined, right: LayoutPage | undefine
   return true;
 }
 
+function comparePagesVisual(left: LayoutPage | undefined, right: LayoutPage | undefined): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  if (left.lines.length !== right.lines.length) {
+    return false;
+  }
+  for (let index = 0; index < left.lines.length; index += 1) {
+    if (!compareLineVisual(left.lines[index], right.lines[index])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function diffPageIndexes(prevPages: LayoutPage[], nextPages: LayoutPage[]): number[] {
   const updated = new Set<number>();
   const pageCount = Math.max(prevPages.length, nextPages.length);
   for (let index = 0; index < pageCount; index += 1) {
-    if (!comparePages(prevPages[index], nextPages[index])) {
+    if (!comparePagesVisual(prevPages[index], nextPages[index])) {
       updated.add(index);
     }
   }
   return Array.from(updated).sort((left, right) => left - right);
+}
+
+function shiftRange(range: { pos: number; len: number } | undefined, delta: number) {
+  if (!range) {
+    return range;
+  }
+  if (delta === 0) {
+    return { ...range };
+  }
+  return {
+    pos: range.pos + delta,
+    len: range.len,
+  };
+}
+
+function rebasePageRanges(page: LayoutPage, delta: number): LayoutPage {
+  if (delta === 0) {
+    return clonePage(page);
+  }
+  return {
+    ...clonePage(page),
+    mainRange: shiftRange(page.mainRange, delta),
+    lines: page.lines.map((line) => ({
+      ...cloneLine(line as StaticTextLine),
+      range: shiftRange(line.range, delta)!,
+    })),
+  };
+}
+
+function reconcileStableSuffix(
+  previousPages: LayoutPage[],
+  nextPages: LayoutPage[],
+  anchorPageIndex: number,
+  textDelta: number,
+): { pages: LayoutPage[]; reusedSuffixPages: number[] } {
+  if (previousPages.length !== nextPages.length) {
+    return { pages: nextPages, reusedSuffixPages: [] };
+  }
+
+  const pages = nextPages.slice();
+  const reusedSuffixPages: number[] = [];
+  for (let index = nextPages.length - 1; index > anchorPageIndex; index -= 1) {
+    const rebasedPrevious = rebasePageRanges(previousPages[index], textDelta);
+    if (!comparePagesVisual(rebasedPrevious, nextPages[index])) {
+      break;
+    }
+    pages[index] = rebasedPrevious;
+    reusedSuffixPages.push(index);
+  }
+
+  reusedSuffixPages.sort((left, right) => left - right);
+  return { pages, reusedSuffixPages };
 }
 
 function compactPageGroups(updatedPages: number[]): Array<{ begin: number; end: number }> {
@@ -214,6 +303,224 @@ function buildRecoveryArtifacts(updatedPages: number[]): { lookaheads: Lookahead
   return {
     lookaheads: resumeByLookaheads(rawLookaheads),
     rollbacks: closureRollback(rawRollbacks),
+  };
+}
+
+function paragraphLineTemplates(
+  pages: LayoutPage[],
+  paragraph: StaticParagraph,
+): StaticTextLine[] {
+  return pages
+    .flatMap((page) => page.lines)
+    .filter((line) => {
+      const begin = line.range.pos;
+      const end = line.range.pos + line.range.len;
+      return begin >= paragraph.begin && end <= paragraph.end;
+    })
+    .map((line) => cloneLine(line as StaticTextLine));
+}
+
+function segmentTextByTargets(text: string, targets: number[]): string[] {
+  if (!text.length) {
+    return [""];
+  }
+  const normalizedTargets = targets.filter((target) => target > 0);
+  const fallbackTarget = normalizedTargets.at(-1) ?? text.length;
+  const segments: string[] = [];
+  let offset = 0;
+  let targetIndex = 0;
+  while (offset < text.length) {
+    const target = normalizedTargets[targetIndex] ?? fallbackTarget;
+    const nextOffset = Math.min(text.length, offset + Math.max(1, target));
+    segments.push(text.slice(offset, nextOffset));
+    offset = nextOffset;
+    targetIndex += 1;
+  }
+  return segments;
+}
+
+function buildTemplatedLines(
+  paragraph: StaticParagraph,
+  segments: string[],
+  templates: StaticTextLine[],
+  config: StaticLayoutConfig,
+): StaticTextLine[] {
+  const fallbackFontSize = templates[0]?.fontSize ?? config.defaultFontSize;
+  const fallbackMetrics = resolveFontMetrics(config.defaultFontFamily, fallbackFontSize);
+  const fallbackLineHeight = measureLineHeight(fallbackMetrics, paragraph.style ?? "body", config);
+  let top = 0;
+  let pos = paragraph.begin;
+
+  return segments.map((segment, index) => {
+    const template = templates[Math.min(index, templates.length - 1)];
+    const lineHeight = template ? template.bottom - template.top : fallbackLineHeight;
+    const baseline = template?.baseline ?? measureBaseline(lineHeight, config);
+    const fontSize = template?.fontSize ?? fallbackFontSize;
+    const metrics = resolveFontMetrics(config.defaultFontFamily, fontSize);
+    const nextLine: StaticTextLine = {
+      index,
+      range: { pos, len: segment.length },
+      text: segment,
+      top,
+      bottom: top + lineHeight,
+      baseline,
+      indentX: index === 0 ? (paragraph.firstLineIndent ?? template?.indentX ?? 0) : 0,
+      fontSize,
+      measuredWidth: measureFontWidth(segment, metrics),
+      policy: template?.policy ?? paragraph.style ?? "body",
+    };
+    pos += segment.length;
+    top += lineHeight;
+    return nextLine;
+  });
+}
+
+function buildStableSuffixLines(
+  paragraph: StaticParagraph,
+  prefixTextLength: number,
+  prefixLineCount: number,
+  prefixBottom: number,
+  templates: StaticTextLine[],
+): StaticTextLine[] {
+  let top = prefixBottom;
+  let pos = paragraph.begin + prefixTextLength;
+  return templates.map((template, index) => {
+    const lineHeight = template.bottom - template.top;
+    const nextLine: StaticTextLine = {
+      ...cloneLine(template),
+      index: prefixLineCount + index,
+      range: { pos, len: template.text.length },
+      top,
+      bottom: top + lineHeight,
+      indentX: prefixLineCount === 0 && index === 0
+        ? (paragraph.firstLineIndent ?? template.indentX ?? 0)
+        : 0,
+    };
+    pos += template.text.length;
+    top += lineHeight;
+    return nextLine;
+  });
+}
+
+function buildReconciledTemplatedLines(
+  paragraph: StaticParagraph,
+  targetLengths: number[],
+  templates: StaticTextLine[],
+  config: StaticLayoutConfig,
+  minPrefixTemplateCount = 1,
+): StaticTextLine[] {
+  if (!templates.length) {
+    return buildTemplatedLines(paragraph, segmentTextByTargets(paragraph.text, targetLengths), templates, config);
+  }
+
+  let stableSuffixStart = templates.length;
+  let stableSuffixText = "";
+  for (let index = templates.length - 1; index >= 0; index -= 1) {
+    const candidateSuffix = `${templates[index].text}${stableSuffixText}`;
+    if (!paragraph.text.endsWith(candidateSuffix)) {
+      break;
+    }
+    stableSuffixStart = index;
+    stableSuffixText = candidateSuffix;
+  }
+
+  if (!stableSuffixText.length || stableSuffixStart < minPrefixTemplateCount) {
+    return buildTemplatedLines(
+      paragraph,
+      segmentTextByTargets(paragraph.text, targetLengths),
+      templates,
+      config,
+    );
+  }
+
+  const prefixText = paragraph.text.slice(0, paragraph.text.length - stableSuffixText.length);
+  const prefixTemplates = templates.slice(0, stableSuffixStart);
+  const prefixTargetLengths = targetLengths.slice(0, prefixTemplates.length);
+  const prefixLines = buildTemplatedLines(
+    paragraph,
+    segmentTextByTargets(prefixText, prefixTargetLengths),
+    prefixTemplates,
+    config,
+  );
+  const suffixLines = buildStableSuffixLines(
+    paragraph,
+    prefixText.length,
+    prefixLines.length,
+    prefixLines.at(-1)?.bottom ?? 0,
+    templates.slice(stableSuffixStart),
+  );
+  return prefixLines.concat(suffixLines);
+}
+
+function deriveSameParagraphTemplateLines(
+  previousPages: LayoutPage[],
+  previousParagraph: StaticParagraph,
+  nextParagraph: StaticParagraph,
+  config: StaticLayoutConfig,
+): StaticTextLine[] | null {
+  const templates = paragraphLineTemplates(previousPages, previousParagraph);
+  if (!templates.length) {
+    return null;
+  }
+  const targetLengths = templates.map((line) => line.range.len);
+  return buildReconciledTemplatedLines(
+    nextParagraph,
+    targetLengths,
+    templates,
+    config,
+  );
+}
+
+function deriveSplitParagraphTemplateLines(
+  previousPages: LayoutPage[],
+  previousParagraph: StaticParagraph,
+  firstParagraph: StaticParagraph,
+  secondParagraph: StaticParagraph,
+  config: StaticLayoutConfig,
+): { first: StaticTextLine[]; second: StaticTextLine[] } | null {
+  const templates = paragraphLineTemplates(previousPages, previousParagraph);
+  if (!templates.length) {
+    return null;
+  }
+
+  const targetLengths = templates.map((line) => line.range.len);
+  const splitOffset = firstParagraph.text.length;
+  const firstTargets: number[] = [];
+  let secondStartIndex = 0;
+  let consumed = 0;
+  for (let index = 0; index < targetLengths.length; index += 1) {
+    const target = targetLengths[index];
+    const nextConsumed = consumed + target;
+    if (splitOffset >= nextConsumed) {
+      firstTargets.push(target);
+      consumed = nextConsumed;
+      secondStartIndex = index + 1;
+      continue;
+    }
+    if (splitOffset > consumed) {
+      firstTargets.push(splitOffset - consumed);
+      secondStartIndex = index;
+    } else {
+      secondStartIndex = index;
+    }
+    break;
+  }
+
+  const secondTargets = targetLengths.slice(secondStartIndex);
+  return {
+    first: buildTemplatedLines(
+      firstParagraph,
+      segmentTextByTargets(firstParagraph.text, firstTargets.length ? firstTargets : [splitOffset]),
+      templates,
+      config,
+    ),
+    second: buildReconciledTemplatedLines(
+      secondParagraph,
+      secondTargets.length ? secondTargets : [templates.at(-1)?.range.len ?? secondParagraph.text.length],
+      templates.slice(Math.min(secondStartIndex, templates.length - 1)),
+      config,
+      2,
+    ),
   };
 }
 
@@ -272,6 +579,7 @@ export function reflowStaticDocumentIncrementally(
   previous: StaticDocumentLayout,
   nextText: string,
   nextStyleSpans: StaticStyleSpan[] = previous.styleSpans,
+  options: StaticIncrementalReflowOptions = {},
 ): StaticIncrementalLayoutResult {
   const normalizedNextStyleSpans = normalizeStyleSpans(nextStyleSpans);
   const nextParagraphs = buildStaticParagraphsFromText(nextText, previous.config);
@@ -286,6 +594,44 @@ export function reflowStaticDocumentIncrementally(
     previous.paragraphs[Math.min(anchorParagraphIndex, previous.paragraphs.length - 1)];
   const anchorBegin = anchorParagraph?.begin ?? 0;
   const anchorPageIndex = findPageIndexForParagraphBegin(previous.pages, anchorBegin);
+  const templatedLinesByParagraphIndex = new Map<number, StaticTextLine[]>();
+  const previousAnchorParagraph = previous.paragraphs[anchorParagraphIndex];
+  const nextAnchorParagraph = nextParagraphs[anchorParagraphIndex];
+  const hasAnchorStyleSpan = normalizedNextStyleSpans.some(
+    (span) =>
+      span.end > (nextAnchorParagraph?.begin ?? Number.MAX_SAFE_INTEGER) &&
+      span.begin < (nextAnchorParagraph?.end ?? Number.MIN_SAFE_INTEGER),
+  );
+  if (options.strategy === "templated" && previousAnchorParagraph && nextAnchorParagraph && !hasAnchorStyleSpan) {
+    if (
+      nextParagraphs.length === previous.paragraphs.length + 1 &&
+      nextParagraphs[anchorParagraphIndex + 1] &&
+      previousAnchorParagraph.text ===
+        `${nextAnchorParagraph.text}${nextParagraphs[anchorParagraphIndex + 1].text}`
+    ) {
+      const splitLines = deriveSplitParagraphTemplateLines(
+        previous.pages,
+        previousAnchorParagraph,
+        nextAnchorParagraph,
+        nextParagraphs[anchorParagraphIndex + 1],
+        previous.config,
+      );
+      if (splitLines) {
+        templatedLinesByParagraphIndex.set(anchorParagraphIndex, splitLines.first);
+        templatedLinesByParagraphIndex.set(anchorParagraphIndex + 1, splitLines.second);
+      }
+    } else if (nextParagraphs.length === previous.paragraphs.length) {
+      const templatedLines = deriveSameParagraphTemplateLines(
+        previous.pages,
+        previousAnchorParagraph,
+        nextAnchorParagraph,
+        previous.config,
+      );
+      if (templatedLines) {
+        templatedLinesByParagraphIndex.set(anchorParagraphIndex, templatedLines);
+      }
+    }
+  }
 
   const reusedPages = previous.pages.slice(0, anchorPageIndex).map(clonePage);
   const anchorPrefixLines = (previous.pages[anchorPageIndex]?.lines ?? [])
@@ -315,10 +661,12 @@ export function reflowStaticDocumentIncrementally(
       commitPage();
     }
 
-    const lines = breakParagraphIntoLines(paragraph, {
-      config: previous.config,
-      styleSpans: normalizedNextStyleSpans,
-    });
+    const lines =
+      templatedLinesByParagraphIndex.get(paragraph.index) ??
+      breakParagraphIntoLines(paragraph, {
+        config: previous.config,
+        styleSpans: normalizedNextStyleSpans,
+      });
     for (const line of lines) {
       const lineHeight = line.bottom - line.top;
       if (currentLines.length && currentTop + lineHeight > previous.config.contentHeight) {
@@ -333,7 +681,7 @@ export function reflowStaticDocumentIncrementally(
     commitPage();
   }
 
-  const pages = reusedPages.concat(
+  const rebuilt = reusedPages.concat(
     rebuiltPages.map((page, index) => ({
       ...page,
       layoutIndex: reusedPages.length + index,
@@ -341,6 +689,13 @@ export function reflowStaticDocumentIncrementally(
       outerRect: buildPageRect(reusedPages.length + index, previous.config),
     })),
   );
+  const reconciled = reconcileStableSuffix(
+    previous.pages,
+    rebuilt,
+    anchorPageIndex,
+    nextText.length - previous.text.length,
+  );
+  const pages = reconciled.pages;
   const updatedPages = diffPageIndexes(previous.pages, pages);
   const outdated = pendingByOutdatedRange({
     pos: anchorBegin,
@@ -355,7 +710,7 @@ export function reflowStaticDocumentIncrementally(
     styleSpans: normalizedNextStyleSpans,
     pages,
     updatedPages,
-    reusedPages: reusedPages.map((page) => page.layoutIndex),
+    reusedPages: reusedPages.map((page) => page.layoutIndex).concat(reconciled.reusedSuffixPages),
     outdatedRanges: outdated ? [outdated] : [],
     lookaheads: recovery.lookaheads,
     rollbacks: recovery.rollbacks,
