@@ -267,7 +267,6 @@ export interface StaticLayoutConfig {
   trailingDigitJoinMarkers?: string[];
   nonBreakingDelimitedPhrases?: StaticLayoutDelimitedPhraseHint[];
   structuredBoundaryHints?: StaticLayoutBoundaryHint[];
-  splitLabelBoundaryHints?: StaticLayoutBoundaryHint[];
 }
 
 export interface StaticParagraph {

@@ -130,9 +130,6 @@ export function buildLayoutRegressionConfig(
     ...DEFAULT_STATIC_LAYOUT_CONFIG,
     paragraphWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_WRAP_HINTS),
     paragraphLeadingWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_LEADING_HINTS),
-    splitLabelBoundaryHints: [
-      { lineSuffix: "联系", nextPrefix: "电话：", extendBy: -1 },
-    ],
     ...overrides,
   };
 }

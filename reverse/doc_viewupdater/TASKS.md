@@ -5,6 +5,19 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- The last remaining config-boundary hint has been translated into runtime logic:
+  - `src/doc_viewupdater/layout/line-updater.ts` now handles short CJK field-label splits through a generic `alignShortFieldLabelBoundary(...)` rule
+  - that removed the final sample-bound `联系|电话：|-1` dependency
+  - `src/doc_viewupdater/types.ts` no longer carries `splitLabelBoundaryHints`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects any `splitLabelBoundaryHints`
+- The current layout-config dependency probe is now fully green:
+  - `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts` now resolves to `ok: true`
+  - the current tranche no longer depends on:
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - `splitLabelBoundaryHints`
 - Runtime leak detection is now executable instead of informal:
   - added `reverse/doc_viewupdater/scripts/check-runtime-corpus-leaks.ts`
   - it scans `src/doc_viewupdater` for known current-corpus fingerprints plus the previously removed legal-form overfit labels
@@ -21,11 +34,9 @@ Keep it updated as new evidence lands.
     - `nonBreakingDelimitedPhrases`
     - `structuredBoundaryHints`
     - `统一社会信用|代码：|3`
-  - the only currently required config-boundary hint is:
-    - `联系|电话：|-1`
+    - `splitLabelBoundaryHints`
 - Shrunk `reverse/doc_viewupdater/scripts/layout-regression-config.ts` accordingly:
   - removed the redundant families above
-  - kept only the single remaining required `splitLabelBoundaryHints` entry
   - all current executable surfaces stayed green:
     - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
     - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
@@ -1673,7 +1684,6 @@ Keep it updated as new evidence lands.
 
 ## Backlog
 
-- Replace the last remaining active config-boundary hint `联系|电话：|-1` with a generic field-label split policy.
 - Decide whether the now-unused `StaticLayoutConfig` hook surface should be trimmed as well:
   - `lineLookaheadMarkers`
   - `trailingDigitJoinMarkers`

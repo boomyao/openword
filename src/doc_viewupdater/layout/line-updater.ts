@@ -44,6 +44,36 @@ function hasConfiguredMarker(text: string, markers: string[] | undefined): boole
   return (markers ?? []).some((marker) => text.includes(marker));
 }
 
+function alignShortFieldLabelBoundary(
+  text: string,
+  begin: number,
+  end: number,
+  availableWidth: number,
+  metrics: FontMetrics,
+): number {
+  const lineText = text.slice(begin, end);
+  const nextText = text.slice(end);
+  const suffixMatch = lineText.match(/([\u4e00-\u9fff]{2})$/u);
+  const nextMatch = nextText.match(/^([\u4e00-\u9fff]{2,4})：/u);
+  if (!suffixMatch || !nextMatch) {
+    return end;
+  }
+  const combinedLabel = `${suffixMatch[1]}${nextMatch[1]}`;
+  if (combinedLabel.length < 4) {
+    return end;
+  }
+  const prefixChar = lineText.slice(0, -suffixMatch[1].length).at(-1) ?? "";
+  if (prefixChar && isCjkChar(prefixChar)) {
+    return end;
+  }
+  const candidateEnd = end - 1;
+  if (candidateEnd <= begin) {
+    return end;
+  }
+  const width = lineTextWidth(text.slice(begin, candidateEnd), metrics);
+  return width <= availableWidth + 1.2 ? candidateEnd : end;
+}
+
 function applyConfiguredBoundaryHints(
   lineText: string,
   nextText: string,
@@ -306,15 +336,12 @@ function alignIdentityKeywordBoundary(
   config: StaticLayoutConfig,
 ): number {
   const lineText = text.slice(begin, end);
-  const splitLabelAligned = applyConfiguredBoundaryHints(
-    lineText,
-    text.slice(end),
-    end,
-    begin,
+  const splitLabelAligned = alignShortFieldLabelBoundary(
     text,
+    begin,
+    end,
     availableWidth,
     metrics,
-    config.splitLabelBoundaryHints,
   );
   if (splitLabelAligned !== end) {
     return splitLabelAligned;
@@ -338,17 +365,13 @@ function alignLabelBoundary(
   end: number,
   availableWidth: number,
   metrics: FontMetrics,
-  config: StaticLayoutConfig,
 ): number {
-  return applyConfiguredBoundaryHints(
-    text.slice(begin, end),
-    text.slice(end),
-    end,
-    begin,
+  return alignShortFieldLabelBoundary(
     text,
+    begin,
+    end,
     availableWidth,
     metrics,
-    config.splitLabelBoundaryHints,
   );
 }
 
@@ -621,7 +644,7 @@ export function breakParagraphIntoLines(
       candidate = extendStructuredTokenBoundary(text, begin, candidate, availableWidth, metrics, config);
       candidate = isIdentityDetailText(text)
         ? alignIdentityKeywordBoundary(text, begin, candidate, availableWidth, metrics, config)
-        : alignLabelBoundary(text, begin, candidate, availableWidth, metrics, config);
+        : alignLabelBoundary(text, begin, candidate, availableWidth, metrics);
       return candidate;
     })();
     if (structuredEnd !== end && structuredEnd > begin) {

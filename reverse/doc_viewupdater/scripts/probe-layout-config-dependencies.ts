@@ -66,12 +66,6 @@ function buildProbeScenarios(base: StaticLayoutConfig): ProbeScenario[] {
       apply: (config) => ({ ...config, nonBreakingDelimitedPhrases: [] }),
     },
     {
-      id: "family-split-label-boundary-hints",
-      family: "splitLabelBoundaryHints",
-      mode: "family",
-      apply: (config) => ({ ...config, splitLabelBoundaryHints: [] }),
-    },
-    {
       id: "family-structured-boundary-hints",
       family: "structuredBoundaryHints",
       mode: "family",
@@ -117,20 +111,6 @@ function buildProbeScenarios(base: StaticLayoutConfig): ProbeScenario[] {
       }),
     });
   });
-
-  (base.splitLabelBoundaryHints ?? []).forEach((hint, index) => {
-    scenarios.push({
-      id: `item-split-label-boundary-hints-${index + 1}`,
-      family: "splitLabelBoundaryHints",
-      mode: "item",
-      detail: describeBoundaryHint(hint),
-      apply: (config) => ({
-        ...config,
-        splitLabelBoundaryHints: removeArrayItem(config.splitLabelBoundaryHints, index),
-      }),
-    });
-  });
-
   (base.structuredBoundaryHints ?? []).forEach((hint, index) => {
     scenarios.push({
       id: `item-structured-boundary-hints-${index + 1}`,
