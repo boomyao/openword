@@ -5,6 +5,19 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added an executable inspector for the remaining paragraph-level wrap-hint debt:
+  - added `reverse/doc_viewupdater/scripts/inspect-layout-wrap-hint-failures.ts`
+  - it removes one `paragraphWrapHints[index]` entry at a time and prints the exact failed samples plus the first line-text drift windows
+  - current high-signal findings are now explicit instead of anecdotal:
+    - `paragraphWrapHints[1]` and `paragraphWrapHints[4]` are dominated by systematic one-character underfill cascades in long legal paragraphs
+    - `paragraphWrapHints[0]` is a different failure mode: field-label/value carry around `...联系电话：182...`, not the same legal-paragraph cascade as `[1]` / `[4]`
+    - the first naive generic fix for `[0]` has already been rejected:
+      - a broad `：<digits>` pullback rule also dragged `统一社会信用代码：925...` into the previous line
+      - that immediately broke `layout-l05 after`
+      - so future work must distinguish short contact-like values from long identifier runs instead of treating all label-followed digits the same way
+  - that means the next removal path is now narrower and ordered:
+    - first translate label-value carry into a generic boundary/value policy
+    - then attack the long legal-paragraph underfill with generic breaker/metrics work
 - Replaced the last sample-character carry whitelist in runtime incremental layout with a generic templated boundary optimizer:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` no longer carries the previous `danglingCarryChars = new Set(["履", "或", "不", "者"])` sample-driven repair path
   - templated segment rebalance is now driven by generic local boundary evidence instead:
