@@ -40,6 +40,21 @@ Keep it updated as new evidence lands.
     - `layout-l03-mixed-script-wrap` and `layout-l04-paragraph-indent-spacing` now close without residual line-text drift.
     - `layout-l05-geometry-style-font-size` now passes both `before` and `after` phases.
     - `layout-l06-multi-page-basic-flow` still stays at the captured four-page envelope when replayed from `sample.textRange.text`.
+- The first incremental layout reflow harness landed on top of the static tranche:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now rebuilds only the suffix from the first changed paragraph instead of forcing a full-document page rebuild.
+  - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts` now executes five synthetic edit/style cases against the captured `layout-l06` source and checks incremental pages against full relayout pages.
+  - The first incremental executable cases are green:
+    - `incremental-mixed-script-insert-char`
+    - `incremental-mixed-script-delete-char`
+    - `incremental-paragraph-split-before-legal`
+    - `incremental-paragraph-merge-before-legal`
+    - `incremental-style-title-span`
+  - The current incremental scaffold now emits deterministic:
+    - `updatedPages`
+    - `reusedPages`
+    - `outdatedRanges`
+    - page-group `lookaheads`
+    - page-group `rollbacks`
 - The pre-existing ninety-four-sample annotation/review guardrail remains green after the layout-first refactor:
   - `run-all-regressions.ts` still resolves to `ok: true` with `sampleCount: 94`.
 

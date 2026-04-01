@@ -34,6 +34,17 @@
     - `layout-l03` and `layout-l04` now finish with zero residual line-text drift.
     - `layout-l05` passes both `before` and `after`.
     - `layout-l06` remains green when replayed from the formal `sample.textRange.text` input, so the extra `\f附件` tail in `_source-current-doc.json` no longer pollutes the executable verdict.
+- Landed the first executable incremental-reflow scaffold on top of the green static tranche:
+  - added `src/doc_viewupdater/layout/incremental-reflow.ts`
+  - added `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+  - the incremental scaffold now reuses stable prefix pages and only rebuilds from the first changed paragraph forward
+  - the scaffold now emits deterministic `updatedPages`, `reusedPages`, `outdatedRanges`, grouped `lookaheads`, and grouped `rollbacks`
+  - `run-incremental-layout-regressions.ts` is green across 5 synthetic cases:
+    - `incremental-mixed-script-insert-char`
+    - `incremental-mixed-script-delete-char`
+    - `incremental-paragraph-split-before-legal`
+    - `incremental-paragraph-merge-before-legal`
+    - `incremental-style-title-span`
 - Reconfirmed the existing ninety-four-sample guardrail still passes after the layout-first refactor:
   - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
 

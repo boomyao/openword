@@ -5,6 +5,7 @@ export * from "./recovery/lookahead";
 export * from "./layout/page-updater";
 export * from "./layout/line-updater";
 export * from "./layout/pack-updater";
+export * from "./layout/incremental-reflow";
 export * from "./measurement/font-metrics";
 export * from "./render/canvas-renderer";
 export * from "./adapters/wps-trace";

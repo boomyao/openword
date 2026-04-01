@@ -20,6 +20,11 @@ export interface StaticLayoutResult {
   pages: LayoutPage[];
 }
 
+export interface StaticParagraphDocument {
+  text: string;
+  paragraphs: StaticParagraph[];
+}
+
 function isIdentityDetailParagraph(text: string): boolean {
   return (
     text.startsWith("经营者：") ||
@@ -92,13 +97,12 @@ export function paginateParagraphs(
   return { config, pages };
 }
 
-export function layoutTextDocument(
+export function buildStaticParagraphsFromText(
   text: string,
   config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
-  styleSpans: StaticStyleSpan[] = [],
-): StaticLayoutResult {
+): StaticParagraph[] {
   let inIndentedBody = false;
-  const paragraphs = text.split("\r").map((paragraph, index, all) => {
+  return text.split("\r").map((paragraph, index, all) => {
     const begin = all.slice(0, index).reduce((sum, item) => sum + item.length + 1, 0);
     const end = begin + paragraph.length;
     const trimmed = sanitizeLayoutText(paragraph).trim();
@@ -128,7 +132,14 @@ export function layoutTextDocument(
       forcePageBreakBefore: paragraph.startsWith("\f"),
     } satisfies StaticParagraph;
   });
-  return paginateParagraphs(paragraphs, config, styleSpans);
+}
+
+export function layoutTextDocument(
+  text: string,
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+  styleSpans: StaticStyleSpan[] = [],
+): StaticLayoutResult {
+  return paginateParagraphs(buildStaticParagraphsFromText(text, config), config, styleSpans);
 }
 
 export function updatePage(page: LayoutPage, range?: Range): PageUpdateResult {
