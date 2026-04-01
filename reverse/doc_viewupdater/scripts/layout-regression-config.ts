@@ -131,8 +131,6 @@ export function buildLayoutRegressionConfig(
     paragraphWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_WRAP_HINTS),
     paragraphLeadingWrapHints: cloneWrapHints(REGRESSION_PARAGRAPH_LEADING_HINTS),
     identityDetailMarkers: ["经营者：", "原告二：", "被告：", "身份证号", "联系电话", "住址："],
-    titleParagraphTexts: ["民事起诉状"],
-    headingParagraphTexts: ["诉讼请求", "事实与理由"],
     closingParagraphTexts: ["此致"],
     closingParagraphPrefixes: ["具状人：", "附件："],
     closingParagraphSuffixes: ["人民法院"],

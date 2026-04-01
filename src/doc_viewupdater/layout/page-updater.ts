@@ -40,6 +40,25 @@ function isIdentityDetailParagraph(
   return startsWithConfiguredMarker(text, config.identityDetailMarkers);
 }
 
+function isShortHeadingParagraph(text: string): boolean {
+  return /^[\u4e00-\u9fff：]{2,6}$/u.test(text) || /^第[一二三四五六七八九十0-9]+[章节条款]/.test(text);
+}
+
+function findFirstNonEmptyParagraphIndex(paragraphs: string[]): number {
+  return paragraphs.findIndex((paragraph) => sanitizeLayoutText(paragraph).trim().length > 0);
+}
+
+function isLikelyDocumentTitle(
+  text: string,
+  index: number,
+  firstNonEmptyIndex: number,
+): boolean {
+  if (index !== firstNonEmptyIndex) {
+    return false;
+  }
+  return /^[\u4e00-\u9fff]{3,8}$/u.test(text);
+}
+
 function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
   const top = 8 + pageIndex * (config.pageHeight + config.pageGap);
   return {
@@ -109,13 +128,14 @@ export function buildStaticParagraphsFromText(
   config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): StaticParagraph[] {
   let inIndentedBody = false;
-  return text.split("\r").map((paragraph, index, all) => {
+  const paragraphs = text.split("\r");
+  const firstNonEmptyIndex = findFirstNonEmptyParagraphIndex(paragraphs);
+  return paragraphs.map((paragraph, index, all) => {
     const begin = all.slice(0, index).reduce((sum, item) => sum + item.length + 1, 0);
     const end = begin + paragraph.length;
     const trimmed = sanitizeLayoutText(paragraph).trim();
-    const isHeading =
-      (config.headingParagraphTexts ?? []).includes(trimmed) ||
-      /^第[一二三四五六七八九十0-9]+[章节条款]/.test(trimmed);
+    const isTitle = isLikelyDocumentTitle(trimmed, index, firstNonEmptyIndex);
+    const isHeading = !isTitle && isShortHeadingParagraph(trimmed);
     const isClosing =
       (config.closingParagraphTexts ?? []).includes(trimmed) ||
       startsWithConfiguredMarker(trimmed, config.closingParagraphPrefixes) ||
@@ -131,11 +151,14 @@ export function buildStaticParagraphsFromText(
     } else if (isClosing) {
       inIndentedBody = false;
     }
+    const style =
+      !trimmed.length ? "blank" : isTitle ? "title" : isHeading ? "heading" : "body";
     return {
       index,
       begin,
       end,
       text: paragraph,
+      style,
       firstLineIndent,
       forcePageBreakBefore: paragraph.startsWith("\f"),
     } satisfies StaticParagraph;

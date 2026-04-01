@@ -126,17 +126,22 @@ function isBreakOpportunity(text: string, index: number): boolean {
 
 function resolveParagraphStyle(
   paragraph: StaticParagraph,
-  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): "title" | "heading" | "body" | "blank" {
   const trimmed = sanitizeLayoutText(paragraph.text).trim();
   if (!trimmed.length) {
     return "blank";
   }
-  if ((config.titleParagraphTexts ?? []).includes(trimmed)) {
+  if (paragraph.style === "title") {
     return "title";
   }
-  if ((paragraph.style as string | undefined) === "title") {
-    return "title";
+  if (paragraph.style === "heading") {
+    return "heading";
+  }
+  if (paragraph.style === "body") {
+    return "body";
+  }
+  if (paragraph.style === "blank") {
+    return "blank";
   }
   if (/^[\u4e00-\u9fff：]{2,6}$/u.test(trimmed)) {
     return "heading";
@@ -475,7 +480,7 @@ export function breakParagraphIntoLines(
   options: ParagraphLayoutOptions = {},
 ): StaticTextLine[] {
   const config = options.config ?? DEFAULT_STATIC_LAYOUT_CONFIG;
-  const style = resolveParagraphStyle(paragraph, config);
+  const style = resolveParagraphStyle(paragraph);
   const fallbackFontSize =
     options.fontSize ??
     (style === "title" ? config.titleFontSize : config.defaultFontSize);

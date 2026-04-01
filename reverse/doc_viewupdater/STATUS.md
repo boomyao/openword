@@ -2,6 +2,17 @@
 
 ## Completed This Round
 
+- Reduced the regression-only structure-hint surface again by removing title/heading text dependencies from the runtime layout path:
+  - `src/doc_viewupdater/layout/page-updater.ts` now detects the first non-empty short CJK paragraph as a document title structurally instead of matching the captured title text from regression config
+  - short heading detection is now generic structure logic in `page-updater.ts` / `line-updater.ts`, so the current `诉讼请求` / `事实与理由` samples no longer require explicit `headingParagraphTexts`
+  - `src/doc_viewupdater/types.ts` no longer carries `titleParagraphTexts` / `headingParagraphTexts` on `StaticLayoutConfig`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects those title/heading sample strings
+  - a transient bug where title detection accidentally opened the indented-body state was corrected by ensuring title classification wins before heading classification
+- Revalidated that the generic title/heading detection preserves every current executable surface:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Removed the remaining legal-form/sample-biased layout markers from runtime `src/` and pushed them behind explicit regression config:
   - `src/doc_viewupdater/layout/line-updater.ts` no longer hardcodes lawsuit-specific identity/title/heading/closing/lookahead/boundary strings
   - `src/doc_viewupdater/layout/page-updater.ts` no longer hardcodes the current legal-form paragraph markers for identity blocks, headings, or closings

@@ -264,8 +264,6 @@ export interface StaticLayoutConfig {
   paragraphWrapHints?: StaticLayoutWrapHint[];
   paragraphLeadingWrapHints?: StaticLayoutWrapHint[];
   identityDetailMarkers?: string[];
-  titleParagraphTexts?: string[];
-  headingParagraphTexts?: string[];
   closingParagraphTexts?: string[];
   closingParagraphPrefixes?: string[];
   closingParagraphSuffixes?: string[];

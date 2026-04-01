@@ -5,6 +5,16 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Title and section-heading detection in the layout core now rely less on sample text:
+  - `src/doc_viewupdater/layout/page-updater.ts` now structurally recognizes the first non-empty short CJK paragraph as a title and uses generic short-heading detection for section labels
+  - `src/doc_viewupdater/layout/line-updater.ts` now resolves title/heading layout primarily from paragraph structure/style instead of regression-config title/heading strings
+  - `src/doc_viewupdater/types.ts` no longer models `titleParagraphTexts` / `headingParagraphTexts`
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects the captured `民事起诉状` / `诉讼请求` / `事实与理由` strings
+  - all current executable surfaces stayed green after the change:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Runtime layout code no longer hardcodes the remaining legal-form literals from the captured lawsuit corpus:
   - `src/doc_viewupdater/layout/line-updater.ts` now consumes config-driven markers for identity/detail blocks, title/heading/closing recognition, lookahead triggers, delimited phrase protection, and structured boundary corrections
   - `src/doc_viewupdater/layout/page-updater.ts` now consumes config-driven markers for legal-form identity blocks, headings, and closing paragraphs
