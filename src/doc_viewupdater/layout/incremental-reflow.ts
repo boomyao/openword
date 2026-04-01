@@ -346,11 +346,11 @@ function compactPageGroups(updatedPages: number[]): Array<{ begin: number; end: 
   return groups;
 }
 
-function compareLineWithShape(
+function compareLineForRecovery(
   left: LayoutPage["lines"][number] | undefined,
   right: LayoutPage["lines"][number] | undefined,
 ): boolean {
-  return compareLineShape(left, right);
+  return compareLineVisual(left, right);
 }
 
 function collectLineInvalidation(
@@ -368,7 +368,7 @@ function collectLineInvalidation(
   let beginLineIndex = 0;
   while (
     beginLineIndex < maxLength &&
-    compareLineWithShape(previousLines[beginLineIndex], nextLines[beginLineIndex])
+    compareLineForRecovery(previousLines[beginLineIndex], nextLines[beginLineIndex])
   ) {
     beginLineIndex += 1;
   }
@@ -382,7 +382,7 @@ function collectLineInvalidation(
   while (
     previousTailIndex >= beginLineIndex &&
     nextTailIndex >= beginLineIndex &&
-    compareLineWithShape(previousLines[previousTailIndex], nextLines[nextTailIndex])
+    compareLineForRecovery(previousLines[previousTailIndex], nextLines[nextTailIndex])
   ) {
     previousTailIndex -= 1;
     nextTailIndex -= 1;

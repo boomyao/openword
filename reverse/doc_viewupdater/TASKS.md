@@ -1538,6 +1538,7 @@ Keep it updated as new evidence lands.
 - Push the incremental layout scaffold from page-group invalidation toward finer-grained execution:
   - keep the new line-window invalidation slices stable instead of falling back to one anchor-wide range
   - keep the new rollback-style recovery windows aligned with the live `L07/L08` shape instead of mirroring one lookahead/rollback directly per updated page
+  - keep shrinking carry-page invalidation by visual boundary so range rebasing alone does not force whole-page recovery windows
   - keep shrinking the gap between the updater-owned incremental path and a true line/page recovery scheduler
   - keep `lookahead` / `rollback` behavior aligned with the live WPS direct-session semantics as the layout path becomes less snapshot-backed
 - Keep rebuilding the layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, `src/doc_viewupdater/recovery/**`, and `src/doc_viewupdater/render/**` toward a real Word-style pagination engine instead of expanding annotation breadth.

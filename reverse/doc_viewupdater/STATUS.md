@@ -2,6 +2,14 @@
 
 ## Completed This Round
 
+- Tightened incremental line invalidation so carry pages now close on visual change boundaries instead of range-shift boundaries:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now computes `lineInvalidations` with visual line equivalence, not full shape equivalence
+  - the mixed-script synthetic insert/delete cases no longer mark the whole carry page dirty just because all following line ranges rebased by `+/-1`
+  - `incremental-mixed-script-insert-char` now narrows page-1 invalidation from `0..23 / 593..1181` down to `0..2 / 593..667`
+  - `incremental-mixed-script-delete-char` now narrows page-1 invalidation from `0..23 / 592..1180` down to `0..2 / 592..666`
+- Revalidated that the narrower visual invalidation still preserves the live WPS recovery shape:
+  - `inspect-real-incremental-layout-samples.ts` remains `ok: true / sampleCount: 2`
+  - `layout-l07` and `layout-l08` still match `updatedPages`, touched-page windows, and exact duplicated rollback-style `lookaheads/rollbacks`
 - Made the incremental layout recovery scheduler operation-aware instead of mirroring one line-invalidated slice into one lookahead/rollback:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` now derives rollback-style recovery windows from the edit operation itself, then adds carry-page windows only for uncovered trailing updated pages
   - single-point text edits now emit cursor-sized rollback windows
@@ -700,9 +708,9 @@
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 - Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
-- The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, especially on multi-page synthetic edits where later pages still resolve to whole-page windows.
+- The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, especially on paragraph-split and style-span cases where later pages still resolve to broad windows.
 
 ## Next Entry
 
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
-- Build on the new rollback-style recovery windows so later carry pages can close on narrower line/page boundaries instead of still falling back to full trailing-page windows in the synthetic multi-page cases.
+- Build on the new visual-boundary invalidation so paragraph-split and style-span carry pages can also close on narrower line/page boundaries instead of broad trailing-page windows.
