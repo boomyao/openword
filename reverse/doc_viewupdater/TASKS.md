@@ -5,6 +5,23 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- The unused legacy layout hook surface has now been removed from runtime and config types:
+  - `src/doc_viewupdater/types.ts` no longer carries:
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - `StaticLayoutDelimitedPhraseHint`
+    - `StaticLayoutBoundaryHint`
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer contains the dead config-driven branches for those families
+  - `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts` now verifies that the legacy families are absent from the current layout config shape
+  - the full current guardrail stayed green:
+    - `probe-layout-config-dependencies.ts`: `ok: true / remainingFamilies: []`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
 - The last remaining config-boundary hint has been translated into runtime logic:
   - `src/doc_viewupdater/layout/line-updater.ts` now handles short CJK field-label splits through a generic `alignShortFieldLabelBoundary(...)` rule
   - that removed the final sample-bound `联系|电话：|-1` dependency
@@ -1684,11 +1701,9 @@ Keep it updated as new evidence lands.
 
 ## Backlog
 
-- Decide whether the now-unused `StaticLayoutConfig` hook surface should be trimmed as well:
-  - `lineLookaheadMarkers`
-  - `trailingDigitJoinMarkers`
-  - `nonBreakingDelimitedPhrases`
-  - `structuredBoundaryHints`
+- Reduce the remaining sample-biased layout surface further:
+  - `paragraphWrapHints`
+  - `paragraphLeadingWrapHints`
 - Replace the normalization placeholder with a parser-based AST pass.
 - Tighten the call graph using extracted method slices and runtime evidence.
 - Expand the baseline set from the first sample to the full coverage matrix.

@@ -2,19 +2,34 @@
 
 ## Completed This Round
 
+- Removed the now-unused legacy layout hook surface from the runtime and config types:
+  - `src/doc_viewupdater/types.ts` no longer models:
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - `StaticLayoutDelimitedPhraseHint`
+    - `StaticLayoutBoundaryHint`
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer carries the dead config-driven branches for those families:
+    - configured line-lookahead markers
+    - configured digit-tail joins
+    - configured delimited-phrase protection
+    - configured structured boundary extension
+  - `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts` now verifies that those legacy families are absent from the current layout config shape instead of simulating removals one by one
+- Revalidated that trimming the legacy hook surface does not perturb the current guardrail:
+  - `probe-layout-config-dependencies.ts`: `ok: true / remainingFamilies: []`
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+  - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
 - Removed the last active config-boundary layout hint by translating it into a generic field-label split rule in the runtime breaker:
   - `src/doc_viewupdater/layout/line-updater.ts` now has `alignShortFieldLabelBoundary(...)`
   - it handles short CJK field labels that split across a wrap boundary and continue into a `...：` suffix without relying on literal `联系|电话：` sample text
   - `alignIdentityKeywordBoundary(...)` and `alignLabelBoundary(...)` now both use that generic rule
   - `src/doc_viewupdater/types.ts` no longer models `splitLabelBoundaryHints`
   - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects any `splitLabelBoundaryHints`
-- Revalidated that the config-boundary hint surface is now empty for the current tranche:
-  - `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts` now resolves to `ok: true`
-  - the remaining config families all probe as removable with no failures:
-    - `lineLookaheadMarkers`
-    - `trailingDigitJoinMarkers`
-    - `nonBreakingDelimitedPhrases`
-    - `structuredBoundaryHints`
+- Revalidated that the config-boundary hint surface is now empty for the current tranche.
 - Revalidated the full current guardrail after removing the last active config-boundary hint:
   - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
   - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`

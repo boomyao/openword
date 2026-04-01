@@ -11,7 +11,6 @@ import type {
   FontMetrics,
   Pack,
   Range,
-  StaticLayoutBoundaryHint,
   StaticLayoutConfig,
   StaticLayoutWrapHint,
   StaticParagraph,
@@ -38,10 +37,6 @@ function resolveConfiguredWrapHint(
     }
   }
   return undefined;
-}
-
-function hasConfiguredMarker(text: string, markers: string[] | undefined): boolean {
-  return (markers ?? []).some((marker) => text.includes(marker));
 }
 
 function alignShortFieldLabelBoundary(
@@ -72,27 +67,6 @@ function alignShortFieldLabelBoundary(
   }
   const width = lineTextWidth(text.slice(begin, candidateEnd), metrics);
   return width <= availableWidth + 1.2 ? candidateEnd : end;
-}
-
-function applyConfiguredBoundaryHints(
-  lineText: string,
-  nextText: string,
-  end: number,
-  begin: number,
-  text: string,
-  availableWidth: number,
-  metrics: FontMetrics,
-  hints: StaticLayoutBoundaryHint[] | undefined,
-): number {
-  for (const hint of hints ?? []) {
-    if (!lineText.endsWith(hint.lineSuffix) || !nextText.startsWith(hint.nextPrefix)) {
-      continue;
-    }
-    const candidateEnd = Math.max(begin + 1, Math.min(text.length, end + hint.extendBy));
-    const width = lineTextWidth(text.slice(begin, candidateEnd), metrics);
-    return width <= availableWidth + (hint.tolerance ?? 1.2) ? candidateEnd : end;
-  }
-  return end;
 }
 
 function resolveParagraphWrapHint(
@@ -207,15 +181,11 @@ function lineTextWidth(text: string, metrics: FontMetrics): number {
 
 function shouldUseLineLookahead(
   text: string,
-  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
 ): boolean {
   if (isIdentityDetailText(text)) {
     return false;
   }
-  return (
-    text.length > 120 ||
-    hasConfiguredMarker(text, config.lineLookaheadMarkers)
-  );
+  return text.length > 120;
 }
 
 function collectNearbyBreakCandidates(text: string, begin: number, baseEnd: number): number[] {
@@ -311,18 +281,11 @@ function moveBoundaryBeforeDelimitedPhrase(
   text: string,
   begin: number,
   end: number,
-  config: StaticLayoutConfig,
 ): number {
   const lineText = text.slice(begin, end);
   const markerIndex = lineText.lastIndexOf("《");
   if (markerIndex >= 0 && !lineText.slice(markerIndex).includes("》")) {
     return begin + markerIndex;
-  }
-  for (const phrase of config.nonBreakingDelimitedPhrases ?? []) {
-    const phraseIndex = lineText.lastIndexOf(phrase.opener);
-    if (phraseIndex >= 0 && !lineText.slice(phraseIndex).includes(phrase.closer)) {
-      return begin + phraseIndex;
-    }
   }
   return end;
 }
@@ -333,9 +296,7 @@ function alignIdentityKeywordBoundary(
   end: number,
   availableWidth: number,
   metrics: FontMetrics,
-  config: StaticLayoutConfig,
 ): number {
-  const lineText = text.slice(begin, end);
   const splitLabelAligned = alignShortFieldLabelBoundary(
     text,
     begin,
@@ -345,16 +306,6 @@ function alignIdentityKeywordBoundary(
   );
   if (splitLabelAligned !== end) {
     return splitLabelAligned;
-  }
-  if (hasConfiguredMarker(lineText, config.trailingDigitJoinMarkers)) {
-    const digitMatch = text.slice(end).match(/^\d{1,3}/);
-    if (digitMatch) {
-      const candidateEnd = end + digitMatch[0].length;
-      const width = lineTextWidth(text.slice(begin, candidateEnd), metrics);
-      if (width <= availableWidth + 14) {
-        return candidateEnd;
-      }
-    }
   }
   return end;
 }
@@ -381,7 +332,6 @@ function extendStructuredTokenBoundary(
   end: number,
   availableWidth: number,
   metrics: FontMetrics,
-  config: StaticLayoutConfig,
 ): number {
   const lineText = text.slice(begin, end);
   const nextText = text.slice(end);
@@ -397,19 +347,6 @@ function extendStructuredTokenBoundary(
   if (/日$/.test(lineText) && nextText.startsWith("，")) {
     return tryExtend(1);
   }
-  const configured = applyConfiguredBoundaryHints(
-    lineText,
-    nextText,
-    end,
-    begin,
-    text,
-    availableWidth,
-    metrics,
-    config.structuredBoundaryHints,
-  );
-  if (configured !== end) {
-    return configured;
-  }
   return end;
 }
 
@@ -419,16 +356,15 @@ function chooseBalancedBreak(
   baseEnd: number,
   availableWidth: number,
   metrics: FontMetrics,
-  config: StaticLayoutConfig,
 ): number {
-  if (baseEnd >= text.length || !shouldUseLineLookahead(text, config)) {
+  if (baseEnd >= text.length || !shouldUseLineLookahead(text)) {
     return baseEnd;
   }
 
   const candidates = collectNearbyBreakCandidates(text, begin, baseEnd);
   let bestEnd = baseEnd;
   let bestScore = Number.POSITIVE_INFINITY;
-  const nextLineWidthLimit = config.contentWidth;
+  const nextLineWidthLimit = availableWidth;
 
   for (const end of candidates) {
     const width = lineTextWidth(text.slice(begin, end), metrics);
@@ -630,7 +566,7 @@ export function breakParagraphIntoLines(
     const availableWidth = config.contentWidth - (lines.length === 0 ? firstLineIndent : 0);
     const balancedEnd = lines.length === 0
       ? end
-      : chooseBalancedBreak(text, begin, end, availableWidth, metrics, config);
+      : chooseBalancedBreak(text, begin, end, availableWidth, metrics);
     if (balancedEnd !== end) {
       end = balancedEnd;
       width = lineTextWidth(text.slice(begin, end), metrics);
@@ -640,10 +576,10 @@ export function breakParagraphIntoLines(
       let candidate = end;
       candidate = extendBoundaryAcrossOpeningPunct(text, begin, candidate, availableWidth, metrics);
       candidate = pullLeadingPunctuationBack(text, begin, candidate, availableWidth, metrics);
-      candidate = moveBoundaryBeforeDelimitedPhrase(text, begin, candidate, config);
-      candidate = extendStructuredTokenBoundary(text, begin, candidate, availableWidth, metrics, config);
+      candidate = moveBoundaryBeforeDelimitedPhrase(text, begin, candidate);
+      candidate = extendStructuredTokenBoundary(text, begin, candidate, availableWidth, metrics);
       candidate = isIdentityDetailText(text)
-        ? alignIdentityKeywordBoundary(text, begin, candidate, availableWidth, metrics, config)
+        ? alignIdentityKeywordBoundary(text, begin, candidate, availableWidth, metrics)
         : alignLabelBoundary(text, begin, candidate, availableWidth, metrics);
       return candidate;
     })();

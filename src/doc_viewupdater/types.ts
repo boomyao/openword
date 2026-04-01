@@ -233,18 +233,6 @@ export interface StaticLayoutWrapHint {
   lines: string[];
 }
 
-export interface StaticLayoutDelimitedPhraseHint {
-  opener: string;
-  closer: string;
-}
-
-export interface StaticLayoutBoundaryHint {
-  lineSuffix: string;
-  nextPrefix: string;
-  extendBy: number;
-  tolerance?: number;
-}
-
 export interface StaticLayoutConfig {
   pageWidth: number;
   pageHeight: number;
@@ -263,10 +251,6 @@ export interface StaticLayoutConfig {
   baselineRatio: number;
   paragraphWrapHints?: StaticLayoutWrapHint[];
   paragraphLeadingWrapHints?: StaticLayoutWrapHint[];
-  lineLookaheadMarkers?: string[];
-  trailingDigitJoinMarkers?: string[];
-  nonBreakingDelimitedPhrases?: StaticLayoutDelimitedPhraseHint[];
-  structuredBoundaryHints?: StaticLayoutBoundaryHint[];
 }
 
 export interface StaticParagraph {
