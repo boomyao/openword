@@ -24,7 +24,23 @@ function applyRevisionFilterPanelPatch(
   return applyAnnotationPatch(current, patch, fallback);
 }
 
+function applyRevisionFilterPanelPatchWithDelete(
+  current?: AnnotationState | null,
+  patch?: AnnotationPatch,
+  fallback?: AnnotationState | null,
+): AnnotationState | null {
+  return applyAnnotationPatch(current, patch, fallback);
+}
+
 function applyRevisionFilterParamsPatch(
+  current?: AnnotationState | null,
+  patch?: AnnotationPatch,
+  fallback?: AnnotationState | null,
+): AnnotationState | null {
+  return applyAnnotationPatch(current, patch, fallback);
+}
+
+function applyRevisionFilterParamsPatchWithDelete(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
   fallback?: AnnotationState | null,
@@ -53,11 +69,15 @@ export function applyRevisionFilterPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  switch (classifyAnnotationWorkflow("revision-filter-change", operation, familyPatch)) {
+  switch (classifyAnnotationWorkflow("revision-filter-change", operation, familyPatch, current, fallback)) {
     case "revision-filter-panel":
       return applyRevisionFilterPanelPatch(current, familyPatch, fallback);
+    case "revision-filter-panel-with-delete":
+      return applyRevisionFilterPanelPatchWithDelete(current, familyPatch, fallback);
     case "revision-filter-params":
       return applyRevisionFilterParamsPatch(current, familyPatch, fallback);
+    case "revision-filter-params-with-delete":
+      return applyRevisionFilterParamsPatchWithDelete(current, familyPatch, fallback);
     case "revision-filter-render":
     default:
       return applyRevisionFilterRenderPatch(current, familyPatch, fallback);
@@ -88,6 +108,14 @@ function applyRevisionVisibilityPatch(
   return applyAnnotationPatch(current, patch, fallback);
 }
 
+function applyRevisionVisibilityPatchWithDelete(
+  current?: AnnotationState | null,
+  patch?: AnnotationPatch,
+  fallback?: AnnotationState | null,
+): AnnotationState | null {
+  return applyAnnotationPatch(current, patch, fallback);
+}
+
 function applyReviewRenderPatch(
   current?: AnnotationState | null,
   patch?: AnnotationPatch,
@@ -109,13 +137,15 @@ export function applyReviewVisibilityPatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  switch (classifyAnnotationWorkflow("review-visibility-change", operation, familyPatch)) {
+  switch (classifyAnnotationWorkflow("review-visibility-change", operation, familyPatch, current, fallback)) {
     case "review-track-changes":
       return applyTrackChangesPatch(current, familyPatch, fallback);
     case "review-comment-visibility":
       return applyCommentVisibilityPatch(current, familyPatch, fallback);
     case "review-revision-visibility":
       return applyRevisionVisibilityPatch(current, familyPatch, fallback);
+    case "review-revision-visibility-with-delete":
+      return applyRevisionVisibilityPatchWithDelete(current, familyPatch, fallback);
     case "review-render":
     default:
       return applyReviewRenderPatch(current, familyPatch, fallback);
@@ -151,7 +181,7 @@ export function applyCommentStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  switch (classifyAnnotationWorkflow("comment-state-change", operation, familyPatch)) {
+  switch (classifyAnnotationWorkflow("comment-state-change", operation, familyPatch, current, fallback)) {
     case "comment-draft":
       return applyCommentDraftPatch(current, familyPatch, fallback);
     case "comment-render":
@@ -189,7 +219,7 @@ export function applyRevisionStatePatch(
   if (!familyPatch) {
     return applyAnnotationPatch(current, familyPatch, fallback);
   }
-  switch (classifyAnnotationWorkflow("revision-state-change", operation, familyPatch)) {
+  switch (classifyAnnotationWorkflow("revision-state-change", operation, familyPatch, current, fallback)) {
     case "revision-collection":
       return applyRevisionCollectionPatch(current, familyPatch, fallback);
     case "revision-render":

@@ -40,3 +40,18 @@ features that most often break behavior-level parity.
 - Every group should include at least one edit that forces a rollback or a page split.
 - Every large sample must be able to survive at least 20 sequential edits without manual intervention.
 
+## Immediate Layout-First Tranche
+
+The next promoted samples should no longer be driven by review UI breadth.
+Prioritize these capture classes first:
+
+| Order | Sample Class | Primary Target | Why It Comes First |
+| --- | --- | --- | --- |
+| L01 | single-paragraph-latin | width-aware line breaking | Fastest route to a real line layout baseline |
+| L02 | single-paragraph-chinese | CJK break behavior | Prevents a Latin-only metric model |
+| L03 | mixed-script-wrap | mixed-script wrap + punctuation carry | This is where fake width models break quickly |
+| L04 | paragraph-indent-spacing | vertical paragraph layout | Introduces paragraph-level spacing rules before pagination gets complex |
+| L05 | geometry-style-font-size | width and line-height drift | Bridges edit semantics to real reflow |
+| L06 | multi-page-basic-flow | static pagination | First page-spill baseline not dominated by annotations |
+| L07 | paragraph-split-and-merge | paragraph structure mutation | First direct bridge into incremental paragraph reflow |
+| L08 | mixed-script-incremental-edit | local incremental reflow | Converts the static layout tranche into updater work |

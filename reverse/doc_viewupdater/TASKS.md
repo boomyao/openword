@@ -5,6 +5,30 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Delete-aware workflow specialization landed for the current annotation-heavy tranche:
+  - `src/doc_viewupdater/annotation/revisions.ts` now centralizes tracked-delete revision detection.
+  - `src/doc_viewupdater/annotation/workflows.ts` now routes delete-backed review/filter samples through dedicated workflow ids instead of collapsing them into the plain visibility/filter routes.
+  - `src/doc_viewupdater/annotation/runtime.ts` now dispatches through those delete-aware review/filter workflow routes.
+  - Representative routes are now explicit:
+    - `sample-061` -> `review-revision-visibility-with-delete`
+    - `sample-063` -> `review-revision-visibility-with-delete`
+    - `sample-085` -> `revision-filter-params-with-delete`
+    - `sample-091` -> `revision-filter-params-with-delete`
+- `view-mode-change` now has operation-aware workflow specialization:
+  - `src/doc_viewupdater/view-mode/workflows.ts` now classifies `setRevisionsMode(...)` and `setShowRevisionsFrame(...)` into dedicated route ids, including the delete-backed variants.
+  - `src/doc_viewupdater/adapters/baseline.ts` now carries `semanticOperation` for the full `view-mode-change` family and recognizes the full hide/show plus with-delete matrix.
+  - `src/doc_viewupdater/updater.ts` now routes `view-mode-change` through dedicated handlers before falling back to the generic snapshot-backed path.
+  - Representative routes are now explicit:
+    - `sample-041` -> `revisions-mode-hide`
+    - `sample-045` -> `revisions-frame-hide`
+    - `sample-067` -> `revisions-frame-hide-with-delete`
+    - `sample-069` -> `revisions-mode-hide-with-delete`
+- The current executable guardrail remains stable after the route specialization:
+  - `run-all-regressions.ts` stays `ok: true` with `sampleCount: 94`.
+- The project has been explicitly reoriented to a layout-first next tranche:
+  - `reverse/doc_viewupdater/baseline/layout-first-tranche.md` now defines the first layout-focused capture order.
+  - `reverse/doc_viewupdater/baseline/sample-matrix.md` now prioritizes line-breaking, paragraph-flow, and static-pagination samples ahead of additional review UI breadth.
+  - `reverse/doc_viewupdater/workplan.md` now treats the current ninety-four annotation-heavy samples as the guardrail rather than the primary growth path.
 - Shared-field semantic runtime landed:
   - `src/doc_viewupdater/annotation/fields.ts` now owns the field surface for every annotation semantic family.
   - `src/doc_viewupdater/annotation/runtime.ts` now applies semantic annotation deltas through family-specific runtime entry points instead of a generic merge path.
@@ -1425,13 +1449,15 @@ Keep it updated as new evidence lands.
 ## Active
 
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
-- Extend the executable replay path from the first ninety-four verified step types to the next real revision/comment workflow while keeping all regressions green.
-- Capture and implement the next promoted sample class beyond current revision-mode, frame, filter-panel open/close, filter-value, reviewer-filter, reviewer/date composite resets, `timeRange` transitions, visible `timeRange` rendered-output changes, delete-backed `timeRange` transitions, dual-revision `timeRange` transitions, dual-revision panel-close reset toggles, and dual-revision full-composite reviewer/date/timeRange workflows, ideally tracked-delete plus revision-display combinations or other stable review-filter workflows.
-- Keep moving annotation replay from generic snapshot overwrite toward explicit semantic delta types for tracked revisions, comment anchors, and comment lifecycle events.
+- Freeze the current ninety-four review/comment/revision samples as the regression guardrail while the main implementation focus shifts to page layout and rendering.
+- Capture the first layout-first tranche defined in `baseline/layout-first-tranche.md`, starting with single-paragraph Latin, single-paragraph Chinese, mixed-script wrap, paragraph indent/spacing, geometry-affecting font-size drift, and multi-page basic flow.
+- Rebuild the static layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, and `src/doc_viewupdater/render/**` so line breaking, paragraph flow, and page spill are no longer stubbed.
+- Move to incremental reflow only after the static pagination tranche is replayable and stable against the existing ninety-four-sample guardrail.
 
 ## Blocked
 
-- The next executable replay step should target a mutation that produces durable revision/comment state changes beyond current visibility, mode, thread-state, and track-changes toggles while preserving the now-green regression set.
+- The current replay harness is strong on annotation and review state, but the implementation core for font metrics, line breaking, pagination, recovery scheduling, and page drawing is still mostly skeleton code.
+- The next high-value captures therefore need to be layout-first samples rather than additional review UI breadth, otherwise the regression set will keep growing while the real rendering target remains under-specified.
 - Comment workflows are now mixed across three runtime shapes:
   - trace-less submit (`sample-009`)
   - layout-stable but trace-rich edit (`sample-012`)

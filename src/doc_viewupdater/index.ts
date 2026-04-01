@@ -14,3 +14,5 @@ export * from "./annotation/runtime";
 export * from "./annotation/state";
 export * from "./annotation/semantic";
 export * from "./annotation/workflows";
+export * from "./annotation/revisions";
+export * from "./view-mode/workflows";

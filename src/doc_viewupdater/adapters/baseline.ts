@@ -203,8 +203,11 @@ export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
     step.type !== "revisions-mode-hide" &&
     step.type !== "revisions-mode-hide-with-delete" &&
     step.type !== "revisions-mode-show" &&
-    step.type !== "revisions-frame-hide"
-    && step.type !== "revisions-frame-hide-with-delete"
+    step.type !== "revisions-mode-show-with-delete" &&
+    step.type !== "revisions-frame-hide" &&
+    step.type !== "revisions-frame-hide-with-delete" &&
+    step.type !== "revisions-frame-show" &&
+    step.type !== "revisions-frame-show-with-delete"
   ) {
     return null;
   }
@@ -222,6 +225,11 @@ export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
     return null;
   }
 
+  const operation =
+    typeof step.input.operation === "string" && step.input.operation
+      ? step.input.operation
+      : "";
+
   return {
     kind: "view-mode-change",
     pos: rangeHint.pos,
@@ -234,6 +242,7 @@ export function inferViewModeChangeDelta(step: BaselineStep): TextDelta | null {
     expectedLookaheads: step.stableAfter.engineState.lookaheads.map((lookahead) => ({ ...lookahead })),
     expectedRollbacks: step.stableAfter.engineState.rollbacks.map((rollback) => ({ ...rollback })),
     expectedAnnotations: cloneAnnotationState(step.stableAfter.annotations) ?? undefined,
+    semanticOperation: operation || step.type,
   };
 }
 

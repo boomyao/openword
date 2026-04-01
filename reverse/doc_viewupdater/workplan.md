@@ -107,6 +107,19 @@ Every artifact should map back to this chain:
 - stable targeted regression flow
 - module-level blame mapping from diff bucket to implementation area
 
+## Current Phase Shift
+
+The project has already accumulated a deep annotation-heavy regression set for
+review/comment/revision behavior. That set now acts as the guardrail, not the
+main source of progress.
+
+The next implementation tranche is layout-first:
+
+1. freeze the current ninety-four-sample annotation tranche as regression cover
+2. capture layout-focused baselines for line breaking, paragraph flow, and page spill
+3. rebuild a static page-layout core before pursuing more review UI breadth
+4. add incremental reflow only after static pagination is reliable
+
 ## Acceptance
 
 Behavior-level parity requires:

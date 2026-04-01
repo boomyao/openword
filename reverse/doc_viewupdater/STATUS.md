@@ -2,6 +2,31 @@
 
 ## Completed This Round
 
+- Added delete-aware workflow specialization for the current annotation-heavy tranche:
+  - `src/doc_viewupdater/annotation/revisions.ts` now centralizes tracked-delete revision detection.
+  - `src/doc_viewupdater/annotation/workflows.ts` now emits delete-aware workflow routes for revision visibility and revision-filter transitions instead of collapsing them into the plain routes.
+  - `src/doc_viewupdater/annotation/runtime.ts` now dispatches through those delete-aware workflow routes.
+  - Confirmed representative route outcomes:
+    - `sample-061` -> `review-revision-visibility-with-delete`
+    - `sample-063` -> `review-revision-visibility-with-delete`
+    - `sample-085` -> `revision-filter-params-with-delete`
+    - `sample-091` -> `revision-filter-params-with-delete`
+- Added operation-aware `view-mode-change` specialization:
+  - `src/doc_viewupdater/view-mode/workflows.ts` now classifies `setRevisionsMode(...)` and `setShowRevisionsFrame(...)` into dedicated route ids, including delete-backed variants.
+  - `src/doc_viewupdater/adapters/baseline.ts` now carries `semanticOperation` for the full `view-mode-change` sample family and infers the full hide/show plus with-delete matrix.
+  - `src/doc_viewupdater/updater.ts` now dispatches `view-mode-change` through dedicated route handlers before falling back to the generic snapshot-backed path.
+  - Confirmed representative route outcomes:
+    - `sample-041` -> `revisions-mode-hide`
+    - `sample-045` -> `revisions-frame-hide`
+    - `sample-067` -> `revisions-frame-hide-with-delete`
+    - `sample-069` -> `revisions-mode-hide-with-delete`
+- Reconfirmed the executable guardrail after the route specialization:
+  - `run-all-regressions.ts` remains `ok: true` with `sampleCount: 94`.
+- Explicitly shifted the next implementation tranche to layout-first reconstruction:
+  - added `reverse/doc_viewupdater/baseline/layout-first-tranche.md`
+  - updated `reverse/doc_viewupdater/baseline/sample-matrix.md` to prioritize line-breaking, paragraph-flow, and static-pagination captures ahead of additional review UI breadth
+  - updated `reverse/doc_viewupdater/workplan.md` so the existing ninety-four review/comment/revision samples are treated as the regression guardrail rather than the main growth path
+
 - Tightened the annotation semantic runtime so baseline inference and updater execution now share one field-ownership table instead of maintaining separate semantic field lists.
 - Added `src/doc_viewupdater/annotation/fields.ts` to centralize the allowed patch surface for every annotation semantic family.
 - Added `src/doc_viewupdater/annotation/runtime.ts` so semantic annotation deltas now execute through family-specific runtime applicators:
@@ -554,9 +579,17 @@
 
 ## In Progress
 
-- Extending the implementation scaffold from the first ninety-four verified step types to the next durable revision/comment workflow while keeping all regressions green.
-- Preparing the next promoted sample class so revision/comment handling moves beyond current revision-mode, frame, filter-panel, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, visible `timeRange` output drift, delete-backed `timeRange` output drift, richer dual-revision `timeRange` output drift, richer dual-revision panel-close reset toggles, and richer dual-revision full-composite reviewer/date/timeRange workflows toward tracked-delete plus revision-display combinations and other stable review-filter workflows.
+- Freezing the current annotation-heavy ninety-four-sample tranche as the regression guardrail.
+- Preparing the first layout-first capture tranche:
+  - single-paragraph Latin
+  - single-paragraph Chinese
+  - mixed-script wrap
+  - paragraph indent/spacing
+  - geometry-affecting font-size drift
+  - multi-page basic flow
+- Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 
 ## Next Entry
 
-- Use the now-green revision-mode, frame-toggle, filter-panel open/close, filter-value, reviewer-filter, delete-filter, date-filter, composite-filter, insert-only filter, reviewer-clear filter, reviewer/date composite reset, `timeRange`, visible `timeRange` rendered-output drift, delete-backed `timeRange` rendered-output drift, richer dual-revision `timeRange` drift, richer dual-revision panel-close reset, richer dual-revision full-composite reviewer/date/timeRange, dual-revision visibility, and show/hide baselines as the reference point for the next revision/comment workflow sample, ideally a tracked-delete plus revision-display workflow or another stable richer review-filter variant, while preserving full trace and replay coverage.
+- Use the ninety-four green review/comment/revision samples as the non-regression boundary while the next captures move to layout-first documents and steps.
+- Start with the first two low-ambiguity layout samples from `baseline/layout-first-tranche.md` so line-breaking and metric behavior become the next executable contract instead of further review UI breadth.

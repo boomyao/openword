@@ -1,17 +1,22 @@
 import type {
   AnnotationPatch,
   AnnotationSemanticDeltaKind,
+  AnnotationState,
 } from "../types";
+import { hasTrackedDeleteRevision } from "./revisions";
 
 export type AnnotationWorkflowRoute =
   | "annotation-change"
   | "annotation-render-change"
   | "revision-filter-panel"
+  | "revision-filter-panel-with-delete"
   | "revision-filter-params"
+  | "revision-filter-params-with-delete"
   | "revision-filter-render"
   | "review-track-changes"
   | "review-comment-visibility"
   | "review-revision-visibility"
+  | "review-revision-visibility-with-delete"
   | "review-render"
   | "comment-draft"
   | "comment-render"
@@ -34,7 +39,11 @@ export function classifyAnnotationWorkflow(
   kind: AnnotationSemanticDeltaKind,
   operation?: string,
   patch?: AnnotationPatch,
+  current?: AnnotationState | null,
+  fallback?: AnnotationState | null,
 ): AnnotationWorkflowRoute {
+  const hasDeleteRevision = hasTrackedDeleteRevision(current, patch, fallback);
+
   switch (kind) {
     case "revision-filter-change":
       if (
@@ -48,7 +57,7 @@ export function classifyAnnotationWorkflow(
         ]) ||
         hasOwn(patch ?? {}, "revisionFilterOpen")
       ) {
-        return "revision-filter-panel";
+        return hasDeleteRevision ? "revision-filter-panel-with-delete" : "revision-filter-panel";
       }
 
       if (
@@ -59,7 +68,7 @@ export function classifyAnnotationWorkflow(
         startsWithAny(operation, ["revision-filter-"]) ||
         hasOwn(patch ?? {}, "revisionFilterParams")
       ) {
-        return "revision-filter-params";
+        return hasDeleteRevision ? "revision-filter-params-with-delete" : "revision-filter-params";
       }
 
       return "revision-filter-render";
@@ -105,7 +114,9 @@ export function classifyAnnotationWorkflow(
         ]) ||
         hasOwn(patch ?? {}, "revisionVisible")
       ) {
-        return "review-revision-visibility";
+        return hasDeleteRevision
+          ? "review-revision-visibility-with-delete"
+          : "review-revision-visibility";
       }
 
       return "review-render";

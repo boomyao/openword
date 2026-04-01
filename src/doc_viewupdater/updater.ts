@@ -4,6 +4,7 @@ import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
 import { cloneAnnotationState } from "./annotation/state";
 import { applySemanticAnnotationPatch } from "./annotation/runtime";
+import { classifyViewModeWorkflow } from "./view-mode/workflows";
 import type {
   AnnotationState,
   AnnotationSemanticDeltaKind,
@@ -241,7 +242,27 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   private applyViewModeChange(delta: TextDelta): UpdateResult {
-    return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
+    switch (classifyViewModeWorkflow(delta.semanticOperation, this.annotations, delta.expectedAnnotations)) {
+      case "revisions-mode-hide":
+        return this.applyRevisionsModeHide(delta);
+      case "revisions-mode-show":
+        return this.applyRevisionsModeShow(delta);
+      case "revisions-mode-hide-with-delete":
+        return this.applyRevisionsModeHideWithDelete(delta);
+      case "revisions-mode-show-with-delete":
+        return this.applyRevisionsModeShowWithDelete(delta);
+      case "revisions-frame-hide":
+        return this.applyRevisionsFrameHide(delta);
+      case "revisions-frame-show":
+        return this.applyRevisionsFrameShow(delta);
+      case "revisions-frame-hide-with-delete":
+        return this.applyRevisionsFrameHideWithDelete(delta);
+      case "revisions-frame-show-with-delete":
+        return this.applyRevisionsFrameShowWithDelete(delta);
+      case "view-mode-generic":
+      default:
+        return this.applyGenericViewModeChange(delta);
+    }
   }
 
   private applyRevisionFilterChange(delta: TextDelta): UpdateResult {
@@ -570,6 +591,42 @@ export class DocViewUpdater implements UpdaterHooks {
       rollbacks: this.pendingRollbacks.slice(),
       stable: true,
     };
+  }
+
+  private applyRevisionsModeHide(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsModeShow(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsModeHideWithDelete(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsModeShowWithDelete(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsFrameHide(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsFrameShow(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsFrameHideWithDelete(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyRevisionsFrameShowWithDelete(delta: TextDelta): UpdateResult {
+    return this.applyGenericViewModeChange(delta);
+  }
+
+  private applyGenericViewModeChange(delta: TextDelta): UpdateResult {
+    return this.applySnapshotBackedDelta(delta, { invalidateRange: true });
   }
 
   private lineHeight(line: TextLine | null | undefined): number {
