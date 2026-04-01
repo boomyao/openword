@@ -183,6 +183,21 @@ function compareLineVisual(
   );
 }
 
+function compareCarryLineSurface(
+  left: LayoutPage["lines"][number] | undefined,
+  right: LayoutPage["lines"][number] | undefined,
+): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  return (
+    left.indentX === right.indentX &&
+    left.fontSize === right.fontSize &&
+    left.policy === right.policy &&
+    (left as { text?: string }).text === (right as { text?: string }).text
+  );
+}
+
 function comparePages(left: LayoutPage | undefined, right: LayoutPage | undefined): boolean {
   if (!left || !right) {
     return left === right;
@@ -421,9 +436,97 @@ function collectLineInvalidations(
   nextPages: LayoutPage[],
   updatedPages: number[],
 ): LayoutLineInvalidation[] {
-  return updatedPages
+  const invalidations = updatedPages
     .map((pageIndex) => collectLineInvalidation(pageIndex, previousPages[pageIndex], nextPages[pageIndex]))
     .filter((item): item is LayoutLineInvalidation => Boolean(item));
+  return refineCarryLineInvalidations(invalidations, previousPages, nextPages, updatedPages);
+}
+
+function detectLeadingCarryShift(
+  previousPage: LayoutPage | undefined,
+  nextPage: LayoutPage | undefined,
+): { shift: number; matched: number } | null {
+  const previousLines = previousPage?.lines ?? [];
+  const nextLines = nextPage?.lines ?? [];
+  if (!previousLines.length || !nextLines.length) {
+    return null;
+  }
+
+  let best: { shift: number; matched: number } | null = null;
+  const maxShift = Math.min(3, nextLines.length - 1);
+  for (let shift = 1; shift <= maxShift; shift += 1) {
+    let matched = 0;
+    const maxComparable = Math.min(previousLines.length, nextLines.length - shift);
+    while (
+      matched < maxComparable &&
+      compareCarryLineSurface(previousLines[matched], nextLines[matched + shift])
+    ) {
+      matched += 1;
+    }
+    if (matched < 3) {
+      continue;
+    }
+    const nearFullCarry =
+      matched >= maxComparable - 1 ||
+      matched + shift >= previousLines.length - 1;
+    if (!nearFullCarry) {
+      continue;
+    }
+    if (!best || matched > best.matched) {
+      best = { shift, matched };
+    }
+  }
+  return best;
+}
+
+function refineCarryLineInvalidation(
+  invalidation: LayoutLineInvalidation,
+  previousPage: LayoutPage | undefined,
+  nextPage: LayoutPage | undefined,
+  hasLaterUpdatedPage: boolean,
+): LayoutLineInvalidation {
+  if (!hasLaterUpdatedPage || invalidation.beginLineIndex !== 0) {
+    return invalidation;
+  }
+
+  const carryShift = detectLeadingCarryShift(previousPage, nextPage);
+  if (!carryShift) {
+    return invalidation;
+  }
+
+  const carryLines = (nextPage?.lines ?? [])
+    .slice(0, carryShift.shift)
+    .map((line) => cloneLine(line as StaticTextLine));
+  const firstCarryLine = carryLines[0];
+  const lastCarryLine = carryLines.at(-1);
+  if (!firstCarryLine || !lastCarryLine) {
+    return invalidation;
+  }
+
+  return {
+    ...invalidation,
+    endLineIndex: carryShift.shift - 1,
+    beginPos: firstCarryLine.range.pos,
+    endPos: lastCarryLine.range.pos + lastCarryLine.range.len,
+    lines: carryLines,
+  };
+}
+
+function refineCarryLineInvalidations(
+  invalidations: LayoutLineInvalidation[],
+  previousPages: LayoutPage[],
+  nextPages: LayoutPage[],
+  updatedPages: number[],
+): LayoutLineInvalidation[] {
+  const updatedPageSet = new Set(updatedPages);
+  return invalidations.map((invalidation) =>
+    refineCarryLineInvalidation(
+      invalidation,
+      previousPages[invalidation.pageIndex],
+      nextPages[invalidation.pageIndex],
+      updatedPageSet.has(invalidation.pageIndex + 1),
+    ),
+  );
 }
 
 function toOutdatedRanges(lineInvalidations: LayoutLineInvalidation[]): OutdatedRange[] {

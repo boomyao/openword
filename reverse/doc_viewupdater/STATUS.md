@@ -2,6 +2,20 @@
 
 ## Completed This Round
 
+- Tightened carry-page invalidation again so leading carry-in pages can close on line-surface continuity instead of absolute y-position continuity:
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now detects leading carry shifts by line surface (`text` / `indentX` / `fontSize` / `policy`) instead of `top` / `bottom`, which lets the scheduler recognize pages whose content was only prefixed by carried text from the previous page
+  - the style-span synthetic carry chain no longer treats the full middle pages as dirty:
+    - `incremental-style-title-span` page 1 invalidation narrowed from `0..23 / 561..1180` to `0..0 / 561..593`
+    - `incremental-style-title-span` page 2 invalidation narrowed from `0..23 / 1172..1836` to `0..0 / 1172..1180`
+  - mixed-script insert/delete stay at the already narrowed carry windows, so this pass did not reopen the earlier visual-boundary wins
+- Revalidated that the narrower carry-surface refinement does not perturb the real live incremental tranche:
+  - `inspect-real-incremental-layout-samples.ts` remains `ok: true / sampleCount: 2`
+  - `layout-l07` and `layout-l08` still exactly match `updatedPages`, touched-page windows, and rollback-style `lookaheads/rollbacks`
+- Revalidated every current regression surface after the carry-surface narrowing:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
 - Tightened incremental line invalidation so carry pages now close on visual change boundaries instead of range-shift boundaries:
   - `src/doc_viewupdater/layout/incremental-reflow.ts` now computes `lineInvalidations` with visual line equivalence, not full shape equivalence
   - the mixed-script synthetic insert/delete cases no longer mark the whole carry page dirty just because all following line ranges rebased by `+/-1`
@@ -708,9 +722,11 @@
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 - Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
-- The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, especially on paragraph-split and style-span cases where later pages still resolve to broad windows.
+- The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, now focused on the remaining broad windows:
+  - paragraph-split anchor-page trailing windows
+  - terminal carry pages with no later updated page to absorb the carry-out tail
 
 ## Next Entry
 
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
-- Build on the new visual-boundary invalidation so paragraph-split and style-span carry pages can also close on narrower line/page boundaries instead of broad trailing-page windows.
+- Build on the new carry-surface narrowing so paragraph-split anchor pages and terminal carry pages can close on narrower line/page boundaries instead of broad trailing-page windows.

@@ -1535,10 +1535,14 @@ Keep it updated as new evidence lands.
     - `layout-l07-paragraph-split-mid-legal`
     - `layout-l08-mixed-script-delete-open-paren`
   - both incremental regression surfaces now execute through `DocViewUpdater`, not through a sidecar-only scaffold path
+  - the newest carry-surface refinement is also green:
+    - middle carry pages in `incremental-style-title-span` now narrow to single-line invalidations on page 1 and page 2 instead of full-page dirty windows
+    - live `L07/L08` remain exact on `updatedPages`, touched-page windows, and rollback-style `lookaheads/rollbacks`
 - Push the incremental layout scaffold from page-group invalidation toward finer-grained execution:
   - keep the new line-window invalidation slices stable instead of falling back to one anchor-wide range
   - keep the new rollback-style recovery windows aligned with the live `L07/L08` shape instead of mirroring one lookahead/rollback directly per updated page
   - keep shrinking carry-page invalidation by visual boundary so range rebasing alone does not force whole-page recovery windows
+  - keep shrinking paragraph-split anchor-page and terminal carry windows, which are now the main remaining broad invalidation buckets
   - keep shrinking the gap between the updater-owned incremental path and a true line/page recovery scheduler
   - keep `lookahead` / `rollback` behavior aligned with the live WPS direct-session semantics as the layout path becomes less snapshot-backed
 - Keep rebuilding the layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, `src/doc_viewupdater/recovery/**`, and `src/doc_viewupdater/render/**` toward a real Word-style pagination engine instead of expanding annotation breadth.
