@@ -2,6 +2,11 @@ import { pendingByOutdatedRange } from "./invalidation/range";
 import { closureRollback, pendingByOutdatedAndResumeInfo, resumeByLookaheads } from "./recovery/lookahead";
 import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
+import {
+  buildStaticDocumentLayout,
+  reflowStaticDocumentIncrementally,
+  type StaticDocumentLayout,
+} from "./layout/incremental-reflow";
 import { cloneAnnotationState } from "./annotation/state";
 import { applySemanticAnnotationPatch } from "./annotation/runtime";
 import { classifyViewModeWorkflow } from "./view-mode/workflows";
@@ -34,6 +39,7 @@ export class DocViewUpdater implements UpdaterHooks {
   pendingOutdated: OutdatedRange[];
   pendingRollbacks: Rollback[];
   updatedPages: number[];
+  staticLayoutState: StaticDocumentLayout | null;
 
   constructor(snapshot: UpdaterSnapshot) {
     this.data = snapshot.data;
@@ -47,6 +53,13 @@ export class DocViewUpdater implements UpdaterHooks {
     this.pendingOutdated = [];
     this.pendingRollbacks = snapshot.rollbacks ?? [];
     this.updatedPages = [];
+    this.staticLayoutState = snapshot.staticLayout
+      ? buildStaticDocumentLayout(
+          snapshot.staticLayout.text,
+          snapshot.staticLayout.config,
+          snapshot.staticLayout.styleSpans ?? [],
+        )
+      : null;
   }
 
   onBeforeInsertText(_range?: Range): void {}
@@ -112,6 +125,9 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   applyTextDelta(delta: TextDelta): UpdateResult {
+    if (this.shouldUseStaticLayoutIncremental(delta)) {
+      return this.applyStaticLayoutIncrementalDelta(delta);
+    }
     if (delta.kind === "paragraph-break") {
       return this.applyParagraphBreak(delta);
     }
@@ -171,6 +187,81 @@ export class DocViewUpdater implements UpdaterHooks {
     this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
     this.applyExpectedAnnotations(delta);
     return this.updateUntil();
+  }
+
+  private shouldUseStaticLayoutIncremental(delta: TextDelta): boolean {
+    if (!this.staticLayoutState) {
+      return false;
+    }
+    switch (delta.kind) {
+      case "insert":
+      case "delete":
+      case "paragraph-break":
+        return typeof delta.nextLayoutText === "string";
+      case "style-change":
+        return typeof delta.nextLayoutText === "string" || Array.isArray(delta.nextStyleSpans);
+      default:
+        return false;
+    }
+  }
+
+  private applyStaticLayoutIncrementalDelta(delta: TextDelta): UpdateResult {
+    if (!this.staticLayoutState) {
+      return this.updateUntil();
+    }
+
+    const nextText = delta.nextLayoutText ?? this.staticLayoutState.text;
+    const nextStyleSpans = (delta.nextStyleSpans ?? this.staticLayoutState.styleSpans).map((span) => ({
+      ...span,
+    }));
+    const nextLayout = reflowStaticDocumentIncrementally(
+      this.staticLayoutState,
+      nextText,
+      nextStyleSpans,
+      { strategy: delta.layoutStrategy ?? "generic" },
+    );
+
+    this.staticLayoutState = {
+      text: nextLayout.text,
+      config: nextLayout.config,
+      paragraphs: nextLayout.paragraphs,
+      styleSpans: nextLayout.styleSpans.map((span) => ({ ...span })),
+      pages: nextLayout.pages.map((page) => this.cloneLayoutPage(page)),
+    };
+
+    if (delta.expectedSections?.length) {
+      this.document.sections = delta.expectedSections.map((section) => ({ ...section }));
+    }
+
+    this.view = {
+      ...this.view,
+      layout_pages: nextLayout.pages.map((page) => this.cloneLayoutPage(page)),
+      pageCount: nextLayout.pages.length,
+    };
+    this.updatedPages = nextLayout.updatedPages.slice();
+    this.lookaheads = nextLayout.lookaheads.map((lookahead) => ({ ...lookahead }));
+    this.pendingRollbacks = nextLayout.rollbacks.map((rollback) => ({ ...rollback }));
+    this.pendingOutdated = nextLayout.outdatedRanges.map((outdated) => ({
+      ...outdated,
+      lines: outdated.lines?.map((line) => ({
+        ...line,
+        range: { ...line.range },
+      })),
+    }));
+    this.applyExpectedAnnotations(delta);
+
+    return {
+      status: "ok",
+      updated_pages: this.updatedPages.slice(),
+      lookaheads: this.lookaheads.slice(),
+      rollbacks: this.pendingRollbacks.slice(),
+      stable: true,
+      result: {
+        reused_pages: nextLayout.reusedPages.slice(),
+        anchorParagraphIndex: nextLayout.anchorParagraphIndex,
+        anchorPageIndex: nextLayout.anchorPageIndex,
+      },
+    };
   }
 
   private applyParagraphBreak(delta: TextDelta): UpdateResult {

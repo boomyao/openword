@@ -308,6 +308,9 @@ export interface TextDelta {
   lineIndex?: number;
   style?: string;
   semanticOperation?: string;
+  nextLayoutText?: string;
+  nextStyleSpans?: StaticStyleSpan[];
+  layoutStrategy?: "generic" | "templated";
   expectedPageCount?: number;
   expectedSections?: Section[];
   expectedPages?: LayoutPage[];
@@ -366,6 +369,11 @@ export interface UpdaterSnapshot {
   data: unknown;
   document: DocumentModel;
   view: ViewModel;
+  staticLayout?: {
+    text: string;
+    styleSpans?: StaticStyleSpan[];
+    config?: StaticLayoutConfig;
+  };
   annotations?: AnnotationState;
   glyphpool?: unknown;
   autonum?: unknown;

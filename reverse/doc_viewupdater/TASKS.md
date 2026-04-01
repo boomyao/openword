@@ -1534,9 +1534,10 @@ Keep it updated as new evidence lands.
   - `inspect-real-incremental-layout-samples.ts` is now green on both live samples:
     - `layout-l07-paragraph-split-mid-legal`
     - `layout-l08-mixed-script-delete-open-paren`
+  - both incremental regression surfaces now execute through `DocViewUpdater`, not through a sidecar-only scaffold path
 - Push the incremental layout scaffold from page-group invalidation toward finer-grained execution:
   - tighten line/page invalidation boundaries instead of relying on grouped page ranges only
-  - connect the incremental reflow path back into `src/doc_viewupdater/updater.ts`
+  - keep shrinking the gap between the updater-owned incremental path and a true line/page recovery scheduler
   - keep `lookahead` / `rollback` behavior aligned with the live WPS direct-session semantics as the layout path becomes less snapshot-backed
 - Keep rebuilding the layout core under `src/doc_viewupdater/layout/**`, `src/doc_viewupdater/measurement/**`, `src/doc_viewupdater/recovery/**`, and `src/doc_viewupdater/render/**` toward a real Word-style pagination engine instead of expanding annotation breadth.
 

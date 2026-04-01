@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildStaticDocumentLayout, reflowStaticDocumentIncrementally } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
+import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
 import { DEFAULT_STATIC_LAYOUT_CONFIG } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
-import type { LayoutPage, StaticStyleSpan } from "../../../src/doc_viewupdater/types.ts";
+import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
+import type { LayoutPage, StaticStyleSpan, TextDelta, UpdaterSnapshot } from "../../../src/doc_viewupdater/types.ts";
 
 interface IncrementalCase {
   caseId: string;
@@ -16,6 +17,10 @@ interface IncrementalCase {
     text: string;
     styleSpans: StaticStyleSpan[];
   };
+  createDelta(
+    base: { text: string; styleSpans: StaticStyleSpan[] },
+    next: { text: string; styleSpans: StaticStyleSpan[] },
+  ): TextDelta;
 }
 
 function decodeSampleMarkers(text: string): string {
@@ -129,6 +134,40 @@ function normalizeSpans(styleSpans: StaticStyleSpan[]): StaticStyleSpan[] {
     .sort((left, right) => left.begin - right.begin || left.end - right.end);
 }
 
+function clonePage(page: LayoutPage): LayoutPage {
+  return {
+    ...page,
+    section: page.section ? { ...page.section } : undefined,
+    mainRange: page.mainRange ? { ...page.mainRange } : undefined,
+    outerRect: page.outerRect ? { ...page.outerRect } : undefined,
+    lines: page.lines.map((line) => ({
+      ...line,
+      range: { ...line.range },
+    })),
+  };
+}
+
+function createLayoutUpdaterSnapshot(
+  caseId: string,
+  text: string,
+  pages: LayoutPage[],
+  styleSpans: StaticStyleSpan[],
+): UpdaterSnapshot {
+  return {
+    data: { caseId },
+    document: { sections: [] },
+    view: {
+      layout_pages: pages.map(clonePage),
+      pageCount: pages.length,
+    },
+    staticLayout: {
+      text,
+      styleSpans: normalizeSpans(styleSpans),
+      config: DEFAULT_STATIC_LAYOUT_CONFIG,
+    },
+  };
+}
+
 async function main() {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const samplesRoot = path.resolve(scriptDir, "../baseline/layout-samples");
@@ -149,6 +188,15 @@ async function main() {
         const pos = base.text.indexOf("160400.00元为基") + "160400.00元为".length;
         return { text: replaceAt(base.text, pos, 0, "基"), styleSpans: [] };
       },
+      createDelta(base, next) {
+        const pos = base.text.indexOf("160400.00元为基") + "160400.00元为".length;
+        return {
+          kind: "insert",
+          pos,
+          len: 1,
+          nextLayoutText: next.text,
+        };
+      },
     },
     {
       caseId: "incremental-mixed-script-delete-char",
@@ -158,6 +206,15 @@ async function main() {
       createNextState(base) {
         const pos = base.text.indexOf("贷款市场报价利率（LPR四倍）") + "贷款市场报价利率".length;
         return { text: replaceAt(base.text, pos, 1), styleSpans: [] };
+      },
+      createDelta(base, next) {
+        const pos = base.text.indexOf("贷款市场报价利率（LPR四倍）") + "贷款市场报价利率".length;
+        return {
+          kind: "delete",
+          pos,
+          len: 1,
+          nextLayoutText: next.text,
+        };
       },
     },
     {
@@ -169,6 +226,15 @@ async function main() {
         const pos = base.text.indexOf("根据《中华人民共和国民法典》");
         return { text: replaceAt(base.text, pos, 0, "\r"), styleSpans: [] };
       },
+      createDelta(base, next) {
+        const pos = base.text.indexOf("根据《中华人民共和国民法典》");
+        return {
+          kind: "paragraph-break",
+          pos,
+          len: 1,
+          nextLayoutText: next.text,
+        };
+      },
     },
     {
       caseId: "incremental-paragraph-merge-before-legal",
@@ -178,6 +244,15 @@ async function main() {
       createNextState(base) {
         const pos = base.text.indexOf("\r根据《中华人民共和国民法典》");
         return { text: replaceAt(base.text, pos, 1), styleSpans: [] };
+      },
+      createDelta(base, next) {
+        const pos = base.text.indexOf("\r根据《中华人民共和国民法典》");
+        return {
+          kind: "delete",
+          pos,
+          len: 1,
+          nextLayoutText: next.text,
+        };
       },
     },
     {
@@ -197,6 +272,15 @@ async function main() {
           ]),
         };
       },
+      createDelta(base, next) {
+        return {
+          kind: "style-change",
+          pos: 0,
+          len: 40,
+          nextLayoutText: next.text,
+          nextStyleSpans: next.styleSpans,
+        };
+      },
     },
   ];
 
@@ -206,28 +290,39 @@ async function main() {
     const baseLayout = buildStaticDocumentLayout(baseState.text, DEFAULT_STATIC_LAYOUT_CONFIG, baseState.styleSpans);
     const nextState = testCase.createNextState(baseState);
     const fullLayout = buildStaticDocumentLayout(nextState.text, DEFAULT_STATIC_LAYOUT_CONFIG, nextState.styleSpans);
-    const incremental = reflowStaticDocumentIncrementally(baseLayout, nextState.text, nextState.styleSpans);
+    const updater = new DocViewUpdater(
+      createLayoutUpdaterSnapshot(
+        testCase.caseId,
+        baseState.text,
+        baseLayout.pages,
+        baseState.styleSpans,
+      ),
+    );
+    const result = updater.applyTextDelta(testCase.createDelta(baseState, nextState));
     const expectedUpdatedPages = diffPageIndexes(baseLayout.pages, fullLayout.pages);
-    const firstMismatch = findFirstMismatch(incremental.pages, fullLayout.pages);
+    const firstMismatch = findFirstMismatch(updater.view.layout_pages, fullLayout.pages);
     const expectedReusedPages = Array.from(
       { length: Math.max(baseLayout.pages.length, fullLayout.pages.length) },
       (_, index) => index,
     ).filter((pageIndex) => !expectedUpdatedPages.includes(pageIndex));
     const updatedPagesMatch =
-      JSON.stringify(incremental.updatedPages) === JSON.stringify(expectedUpdatedPages);
+      JSON.stringify(result.updated_pages) === JSON.stringify(expectedUpdatedPages);
+    const actualReusedPages = Array.isArray((result.result as { reused_pages?: number[] } | undefined)?.reused_pages)
+      ? ((result.result as { reused_pages?: number[] }).reused_pages ?? [])
+      : [];
     const reusedPagesMatch =
-      JSON.stringify(incremental.reusedPages) === JSON.stringify(expectedReusedPages);
+      JSON.stringify(actualReusedPages) === JSON.stringify(expectedReusedPages);
     reports.push({
       caseId: testCase.caseId,
       ok: !firstMismatch && updatedPagesMatch && reusedPagesMatch,
       expectedUpdatedPages,
-      actualUpdatedPages: incremental.updatedPages,
-      reusedPages: incremental.reusedPages,
-      anchorParagraphIndex: incremental.anchorParagraphIndex,
-      anchorPageIndex: incremental.anchorPageIndex,
-      outdatedRanges: incremental.outdatedRanges,
-      lookaheads: incremental.lookaheads,
-      rollbacks: incremental.rollbacks,
+      actualUpdatedPages: result.updated_pages,
+      reusedPages: actualReusedPages,
+      anchorParagraphIndex: (result.result as { anchorParagraphIndex?: number } | undefined)?.anchorParagraphIndex,
+      anchorPageIndex: (result.result as { anchorPageIndex?: number } | undefined)?.anchorPageIndex,
+      outdatedRanges: updater.pendingOutdated,
+      lookaheads: result.lookaheads,
+      rollbacks: result.rollbacks,
       mismatch: firstMismatch,
       updatedPagesMatch,
       reusedPagesMatch,

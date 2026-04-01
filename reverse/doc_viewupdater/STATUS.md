@@ -2,6 +2,11 @@
 
 ## Completed This Round
 
+- Routed the incremental layout scaffold back through the main `DocViewUpdater` execution path:
+  - `src/doc_viewupdater/types.ts` now lets `UpdaterSnapshot` carry static layout state and lets `TextDelta` carry `nextLayoutText`, `nextStyleSpans`, and the layout strategy
+  - `src/doc_viewupdater/updater.ts` now owns an optional static layout state and dispatches `insert` / `delete` / `paragraph-break` / `style-change` through `reflowStaticDocumentIncrementally(...)` instead of only through the legacy snapshot-backed page shifter
+  - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts` now validates the main updater path instead of calling the incremental scaffold directly
+  - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` also now validates the real `L07/L08` samples through `DocViewUpdater`
 - Closed the last two live incremental layout residuals without reopening the annotation-heavy tranche:
   - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts` now resolves to `ok: true` with `sampleCount: 2`
   - `layout-l07-paragraph-split-mid-legal` now matches both the real touched-page window and `updatedPages: [2]`
@@ -676,9 +681,9 @@
 - Freezing the current annotation-heavy ninety-four-sample tranche as the regression guardrail.
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
-- Preparing the next implementation pass that routes incremental layout execution back through `src/doc_viewupdater/updater.ts` rather than leaving it isolated in the standalone scaffold.
+- Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
 
 ## Next Entry
 
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
-- Fold the incremental layout scaffold back into `src/doc_viewupdater/updater.ts` and start replacing grouped page invalidation with more explicit line/page recovery behavior.
+- Replace the current grouped page invalidation inside the updater-owned incremental path with more explicit line/page recovery behavior.

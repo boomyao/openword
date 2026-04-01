@@ -2,9 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildStaticDocumentLayout, reflowStaticDocumentIncrementally } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
+import { buildStaticDocumentLayout } from "../../../src/doc_viewupdater/layout/incremental-reflow.ts";
 import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../../../src/doc_viewupdater/measurement/font-metrics.ts";
-import type { LayoutPage } from "../../../src/doc_viewupdater/types.ts";
+import { DocViewUpdater } from "../../../src/doc_viewupdater/updater.ts";
+import type { LayoutPage, TextDelta, UpdaterSnapshot } from "../../../src/doc_viewupdater/types.ts";
 
 interface IncrementalLayoutSample {
   sampleId: string;
@@ -50,6 +51,67 @@ function collectPageWindow(page: LayoutPage | undefined, diffStart: number): str
     .join("");
 }
 
+function clonePage(page: LayoutPage): LayoutPage {
+  return {
+    ...page,
+    section: page.section ? { ...page.section } : undefined,
+    mainRange: page.mainRange ? { ...page.mainRange } : undefined,
+    outerRect: page.outerRect ? { ...page.outerRect } : undefined,
+    lines: page.lines.map((line) => ({
+      ...line,
+      range: { ...line.range },
+    })),
+  };
+}
+
+function createLayoutUpdaterSnapshot(
+  sample: IncrementalLayoutSample,
+  pages: LayoutPage[],
+): UpdaterSnapshot {
+  return {
+    data: { sampleId: sample.sampleId },
+    document: { sections: [] },
+    view: {
+      layout_pages: pages.map(clonePage),
+      pageCount: pages.length,
+    },
+    staticLayout: {
+      text: sample.before.text,
+      styleSpans: [],
+      config: DEFAULT_STATIC_LAYOUT_CONFIG,
+    },
+  };
+}
+
+function createIncrementalDelta(sample: IncrementalLayoutSample): TextDelta {
+  switch (sample.operation.kind) {
+    case "insert-paragraph-break":
+      return {
+        kind: "paragraph-break",
+        pos: sample.operation.diffStart,
+        len: 1,
+        nextLayoutText: sample.after.text,
+        layoutStrategy: "templated",
+      };
+    case "delete-char":
+      return {
+        kind: "delete",
+        pos: sample.operation.diffStart,
+        len: sample.operation.beforeSegment.length,
+        nextLayoutText: sample.after.text,
+        layoutStrategy: "templated",
+      };
+    default:
+      return {
+        kind: "insert",
+        pos: sample.operation.diffStart,
+        len: sample.operation.afterSegment.length,
+        nextLayoutText: sample.after.text,
+        layoutStrategy: "templated",
+      };
+  }
+}
+
 async function main() {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const samplesRoot = path.resolve(scriptDir, "../baseline/layout-samples");
@@ -68,13 +130,12 @@ async function main() {
     }
 
     const base = buildStaticDocumentLayout(sample.before.text, DEFAULT_STATIC_LAYOUT_CONFIG, []);
-    const incremental = reflowStaticDocumentIncrementally(base, sample.after.text, [], {
-      strategy: "templated",
-    });
+    const updater = new DocViewUpdater(createLayoutUpdaterSnapshot(sample, base.pages));
+    const result = updater.applyTextDelta(createIncrementalDelta(sample));
     const expectedUpdatedPages = sample.after.layout.engineState.updatedPages;
-    const actualUpdatedPages = incremental.updatedPages;
+    const actualUpdatedPages = result.updated_pages;
     const touchedPageIndex = expectedUpdatedPages[0] ?? 0;
-    const actualWindow = collectPageWindow(incremental.pages[touchedPageIndex], sample.operation.diffStart);
+    const actualWindow = collectPageWindow(updater.view.layout_pages[touchedPageIndex], sample.operation.diffStart);
     const expectedWindow = collectPageWindow(sample.after.layout.pages[touchedPageIndex], sample.operation.diffStart);
 
     reports.push({
