@@ -5,6 +5,33 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Runtime leak detection is now executable instead of informal:
+  - added `reverse/doc_viewupdater/scripts/check-runtime-corpus-leaks.ts`
+  - it scans `src/doc_viewupdater` for known current-corpus fingerprints plus the previously removed legal-form overfit labels
+  - current result is green: `ok: true / issues: 0`
+- The static layout regression harness is now shared:
+  - added `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`
+  - `run-layout-regressions.ts` now reuses the same fixture-loading and sample-text/build-page logic that other tools can import
+  - this fixes the previous probe drift around `layout-l05` and `_source-current-doc.json`
+- Remaining layout-config dependency is now evidence-driven:
+  - added `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts`
+  - probe result shows the current tranche no longer depends on:
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - `统一社会信用|代码：|3`
+  - the only currently required config-boundary hint is:
+    - `联系|电话：|-1`
+- Shrunk `reverse/doc_viewupdater/scripts/layout-regression-config.ts` accordingly:
+  - removed the redundant families above
+  - kept only the single remaining required `splitLabelBoundaryHints` entry
+  - all current executable surfaces stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
 - The runtime layout core no longer contains the remaining person-detail / court-label literals from the current legal corpus:
   - `src/doc_viewupdater/layout/page-updater.ts` now identifies person-detail paragraphs by structural shape plus digit density, instead of explicit `身份证号/联系电话/住址/出生/现住` terms
   - `src/doc_viewupdater/layout/page-updater.ts` now treats court-address closing lines through a generic `...法院` suffix, not the previous `人民法院` literal
@@ -1646,6 +1673,12 @@ Keep it updated as new evidence lands.
 
 ## Backlog
 
+- Replace the last remaining active config-boundary hint `联系|电话：|-1` with a generic field-label split policy.
+- Decide whether the now-unused `StaticLayoutConfig` hook surface should be trimmed as well:
+  - `lineLookaheadMarkers`
+  - `trailingDigitJoinMarkers`
+  - `nonBreakingDelimitedPhrases`
+  - `structuredBoundaryHints`
 - Replace the normalization placeholder with a parser-based AST pass.
 - Tighten the call graph using extracted method slices and runtime evidence.
 - Expand the baseline set from the first sample to the full coverage matrix.

@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Added executable guardrails for the "runtime must not leak concrete document content" rule:
+  - added `reverse/doc_viewupdater/scripts/check-runtime-corpus-leaks.ts`
+  - it now scans `src/doc_viewupdater` for known current-corpus fingerprints plus the previously removed legal-form overfit labels
+  - current result is green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+- Extracted the static layout regression harness into a shared module:
+  - added `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`
+  - `run-layout-regressions.ts` now reuses that harness instead of owning its own sample-loading and text-building logic
+  - this closes the earlier probe drift around `layout-l05` and `_source-current-doc.json`
+- Added an executable dependency probe for the remaining layout regression config surface:
+  - added `reverse/doc_viewupdater/scripts/probe-layout-config-dependencies.ts`
+  - it reuses the same harness and sample-text rules as `run-layout-regressions.ts`
+  - probe result on the current tranche:
+    - removing `lineLookaheadMarkers` causes no failures
+    - removing `trailingDigitJoinMarkers` causes no failures
+    - removing `nonBreakingDelimitedPhrases` causes no failures
+    - removing `structuredBoundaryHints` causes no failures
+    - `splitLabelBoundaryHints` is still required, but only for one remaining hint:
+      - `联系|电话：|-1`
+      - removing it breaks `layout-l05` and `layout-l06`
+- Shrunk the active sample-biased layout config surface based on that probe:
+  - `reverse/doc_viewupdater/scripts/layout-regression-config.ts` no longer injects:
+    - `lineLookaheadMarkers`
+    - `trailingDigitJoinMarkers`
+    - `nonBreakingDelimitedPhrases`
+    - `structuredBoundaryHints`
+    - the redundant `统一社会信用|代码：|3` split-label hint
+  - the current tranche now keeps only one active config-boundary hint:
+    - `splitLabelBoundaryHints: [{ lineSuffix: "联系", nextPrefix: "电话：", extendBy: -1 }]`
+- Revalidated the full current guardrail after the config shrink:
+  - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+  - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+  - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+  - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+  - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
 - Removed the remaining person-detail and court-label literals from the runtime layout path:
   - `src/doc_viewupdater/layout/page-updater.ts` now derives person-detail paragraphs from structural signals only:
     - leading field-label shape
