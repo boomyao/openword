@@ -291,6 +291,18 @@ export function runLayoutRegressionForSample(
         `render-command mismatch for ${phase}: textCommands=${textCommandCount} lineCount=${actualLineCount}`,
       );
     }
+    const uncommittedLines = actualPages.flatMap((page) =>
+      page.lines.filter(
+        (line) =>
+          !(line as { embedCommitted?: boolean }).embedCommitted ||
+          !(line as { layerCreated?: boolean }).layerCreated,
+      ),
+    );
+    if (uncommittedLines.length) {
+      mismatches.push(
+        `commit-side-effect mismatch for ${phase}: uncommittedLines=${uncommittedLines.length}`,
+      );
+    }
     return {
       phase,
       ok: mismatches.length === 0,

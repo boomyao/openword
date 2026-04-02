@@ -5,6 +5,43 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the eighth source-first runtime translation slice for `acceptUpdatingLine#3` policy gate and `onCommitTextLine#1` side effects:
+  - `src/doc_viewupdater/layout/line-policy.ts` now exposes explicit runtime dispatch helpers:
+    - `acceptUpdatingLineByPolicies(...)`
+    - `onCommitTextLineByPolicies(...)`
+  - runtime policy objects now carry source-shaped line-stage hooks:
+    - `acceptUpdatingLine(...)`
+    - optional `onCommitTextLine(...)`
+  - `src/doc_viewupdater/layout/updating-line.ts` no longer enters acceptance as a geometry-only decision:
+    - it now first routes through the current line policies
+    - then falls through to the existing geometry gate
+  - `src/doc_viewupdater/layout/page-updater.ts`
+    - and `src/doc_viewupdater/layout/incremental-reflow.ts`
+    - now pass explicit `curPolicyNames` into the updating-line host state
+  - `src/doc_viewupdater/types.ts` now exposes explicit commit side-effect state on lines:
+    - `embedCommitted`
+    - `layerCreated`
+  - `src/doc_viewupdater/layout/updating-line.ts:onCommitTextLine(...)` now materializes source-shaped commit side effects:
+    - marks embed commit
+    - marks layer creation
+    - marks pack status as committed
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`
+      - now checks committed layout lines for commit-side-effect completeness
+  - executable state after landing the policy/commit layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - debt interpretation after this round:
+    - acceptance is no longer only geometry-driven
+    - commit is no longer only coordinate materialization
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the seventh source-first runtime translation slice for `acceptUpdatingLine#4` geometry state:
   - `src/doc_viewupdater/types.ts` now exposes explicit line-side geometry/runtime fields that were previously implicit:
     - `layoutType`

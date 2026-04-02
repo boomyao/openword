@@ -2,6 +2,40 @@
 
 ## Completed This Round
 
+- Landed the eighth source-first runtime translation slice for `acceptUpdatingLine#3` policy gate and `onCommitTextLine#1` side effects:
+  - `src/doc_viewupdater/layout/line-policy.ts` now carries explicit line-stage dispatch helpers:
+    - `acceptUpdatingLineByPolicies(...)`
+    - `onCommitTextLineByPolicies(...)`
+  - runtime policies now expose source-shaped line-stage hooks:
+    - `acceptUpdatingLine(...)`
+    - optional `onCommitTextLine(...)`
+  - `src/doc_viewupdater/layout/updating-line.ts` now performs policy acceptance before geometry acceptance
+  - `src/doc_viewupdater/layout/page-updater.ts`
+    - and `src/doc_viewupdater/layout/incremental-reflow.ts`
+    - now pass explicit `curPolicyNames` into updating-line host state
+  - `src/doc_viewupdater/types.ts` now carries explicit commit-side-effect state:
+    - `embedCommitted`
+    - `layerCreated`
+  - `src/doc_viewupdater/layout/updating-line.ts:onCommitTextLine(...)` now materializes:
+    - embed commit
+    - layer creation
+    - committed pack status
+  - `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`
+    - now validates commit side effects for rendered layout lines
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - acceptance is no longer only geometry-driven
+    - commit is no longer only coordinate materialization
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the seventh source-first runtime translation slice for `acceptUpdatingLine#4` geometry state:
   - `src/doc_viewupdater/types.ts` now carries explicit line-side geometry/runtime state:
     - `layoutType`

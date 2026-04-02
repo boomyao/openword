@@ -123,6 +123,7 @@ export function paginateParagraphs(
             maxBottomBorder: 0,
             maxBottomMargin: 0,
           },
+          curPolicyNames: line.linePolicy ? [line.linePolicy] : ["text"],
         },
       });
       if (currentLines.length && !acceptance.accepted) {

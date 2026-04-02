@@ -37,6 +37,8 @@ export interface TextLine {
   beforeSpace?: number;
   afterSpace?: number;
   maxBottomBorder?: number;
+  embedCommitted?: boolean;
+  layerCreated?: boolean;
   border?: {
     beforeWidth?: number;
     afterWidth?: number;

@@ -1,4 +1,5 @@
-import type { StaticTextLine } from "../types";
+import { acceptUpdatingLineByPolicies, onCommitTextLineByPolicies } from "./line-policy";
+import type { LayoutLinePolicyName, StaticTextLine } from "../types";
 
 export interface UpdatingLineHostGeometry {
   usableHeight: number;
@@ -8,6 +9,7 @@ export interface UpdatingLineHostGeometry {
 
 export interface UpdatingLineHostState {
   host: UpdatingLineHostGeometry;
+  curPolicyNames?: LayoutLinePolicyName[];
   lookaheadPosOfLayers?: number;
 }
 
@@ -56,6 +58,12 @@ export function acceptUpdatingLine(
   frame: UpdatingLineFrame,
 ): UpdatingLineAcceptance {
   const { lastLine, updatingLine, updatingLineTop, hostState } = frame;
+  if (!acceptUpdatingLineByPolicies(hostState.curPolicyNames, frame)) {
+    return {
+      accepted: false,
+      hasReachBottom: false,
+    };
+  }
   const usableHeight = getUsableHeightOfPack(hostState);
   const baseHeight = lineHeight(updatingLine);
   const beforeSpace = updatingLine.beforeSpace ?? 0;
@@ -145,11 +153,19 @@ export function onCommitTextLine(
   top: number,
 ): StaticTextLine {
   const height = line.bottom - line.top;
-  return {
-    ...line,
+  return onCommitTextLineByPolicies(
+    line.linePolicy ? [line.linePolicy] : undefined,
+    {
+      ...line,
+      embedCommitted: true,
+      layerCreated: true,
+      packStatus: "committed",
+      index,
+      top,
+      bottom: top + height,
+      range: { ...line.range },
+    },
     index,
     top,
-    bottom: top + height,
-    range: { ...line.range },
-  };
+  );
 }

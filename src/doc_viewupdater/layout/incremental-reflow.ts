@@ -1334,6 +1334,7 @@ export function buildStaticDocumentLayout(
             maxBottomBorder: 0,
             maxBottomMargin: 0,
           },
+          curPolicyNames: line.linePolicy ? [line.linePolicy] : ["text"],
         },
       });
       if (currentLines.length && !acceptance.accepted) {
@@ -1460,6 +1461,7 @@ export function reflowStaticDocumentIncrementally(
             maxBottomBorder: 0,
             maxBottomMargin: 0,
           },
+          curPolicyNames: line.linePolicy ? [line.linePolicy] : ["text"],
         },
       });
       if (currentLines.length && !acceptance.accepted) {
