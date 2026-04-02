@@ -2,6 +2,29 @@
 
 ## Completed This Round
 
+- Added a generic terminal numeric-prefix fill path for dense paragraph reflow:
+  - `src/doc_viewupdater/layout/line-updater.ts` now lets the dense right-to-left fill pass consider terminal numeric prefixes without introducing any corpus-specific text
+  - scope is intentionally narrow and generic:
+    - only terminal right lines that start with digits
+    - only local break opportunities
+    - never split inside a digit / ASCII run
+    - no sample strings, no token lists, no character allowlists
+  - current effect is incremental but real:
+    - `paragraphWrapHints[0]` is still active, but the terminal split is narrower
+    - the former last-line break `...为81193.` / `96元，最终以法庭核算...` now becomes `...为81193.96元` / `，最终以法庭核算...`
+    - the remaining debt on `paragraphWrapHints[0]` is now the earlier late-paragraph carry:
+      - `...按照全国银行` vs `...按照全国银行间同`
+      - `...（LPR四倍）` vs `...（LPR四倍）计算，暂计至`
+      - `...81193.96元` vs `...81193.96元，最终以法`
+    - `paragraphWrapHints[3]` is unchanged this round and still starts its residual at the `...其他形` / `...还应当支付` carry chain
+  - full guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+
 - Added a generic whole-paragraph dense rebalance path for long no-hint body paragraphs:
   - `src/doc_viewupdater/layout/line-updater.ts` now layers:
     - a paragraph-level dense boundary optimizer that chooses among small candidate boundary shifts with a DP over the whole paragraph

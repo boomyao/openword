@@ -5,6 +5,29 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added a generic terminal numeric-prefix fill path for dense paragraph reflow:
+  - `src/doc_viewupdater/layout/line-updater.ts` now extends the dense right-to-left fill pass with a terminal-only numeric carry candidate set
+  - the new path is generic rather than corpus-bound:
+    - it only activates when the terminal right line starts with digits
+    - it reuses local break opportunities
+    - it refuses to split inside an ASCII/digit run
+    - it does not use sample strings, token tables, or character allowlists
+  - current effect is bounded but real:
+    - `paragraphWrapHints[0]` is still active, but the last-line residual is narrower
+    - the former terminal split `...为81193.` / `96元，最终以法庭核算...` is now translated into runtime as `...为81193.96元` / `，最终以法庭核算...`
+    - the remaining `paragraphWrapHints[0]` drift is now concentrated in the earlier late-paragraph carry cluster:
+      - `...按照全国银行` vs `...按照全国银行间同`
+      - `...（LPR四倍）` vs `...（LPR四倍）计算，暂计至`
+      - `...81193.96元` vs `...81193.96元，最终以法`
+    - `paragraphWrapHints[3]` is unchanged by this round and still begins its residual at the `...其他形` / `...还应当支付` carry chain
+  - current executable guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+
 - Added a generic whole-paragraph dense rebalance path for long no-hint body paragraphs:
   - `src/doc_viewupdater/layout/line-updater.ts` now stacks two generic post-break passes on long dense body text:
     - a paragraph-level boundary optimizer that picks among small per-boundary candidate shifts with a DP over the whole paragraph

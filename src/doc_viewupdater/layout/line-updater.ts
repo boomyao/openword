@@ -273,6 +273,45 @@ function leadingDenseFillToken(text: string): string | null {
   return text.match(/^[\u4e00-\u9fff\u3400-\u4dbf]{2,4}/u)?.[0] ?? null;
 }
 
+function collectTerminalNumericFillAmounts(text: string): number[] {
+  if (!/^\d/.test(text)) {
+    return [];
+  }
+  const amounts = new Set<number>();
+  for (let end = 1; end < text.length && end <= 16 && amounts.size < 8; end += 1) {
+    if (!isBreakOpportunity(text, end - 1)) {
+      continue;
+    }
+    const prefix = text.slice(0, end);
+    if (!/\d/.test(prefix) || /[，、。：；,.!?]$/.test(prefix)) {
+      continue;
+    }
+    const prevChar = text[end - 1] ?? "";
+    const nextChar = text[end] ?? "";
+    if (/[0-9A-Za-z.]/.test(prevChar) && /[0-9A-Za-z.]/.test(nextChar)) {
+      continue;
+    }
+    amounts.add(end);
+  }
+  return Array.from(amounts).sort((left, right) => left - right);
+}
+
+function collectDenseFillShiftAmounts(text: string, isTerminal: boolean): number[] {
+  const amounts = new Set<number>();
+  const transferToken = leadingDenseFillToken(text);
+  if (transferToken) {
+    for (let amount = 1; amount <= transferToken.length; amount += 1) {
+      amounts.add(amount);
+    }
+  }
+  if (isTerminal) {
+    for (const amount of collectTerminalNumericFillAmounts(text)) {
+      amounts.add(amount);
+    }
+  }
+  return Array.from(amounts).sort((left, right) => left - right);
+}
+
 function trailingDenseTransferToken(text: string): string | null {
   const parenthesizedAscii = text.match(/[（(][A-Za-z]{1,4}$/)?.[0];
   if (parenthesizedAscii) {
@@ -553,19 +592,20 @@ function fillDenseParagraphLinesFromRight(
     if (!left || !right) {
       continue;
     }
-    const transferToken = leadingDenseFillToken(right);
-    if (!transferToken) {
-      continue;
-    }
     const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
     const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
     const leftBudget = estimateDenseLineCompressionBudget(left, metrics);
-    const rightMinWidth = index + 1 === nextTexts.length - 1
+    const isTerminalRight = index + 1 === nextTexts.length - 1;
+    const shiftAmounts = collectDenseFillShiftAmounts(right, isTerminalRight);
+    if (!shiftAmounts.length) {
+      continue;
+    }
+    const rightMinWidth = isTerminalRight
       ? rightAvailableWidth * 0.42
       : rightAvailableWidth * 0.84;
     let best = { left, right };
     let bestLeftWidth = lineTextWidth(left, metrics);
-    for (let amount = 1; amount <= transferToken.length; amount += 1) {
+    for (const amount of shiftAmounts) {
       const candidate = shiftDenseBoundary(left, right, amount);
       if (!candidate) {
         continue;
