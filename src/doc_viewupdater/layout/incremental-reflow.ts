@@ -1,5 +1,5 @@
 import { pendingByOutdatedRange } from "../invalidation/range";
-import { closureRollback, resumeByLookaheads } from "../recovery/lookahead";
+import { pendingByOutdatedAndResumeInfo } from "../recovery/pending-lines";
 import {
   DEFAULT_STATIC_LAYOUT_CONFIG,
   measureBaseline,
@@ -15,6 +15,7 @@ import type {
   LayoutPage,
   Lookahead,
   OutdatedRange,
+  PendingLine,
   Rollback,
   StaticLayoutConfig,
   StaticParagraph,
@@ -37,6 +38,8 @@ export interface StaticIncrementalLayoutResult extends StaticDocumentLayout {
   outdatedRanges: OutdatedRange[];
   lookaheads: Lookahead[];
   rollbacks: Rollback[];
+  pendingLines: PendingLine[];
+  settledPos: number;
   anchorParagraphIndex: number;
   anchorPageIndex: number;
 }
@@ -550,7 +553,13 @@ function buildRecoveryArtifacts(
   previousParagraphs: StaticParagraph[],
   nextParagraphs: StaticParagraph[],
   anchorParagraphIndex: number,
-): { lookaheads: Lookahead[]; rollbacks: Rollback[] } {
+  outdatedRanges: OutdatedRange[],
+): {
+  lookaheads: Lookahead[];
+  rollbacks: Rollback[];
+  pendingLines: PendingLine[];
+  settledPos: number;
+} {
   const groups = compactPageGroups(updatedPages);
   const recoveryWindows = buildRecoveryWindows(
     lineInvalidations,
@@ -586,10 +595,12 @@ function buildRecoveryArtifacts(
         end: group.end,
         hostPath: null,
       }));
-  return {
-    lookaheads: resumeByLookaheads(rawLookaheads),
-    rollbacks: closureRollback(rawRollbacks),
-  };
+  return pendingByOutdatedAndResumeInfo(
+    outdatedRanges,
+    rawLookaheads,
+    rawRollbacks,
+    lineInvalidations,
+  );
 }
 
 function rangesOverlap(left: RecoveryWindow, right: RecoveryWindow): boolean {
@@ -1503,6 +1514,7 @@ export function reflowStaticDocumentIncrementally(
     previous.paragraphs,
     nextParagraphs,
     anchorParagraphIndex,
+    outdatedRanges,
   );
   const reusedPageIndexes = Array.from(
     new Set(
@@ -1529,6 +1541,8 @@ export function reflowStaticDocumentIncrementally(
     outdatedRanges,
     lookaheads: recovery.lookaheads,
     rollbacks: recovery.rollbacks,
+    pendingLines: recovery.pendingLines,
+    settledPos: recovery.settledPos,
     anchorParagraphIndex,
     anchorPageIndex,
   };

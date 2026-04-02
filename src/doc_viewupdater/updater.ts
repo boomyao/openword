@@ -1,5 +1,6 @@
 import { pendingByOutdatedRange } from "./invalidation/range";
-import { closureRollback, pendingByOutdatedAndResumeInfo, resumeByLookaheads } from "./recovery/lookahead";
+import { closureRollback, resumeByLookaheads } from "./recovery/lookahead";
+import { pendingByOutdatedAndResumeInfo } from "./recovery/pending-lines";
 import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
 import {
@@ -17,6 +18,7 @@ import type {
   LayoutPage,
   Lookahead,
   OutdatedRange,
+  PendingLine,
   Range,
   Rollback,
   TextLine,
@@ -38,6 +40,8 @@ export class DocViewUpdater implements UpdaterHooks {
   scheduler: unknown;
   pendingOutdated: OutdatedRange[];
   pendingRollbacks: Rollback[];
+  pendingLines: PendingLine[];
+  settledPos: number;
   updatedPages: number[];
   staticLayoutState: StaticDocumentLayout | null;
 
@@ -52,6 +56,8 @@ export class DocViewUpdater implements UpdaterHooks {
     this.scheduler = snapshot.scheduler;
     this.pendingOutdated = [];
     this.pendingRollbacks = snapshot.rollbacks ?? [];
+    this.pendingLines = [];
+    this.settledPos = 0;
     this.updatedPages = [];
     this.staticLayoutState = snapshot.staticLayout
       ? buildStaticDocumentLayout(
@@ -101,6 +107,17 @@ export class DocViewUpdater implements UpdaterHooks {
       lookaheads: this.lookaheads.slice(),
       rollbacks: this.pendingRollbacks.slice(),
       stable: this.updatedPages.length > 0,
+      result: {
+        pending_lines: this.pendingLines.map((pendingLine) => ({
+          ...pendingLine,
+          range: { ...pendingLine.range },
+          lines: pendingLine.lines.map((line) => ({
+            ...line,
+            range: { ...line.range },
+          })),
+        })),
+        settled_pos: this.settledPos,
+      },
     };
   }
 
@@ -108,8 +125,12 @@ export class DocViewUpdater implements UpdaterHooks {
     return measureChars(text, width ? { family: "default", size: 12, width } : undefined);
   }
 
-  pendingByOutdatedAndResumeInfo(outdated: OutdatedRange[] = [], lookaheads: Lookahead[] = []) {
-    return pendingByOutdatedAndResumeInfo(outdated, lookaheads);
+  pendingByOutdatedAndResumeInfo(
+    outdated: OutdatedRange[] = [],
+    lookaheads: Lookahead[] = [],
+    rollbacks: Rollback[] = [],
+  ) {
+    return pendingByOutdatedAndResumeInfo(outdated, lookaheads, rollbacks);
   }
 
   updateView(pages: LayoutPage[] = []): ViewModel {
@@ -170,6 +191,8 @@ export class DocViewUpdater implements UpdaterHooks {
     if (outdated) {
       this.pendingOutdated = [outdated];
     }
+    this.pendingLines = [];
+    this.settledPos = affectedRange.pos;
 
     const signedDelta = delta.kind === "insert" ? delta.len : -delta.len;
     const affectedPage = this.findFirstAffectedPage(delta);
@@ -246,6 +269,15 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = nextLayout.updatedPages.slice();
     this.lookaheads = nextLayout.lookaheads.map((lookahead) => ({ ...lookahead }));
     this.pendingRollbacks = nextLayout.rollbacks.map((rollback) => ({ ...rollback }));
+    this.pendingLines = nextLayout.pendingLines.map((pendingLine) => ({
+      ...pendingLine,
+      range: { ...pendingLine.range },
+      lines: pendingLine.lines.map((line) => ({
+        ...line,
+        range: { ...line.range },
+      })),
+    }));
+    this.settledPos = nextLayout.settledPos;
     this.pendingOutdated = nextLayout.outdatedRanges.map((outdated) => ({
       ...outdated,
       lines: outdated.lines?.map((line) => ({
@@ -270,6 +302,15 @@ export class DocViewUpdater implements UpdaterHooks {
             range: { ...line.range },
           })),
         })),
+        pending_lines: nextLayout.pendingLines.map((pendingLine) => ({
+          ...pendingLine,
+          range: { ...pendingLine.range },
+          lines: pendingLine.lines.map((line) => ({
+            ...line,
+            range: { ...line.range },
+          })),
+        })),
+        settled_pos: nextLayout.settledPos,
         anchorParagraphIndex: nextLayout.anchorParagraphIndex,
         anchorPageIndex: nextLayout.anchorPageIndex,
       },
@@ -324,6 +365,8 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = delta.expectedUpdatedPages?.slice() ?? touchedPageIndexes;
     this.lookaheads = this.buildReplayLookaheads(delta, null);
     this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+    this.pendingLines = [];
+    this.settledPos = delta.pos;
     this.applyExpectedAnnotations(delta);
     return this.updateUntil();
   }
@@ -617,6 +660,8 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
     this.lookaheads = this.buildReplayLookaheads(delta, null);
     this.pendingRollbacks = this.buildReplayRollbacks(delta, null);
+    this.pendingLines = [];
+    this.settledPos = delta.pos;
 
     if (delta.annotationPatch) {
       this.annotations = applySemanticAnnotationPatch(
@@ -656,6 +701,8 @@ export class DocViewUpdater implements UpdaterHooks {
       if (outdated) {
         this.pendingOutdated = [outdated];
       }
+      this.pendingLines = [];
+      this.settledPos = affectedRange.pos;
     }
 
     const affectedPage = this.findFirstAffectedPage(delta);
@@ -681,6 +728,10 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = delta.expectedUpdatedPages?.slice() ?? (affectedPage ? [affectedPage.layoutIndex] : []);
     this.lookaheads = this.buildReplayLookaheads(delta, affectedLine);
     this.pendingRollbacks = this.buildReplayRollbacks(delta, affectedLine);
+    if (!options.invalidateRange) {
+      this.pendingLines = [];
+      this.settledPos = delta.pos;
+    }
     this.applyExpectedAnnotations(delta);
 
     if (options.returnPendingWhenUntouched) {

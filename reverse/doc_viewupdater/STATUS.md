@@ -2,6 +2,45 @@
 
 ## Completed This Round
 
+- Landed the third source-first runtime translation slice for pending-line recovery:
+  - added:
+    - `src/doc_viewupdater/recovery/pending-lines.ts`
+  - `src/doc_viewupdater/types.ts` now carries explicit recovery structures:
+    - `PendingLine`
+    - `PendingRecoveryState`
+  - `src/doc_viewupdater/invalidation/range.ts` now exposes `pendingByRange(...)`
+  - `src/doc_viewupdater/recovery/lookahead.ts` now exposes `makeLookaheadOfRollback(...)`
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now returns:
+    - `pendingLines`
+    - `settledPos`
+    - recovery artifacts through `pendingByOutdatedAndResumeInfo(...)`
+  - `src/doc_viewupdater/updater.ts` now keeps recovery state in-band:
+    - `pendingLines`
+    - `settledPos`
+    - `updateUntil().result.pending_lines`
+    - `updateUntil().result.settled_pos`
+  - this is still a structure-first checkpoint:
+    - lookaheads/rollbacks intentionally stay behaviorally aligned with the previous stable checkpoint
+    - the new recovery layer does not yet claim full host-agent ownership, pack-host routing, or extracted `updateHost` semantics
+  - but runtime shape is now materially closer to the extracted source recovery layer:
+    - `pendingByRange#1`
+    - `pendingByOutdatedAndResumeInfo#1`
+    - `pushPendingLines#1`
+    - `makeLookaheadOfRollback#1`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - explicit pending/settled recovery state now exists in runtime
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the second source-first runtime translation slice for accept / reuse / commit scheduling:
   - added:
     - `src/doc_viewupdater/layout/updating-line.ts`
@@ -1436,6 +1475,9 @@
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
 - Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
+- Building on the new pending-line layer so recovery is no longer just post-hoc outdated-range bookkeeping:
+  - next step is to connect `pendingLines` / `settledPos` to richer host/page-aware scheduling
+  - then let `schedulerUpdateTask()` consume recovery state instead of reconstructing it from coarser invalidation slices
 - The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, now focused on the remaining broad windows:
   - paragraph-split anchor-page trailing windows
   - terminal carry pages with no later updated page to absorb the carry-out tail
@@ -1444,3 +1486,4 @@
 
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
 - Build on the new carry-surface narrowing so paragraph-split anchor pages and terminal carry pages can close on narrower line/page boundaries instead of broad trailing-page windows.
+- Build on the new pending-line / settledPos recovery layer so rollback/lookahead construction can stop being a mostly post-hoc normalization step and become part of the updater-owned scheduler path.

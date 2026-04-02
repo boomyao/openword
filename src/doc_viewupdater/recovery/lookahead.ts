@@ -1,5 +1,19 @@
 import type { Lookahead, Rollback, OutdatedRange } from "../types";
 
+export function makeLookaheadOfRollback(
+  end: number,
+  hostPath: string | null,
+  begin: number,
+): Lookahead {
+  return {
+    begin,
+    end,
+    type: "rollback",
+    hostPath,
+    host_path: hostPath,
+  };
+}
+
 export function resumeByLookaheads(lookaheads: Lookahead[] = []): Lookahead[] {
   return lookaheads.slice();
 }
@@ -17,4 +31,3 @@ export function pendingByOutdatedAndResumeInfo(
     lookaheads: resumeByLookaheads(lookaheads),
   };
 }
-

@@ -338,6 +338,23 @@ export interface LayoutLineInvalidation {
   lines: StaticTextLine[];
 }
 
+export interface PendingLine {
+  pageIndex: number;
+  hostPath: string;
+  beginLineIndex: number;
+  endLineIndex: number;
+  range: {
+    begin: number;
+    end: number;
+  };
+  lines: TextLine[];
+}
+
+export interface PendingRecoveryState {
+  pendingLines: PendingLine[];
+  settledPos: number;
+}
+
 export interface RenderPageCommand {
   kind: "page";
   pageIndex: number;

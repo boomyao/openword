@@ -1,4 +1,4 @@
-import type { OutdatedRange, Range, TextLine } from "../types";
+import type { OutdatedRange, PendingLine, Range, TextLine } from "../types";
 
 export function pendingByOutdatedRange(range?: Range, lines: TextLine[] = []): OutdatedRange | null {
   if (!range) {
@@ -20,3 +20,23 @@ export function makesureOutdatedInfo(range?: Range, lines: TextLine[] = []): Out
   return outdated ? [outdated] : [];
 }
 
+export function pendingByRange(
+  range: { begin: number; end: number } | Range | undefined,
+  pendingLines: PendingLine[] = [],
+): PendingLine[] {
+  if (!range) {
+    return [];
+  }
+  const begin = "pos" in range ? range.pos : range.begin;
+  const end = "pos" in range ? range.pos + range.len : range.end;
+  return pendingLines
+    .filter((pendingLine) => pendingLine.range.begin < end && begin < pendingLine.range.end)
+    .map((pendingLine) => ({
+      ...pendingLine,
+      range: { ...pendingLine.range },
+      lines: pendingLine.lines.map((line) => ({
+        ...line,
+        range: { ...line.range },
+      })),
+    }));
+}

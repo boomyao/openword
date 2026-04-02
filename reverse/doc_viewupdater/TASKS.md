@@ -5,6 +5,46 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the third source-first runtime translation slice for pending-line recovery without changing the remaining wrap-debt shape:
+  - new runtime module:
+    - `src/doc_viewupdater/recovery/pending-lines.ts`
+  - `src/doc_viewupdater/types.ts` now exposes explicit recovery structures:
+    - `PendingLine`
+    - `PendingRecoveryState`
+  - `src/doc_viewupdater/invalidation/range.ts` now has explicit `pendingByRange(...)` selection instead of keeping pending recovery as an implicit side effect on outdated ranges
+  - `src/doc_viewupdater/recovery/lookahead.ts` now exposes explicit `makeLookaheadOfRollback(...)`
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now materializes:
+    - `pendingLines`
+    - `settledPos`
+    - recovery artifacts via `pendingByOutdatedAndResumeInfo(...)`
+  - `src/doc_viewupdater/updater.ts` now keeps recovery state as first-class runtime data:
+    - `pendingLines`
+    - `settledPos`
+    - `updateUntil().result.pending_lines`
+    - `updateUntil().result.settled_pos`
+  - this tranche intentionally preserves current external semantics:
+    - lookaheads/rollbacks remain behaviorally aligned with the previous checkpoint
+    - the new module currently normalizes and retains rollback/lookahead arrays rather than translating full host-agent pending semantics
+    - pending recovery is now explicit runtime structure, but not yet the full extracted `updateHost` / pack-host ownership model
+  - runtime shape is now materially closer to the extracted source methods:
+    - `pendingByRange#1`
+    - `pendingByOutdatedAndResumeInfo#1`
+    - `pushPendingLines#1`
+    - `makeLookaheadOfRollback#1`
+  - executable state after landing the pending-line layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - recovery staging advanced from implicit outdated-range carry to explicit pending-line state
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the second source-first runtime translation slice for accept / reuse / commit scheduling:
   - new runtime module:
     - `src/doc_viewupdater/layout/updating-line.ts`
