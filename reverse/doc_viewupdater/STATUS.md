@@ -2,6 +2,50 @@
 
 ## Completed This Round
 
+- Landed the sixth source-first runtime translation slice for page-scope / host-scope execution lifecycle:
+  - `src/doc_viewupdater/types.ts` now carries execution-lifecycle state instead of only scheduler topology:
+    - `SchedulerPackTask.toolkitBound`
+    - `SchedulerPackTask.cached`
+    - `SchedulerHostTask.checked`
+    - `SchedulerHostTask.entered`
+    - `SchedulerHostTask.left`
+    - `SchedulerHostTask.cachedPackRanges`
+    - `SchedulerPageTask.entered`
+    - `SchedulerPageTask.decorativePushed`
+    - `SchedulerPageTask.decorativeUpdated`
+    - `SchedulerPageTask.contentPushed`
+    - `SchedulerPageTask.contentUpdated`
+    - `SchedulerPageTask.cleaned`
+    - `SchedulerPageTask.left`
+  - `src/doc_viewupdater/layout/host-updater.ts` now encodes source-shaped execution stages from `updatePage#1 / updatePage#5 / updateHost#1`:
+    - page enter / content pass / clean / leave
+    - host check / enter / bind toolkit / cache pack / leave
+  - `src/doc_viewupdater/layout/pack-updater.ts` now marks pack lifecycle explicitly:
+    - toolkit bound
+    - settled
+    - cached
+  - executable guards now validate the richer lifecycle layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks page lifecycle closure
+      - host lifecycle closure
+      - pack bind/cache state
+      - cached-pack counts
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports lifecycle state for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - runtime moved from scheduler topology toward source-shaped execution lifecycle
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the fifth source-first runtime translation slice for page / host / pack scheduler structure:
   - added:
     - `src/doc_viewupdater/layout/host-updater.ts`

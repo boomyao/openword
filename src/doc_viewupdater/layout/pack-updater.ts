@@ -35,7 +35,9 @@ export function createSchedulerPackTask(
     lineCount: pendingLine.lines.length,
     range: { ...pendingLine.range },
     linePolicyNames: linePolicies.map((policy) => policy.name as LayoutLinePolicyName),
+    toolkitBound: false,
     settled: false,
+    cached: false,
     settledPos: pendingLine.range.begin,
     previousPackRange: null,
     nextPackRange: null,
@@ -61,7 +63,9 @@ export function makePackUpdater(
       return clonePackTask({
         ...packTask,
         linePolicyNames: linePolicies.map((policy) => policy.name as LayoutLinePolicyName),
+        toolkitBound: true,
         settled: true,
+        cached: true,
         settledPos: packTask.range.end,
         previousPackRange: context.previousPack
           ? { ...context.previousPack.range }

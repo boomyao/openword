@@ -377,7 +377,9 @@ export interface SchedulerPackTask {
     end: number;
   };
   linePolicyNames: LayoutLinePolicyName[];
+  toolkitBound: boolean;
   settled: boolean;
+  cached: boolean;
   settledPos: number;
   previousPackRange?: {
     begin: number;
@@ -393,13 +395,27 @@ export interface SchedulerHostTask {
   hostPath: string;
   pageIndex: number;
   conflicting: boolean;
+  checked: boolean;
+  entered: boolean;
+  left: boolean;
   linePolicyNames: LayoutLinePolicyName[];
+  cachedPackRanges: Array<{
+    begin: number;
+    end: number;
+  }>;
   pendingPacks: SchedulerPackTask[];
 }
 
 export interface SchedulerPageTask {
   pageIndex: number;
+  entered: boolean;
   hasUpdate: boolean;
+  decorativePushed: boolean;
+  decorativeUpdated: boolean;
+  contentPushed: boolean;
+  contentUpdated: boolean;
+  cleaned: boolean;
+  left: boolean;
   hosts: SchedulerHostTask[];
 }
 

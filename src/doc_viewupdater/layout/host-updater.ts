@@ -17,9 +17,14 @@ function cloneSchedulerPackTask(pack: SchedulerPackTask): SchedulerPackTask {
   };
 }
 
+function cloneRange(range: { begin: number; end: number } | null | undefined) {
+  return range ? { ...range } : null;
+}
+
 function cloneSchedulerHostTask(host: SchedulerHostTask): SchedulerHostTask {
   return {
     ...host,
+    cachedPackRanges: host.cachedPackRanges.map((range) => ({ ...range })),
     pendingPacks: host.pendingPacks.map(cloneSchedulerPackTask),
   };
 }
@@ -41,15 +46,40 @@ export function makeHostStatus(host: PendingHostRecovery): SchedulerHostTask {
     hostPath: host.hostPath,
     pageIndex: host.pageIndex,
     conflicting: false,
+    checked: false,
+    entered: false,
+    left: false,
     linePolicyNames: linePolicies.map((policy) => policy.name as LayoutLinePolicyName),
+    cachedPackRanges: [],
     pendingPacks: host.pendingLines.map((pendingLine) =>
       createSchedulerPackTask(pendingLine, linePolicies),
     ),
   };
 }
 
+function bindPackToolkit(
+  packTask: SchedulerPackTask,
+  linePolicies: LayoutLinePolicyName[],
+): SchedulerPackTask {
+  return cloneSchedulerPackTask({
+    ...packTask,
+    linePolicyNames: linePolicies,
+    toolkitBound: true,
+  });
+}
+
+function cachePackInfo(host: SchedulerHostTask, packTask: SchedulerPackTask): SchedulerHostTask {
+  return cloneSchedulerHostTask({
+    ...host,
+    cachedPackRanges: [...host.cachedPackRanges, { ...packTask.range }],
+  });
+}
+
 export function updateHost(host: PendingHostRecovery): SchedulerHostTask {
-  const hostStatus = makeHostStatus(host);
+  const hostStatus = cloneSchedulerHostTask({
+    ...makeHostStatus(host),
+    checked: true,
+  });
   if (!hostStatus.pendingPacks.length) {
     return hostStatus;
   }
@@ -57,29 +87,39 @@ export function updateHost(host: PendingHostRecovery): SchedulerHostTask {
   const linePolicies = makeLinePolicies();
   const pendingQueue = hostStatus.pendingPacks.map(cloneSchedulerPackTask);
   const processed = new Map<string, SchedulerPackTask>();
+  let currentHostStatus = cloneSchedulerHostTask({
+    ...hostStatus,
+    entered: true,
+  });
 
   while (pendingQueue.length > 0) {
     const current = pendingQueue.pop()!;
     const key = `${current.range.begin}:${current.range.end}`;
     const previousPack = pendingQueue.at(-1) ?? null;
-    const currentHost = makePackHost(current);
+    const boundPack = bindPackToolkit(
+      current,
+      linePolicies.map((policy) => policy.name as LayoutLinePolicyName),
+    );
+    const currentHost = makePackHost(boundPack);
     const packUpdater = makePackUpdater(currentHost, linePolicies, []);
-    const updated = packUpdater.updatePack(current, {
+    const updated = packUpdater.updatePack(boundPack, {
       previousPack,
       nextPack: null,
     });
+    currentHostStatus = cachePackInfo(currentHostStatus, updated);
     processed.set(key, updated);
   }
 
   return cloneSchedulerHostTask({
-    ...hostStatus,
+    ...currentHostStatus,
+    left: true,
     pendingPacks: hostStatus.pendingPacks.map((packTask, index, all) => {
       const updated =
         processed.get(`${packTask.range.begin}:${packTask.range.end}`) ?? packTask;
       return {
         ...cloneSchedulerPackTask(updated),
-        previousPackRange: index > 0 ? { ...all[index - 1].range } : null,
-        nextPackRange: index + 1 < all.length ? { ...all[index + 1].range } : null,
+        previousPackRange: cloneRange(index > 0 ? all[index - 1].range : null),
+        nextPackRange: cloneRange(index + 1 < all.length ? all[index + 1].range : null),
       };
     }),
   });
@@ -93,7 +133,14 @@ export function updatePage(pageIndex: number, hosts: PendingHostRecovery[]): Sch
 
   return {
     pageIndex,
+    entered: true,
     hasUpdate: updatedHosts.some((host) => host.pendingPacks.length > 0),
+    decorativePushed: false,
+    decorativeUpdated: false,
+    contentPushed: true,
+    contentUpdated: updatedHosts.some((host) => host.pendingPacks.length > 0),
+    cleaned: true,
+    left: true,
     hosts: updatedHosts,
   };
 }

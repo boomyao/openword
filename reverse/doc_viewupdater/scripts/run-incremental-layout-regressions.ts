@@ -250,11 +250,22 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     })),
     pages: task.pages.map((page) => ({
       pageIndex: page.pageIndex,
+      entered: page.entered,
       hasUpdate: page.hasUpdate,
+      decorativePushed: page.decorativePushed,
+      decorativeUpdated: page.decorativeUpdated,
+      contentPushed: page.contentPushed,
+      contentUpdated: page.contentUpdated,
+      cleaned: page.cleaned,
+      left: page.left,
       hosts: page.hosts.map((host) => ({
         hostPath: host.hostPath,
         pageIndex: host.pageIndex,
         conflicting: host.conflicting,
+        checked: host.checked,
+        entered: host.entered,
+        left: host.left,
+        cachedPackCount: host.cachedPackRanges.length,
         pendingPackCount: host.pendingPacks.length,
       })),
     })),
@@ -363,8 +374,14 @@ function collectPendingRecoveryConsistencyErrors(
     );
   }
   schedulerTask.pages.forEach((page, pageIndex) => {
+    if (!page.entered || !page.left) {
+      errors.push(`scheduler_task.pages[${pageIndex}] page scope is not closed`);
+    }
     if (!page.hasUpdate) {
       errors.push(`scheduler_task.pages[${pageIndex}] hasUpdate is false`);
+    }
+    if (!page.contentPushed || !page.contentUpdated || !page.cleaned) {
+      errors.push(`scheduler_task.pages[${pageIndex}] content update lifecycle is incomplete`);
     }
     const expectedHostCount = page.hosts.length;
     page.hosts.forEach((host, hostIndex) => {
@@ -376,7 +393,22 @@ function collectPendingRecoveryConsistencyErrors(
       if (host.pendingPacks.length === 0) {
         errors.push(`scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] has no pending packs`);
       }
+      if (!host.checked || !host.entered || !host.left) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] host lifecycle is incomplete`,
+        );
+      }
+      if (host.cachedPackRanges.length !== host.pendingPacks.length) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] cached pack count mismatch`,
+        );
+      }
       host.pendingPacks.forEach((pack, packIndex) => {
+        if (!pack.toolkitBound || !pack.cached) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] toolkit/cache state is incomplete`,
+          );
+        }
         if (!pack.settled) {
           errors.push(
             `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] is not settled`,

@@ -5,6 +5,61 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the sixth source-first runtime translation slice for page-scope / host-scope execution lifecycle:
+  - `src/doc_viewupdater/types.ts` now exposes explicit execution-lifecycle state instead of only scheduler topology:
+    - `SchedulerPackTask.toolkitBound`
+    - `SchedulerPackTask.cached`
+    - `SchedulerHostTask.checked`
+    - `SchedulerHostTask.entered`
+    - `SchedulerHostTask.left`
+    - `SchedulerHostTask.cachedPackRanges`
+    - `SchedulerPageTask.entered`
+    - `SchedulerPageTask.decorativePushed`
+    - `SchedulerPageTask.decorativeUpdated`
+    - `SchedulerPageTask.contentPushed`
+    - `SchedulerPageTask.contentUpdated`
+    - `SchedulerPageTask.cleaned`
+    - `SchedulerPageTask.left`
+  - `src/doc_viewupdater/layout/host-updater.ts` now translates the next extracted `updatePage#1 / updatePage#5 / updateHost#1` execution steps:
+    - page scope:
+      - enter page
+      - content pass
+      - clean page
+      - leave page
+    - host scope:
+      - check host
+      - enter host
+      - bind pack toolkit
+      - update pack
+      - cache pack info
+      - leave host
+  - `src/doc_viewupdater/layout/pack-updater.ts` now marks pack lifecycle explicitly:
+    - toolkit bound
+    - settled
+    - cached
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates page lifecycle closure
+      - host lifecycle closure
+      - pack bind/cache state
+      - cached-pack counts
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports page/host lifecycle state for live `L07` / `L08`
+  - executable state after landing the page-scope execution layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - scheduler state is no longer only page/host/pack topology
+    - it now carries source-shaped execution lifecycle markers
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the fifth source-first runtime translation slice for page / host / pack scheduler structure:
   - new runtime module:
     - `src/doc_viewupdater/layout/host-updater.ts`

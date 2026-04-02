@@ -43,6 +43,7 @@ export function cloneSchedulerRecoveryTask(
           previousPackRange: pack.previousPackRange ? { ...pack.previousPackRange } : null,
           nextPackRange: pack.nextPackRange ? { ...pack.nextPackRange } : null,
         })),
+        cachedPackRanges: host.cachedPackRanges.map((range) => ({ ...range })),
       })),
     })),
     pendingHosts: task.pendingHosts.map(clonePendingHostRecovery),
