@@ -2,6 +2,26 @@
 
 ## Completed This Round
 
+- Added a generic whole-paragraph dense rebalance path for long no-hint body paragraphs:
+  - `src/doc_viewupdater/layout/line-updater.ts` now layers:
+    - a paragraph-level dense boundary optimizer that chooses among small candidate boundary shifts with a DP over the whole paragraph
+    - a narrow right-to-left fill pass that only moves `2-4` leading CJK chars when the left line can safely absorb them and the right line stays above its minimum width
+  - this stays within the translation goal boundary:
+    - no sample strings
+    - no character allowlists
+    - no current-corpus tokens in runtime
+    - only local width / compression / short CJK transfer evidence
+  - current guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: `ok: false / hintCount: 6 / removableHintCount: 0`
+  - it did not make another hint removable yet, but it materially shortened the two most important residuals:
+    - current `paragraphWrapHints[0]` no longer fails at the earlier `为基 / （LPR` boundaries; the remaining drift now starts later around `按照全国银行` vs `按照全国银行间同` and the following `暂计至 / 81193.96元` carry
+    - current `paragraphWrapHints[3]` no longer fails at the first-line `...第一款之规` boundary; the remaining drift now starts one line later around `...其他形` and the following carry chain
+
 - Removed the former first `paragraphWrapHints` dependency by translating identity-detail trailing short numeric suffix carry into runtime logic:
   - `src/doc_viewupdater/layout/line-updater.ts` now keeps a terminal short numeric suffix (`1-4` digits) on the current identity-detail line when:
     - the line ends with `：` / `:`

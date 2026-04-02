@@ -269,6 +269,22 @@ function leadingDenseTransferToken(text: string): string | null {
   return cjkRun ?? null;
 }
 
+function leadingDenseFillToken(text: string): string | null {
+  return text.match(/^[\u4e00-\u9fff\u3400-\u4dbf]{2,4}/u)?.[0] ?? null;
+}
+
+function trailingDenseTransferToken(text: string): string | null {
+  const parenthesizedAscii = text.match(/[（(][A-Za-z]{1,4}$/)?.[0];
+  if (parenthesizedAscii) {
+    return parenthesizedAscii;
+  }
+  const cjkWithPunctuation = text.match(/[\u4e00-\u9fff\u3400-\u4dbf][，。；：、]?$/u)?.[0];
+  if (cjkWithPunctuation) {
+    return cjkWithPunctuation;
+  }
+  return null;
+}
+
 function shiftDenseBoundary(
   left: string,
   right: string,
@@ -322,6 +338,257 @@ function densePairScore(
   return leftSlack * 0.6 + rightSlack * 0.8 + balancePenalty * 0.4 + danglingPenalty;
 }
 
+function denseLineScore(
+  text: string,
+  metrics: FontMetrics,
+  availableWidth: number,
+  lineIndex: number,
+  _lineCount: number,
+  isTerminal: boolean,
+): number {
+  const width = lineTextWidth(text, metrics);
+  const budget = estimateDenseLineCompressionBudget(text, metrics);
+  const effectiveWidth = availableWidth + budget;
+  const overflow = Math.max(0, width - effectiveWidth);
+  if (overflow > 0.01) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  const slack = Math.max(0, effectiveWidth - width);
+  const isLeading = lineIndex === 0;
+  const shortThreshold = availableWidth * (isTerminal ? 0.42 : isLeading ? 0.84 : 0.84);
+  const shortPenalty =
+    width < shortThreshold
+      ? Math.pow(shortThreshold - width, 2) * (isTerminal ? 0.1 : 1.4)
+      : 0;
+  return Math.pow(slack, 2) * (isTerminal ? 0.06 : 0.32) + shortPenalty;
+}
+
+function rebuildDenseLines(
+  texts: string[],
+  lines: StaticTextLine[],
+  paragraphBegin: number,
+  metrics: FontMetrics,
+): StaticTextLine[] {
+  let pos = paragraphBegin;
+  return lines.map((line, index) => {
+    const text = texts[index] ?? "";
+    const nextLine = {
+      ...line,
+      text,
+      range: {
+        pos,
+        len: text.length,
+      },
+      measuredWidth: lineTextWidth(text, metrics),
+    };
+    pos += text.length;
+    return nextLine;
+  });
+}
+
+function optimizeDenseParagraphLines(
+  texts: string[],
+  lines: StaticTextLine[],
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): string[] {
+  if (texts.length < 4) {
+    return texts;
+  }
+
+  const paragraphText = texts.join("");
+  const boundaryCandidates: number[][] = [];
+  let cursor = 0;
+  for (let index = 0; index < texts.length - 1; index += 1) {
+    cursor += texts[index]?.length ?? 0;
+    const candidates = new Set<number>([cursor]);
+    const left = texts[index] ?? "";
+    const right = texts[index + 1] ?? "";
+    const leadingToken = leadingDenseTransferToken(right);
+    if (leadingToken) {
+      for (let amount = 1; amount <= leadingToken.length; amount += 1) {
+        candidates.add(cursor + amount);
+      }
+    }
+    const trailingToken = trailingDenseTransferToken(left);
+    if (trailingToken) {
+      for (let amount = 1; amount <= trailingToken.length; amount += 1) {
+        candidates.add(cursor - amount);
+      }
+    } else if (
+      /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left) &&
+      /[\u4e00-\u9fff\u3400-\u4dbf]/u.test(right[0] ?? "")
+    ) {
+      candidates.add(cursor - 1);
+    }
+    boundaryCandidates.push(
+      Array.from(candidates)
+        .filter((candidate) => candidate > 0 && candidate < paragraphText.length)
+        .sort((leftPos, rightPos) => leftPos - rightPos),
+    );
+  }
+
+  type DenseState = {
+    cost: number;
+    previousCandidateIndex: number;
+  };
+
+  const states: DenseState[][] = boundaryCandidates.map((candidates) =>
+    candidates.map(() => ({
+      cost: Number.POSITIVE_INFINITY,
+      previousCandidateIndex: -1,
+    })),
+  );
+
+  for (let boundaryIndex = 0; boundaryIndex < boundaryCandidates.length; boundaryIndex += 1) {
+    const candidates = boundaryCandidates[boundaryIndex];
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex += 1) {
+      const boundary = candidates[candidateIndex];
+      const availableWidth = config.contentWidth - (lines[boundaryIndex]?.indentX ?? 0);
+      if (boundaryIndex === 0) {
+        const text = paragraphText.slice(0, boundary);
+        const cost = denseLineScore(text, metrics, availableWidth, boundaryIndex, lines.length, false);
+        if (Number.isFinite(cost)) {
+          states[boundaryIndex][candidateIndex] = {
+            cost,
+            previousCandidateIndex: -1,
+          };
+        }
+        continue;
+      }
+
+      const previousCandidates = boundaryCandidates[boundaryIndex - 1];
+      for (let previousIndex = 0; previousIndex < previousCandidates.length; previousIndex += 1) {
+        const previousState = states[boundaryIndex - 1][previousIndex];
+        if (!Number.isFinite(previousState.cost)) {
+          continue;
+        }
+        const previousBoundary = previousCandidates[previousIndex];
+        if (boundary <= previousBoundary) {
+          continue;
+        }
+        const text = paragraphText.slice(previousBoundary, boundary);
+        const cost = denseLineScore(text, metrics, availableWidth, boundaryIndex, lines.length, false);
+        if (!Number.isFinite(cost)) {
+          continue;
+        }
+        const nextCost = previousState.cost + cost;
+        if (nextCost < states[boundaryIndex][candidateIndex].cost - 0.001) {
+          states[boundaryIndex][candidateIndex] = {
+            cost: nextCost,
+            previousCandidateIndex: previousIndex,
+          };
+        }
+      }
+    }
+  }
+
+  const lastBoundaryIndex = boundaryCandidates.length - 1;
+  if (lastBoundaryIndex < 0) {
+    return texts;
+  }
+  const lastCandidates = boundaryCandidates[lastBoundaryIndex];
+  let bestTerminalCost = Number.POSITIVE_INFINITY;
+  let bestTerminalIndex = -1;
+  for (let candidateIndex = 0; candidateIndex < lastCandidates.length; candidateIndex += 1) {
+    const state = states[lastBoundaryIndex][candidateIndex];
+    if (!Number.isFinite(state.cost)) {
+      continue;
+    }
+    const boundary = lastCandidates[candidateIndex];
+    const availableWidth = config.contentWidth - (lines[lines.length - 1]?.indentX ?? 0);
+    const terminalText = paragraphText.slice(boundary);
+    const terminalCost = denseLineScore(
+      terminalText,
+      metrics,
+      availableWidth,
+      lines.length - 1,
+      lines.length,
+      true,
+    );
+    if (!Number.isFinite(terminalCost)) {
+      continue;
+    }
+    const totalCost = state.cost + terminalCost;
+    if (totalCost < bestTerminalCost - 0.001) {
+      bestTerminalCost = totalCost;
+      bestTerminalIndex = candidateIndex;
+    }
+  }
+
+  if (bestTerminalIndex < 0) {
+    return texts;
+  }
+
+  const boundaries = new Array<number>(boundaryCandidates.length);
+  let boundaryIndex = lastBoundaryIndex;
+  let candidateIndex = bestTerminalIndex;
+  while (boundaryIndex >= 0) {
+    boundaries[boundaryIndex] = boundaryCandidates[boundaryIndex][candidateIndex];
+    candidateIndex = states[boundaryIndex][candidateIndex].previousCandidateIndex;
+    boundaryIndex -= 1;
+  }
+
+  const nextTexts: string[] = [];
+  let begin = 0;
+  for (const boundary of boundaries) {
+    nextTexts.push(paragraphText.slice(begin, boundary));
+    begin = boundary;
+  }
+  nextTexts.push(paragraphText.slice(begin));
+  return nextTexts.every((text) => text.length > 0) ? nextTexts : texts;
+}
+
+function fillDenseParagraphLinesFromRight(
+  texts: string[],
+  lines: StaticTextLine[],
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): string[] {
+  const nextTexts = [...texts];
+  for (let index = 0; index < nextTexts.length - 1; index += 1) {
+    const left = nextTexts[index] ?? "";
+    const right = nextTexts[index + 1] ?? "";
+    if (!left || !right) {
+      continue;
+    }
+    const transferToken = leadingDenseFillToken(right);
+    if (!transferToken) {
+      continue;
+    }
+    const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
+    const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
+    const leftBudget = estimateDenseLineCompressionBudget(left, metrics);
+    const rightMinWidth = index + 1 === nextTexts.length - 1
+      ? rightAvailableWidth * 0.42
+      : rightAvailableWidth * 0.84;
+    let best = { left, right };
+    let bestLeftWidth = lineTextWidth(left, metrics);
+    for (let amount = 1; amount <= transferToken.length; amount += 1) {
+      const candidate = shiftDenseBoundary(left, right, amount);
+      if (!candidate) {
+        continue;
+      }
+      const leftWidth = lineTextWidth(candidate.left, metrics);
+      const rightWidth = lineTextWidth(candidate.right, metrics);
+      if (leftWidth > leftAvailableWidth + leftBudget + 1.2) {
+        continue;
+      }
+      if (rightWidth < rightMinWidth - 0.01) {
+        continue;
+      }
+      if (leftWidth > bestLeftWidth + 0.001) {
+        best = candidate;
+        bestLeftWidth = leftWidth;
+      }
+    }
+    nextTexts[index] = best.left;
+    nextTexts[index + 1] = best.right;
+  }
+  return nextTexts;
+}
+
 function rebalanceDenseParagraphLines(
   lines: StaticTextLine[],
   paragraphBegin: number,
@@ -353,7 +620,15 @@ function rebalanceDenseParagraphLines(
           shifts.add(amount);
         }
       }
-      if (/[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left) && /[\u4e00-\u9fff\u3400-\u4dbf]/u.test(right[0] ?? "")) {
+      const trailingToken = trailingDenseTransferToken(left);
+      if (trailingToken && /[\u4e00-\u9fff\u3400-\u4dbf（(]/u.test(right[0] ?? "")) {
+        for (let amount = 1; amount <= trailingToken.length; amount += 1) {
+          shifts.add(-amount);
+        }
+      } else if (
+        /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left) &&
+        /[\u4e00-\u9fff\u3400-\u4dbf]/u.test(right[0] ?? "")
+      ) {
         shifts.add(-1);
       }
       let best = { left, right };
@@ -380,21 +655,9 @@ function rebalanceDenseParagraphLines(
     }
   }
 
-  let pos = paragraphBegin;
-  return lines.map((line, index) => {
-    const text = texts[index] ?? "";
-    const nextLine = {
-      ...line,
-      text,
-      range: {
-        pos,
-        len: text.length,
-      },
-      measuredWidth: lineTextWidth(text, metrics),
-    };
-    pos += text.length;
-    return nextLine;
-  });
+  const optimizedTexts = optimizeDenseParagraphLines(texts, lines, metrics, config);
+  const filledTexts = fillDenseParagraphLinesFromRight(optimizedTexts, lines, metrics, config);
+  return rebuildDenseLines(filledTexts, lines, paragraphBegin, metrics);
 }
 
 function extendBoundaryAcrossOpeningPunct(

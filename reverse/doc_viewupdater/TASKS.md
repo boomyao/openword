@@ -5,6 +5,26 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added a generic whole-paragraph dense rebalance path for long no-hint body paragraphs:
+  - `src/doc_viewupdater/layout/line-updater.ts` now stacks two generic post-break passes on long dense body text:
+    - a paragraph-level boundary optimizer that picks among small per-boundary candidate shifts with a DP over the whole paragraph
+    - a narrow right-to-left fill pass that only moves `2-4` leading CJK chars from the next line when the left line can still absorb them safely and the right line will not collapse
+  - this is not corpus-bound:
+    - no sample strings
+    - no per-character allowlists
+    - no document-specific token tables
+    - only local width, dense-compression budget, and short CJK transfer windows
+  - current executable guardrail stayed green after landing the optimizer:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - this round did not remove another wrap hint yet, but it materially shrank the two highest-value blockers:
+    - current `paragraphWrapHints[0]` no longer fails at the earlier `为基 / （LPR` boundaries; the residual drift now starts later, around `按照全国银行` -> `按照全国银行间同` and the following `暂计至 / 81193.96元` carry
+    - current `paragraphWrapHints[3]` no longer fails on the first-line `...第一款之规` boundary; the residual drift now starts one line later, around `...其他形` and the subsequent long-body carry chain
+
 - Removed the former first `paragraphWrapHints` dependency by translating identity-detail trailing short numeric suffix carry into runtime logic:
   - `src/doc_viewupdater/layout/line-updater.ts` no longer depends on the removed wrap hint for the `...联系电话：182` / `...身份证号：440` shape
   - the runtime now keeps a terminal short numeric suffix (`1-4` digits) on the current identity-detail line when:
