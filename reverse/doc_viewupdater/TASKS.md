@@ -5,6 +5,42 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Upgraded dense-wrap diagnostics so the no-hint failure window can be inspected directly from the remaining wrap debt, and used it to reject three more runtime directions:
+  - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
+    - now supports:
+      - `HINT_INDEX=<n>` to evaluate the no-hint surface for a specific `paragraphWrapHint`
+      - automatic start-line inference from the first actual/expected mismatch
+      - explicit boundary deltas, per-line feasibility, and total dense-score comparison
+  - current measured truth for `paragraphWrapHints[3]`:
+    - omitted-hint no-hint window begins at global line `58`
+    - actual boundary offsets: `[27, 54, 79, 107]`
+    - expected boundary offsets: `[28, 56, 84, 112]`
+    - deltas: `[1, 2, 5, 5]`
+    - actual dense total: `5021.949079552005`
+    - expected dense total: `5818.898209792002`
+  - three additional runtime directions were tested and then rejected/reverted because they did not improve the live blocker:
+    - score-based dense post-fill in `fillDenseParagraphLinesFromRight(...)`
+      - made `hint[3]` drift start earlier at page `3`, line `10`
+    - lower dense terminal slack weight in `denseLineScore(...)`
+      - produced no measurable no-hint change for `hint[3]`
+    - dense whole-paragraph slack-leap transition penalty in `optimizeDenseParagraphLines(...)`
+      - also produced no measurable no-hint change for `hint[3]`
+  - translation-safe net result:
+    - no sample literals added
+    - no runtime behavior change retained
+    - only the diagnostic layer was improved
+  - executable guardrail after reverting all three experiments:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - next attack is now narrower:
+    - `hint[3]` is not blocked by feasibility
+    - it is also not improved by local pair scoring or scalar slack tuning
+    - the next runtime change should target a higher-level dense paragraph objective, not another local carry heuristic
+
 - Added a scorer-feasibility diagnostic for the remaining dense wrap debt and used it to reject four ineffective runtime directions before they could land:
   - new script:
     - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`

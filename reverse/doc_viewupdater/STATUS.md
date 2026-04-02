@@ -2,6 +2,38 @@
 
 ## Completed This Round
 
+- Extended the dense-wrap feasibility inspector so it can evaluate the remaining no-hint blocker windows directly from the live wrap debt:
+  - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
+  - it now supports:
+    - `HINT_INDEX=<n>` to omit one `paragraphWrapHint`
+    - automatic start-line inference from the first mismatch
+    - explicit boundary deltas and per-line feasibility/score output
+  - current measured truth for `paragraphWrapHints[3]`:
+    - no-hint boundary deltas are `[1, 2, 5, 5]`
+    - actual dense total is `5021.949079552005`
+    - expected dense total is `5818.898209792002`
+    - so the blocker is still in the dense objective, not in feasibility
+
+- Explicitly rejected and reverted three more runtime directions while keeping the code translation-safe:
+  - score-based dense post-fill in `fillDenseParagraphLinesFromRight(...)`
+    - this made the `hint[3]` residual start earlier at page `3`, line `10`
+  - lower dense terminal slack weight in `denseLineScore(...)`
+    - no measurable no-hint improvement for `hint[3]`
+  - dense whole-paragraph slack-leap transition penalty in `optimizeDenseParagraphLines(...)`
+    - no measurable no-hint improvement for `hint[3]`
+  - none of the three remain in runtime
+  - this round leaves `src/` behavior unchanged and only strengthens diagnostics
+  - all guardrails stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - next step is now sharper:
+    - `hint[3]` needs a higher-level dense paragraph objective
+    - not another local pair penalty, scalar budget tweak, or corpus-bound heuristic
+
 - Added a stable dense-wrap scorer diagnostic and used it to reject four ineffective runtime experiments before they could become translation debt:
   - new script:
     - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
