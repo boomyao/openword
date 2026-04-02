@@ -7,7 +7,7 @@ const FALSY_VALUES = new Set(["0", "false", "off"]);
 export function readOnOffAttribute(
   node: XmlNode | null | undefined,
   name = "val",
-  fallback = false,
+  fallback = true,
 ): boolean {
   const value = getAttribute(node, name);
   if (value === undefined) {

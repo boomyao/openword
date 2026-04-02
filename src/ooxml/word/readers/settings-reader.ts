@@ -14,7 +14,10 @@ export function readSettingsPart(
   const root = parseXmlDocument(xml, options.xmlParser);
   const raw: SettingsDefinitionIR["raw"] = {};
   for (const child of childElements(root)) {
-    raw[child.localName] = readStringAttribute(child, "val") ?? readOnOffAttribute(child, "val", true);
+    raw[child.localName] =
+      readStringAttribute(child, "val") ??
+      readStringAttribute(child, "percent") ??
+      readOnOffAttribute(child, "val", true);
   }
 
   return {

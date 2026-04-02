@@ -1,0 +1,47 @@
+# OOXML Fixture Coverage Matrix
+
+This matrix tracks what the checked-in parser corpus currently covers.
+
+## Current Cases
+
+| Fixture | Paragraph / Run | Styles | Numbering | Table | Settings | Theme | Font Table | Sections | Header / Footer | Comments | Footnotes | Endnotes | Custom XML |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `fx-001-basic-style-numbering-table` | yes | yes | yes | yes | yes | yes | yes | basic page settings | no | no | no | no | no |
+| `fx-002-section-comments-notes-header-footer` | yes | no | no | no | no | no | no | yes | yes | yes | yes | yes | yes |
+
+## Covered Semantics
+
+- package read through normalized OPC part names
+- main document body import
+- paragraph text and run properties
+- paragraph styles and basic style metadata
+- numbering definitions and paragraph numbering refs
+- table rows and cells
+- document settings
+- theme colors and major/minor latin fonts
+- font table metadata
+- section properties with page size, margins, and orientation
+- header/footer target resolution
+- comment bodies and comment anchors
+- footnote and endnote bodies and references
+- custom XML part discovery
+
+## Not Yet Covered
+
+- style inheritance conflict cases
+- complex numbering overrides
+- hyperlink relationship resolution
+- fields and field normalization
+- revisions / tracked changes
+- drawings / anchors / text boxes
+- math
+- `altChunk`
+- VBA / macros
+- `customXml` semantics beyond part discovery
+- compatibility-mode edge cases
+
+## Corpus Rules
+
+- each new fixture should target one feature or one explicit interaction set
+- real user `.docx` files belong in a separate smoke bucket, not in this corpus
+- every new supported semantic should land with a fixture and a stable snapshot

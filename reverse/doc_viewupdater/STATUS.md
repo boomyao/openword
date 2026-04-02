@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Landed the first parser-first OOXML fixture corpus and runtime launcher:
+  - added parser fixture corpus under:
+    - `reverse/doc_viewupdater/baseline/ooxml-fixtures/**`
+  - added first fixture cases:
+    - `fx-001-basic-style-numbering-table`
+    - `fx-002-section-comments-notes-header-footer`
+  - added parser fixture harness:
+    - `reverse/doc_viewupdater/scripts/ooxml-fixture-harness.ts`
+    - `reverse/doc_viewupdater/scripts/run-ooxml-fixture-regressions.ts`
+  - added runtime entrypoints:
+    - `reverse/doc_viewupdater/scripts/ts-runtime-launcher.mjs`
+    - `reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+  - added parser testing helpers:
+    - `src/ooxml/testing/directory-zip-reader.ts`
+    - `src/ooxml/testing/document-snapshot.ts`
+  - implementation details:
+    - fixtures now live as text-readable OPC directory trees rather than binary `.docx` blobs
+    - `DocumentIR` now has stable snapshot output for review and regression locking
+    - runtime selection now prefers `bun` and falls back to `node + tsx` via the direct `tsx` CLI entrypoint
+    - the OOXML fixture wrapper auto-resolves `OOXML_XMLDOM_MODULE` from common local paths
+    - parser fixed a real Word on/off semantic bug:
+      - empty on/off tags like `<w:b/>` now resolve to `true`
+      - settings raw extraction now prefers concrete scalar attributes such as `percent`
+  - verification:
+    - source-level TypeScript check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/node-shims.d.ts src/ooxml/index.ts src/ooxml/testing/directory-zip-reader.ts src/ooxml/testing/document-snapshot.ts src/ooxml/word/readers/settings-reader.ts src/ooxml/xml/values.ts src/doc_viewupdater/types.ts`
+    - parser fixture wrapper passes in auto mode:
+      - `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+    - snapshot write path passes:
+      - `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs --write`
+    - explicit Node fallback also passes when `OOXML_XMLDOM_MODULE` is provided
+  - interpretation:
+    - parser-first work now has a proper fixture/snapshot regression loop
+    - future parser work can be driven by coverage matrix expansion and snapshot diffs instead of one-off manual probes
+
 - Landed a repo-local file-backed `.docx` import path for the TypeScript OOXML parser:
   - added:
     - `src/ooxml/opc/node-zip-reader.ts`
