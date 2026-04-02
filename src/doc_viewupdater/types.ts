@@ -448,6 +448,7 @@ export interface SchedulerPageTask {
   usablePending: boolean;
   prevSettledPos: number | null;
   compatWithPrev: boolean;
+  compatWithNext: boolean;
   reused: boolean;
   remade: boolean;
   coreRectPushed: boolean;
@@ -467,6 +468,10 @@ export interface SchedulerPageTask {
 export interface SchedulerRecoveryTask {
   scheduling: boolean;
   settledPos: number;
+  dropCount: number;
+  updatingPageIndex: number | null;
+  reusedUpdatingPage: boolean;
+  remadeUpdatingPage: boolean;
   pages: SchedulerPageTask[];
   pendingHosts: PendingHostRecovery[];
   nextPendingLine?: PendingLine | null;

@@ -5,6 +5,42 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the thirteenth source-first runtime translation slice for page adjacency and push scheduling:
+  - `src/doc_viewupdater/types.ts` now exposes explicit next-page / push scheduler state:
+    - `SchedulerPageTask.compatWithNext`
+    - `SchedulerRecoveryTask.dropCount`
+    - `SchedulerRecoveryTask.updatingPageIndex`
+    - `SchedulerRecoveryTask.reusedUpdatingPage`
+    - `SchedulerRecoveryTask.remadeUpdatingPage`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit page-adjacency / push scheduling helpers:
+    - `compatWithNextPageTask(...)`
+    - `summarizeUpdatingPageSchedule(...)`
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` no longer exposes scheduler recovery as only pages plus pending-host buckets:
+    - it now materializes:
+      - first usable updating page
+      - drop count before that page
+      - whether the active updating page was reused or remade
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `compatWithNext`
+        - `dropCount`
+        - `updatingPageIndex`
+        - `reusedUpdatingPage`
+        - `remadeUpdatingPage`
+      - against the actual scheduler-page chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports the same page-adjacency / push state for live `L07` / `L08`
+  - executable state after landing page adjacency / push scheduling:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime now carries source-shaped page adjacency and active updating-page scheduling state
+    - the next useful runtime target is still `updatePage / updateHost` ownership deepening, not wrap-hint cleanup
+
 - Landed the twelfth source-first runtime translation slice for page reuse scheduling:
   - `src/doc_viewupdater/types.ts` now exposes explicit page reuse / remake state:
     - `SchedulerPageTask.usablePending`

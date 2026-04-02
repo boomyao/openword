@@ -28,6 +28,14 @@ export interface StaticParagraphDocument {
   paragraphs: StaticParagraph[];
 }
 
+export interface PageSchedulingSummary {
+  pages: SchedulerPageTask[];
+  dropCount: number;
+  updatingPageIndex: number | null;
+  reusedUpdatingPage: boolean;
+  remadeUpdatingPage: boolean;
+}
+
 function cloneSchedulerHostTask(host: SchedulerHostTask): SchedulerHostTask {
   return {
     ...host,
@@ -104,6 +112,23 @@ export function compatWithPrevPageTask(
   );
 }
 
+export function compatWithNextPageTask(
+  page: SchedulerPageTask,
+  nextPage: SchedulerPageTask | null,
+): boolean {
+  if (!nextPage) {
+    return false;
+  }
+  return (
+    page.left &&
+    page.hosts.length > 0 &&
+    nextPage.entered &&
+    nextPage.hosts.length > 0 &&
+    !nextPage.hosts.some((host) => host.conflicting) &&
+    page.settledPos === nextPage.pendingPos
+  );
+}
+
 export function reuseUpdatingPageTask(
   lastPage: SchedulerPageTask | null,
   page: SchedulerPageTask,
@@ -117,6 +142,7 @@ export function reuseUpdatingPageTask(
     usablePending,
     prevSettledPos,
     compatWithPrev,
+    compatWithNext: false,
     reused,
     remade: !reused,
   };
@@ -179,7 +205,26 @@ export function scheduleUpdatingPages(
     const lastPage = scheduled.at(-1) ?? null;
     scheduled.push(reuseUpdatingPageTask(lastPage, page));
   }
-  return scheduled;
+  return scheduled.map((page, index, all) => ({
+    ...page,
+    compatWithNext: compatWithNextPageTask(page, all[index + 1] ?? null),
+  }));
+}
+
+export function summarizeUpdatingPageSchedule(
+  pages: SchedulerPageTask[] = [],
+): PageSchedulingSummary {
+  const scheduled = scheduleUpdatingPages(pages);
+  const firstUsableIndex = scheduled.findIndex((page) => page.usablePending);
+  const activeIndex = firstUsableIndex >= 0 ? firstUsableIndex : 0;
+  const updatingPage = scheduled.length > 0 ? (scheduled[activeIndex] ?? null) : null;
+  return {
+    pages: scheduled,
+    dropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
+    updatingPageIndex: updatingPage?.pageIndex ?? null,
+    reusedUpdatingPage: updatingPage?.reused ?? false,
+    remadeUpdatingPage: updatingPage?.remade ?? false,
+  };
 }
 
 function hasLeadingFieldLabel(text: string): boolean {

@@ -116,6 +116,10 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
   return {
     scheduling: task.scheduling,
     settledPos: task.settledPos,
+    dropCount: task.dropCount,
+    updatingPageIndex: task.updatingPageIndex,
+    reusedUpdatingPage: task.reusedUpdatingPage,
+    remadeUpdatingPage: task.remadeUpdatingPage,
     nextPendingLine: task.nextPendingLine
       ? {
           pageIndex: task.nextPendingLine.pageIndex,
@@ -138,6 +142,7 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       usablePending: page.usablePending,
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
+      compatWithNext: page.compatWithNext,
       reused: page.reused,
       remade: page.remade,
       coreRectPushed: page.coreRectPushed,
@@ -296,6 +301,7 @@ async function main() {
       !!schedulerTaskSummary &&
       schedulerTaskSummary.pages.every((page, pageIndex, pages) => {
         const previousPage = pageIndex > 0 ? pages[pageIndex - 1] : null;
+        const nextPage = pageIndex + 1 < pages.length ? pages[pageIndex + 1] : null;
         const expectedPrevSettledPos = previousPage?.settledPos ?? null;
         const expectedUsablePending = previousPage
           ? page.pendingPos >= previousPage.settledPos
@@ -306,14 +312,42 @@ async function main() {
             !page.hosts.some((host) => host.conflicting) &&
             page.pendingPos === previousPage.settledPos
           : page.pendingPos === 0;
+        const expectedCompatWithNext = nextPage
+          ? page.left &&
+            page.hosts.length > 0 &&
+            nextPage.entered &&
+            nextPage.hosts.length > 0 &&
+            !nextPage.hosts.some((host) => host.conflicting) &&
+            page.settledPos === nextPage.pendingPos
+          : false;
         return (
           page.prevSettledPos === expectedPrevSettledPos &&
           page.usablePending === expectedUsablePending &&
           page.compatWithPrev === expectedCompatWithPrev &&
+          page.compatWithNext === expectedCompatWithNext &&
           page.reused === page.compatWithPrev &&
           page.remade === !page.reused
         );
       });
+    const schedulerTaskChainConsistent =
+      !!schedulerTaskSummary &&
+      schedulerTaskSummary.dropCount ===
+        Math.max(
+          schedulerTaskSummary.pages.findIndex((page) => page.usablePending),
+          0,
+        ) &&
+      schedulerTaskSummary.updatingPageIndex ===
+        (schedulerTaskSummary.pages[
+          Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+        ]?.pageIndex ?? null) &&
+      schedulerTaskSummary.reusedUpdatingPage ===
+        (schedulerTaskSummary.pages[
+          Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+        ]?.reused ?? false) &&
+      schedulerTaskSummary.remadeUpdatingPage ===
+        (schedulerTaskSummary.pages[
+          Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+        ]?.remade ?? false);
     const schedulerTaskConsistent =
       !!schedulerTaskSummary &&
       schedulerTaskSummary.scheduling === (pendingLines.length > 0) &&
@@ -321,7 +355,8 @@ async function main() {
       JSON.stringify(schedulerTaskSummary.nextPendingLine) === JSON.stringify(expectedPendingLines[0] ?? null) &&
       JSON.stringify(schedulerTaskSummary.pages.map((page) => page.pageIndex)) ===
         JSON.stringify(Array.from(new Set(expectedPendingLines.map((line) => line.pageIndex)))) &&
-      schedulerPagesConsistent;
+      schedulerPagesConsistent &&
+      schedulerTaskChainConsistent;
 
     reports.push({
       sampleId: sample.sampleId,

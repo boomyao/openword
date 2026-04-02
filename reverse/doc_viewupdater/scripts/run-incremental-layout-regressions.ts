@@ -233,6 +233,10 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
   return {
     scheduling: task.scheduling,
     settledPos: task.settledPos,
+    dropCount: task.dropCount,
+    updatingPageIndex: task.updatingPageIndex,
+    reusedUpdatingPage: task.reusedUpdatingPage,
+    remadeUpdatingPage: task.remadeUpdatingPage,
     nextPendingLine: task.nextPendingLine
       ? {
           pageIndex: task.nextPendingLine.pageIndex,
@@ -255,6 +259,7 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       usablePending: page.usablePending,
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
+      compatWithNext: page.compatWithNext,
       reused: page.reused,
       remade: page.remade,
       coreRectPushed: page.coreRectPushed,
@@ -394,6 +399,31 @@ function collectPendingRecoveryConsistencyErrors(
   const expectedPageIndexes = Array.from(
     new Set(pendingLines.map((pendingLine) => pendingLine.pageIndex)),
   ).sort((left, right) => left - right);
+  const expectedDropIndex = schedulerTask.pages.findIndex((page) => page.usablePending);
+  const expectedDropCount = expectedDropIndex > 0 ? expectedDropIndex : 0;
+  const expectedUpdatingPage = schedulerTask.pages.length
+    ? schedulerTask.pages[expectedDropIndex >= 0 ? expectedDropIndex : 0]
+    : null;
+  if (schedulerTask.dropCount !== expectedDropCount) {
+    errors.push(
+      `scheduler_task.dropCount mismatch: actual=${schedulerTask.dropCount} expected=${expectedDropCount}`,
+    );
+  }
+  if (schedulerTask.updatingPageIndex !== (expectedUpdatingPage?.pageIndex ?? null)) {
+    errors.push(
+      `scheduler_task.updatingPageIndex mismatch: actual=${schedulerTask.updatingPageIndex} expected=${expectedUpdatingPage?.pageIndex ?? null}`,
+    );
+  }
+  if (schedulerTask.reusedUpdatingPage !== (expectedUpdatingPage?.reused ?? false)) {
+    errors.push(
+      `scheduler_task.reusedUpdatingPage mismatch: actual=${schedulerTask.reusedUpdatingPage} expected=${expectedUpdatingPage?.reused ?? false}`,
+    );
+  }
+  if (schedulerTask.remadeUpdatingPage !== (expectedUpdatingPage?.remade ?? false)) {
+    errors.push(
+      `scheduler_task.remadeUpdatingPage mismatch: actual=${schedulerTask.remadeUpdatingPage} expected=${expectedUpdatingPage?.remade ?? false}`,
+    );
+  }
   const actualPageIndexes = schedulerTask.pages.map((page) => page.pageIndex);
   if (JSON.stringify(actualPageIndexes) !== JSON.stringify(expectedPageIndexes)) {
     errors.push(
@@ -402,6 +432,7 @@ function collectPendingRecoveryConsistencyErrors(
   }
   schedulerTask.pages.forEach((page, pageIndex) => {
     const previousPage = pageIndex > 0 ? schedulerTask.pages[pageIndex - 1] : null;
+    const nextPage = pageIndex + 1 < schedulerTask.pages.length ? schedulerTask.pages[pageIndex + 1] : null;
     const expectedPrevSettledPos = previousPage?.settledPos ?? null;
     const expectedUsablePending = previousPage
       ? page.pendingPos >= previousPage.settledPos
@@ -412,6 +443,14 @@ function collectPendingRecoveryConsistencyErrors(
         !page.hosts.some((host) => host.conflicting) &&
         page.pendingPos === previousPage.settledPos
       : page.pendingPos === 0;
+    const expectedCompatWithNext = nextPage
+      ? page.left &&
+        page.hosts.length > 0 &&
+        nextPage.entered &&
+        nextPage.hosts.length > 0 &&
+        !nextPage.hosts.some((host) => host.conflicting) &&
+        page.settledPos === nextPage.pendingPos
+      : false;
     if (!page.entered || !page.left) {
       errors.push(`scheduler_task.pages[${pageIndex}] page scope is not closed`);
     }
@@ -446,6 +485,11 @@ function collectPendingRecoveryConsistencyErrors(
     if (page.compatWithPrev !== expectedCompatWithPrev) {
       errors.push(
         `scheduler_task.pages[${pageIndex}] compatWithPrev mismatch: actual=${page.compatWithPrev} expected=${expectedCompatWithPrev}`,
+      );
+    }
+    if (page.compatWithNext !== expectedCompatWithNext) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] compatWithNext mismatch: actual=${page.compatWithNext} expected=${expectedCompatWithNext}`,
       );
     }
     if (page.reused !== page.compatWithPrev) {

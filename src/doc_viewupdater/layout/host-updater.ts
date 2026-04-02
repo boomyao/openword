@@ -1,7 +1,6 @@
 import { makeLinePolicies, makePackUpdater, createSchedulerPackTask } from "./pack-updater";
 import {
   cleanSchedulerPageTask,
-  scheduleUpdatingPages,
   pushContentPageTask,
   pushDecorativePageTask,
   updateContentPageTask,
@@ -199,6 +198,7 @@ export function updatePage(pageIndex: number, hosts: PendingHostRecovery[]): Sch
     usablePending: false,
     prevSettledPos: null,
     compatWithPrev: false,
+    compatWithNext: false,
     reused: false,
     remade: true,
     coreRectPushed: false,
@@ -226,5 +226,5 @@ export function updatePages(pendingHosts: PendingHostRecovery[] = []): Scheduler
   const pageIndexes = Array.from(new Set(pendingHosts.map((host) => host.pageIndex))).sort(
     (left, right) => left - right,
   );
-  return scheduleUpdatingPages(pageIndexes.map((pageIndex) => updatePage(pageIndex, pendingHosts)));
+  return pageIndexes.map((pageIndex) => updatePage(pageIndex, pendingHosts));
 }

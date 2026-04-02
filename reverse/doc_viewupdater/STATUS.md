@@ -2,6 +2,37 @@
 
 ## Completed This Round
 
+- Landed the thirteenth source-first runtime translation slice for page adjacency and push scheduling:
+  - `src/doc_viewupdater/types.ts` now carries explicit next-page / active-push state:
+    - `SchedulerPageTask.compatWithNext`
+    - `SchedulerRecoveryTask.dropCount`
+    - `SchedulerRecoveryTask.updatingPageIndex`
+    - `SchedulerRecoveryTask.reusedUpdatingPage`
+    - `SchedulerRecoveryTask.remadeUpdatingPage`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit helpers:
+    - `compatWithNextPageTask(...)`
+    - `summarizeUpdatingPageSchedule(...)`
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now materializes source-shaped active page scheduling:
+    - first usable updating page
+    - page drop count before it
+    - reused/remade status of that active page
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks `compatWithNext`
+      - checks `dropCount` / `updatingPageIndex`
+      - checks `reusedUpdatingPage` / `remadeUpdatingPage`
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports the same page-adjacency / push state for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past previous-page reuse state into explicit page adjacency and active updating-page scheduling
+    - wrap-hint debt remains de-prioritized config-layer compatibility debt
+
 - Landed the twelfth source-first runtime translation slice for page reuse scheduling:
   - `src/doc_viewupdater/types.ts` now carries explicit page reuse / remake state:
     - `SchedulerPageTask.usablePending`
