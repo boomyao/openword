@@ -1,9 +1,5 @@
-import type { Pack, Rect, TextLine } from "../types";
-
-export interface LinePolicy {
-  name: string;
-  allowBreak: boolean;
-}
+import type { LayoutLinePolicy, Pack, Rect, TextLine } from "../types";
+import { makeLinePolicies as makeStaticLinePolicies } from "./line-policy";
 
 export function makePackUpdater(pack: Pack) {
   return {
@@ -17,12 +13,8 @@ export function makePackUpdater(pack: Pack) {
   };
 }
 
-export function makeLinePolicies(): LinePolicy[] {
-  return [
-    { name: "default", allowBreak: true },
-    { name: "inline", allowBreak: true },
-    { name: "table", allowBreak: false },
-  ];
+export function makeLinePolicies(): LayoutLinePolicy[] {
+  return makeStaticLinePolicies();
 }
 
 export function collectWrapCardsByRect(_rect?: Rect): TextLine[] {
@@ -32,4 +24,3 @@ export function collectWrapCardsByRect(_rect?: Rect): TextLine[] {
 export function onCommitTextLineForTable(line: TextLine): TextLine {
   return line;
 }
-

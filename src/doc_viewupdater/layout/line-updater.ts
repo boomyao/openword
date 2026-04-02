@@ -7,6 +7,13 @@ import {
   resolveFontMetrics,
   sanitizeLayoutText,
 } from "../measurement/font-metrics";
+import { resolveLinePolicy } from "./line-policy";
+import {
+  createTextLineStatus,
+  finalizeTextLineStatus,
+  processTextLineChar,
+  resetTextLineStatus,
+} from "./text-line-status";
 import type {
   FontMetrics,
   Pack,
@@ -17,6 +24,7 @@ import type {
   StaticStyleSpan,
   StaticTextLine,
   TextLine,
+  TextLineStatus,
 } from "../types";
 
 export interface ParagraphLayoutOptions {
@@ -24,6 +32,37 @@ export interface ParagraphLayoutOptions {
   fontFamily?: string;
   fontSize?: number;
   styleSpans?: StaticStyleSpan[];
+}
+
+function buildStaticTextLine(
+  paragraph: StaticParagraph,
+  status: TextLineStatus,
+  text: string,
+  index: number,
+  top: number,
+  lineHeight: number,
+  baseline: number,
+  fontSize: number,
+  measuredWidth: number,
+  indentX: number,
+): StaticTextLine {
+  return {
+    index,
+    range: {
+      pos: paragraph.begin + status.begin,
+      len: Math.max(0, text.length),
+    },
+    text,
+    top,
+    bottom: top + lineHeight,
+    baseline,
+    indentX,
+    fontSize,
+    measuredWidth,
+    policy: status.paragraphStyle,
+    linePolicy: status.policy,
+    lineUpdater: status.lineUpdater,
+  };
 }
 
 function resolveConfiguredWrapHint(
@@ -1520,6 +1559,7 @@ export function breakParagraphIntoLines(
 ): StaticTextLine[] {
   const config = options.config ?? DEFAULT_STATIC_LAYOUT_CONFIG;
   const style = resolveParagraphStyle(paragraph);
+  const linePolicy = resolveLinePolicy(paragraph);
   const fallbackFontSize =
     options.fontSize ??
     (style === "title" ? config.titleFontSize : config.defaultFontSize);
@@ -1545,6 +1585,8 @@ export function breakParagraphIntoLines(
         fontSize: fallbackFontSize,
         measuredWidth: 0,
         policy: style,
+        linePolicy: linePolicy.name,
+        lineUpdater: linePolicy.name,
       },
     ];
   }
@@ -1573,6 +1615,8 @@ export function breakParagraphIntoLines(
         fontSize: fallbackFontSize,
         measuredWidth: lineTextWidth(lineText, metrics),
         policy: style,
+        linePolicy: linePolicy.name,
+        lineUpdater: linePolicy.name,
       };
     });
   }
@@ -1597,47 +1641,57 @@ export function breakParagraphIntoLines(
           fontSize: fallbackFontSize,
           measuredWidth: lineTextWidth(lineText, metrics),
           policy: style,
+          linePolicy: linePolicy.name,
+          lineUpdater: linePolicy.name,
         };
       })
     : [];
+  const status = createTextLineStatus({
+    availableWidth: config.contentWidth - firstLineIndent,
+    fallbackFontSize,
+    lineIndex: 0,
+    paragraphStyle: style,
+    policy: linePolicy,
+  });
   let begin = leadingHintLines
     ? leadingHintLines.reduce((sum, item) => sum + item.length, 0)
     : 0;
   while (begin < text.length) {
-    let end = begin;
-    let width = 0;
-    let lastBreak = -1;
-    let maxFontSize = fallbackFontSize;
+    resetTextLineStatus(
+      status,
+      begin,
+      config.contentWidth - (lines.length === 0 ? firstLineIndent : 0),
+      fallbackFontSize,
+    );
+    status.lineIndex = lines.length;
 
-    while (end < text.length) {
-      const absPos = paragraph.begin + end;
+    while (status.end < text.length) {
+      const absPos = paragraph.begin + status.end;
       const span = styleSpanForPosition(options.styleSpans, absPos);
       const charFontSize = span?.fontSize ?? fallbackFontSize;
       const charFontFamily = span?.fontFamily ?? fallbackFontFamily;
       const charMetrics = resolveFontMetrics(charFontFamily, charFontSize);
-      maxFontSize = Math.max(maxFontSize, charFontSize);
-      const availableWidth = config.contentWidth - (lines.length === 0 ? firstLineIndent : 0);
       const overflowTolerance = style === "body" ? 1.2 : 0;
-      const nextWidth = width + measureGlyphWidth(text[end], charMetrics);
-      if (nextWidth > availableWidth + overflowTolerance && end > begin) {
+      const continued = processTextLineChar(status, {
+        char: text[status.end] ?? "",
+        charIndex: status.end,
+        metrics: charMetrics,
+        fontSize: charFontSize,
+        overflowTolerance,
+        isBreakOpportunity: linePolicy.allowBreak && isBreakOpportunity(text, status.end),
+      });
+      if (!continued) {
         break;
       }
-      width = nextWidth;
-      if (isBreakOpportunity(text, end)) {
-        lastBreak = end + 1;
-      }
-      end += 1;
     }
 
-    if (end < text.length && lastBreak > begin) {
-      end = lastBreak;
-      width = lineTextWidth(text.slice(begin, end), metrics);
-    } else if (end === begin) {
-      end = begin + 1;
-      width = lineTextWidth(text.slice(begin, end), metrics);
+    let end = finalizeTextLineStatus(status, text.length).end;
+    if (end > text.length) {
+      end = text.length;
     }
+    let width = lineTextWidth(text.slice(begin, end), metrics);
 
-    const availableWidth = config.contentWidth - (lines.length === 0 ? firstLineIndent : 0);
+    const availableWidth = status.availableWidth;
     const balancedEnd = lines.length === 0
       ? end
       : chooseBalancedBreak(text, begin, end, availableWidth, metrics);
@@ -1666,26 +1720,25 @@ export function breakParagraphIntoLines(
     }
 
     const lineText = text.slice(begin, end);
-    lineHeight = maxFontSize > fallbackFontSize
-      ? Math.max(config.titleLineHeight, maxFontSize * 1.696969696969697)
+    lineHeight = status.maxFontSize > fallbackFontSize
+      ? Math.max(config.titleLineHeight, status.maxFontSize * 1.696969696969697)
       : measureLineHeight(metrics, style, config);
     const lineBaseline = measureBaseline(lineHeight, config);
     const top = lines.length * lineHeight;
-    lines.push({
-      index: lines.length,
-      range: {
-        pos: paragraph.begin + begin,
-        len: Math.max(0, lineText.length),
-      },
-      text: lineText,
-      top,
-      bottom: top + lineHeight,
-      baseline: lineBaseline,
-      indentX: lines.length === 0 ? firstLineIndent : 0,
-      fontSize: maxFontSize,
-      measuredWidth: width,
-      policy: style,
-    });
+    lines.push(
+      buildStaticTextLine(
+        paragraph,
+        status,
+        lineText,
+        lines.length,
+        top,
+        lineHeight,
+        lineBaseline,
+        status.maxFontSize,
+        width,
+        lines.length === 0 ? firstLineIndent : 0,
+      ),
+    );
     begin = end;
   }
 

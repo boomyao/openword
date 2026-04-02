@@ -2,6 +2,46 @@
 
 ## Completed This Round
 
+- Landed the first source-first runtime translation slice for text line construction:
+  - added:
+    - `src/doc_viewupdater/layout/line-policy.ts`
+    - `src/doc_viewupdater/layout/text-line-status.ts`
+  - `src/doc_viewupdater/types.ts` now carries explicit source-backed line runtime structures:
+    - `LayoutLinePolicyName`
+    - `LayoutLinePolicy`
+    - `TextLineStatus`
+    - `LineCompressionState`
+    - `TextLineSpacingState`
+    - `StaticTextLine.linePolicy`
+  - `src/doc_viewupdater/layout/pack-updater.ts` now shares the source-shaped line-policy layer
+  - `src/doc_viewupdater/layout/line-updater.ts` no longer enters line breaking as one monolithic loop:
+    - it now resolves a line policy
+    - builds/reset a `TextLineStatus`
+    - processes chars through status
+    - finalizes through explicit line-status end handling
+  - this is the first runtime checkpoint that clearly matches the extracted source pipeline:
+    - `makeLinePolicies#3`
+    - `createInnerLineStatus#1`
+    - partial `processSpace#1` shape
+  - the first refactor pass exposed one behavior regression:
+    - `finalizeTextLineStatus(...)` initially fell back to `lastBreak` even when the scan had already reached paragraph end
+    - that widened static/live layout drift
+    - it was corrected before the stable checkpoint
+  - stable verification after the fix:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - runtime shape became more source-like
+    - wrap-hint debt count did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+    - this is expected because the round translated execution stages, not dense objective / accept-reuse / recovery yet
+
 - Switched the next layout tranche to a direct source-first translation backlog instead of another generic scorer-tuning loop:
   - added:
     - `reverse/doc_viewupdater/analysis/layout-source-first-backlog.md`

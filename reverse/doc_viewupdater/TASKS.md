@@ -5,6 +5,51 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the first source-first runtime translation slice for line construction without changing the remaining wrap-debt shape:
+  - new runtime modules:
+    - `src/doc_viewupdater/layout/line-policy.ts`
+    - `src/doc_viewupdater/layout/text-line-status.ts`
+  - `src/doc_viewupdater/types.ts` now exposes explicit source-backed layout structures:
+    - `LayoutLinePolicyName`
+    - `LayoutLinePolicy`
+    - `TextLineStatus`
+    - `LineCompressionState`
+    - `TextLineSpacingState`
+    - `StaticTextLine.linePolicy`
+  - `src/doc_viewupdater/layout/pack-updater.ts` now reuses the source-shaped policy layer instead of keeping an unrelated local `default/inline/table` stub
+  - `src/doc_viewupdater/layout/line-updater.ts` now routes line construction through:
+    - `resolveLinePolicy(...)`
+    - `createTextLineStatus(...)`
+    - `resetTextLineStatus(...)`
+    - `processTextLineChar(...)`
+    - `finalizeTextLineStatus(...)`
+  - this is intentionally a structure-first translation step:
+    - it does **not** claim to have finished `processSpace#doSpaceCompress` semantics
+    - it does move runtime from a monolithic breaker loop toward the extracted WPS pipeline:
+      - `makeLinePolicies#3`
+      - `createInnerLineStatus#1`
+      - `processSpace#1`
+  - a regression in the first refactor pass was caught and fixed:
+    - `finalizeTextLineStatus(...)` initially rolled back to `lastBreak` even when the scan had already reached paragraph end
+    - that widened static/live layout drift
+    - the fix restored the old "only fallback to lastBreak on overflow-before-end" behavior
+  - executable state after the structure landed:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - the first source-first execution stage now exists in runtime
+    - remaining paragraph wrap debt count did **not** shrink
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+  - that is acceptable for this tranche:
+    - the goal of this round was execution-stage translation
+    - not another scorer-only attempt to force hint removal
+
 - Created a source-first layout translation backlog so the next tranche is driven by extracted WPS methods instead of generic heuristic tuning:
   - new analysis note:
     - `reverse/doc_viewupdater/analysis/layout-source-first-backlog.md`

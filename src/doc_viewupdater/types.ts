@@ -219,6 +219,51 @@ export interface FontMetrics {
   width: number;
 }
 
+export type LayoutLinePolicyName =
+  | "snippet"
+  | "table"
+  | "text";
+
+export interface LineCompressionState {
+  bForbidCompress: boolean;
+  bLESsCanCompress: boolean;
+  bExistLESs: boolean;
+  spaceMaxComSpace: number;
+  puncMaxComSpace: number;
+  otherMaxComSpace: number;
+  spaceComList: number[];
+  puncComList: number[];
+  otherComList: number[];
+}
+
+export interface TextLineSpacingState {
+  isHeightOrMargin: boolean;
+  bMetricOrPercent: boolean;
+  bFixedOrMin: boolean;
+  rule: number;
+  val: number;
+}
+
+export interface TextLineStatus {
+  begin: number;
+  end: number;
+  width: number;
+  lastBreak: number;
+  maxFontSize: number;
+  availableWidth: number;
+  lineIndex: number;
+  policy: LayoutLinePolicyName;
+  paragraphStyle: "title" | "heading" | "body" | "blank";
+  lineUpdater: string;
+  lineCompress: LineCompressionState;
+  forbidSpaceExceed: boolean;
+  lineSpacing: TextLineSpacingState;
+  gridMode: number;
+  canDoCompress: boolean;
+  isOverLineEndBySpace: boolean;
+  overLineEndFirstSpacePos?: number;
+}
+
 export type FontScriptClass =
   | "cjk"
   | "latin-upper"
@@ -270,10 +315,17 @@ export interface StaticStyleSpan {
   fontSize?: number;
 }
 
+export interface LayoutLinePolicy {
+  name: LayoutLinePolicyName;
+  allowBreak: boolean;
+  acceptsParagraph(paragraph: StaticParagraph): boolean;
+}
+
 export interface StaticTextLine extends TextLine {
   text: string;
   fontSize: number;
   measuredWidth: number;
+  linePolicy?: LayoutLinePolicyName;
 }
 
 export interface LayoutLineInvalidation {
