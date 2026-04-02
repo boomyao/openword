@@ -5,6 +5,37 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed a repo-local file-backed `.docx` import surface for the TypeScript OOXML parser:
+  - added:
+    - `src/ooxml/opc/node-zip-reader.ts`
+    - `src/ooxml/import/file-import.ts`
+    - `src/ooxml/xml/xmldom-parser.ts`
+    - `src/ooxml/node-shims.d.ts`
+  - expanded the public parser surface in `src/ooxml/index.ts` with:
+    - `createNodeZipReader(...)`
+    - `importDocxFromFile(...)`
+    - `createXmldomXmlParser(...)`
+  - implementation details:
+    - `NodeZipReader` reads OPC parts from a local `.docx` via `/usr/bin/unzip`
+    - `escapeUnzipEntryPattern(...)` now escapes bracket and wildcard characters so entries like `[Content_Types].xml` resolve correctly
+    - `createXmldomXmlParser(...)` provides an explicit Node-side XML parser path without depending on a browser `DOMParser`
+    - the DOM-to-IR XML adapter now prefers `localName` for elements and attributes so namespaced Word XML such as `w:styleId` lands correctly in readers
+  - verification:
+    - TypeScript check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/node-shims.d.ts src/ooxml/index.ts src/doc_viewupdater/types.ts`
+    - real `.docx` sample import passes with:
+      - `node /Users/boomyao/.npm/_npx/55578059f99074f3/node_modules/tsx/dist/cli.mjs --eval 'import { createXmldomXmlParser, importDocxFromFile } from "./src/ooxml/index.ts"; (async () => { ... })();'`
+    - observed sample output from `/Users/boomyao/Documents/情绪的荒凉.docx`:
+      - `mainPart: word/document.xml`
+      - `sectionCount: 1`
+      - `styleCount: 5`
+      - `customXmlPartCount: 1`
+      - first block text: `《情绪的荒凉》`
+  - interpretation:
+    - the parser-first TS work has moved from an abstract zip-reader interface to a real local-file import path
+    - the current parser can now be smoke-tested against real `.docx` files in Node without waiting for a browser-side XML runtime
+    - the next implementation step should focus on fixture-driven correctness and deeper part coverage rather than more parser bootstrapping
+
 - Landed the first repo-local TypeScript OOXML parser scaffold under `src/ooxml/**`:
   - added module groups:
     - `src/ooxml/ir/**`

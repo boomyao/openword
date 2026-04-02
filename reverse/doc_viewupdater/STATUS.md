@@ -2,6 +2,35 @@
 
 ## Completed This Round
 
+- Landed a repo-local file-backed `.docx` import path for the TypeScript OOXML parser:
+  - added:
+    - `src/ooxml/opc/node-zip-reader.ts`
+    - `src/ooxml/import/file-import.ts`
+    - `src/ooxml/xml/xmldom-parser.ts`
+    - `src/ooxml/node-shims.d.ts`
+  - expanded the public parser surface in `src/ooxml/index.ts` with:
+    - `createNodeZipReader(...)`
+    - `importDocxFromFile(...)`
+    - `createXmldomXmlParser(...)`
+  - implementation details:
+    - local `.docx` packages can now be read through `/usr/bin/unzip`
+    - special OPC entry names like `[Content_Types].xml` are now escaped before `unzip -p`
+    - the Node XML adapter now resolves namespaced element and attribute names through `localName`, which fixed dropped style IDs in real Word XML
+  - verification:
+    - TypeScript check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/node-shims.d.ts src/ooxml/index.ts src/doc_viewupdater/types.ts`
+    - real sample import passes with:
+      - `node /Users/boomyao/.npm/_npx/55578059f99074f3/node_modules/tsx/dist/cli.mjs --eval 'import { createXmldomXmlParser, importDocxFromFile } from "./src/ooxml/index.ts"; (async () => { ... })();'`
+    - observed parse result for `/Users/boomyao/Documents/情绪的荒凉.docx`:
+      - `mainPart: word/document.xml`
+      - `sectionCount: 1`
+      - `styleCount: 5`
+      - `customXmlPartCount: 1`
+      - first block text: `《情绪的荒凉》`
+  - interpretation:
+    - parser-first work now has a real Node-side smoke-test path from `.docx` file to `DocumentIR`
+    - the current highest-value next step is fixture-driven reader hardening, not more packaging infrastructure
+
 - Landed the first repo-local TypeScript OOXML parser scaffold under `src/ooxml/**`:
   - added module groups:
     - `ir`
