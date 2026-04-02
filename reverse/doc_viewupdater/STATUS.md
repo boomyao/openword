@@ -2,6 +2,32 @@
 
 ## Completed This Round
 
+- Tightened dense boundary scoring with a generic single-character dangling penalty and removed parenthesized-ASCII transfer from the dense CJK rebalancer:
+  - `src/doc_viewupdater/layout/line-updater.ts` now raises local pair cost when:
+    - the right line starts with a single mergeable CJK char
+    - the left line already ends in CJK
+    - and that single-char merge still fits in the left dense budget
+  - this is still generic:
+    - width and breakability only
+    - no corpus literals
+    - no sample-driven character lists
+  - the same round also stopped treating `（LPR...`-style prefixes as dense transfer tokens, so the dense CJK rebalancer no longer peels parenthesized ASCII prefixes back into the previous line
+  - current value is clear:
+    - `paragraphWrapHints[3]` now starts its no-hint residual later in the legal paragraph
+    - the earlier `...其他形` / `...还应当支付` drift is gone
+    - the remaining drift begins later around `...全部债务` / `...（一）实现债权的...`
+    - `paragraphWrapHints[0]` no longer blocks `layout-l08` on the live incremental surface
+    - the remaining `[0]` debt is now static-only and stays in the later mixed-script carry cluster
+  - full guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`, but with a narrower live surface:
+      - `paragraphWrapHints[0]`: `liveIncrementalOk: true`
+      - `paragraphWrapHints[3]`: the sole remaining live incremental blocker
+
 - Added a generic terminal numeric-prefix fill path for dense paragraph reflow:
   - `src/doc_viewupdater/layout/line-updater.ts` now lets the dense right-to-left fill pass consider terminal numeric prefixes without introducing any corpus-specific text
   - scope is intentionally narrow and generic:

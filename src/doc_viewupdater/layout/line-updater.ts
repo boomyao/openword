@@ -261,10 +261,6 @@ function estimateDenseLineCompressionBudget(
 }
 
 function leadingDenseTransferToken(text: string): string | null {
-  const parenthesizedAscii = text.match(/^[（(][A-Za-z]{1,4}/)?.[0];
-  if (parenthesizedAscii) {
-    return parenthesizedAscii;
-  }
   const cjkRun = text.match(/^[\u4e00-\u9fff\u3400-\u4dbf]{1,3}/u)?.[0];
   return cjkRun ?? null;
 }
@@ -370,10 +366,17 @@ function densePairScore(
   const leftSlack = Math.max(0, leftAvailableWidth + leftBudget - leftWidth);
   const rightSlack = Math.max(0, rightAvailableWidth + rightBudget - rightWidth);
   const balancePenalty = Math.abs(leftSlack - rightSlack);
-  const danglingPenalty =
-    leadingDenseTransferToken(right)?.length === 1 && /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left)
-      ? 40
-      : 0;
+  const leadingTransfer = leadingDenseTransferToken(right);
+  let danglingPenalty = 0;
+  if (leadingTransfer && /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left)) {
+    const mergedLeft = `${left}${right.slice(0, 1)}`;
+    if (
+      lineTextWidth(mergedLeft, metrics) <= leftAvailableWidth + leftBudget + 1.2 &&
+      /[\u4e00-\u9fff\u3400-\u4dbf]/u.test(right[0] ?? "")
+    ) {
+      danglingPenalty += 64;
+    }
+  }
   return leftSlack * 0.6 + rightSlack * 0.8 + balancePenalty * 0.4 + danglingPenalty;
 }
 
@@ -708,6 +711,14 @@ function extendBoundaryAcrossOpeningPunct(
   metrics: FontMetrics,
 ): number {
   if (text[end] !== "（") {
+    return end;
+  }
+  const lineText = text.slice(begin, end);
+  const nextText = text.slice(end);
+  if (
+    /^[（(][A-Za-z]{1,4}/.test(nextText) &&
+    lineTextWidth(lineText, metrics) >= availableWidth * 0.92
+  ) {
     return end;
   }
   const candidateEnd = Math.min(text.length, end + 2);

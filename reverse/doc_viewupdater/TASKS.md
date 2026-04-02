@@ -5,6 +5,34 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Tightened dense boundary scoring with a generic single-character dangling penalty and stopped dragging parenthesized ASCII prefixes across dense CJK boundaries:
+  - `src/doc_viewupdater/layout/line-updater.ts` now increases local boundary cost when:
+    - the right line starts with a single CJK char that could be safely merged into the previous dense line
+    - the previous line already ends in CJK
+  - this stays inside the translation goal boundary:
+    - no sample strings
+    - no character allowlists
+    - no corpus tokens
+    - only local width / breakability / script-class evidence
+  - the same round also stopped treating `（LPR...`-style parenthesized ASCII prefixes as dense transfer tokens, so the dense CJK rebalancer no longer tries to peel those prefixes back into the previous line
+  - current effect is high-signal:
+    - `paragraphWrapHints[3]` improved materially:
+      - the no-hint residual now starts later in the legal paragraph
+      - it no longer fails at the earlier `...其他形` / `...还应当支付` boundary
+      - the remaining drift now starts around `...全部债务` / `...（一）实现债权的...` and the following carry chain
+    - `paragraphWrapHints[0]` also improved at the tranche boundary:
+      - it no longer blocks `layout-l08-mixed-script-delete-open-paren` on the live incremental surface
+      - the remaining debt on `[0]` is now static-only and concentrated in the later mixed-script carry cluster
+  - current executable guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`, but now:
+      - `paragraphWrapHints[0]`: `liveIncrementalOk: true`
+      - `paragraphWrapHints[3]`: the last remaining live incremental blocker
+
 - Added a generic terminal numeric-prefix fill path for dense paragraph reflow:
   - `src/doc_viewupdater/layout/line-updater.ts` now extends the dense right-to-left fill pass with a terminal-only numeric carry candidate set
   - the new path is generic rather than corpus-bound:
