@@ -2,6 +2,10 @@
 
 This note records the current evidence for where WPS' Word file parsing lives.
 
+See also:
+
+- `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
+
 ## Summary
 
 The web frontend bundle we reversed under `doc_viewupdater` does not show a raw

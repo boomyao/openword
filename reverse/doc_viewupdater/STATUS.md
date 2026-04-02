@@ -2,6 +2,64 @@
 
 ## Completed This Round
 
+- Narrowed the native parser-first path from framework-level evidence to the concrete `wpsio.framework` import surface:
+  - added `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
+  - confirmed `wpsio` exposes concrete OOXML import helpers:
+    - `KTxDocumentImporter_ImportMeta`
+    - `KTxDocumentImporter_ImportStyles`
+    - `KTxDocumentImporter_ImportVBAObject`
+    - `KTxDocumentImporter_ImportWriteProtectedInfo`
+    - `KTxDocumentImporter_ImportUser`
+    - `KTxDocumentImporter_ImportJdeData`
+    - `KTxFontsImporter_ImportFont`
+    - `KTxMathMgr_Import`
+    - `KTxCustomXmlPartImporter_Import`
+    - `KTxAltChunkImporter_Import`
+    - `KDxComments_Import`
+    - `_KDxHeaderFooter_DxImportHeaderFooter`
+    - `KDxFootEndnote_ImportFootnoteBody`
+    - `KDxFootEndnote_ImportEndnoteBody`
+    - `_KDxCustomXmlParts_Import`
+    - `_KDxTheme_Import`
+    - `KDxStyles_Import`
+    - `_KDxFontTable_Import`
+  - confirmed `wpsio` also references a real Word main-part and WML read surface:
+    - `WordMainPart::GetThemePart`
+    - `WordMainPart::GetStylesPart`
+    - `WordMainPart::GetCommentsPart`
+    - `WordMainPart::GetEndNotesPart`
+    - `WordMainPart::GetSettingsPart`
+    - `WordMainPart::GetFontTablePart`
+    - `WordMainPart::GetFootNotesPart`
+    - `WordMainPart::GetNumberingPart`
+    - `WordMainPart::GetVbaProjectPart`
+    - `WordMainPart::GetHeaderFooterPart`
+    - `WordMainPart::GetCommentsExtendedPart`
+    - `WordMainPart::Read(WmlContentCallBack*, IProgressCallback*, IXmlSaxParserStackHelper*)`
+    - `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+    - `WmlStylesPart::Read(WmlStyles*)`
+    - `WmlCommentsPart::Read(WmlContentCallBack*)`
+    - `WmlEndnotesPart::Read(WmlContentCallBack*)`
+    - `WmlFootnotesPart::Read(WmlContentCallBack*)`
+    - `WmlFontTablePart::Read(FontTable*)`
+    - `ThemePart::Read(XmlAttrHandler*, IProgressCallback*)`
+    - `CustomXmlPart::Read(...)`
+  - confirmed callback-level structured traversal inside `wpsio`:
+    - `WmlContentCallBack::EnterDocument`
+    - `WmlContentCallBack::EnterComments`
+    - `WmlContentCallBack::EnterComment`
+    - `WmlContentCallBack::EnterFootnote`
+    - `WmlContentCallBack::EnterEndnote`
+    - `WmlContentCallBack::EnterHeaderFooter`
+    - `WmlContentCallBack::AddCommentRangeStart`
+    - `WmlContentCallBack::AddCommentRangeEnd`
+    - `WmlContentCallBack::AddMoveFrom`
+    - `WmlContentCallBack::AddMoveTo`
+  - interpretation:
+    - native parser-first work is no longer only framework classification; it now has a concrete importer spine inside `wpsio`
+    - the next upstream reverse target is `KTxDocumentImporter -> WordMainPart::Read -> Wml*Part::Read -> WmlContentCallBack -> KDx/KDy import helpers`
+    - the main unresolved native question is the `Dx*` / `Dy*` split and the exact landing handoff into `wpscore`
+
 - Confirmed the installed native macOS WPS client contains the real Word/OOXML parser chain that is missing from the current web `doc_viewupdater` slice:
   - added `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
   - confirmed again from the live web runtime that the frontend app initializes from structured `naked_doc + textStream + docInfo` server-init payloads instead of exposing a raw `docx` package parser in JS
