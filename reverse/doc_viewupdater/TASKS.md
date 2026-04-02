@@ -5,6 +5,49 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the first repo-local TypeScript OOXML parser scaffold under `src/ooxml/**`:
+  - added module groups:
+    - `src/ooxml/ir/**`
+    - `src/ooxml/opc/**`
+    - `src/ooxml/xml/**`
+    - `src/ooxml/word/**`
+    - `src/ooxml/import/**`
+    - `src/ooxml/bridge/**`
+  - added the first public parser-facing surfaces:
+    - `importDocxFromZip(...)`
+    - `importDocxPackage(...)`
+    - `readOpcPackage(...)`
+    - `readMainWordDocument(...)`
+    - `toDocViewUpdaterDocumentModel(...)`
+  - added the first minimal `DocumentIR` and related IR types
+  - added the first OPC/XML utilities:
+    - part-name normalization
+    - content-types parsing
+    - relationships parsing
+    - zip-reader abstraction
+    - XML parser abstraction and cursor helpers
+  - added the first word-part readers:
+    - `document-reader`
+    - `styles-reader`
+    - `numbering-reader`
+    - `settings-reader`
+    - `theme-reader`
+    - `font-table-reader`
+    - `comments-reader`
+    - `notes-reader`
+    - `header-reader`
+    - `footer-reader`
+  - added a callback scaffold mirroring the native `WmlContentCallBack` shape:
+    - `WordContentCallback`
+    - `CollectingWordContentCallback`
+  - verification:
+    - entry-level TypeScript check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/index.ts src/doc_viewupdater/types.ts`
+  - interpretation:
+    - parser-first work has moved from planning into code
+    - the scaffold is intentionally package-reader/importer-heavy and does not yet attempt full Word compatibility
+    - the next implementation step should focus on fixture-driven parsing correctness for `document/styles/numbering/settings/comments/notes/header/footer`
+
 - Wrote down the first practical TypeScript `.docx` parser plan for this repo:
   - added `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
   - conclusion:

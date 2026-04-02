@@ -1,0 +1,27 @@
+import type { SettingsDefinitionIR } from "../../ir/document";
+import { childElements, findChild } from "../../xml/node-cursor";
+import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
+import { readIntegerAttribute, readOnOffAttribute, readStringAttribute } from "../../xml/values";
+
+export interface SettingsReaderOptions {
+  xmlParser?: XmlParser;
+}
+
+export function readSettingsPart(
+  xml: string,
+  options: SettingsReaderOptions = {},
+): SettingsDefinitionIR {
+  const root = parseXmlDocument(xml, options.xmlParser);
+  const raw: SettingsDefinitionIR["raw"] = {};
+  for (const child of childElements(root)) {
+    raw[child.localName] = readStringAttribute(child, "val") ?? readOnOffAttribute(child, "val", true);
+  }
+
+  return {
+    zoomPercent: readIntegerAttribute(findChild(root, "zoom"), "percent"),
+    defaultTabStopTwip: readIntegerAttribute(findChild(root, "defaultTabStop"), "val"),
+    evenAndOddHeaders: !!findChild(root, "evenAndOddHeaders"),
+    trackRevisions: !!findChild(root, "trackRevisions"),
+    raw,
+  };
+}

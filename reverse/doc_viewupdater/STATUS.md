@@ -2,6 +2,39 @@
 
 ## Completed This Round
 
+- Landed the first repo-local TypeScript OOXML parser scaffold under `src/ooxml/**`:
+  - added module groups:
+    - `ir`
+    - `opc`
+    - `xml`
+    - `word`
+    - `import`
+    - `bridge`
+  - added the first public parser surfaces:
+    - `importDocxFromZip(...)`
+    - `importDocxPackage(...)`
+    - `readOpcPackage(...)`
+    - `readMainWordDocument(...)`
+    - `toDocViewUpdaterDocumentModel(...)`
+  - added the first minimal `DocumentIR`, OPC/XML helpers, word-part readers, importer glue, and callback scaffold
+  - current reader coverage is scaffold-level for:
+    - main document
+    - styles
+    - numbering
+    - settings
+    - theme
+    - font table
+    - comments
+    - footnotes/endnotes
+    - headers/footers
+  - verification:
+    - entry-level TypeScript check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/index.ts src/doc_viewupdater/types.ts`
+  - interpretation:
+    - parser-first work is now in executable TS code, not only in design notes
+    - the current scaffold is intentionally narrow and leaves full compatibility, drawing fidelity, and field/revision depth for later passes
+    - the next useful step is fixture-driven reader hardening rather than more broad architecture debate
+
 - Wrote down the first practical TypeScript `.docx` parser plan for this repo:
   - added `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
   - conclusion:
