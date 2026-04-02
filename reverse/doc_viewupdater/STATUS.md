@@ -2,6 +2,48 @@
 
 ## Completed This Round
 
+- Landed the seventh source-first runtime translation slice for `acceptUpdatingLine#4` geometry state:
+  - `src/doc_viewupdater/types.ts` now carries explicit line-side geometry/runtime state:
+    - `layoutType`
+    - `isControlLine`
+    - `hasFootnotes`
+    - `canCompress`
+    - `adjHeight`
+    - `beforeSpace`
+    - `afterSpace`
+    - `maxBottomBorder`
+    - `border.beforeWidth`
+    - `border.afterWidth`
+    - `StaticTextLine.lineCompress`
+    - `StaticTextLine.lineSpacing`
+  - `src/doc_viewupdater/layout/line-updater.ts` now materializes these fields from `TextLineStatus`
+  - `src/doc_viewupdater/layout/updating-line.ts` now consumes source-shaped host and line geometry:
+    - host usable height / bottom border / bottom margin
+    - before/after space
+    - before/after border
+    - control-line special case
+    - compressibility fallback
+    - adjusted line height
+  - `src/doc_viewupdater/layout/page-updater.ts`
+    - and `src/doc_viewupdater/layout/incremental-reflow.ts`
+    - now pass explicit host geometry into acceptance instead of a bare usable-height scalar
+  - this is still a structure-first checkpoint:
+    - the static runtime does not yet claim full WPS geometry semantics for those fields
+    - but the acceptance stage now consumes the same categories of state that the extracted source method uses
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - acceptance is now source-shaped in consumed geometry state
+    - policy-driven acceptance routing from `acceptUpdatingLine#3` is still pending
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the sixth source-first runtime translation slice for page-scope / host-scope execution lifecycle:
   - `src/doc_viewupdater/types.ts` now carries execution-lifecycle state instead of only scheduler topology:
     - `SchedulerPackTask.toolkitBound`

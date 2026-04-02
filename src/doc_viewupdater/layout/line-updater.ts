@@ -46,6 +46,7 @@ function buildStaticTextLine(
   measuredWidth: number,
   indentX: number,
 ): StaticTextLine {
+  const isTableLine = status.policy === "table";
   return {
     index,
     range: {
@@ -62,6 +63,27 @@ function buildStaticTextLine(
     policy: status.paragraphStyle,
     linePolicy: status.policy,
     lineUpdater: status.lineUpdater,
+    layoutType: isTableLine ? "TableLine" : "TextLine",
+    isControlLine: false,
+    hasFootnotes: false,
+    canCompress: status.canDoCompress,
+    adjHeight: lineHeight,
+    beforeSpace: 0,
+    afterSpace: 0,
+    maxBottomBorder: 0,
+    border: {
+      beforeWidth: 0,
+      afterWidth: 0,
+    },
+    lineCompress: {
+      ...status.lineCompress,
+      spaceComList: [...status.lineCompress.spaceComList],
+      puncComList: [...status.lineCompress.puncComList],
+      otherComList: [...status.lineCompress.otherComList],
+    },
+    lineSpacing: {
+      ...status.lineSpacing,
+    },
   };
 }
 

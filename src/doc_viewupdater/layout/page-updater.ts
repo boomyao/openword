@@ -118,7 +118,11 @@ export function paginateParagraphs(
         updatingLine: cloneLine(line, currentLines.length, currentTop),
         updatingLineTop: currentTop,
         hostState: {
-          usableHeight: config.contentHeight,
+          host: {
+            usableHeight: config.contentHeight,
+            maxBottomBorder: 0,
+            maxBottomMargin: 0,
+          },
         },
       });
       if (currentLines.length && !acceptance.accepted) {

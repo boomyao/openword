@@ -5,6 +5,52 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the seventh source-first runtime translation slice for `acceptUpdatingLine#4` geometry state:
+  - `src/doc_viewupdater/types.ts` now exposes explicit line-side geometry/runtime fields that were previously implicit:
+    - `layoutType`
+    - `isControlLine`
+    - `hasFootnotes`
+    - `canCompress`
+    - `adjHeight`
+    - `beforeSpace`
+    - `afterSpace`
+    - `maxBottomBorder`
+    - `border.beforeWidth`
+    - `border.afterWidth`
+    - `StaticTextLine.lineCompress`
+    - `StaticTextLine.lineSpacing`
+  - `src/doc_viewupdater/layout/line-updater.ts` now materializes these line-side runtime fields from `TextLineStatus` when building generic lines
+  - `src/doc_viewupdater/layout/updating-line.ts` no longer treats acceptance as only `top + height <= usableHeight`:
+    - it now consumes a source-shaped host geometry object:
+      - `host.usableHeight`
+      - `host.maxBottomBorder`
+      - `host.maxBottomMargin`
+    - and a source-shaped line geometry object:
+      - before/after space
+      - before/after border
+      - control-line fast path
+      - compressibility fallback
+      - adjusted line height
+  - `src/doc_viewupdater/layout/page-updater.ts`
+    - and `src/doc_viewupdater/layout/incremental-reflow.ts`
+    - now pass explicit host geometry into acceptance instead of a bare usable-height number
+  - this tranche is intentionally structure-first:
+    - current line geometry values are still mostly zero/default in the static runtime
+    - but the acceptance stage now has the same kinds of state that the extracted WPS method consumes
+  - executable state after landing the geometry layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - debt interpretation after this round:
+    - acceptance is now source-shaped in terms of consumed state
+    - but policy-driven acceptance routing (`acceptUpdatingLine#3`) is still not translated yet
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the sixth source-first runtime translation slice for page-scope / host-scope execution lifecycle:
   - `src/doc_viewupdater/types.ts` now exposes explicit execution-lifecycle state instead of only scheduler topology:
     - `SchedulerPackTask.toolkitBound`

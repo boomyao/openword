@@ -29,6 +29,18 @@ export interface TextLine {
   policy?: string;
   lineUpdater?: string;
   packStatus?: string;
+  layoutType?: "TextLine" | "TableLine" | string;
+  isControlLine?: boolean;
+  hasFootnotes?: boolean;
+  canCompress?: boolean;
+  adjHeight?: number;
+  beforeSpace?: number;
+  afterSpace?: number;
+  maxBottomBorder?: number;
+  border?: {
+    beforeWidth?: number;
+    afterWidth?: number;
+  };
 }
 
 export interface Pack {
@@ -326,6 +338,8 @@ export interface StaticTextLine extends TextLine {
   fontSize: number;
   measuredWidth: number;
   linePolicy?: LayoutLinePolicyName;
+  lineCompress?: LineCompressionState;
+  lineSpacing?: TextLineSpacingState;
 }
 
 export interface LayoutLineInvalidation {

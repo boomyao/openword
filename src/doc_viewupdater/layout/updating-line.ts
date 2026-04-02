@@ -1,7 +1,13 @@
 import type { StaticTextLine } from "../types";
 
-export interface UpdatingLineHostState {
+export interface UpdatingLineHostGeometry {
   usableHeight: number;
+  maxBottomBorder: number;
+  maxBottomMargin: number;
+}
+
+export interface UpdatingLineHostState {
+  host: UpdatingLineHostGeometry;
   lookaheadPosOfLayers?: number;
 }
 
@@ -15,6 +21,19 @@ export interface UpdatingLineFrame {
 export interface UpdatingLineAcceptance {
   accepted: boolean;
   hasReachBottom: boolean;
+}
+
+function lineHeight(line: StaticTextLine): number {
+  return line.bottom - line.top;
+}
+
+function getUsableHeightOfPack(hostState: UpdatingLineHostState): number {
+  return hostState.host.usableHeight;
+}
+
+function canCompressLine(frame: UpdatingLineFrame): boolean {
+  const line = frame.updatingLine;
+  return Boolean(line.canCompress && !line.isControlLine);
 }
 
 function sameReusableSurface(
@@ -36,11 +55,60 @@ function sameReusableSurface(
 export function acceptUpdatingLine(
   frame: UpdatingLineFrame,
 ): UpdatingLineAcceptance {
-  const { updatingLine, updatingLineTop, hostState } = frame;
-  const lineHeight = updatingLine.bottom - updatingLine.top;
-  const reachesBottom = updatingLineTop + lineHeight >= hostState.usableHeight;
+  const { lastLine, updatingLine, updatingLineTop, hostState } = frame;
+  const usableHeight = getUsableHeightOfPack(hostState);
+  const baseHeight = lineHeight(updatingLine);
+  const beforeSpace = updatingLine.beforeSpace ?? 0;
+  const afterSpace = updatingLine.afterSpace ?? 0;
+  const beforeBorder = updatingLine.border?.beforeWidth ?? 0;
+  const afterBorder = updatingLine.border?.afterWidth ?? 0;
+  let top = updatingLineTop;
+  let consumed =
+    top +
+    baseHeight +
+    beforeSpace +
+    beforeBorder +
+    afterBorder +
+    (hostState.host.maxBottomBorder || 0) +
+    (hostState.host.maxBottomMargin || 0);
+  if (updatingLine.hasFootnotes) {
+    consumed += afterSpace;
+  }
+  const reachesBottom = consumed >= usableHeight;
+
+  if (updatingLine.isControlLine) {
+    if (lastLine && lastLine.policy === updatingLine.policy) {
+      top -= lastLine.afterSpace ?? 0;
+      top -= lastLine.border?.afterWidth ?? 0;
+    }
+    return {
+      accepted: usableHeight - top >= 0,
+      hasReachBottom: reachesBottom,
+    };
+  }
   return {
-    accepted: updatingLineTop + lineHeight <= hostState.usableHeight,
+    accepted: (() => {
+      if (consumed <= usableHeight) {
+        return true;
+      }
+      if (!canCompressLine(frame)) {
+        return false;
+      }
+      const availableHeight = usableHeight - top - beforeSpace - beforeBorder;
+      const nextHeight = Math.max(updatingLine.adjHeight || baseHeight, availableHeight);
+      consumed =
+        top +
+        nextHeight +
+        beforeSpace +
+        beforeBorder +
+        afterBorder +
+        (updatingLine.hasFootnotes ? afterSpace : 0);
+      if (consumed <= usableHeight) {
+        frame.updatingLine.bottom = frame.updatingLine.top + nextHeight;
+        return true;
+      }
+      return false;
+    })(),
     hasReachBottom: reachesBottom,
   };
 }
