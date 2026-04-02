@@ -9,6 +9,7 @@ import {
 } from "../measurement/font-metrics";
 import { breakParagraphIntoLines, resolveParagraphLeadingWrapHint } from "./line-updater";
 import { buildStaticParagraphsFromText } from "./page-updater";
+import { acceptUpdatingLine, onCommitTextLine, reuseUpdatingLine } from "./updating-line";
 import type {
   LayoutLineInvalidation,
   LayoutPage,
@@ -63,14 +64,14 @@ function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
 }
 
 function cloneLine(line: StaticTextLine, index = line.index ?? 0, top = line.top): StaticTextLine {
-  const height = line.bottom - line.top;
-  return {
-    ...line,
-    range: { ...line.range },
+  return onCommitTextLine(
+    {
+      ...line,
+      range: { ...line.range },
+    },
     index,
     top,
-    bottom: top + height,
-  };
+  );
 }
 
 function clonePage(page: LayoutPage): LayoutPage {
@@ -1033,7 +1034,7 @@ function buildStableSuffixLines(
   let pos = paragraph.begin + prefixTextLength;
   return templates.map((template, index) => {
     const lineHeight = template.bottom - template.top;
-    const nextLine: StaticTextLine = {
+    const candidate: StaticTextLine = {
       ...cloneLine(template),
       index: prefixLineCount + index,
       range: { pos, len: template.text.length },
@@ -1043,6 +1044,10 @@ function buildStableSuffixLines(
         ? (paragraph.firstLineIndent ?? template.indentX ?? 0)
         : 0,
     };
+    const nextLine =
+      reuseUpdatingLine(template, candidate, {
+        usableHeight: Number.POSITIVE_INFINITY,
+      }) ?? candidate;
     pos += template.text.length;
     top += lineHeight;
     return nextLine;
@@ -1308,12 +1313,19 @@ export function buildStaticDocumentLayout(
 
     const lines = breakParagraphIntoLines(paragraph, { config, styleSpans });
     for (const line of lines) {
-      const lineHeight = line.bottom - line.top;
-      if (currentLines.length && currentTop + lineHeight > config.contentHeight) {
+      const acceptance = acceptUpdatingLine({
+        lastLine: currentLines.at(-1),
+        updatingLine: cloneLine(line, currentLines.length, currentTop),
+        updatingLineTop: currentTop,
+        hostState: {
+          usableHeight: config.contentHeight,
+        },
+      });
+      if (currentLines.length && !acceptance.accepted) {
         commitPage();
       }
       currentLines.push(cloneLine(line, currentLines.length, currentTop));
-      currentTop += lineHeight;
+      currentTop += line.bottom - line.top;
     }
   }
 
@@ -1423,12 +1435,19 @@ export function reflowStaticDocumentIncrementally(
         styleSpans: normalizedNextStyleSpans,
       });
     for (const line of lines) {
-      const lineHeight = line.bottom - line.top;
-      if (currentLines.length && currentTop + lineHeight > previous.config.contentHeight) {
+      const acceptance = acceptUpdatingLine({
+        lastLine: currentLines.at(-1),
+        updatingLine: cloneLine(line, currentLines.length, currentTop),
+        updatingLineTop: currentTop,
+        hostState: {
+          usableHeight: previous.config.contentHeight,
+        },
+      });
+      if (currentLines.length && !acceptance.accepted) {
         commitPage();
       }
       currentLines.push(cloneLine(line, currentLines.length, currentTop));
-      currentTop += lineHeight;
+      currentTop += line.bottom - line.top;
     }
   }
 

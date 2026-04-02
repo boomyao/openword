@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Landed the second source-first runtime translation slice for accept / reuse / commit scheduling:
+  - added:
+    - `src/doc_viewupdater/layout/updating-line.ts`
+  - runtime now has explicit execution-stage functions that match the extracted WPS shape:
+    - `acceptUpdatingLine(...)`
+    - `reuseUpdatingLine(...)`
+    - `onCommitTextLine(...)`
+  - `src/doc_viewupdater/layout/page-updater.ts` now goes through the acceptance/commit layer during page assembly
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now uses the same layer in:
+    - full static rebuild
+    - incremental anchor-page rebuild
+    - stable suffix templating
+  - this is still a structure-first checkpoint:
+    - acceptance remains the current usable-height gate
+    - reuse remains a simplified visual/policy equality gate
+    - commit remains geometry materialization into page coordinates
+  - but runtime shape is now materially closer to the extracted source pipeline:
+    - `acceptUpdatingLine#3`
+    - `acceptUpdatingLine#4`
+    - `reuseUpdatingLine#3`
+    - `onCommitTextLine#1`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - execution staging moved forward again
+    - remaining wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the first source-first runtime translation slice for text line construction:
   - added:
     - `src/doc_viewupdater/layout/line-policy.ts`

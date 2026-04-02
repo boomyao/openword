@@ -1,4 +1,5 @@
 import { breakParagraphIntoLines } from "./line-updater";
+import { acceptUpdatingLine, onCommitTextLine } from "./updating-line";
 import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../measurement/font-metrics";
 import type {
   LayoutPage,
@@ -81,13 +82,7 @@ function buildPageRect(pageIndex: number, config: StaticLayoutConfig) {
 }
 
 function cloneLine(line: StaticTextLine, index: number, top: number): StaticTextLine {
-  const height = line.bottom - line.top;
-  return {
-    ...line,
-    index,
-    top,
-    bottom: top + height,
-  };
+  return onCommitTextLine(line, index, top);
 }
 
 export function paginateParagraphs(
@@ -118,12 +113,19 @@ export function paginateParagraphs(
 
     const lines = breakParagraphIntoLines(paragraph, { config, styleSpans });
     for (const line of lines) {
-      const lineHeight = line.bottom - line.top;
-      if (currentLines.length && currentTop + lineHeight > config.contentHeight) {
+      const acceptance = acceptUpdatingLine({
+        lastLine: currentLines.at(-1),
+        updatingLine: cloneLine(line, currentLines.length, currentTop),
+        updatingLineTop: currentTop,
+        hostState: {
+          usableHeight: config.contentHeight,
+        },
+      });
+      if (currentLines.length && !acceptance.accepted) {
         commitPage();
       }
       currentLines.push(cloneLine(line, currentLines.length, currentTop));
-      currentTop += lineHeight;
+      currentTop += line.bottom - line.top;
     }
   }
 

@@ -5,6 +5,41 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the second source-first runtime translation slice for accept / reuse / commit scheduling:
+  - new runtime module:
+    - `src/doc_viewupdater/layout/updating-line.ts`
+  - it introduces explicit source-shaped stages:
+    - `acceptUpdatingLine(...)`
+    - `reuseUpdatingLine(...)`
+    - `onCommitTextLine(...)`
+  - `src/doc_viewupdater/layout/page-updater.ts` now assembles pages through the scheduler layer instead of only checking `currentTop + lineHeight`
+  - `src/doc_viewupdater/layout/incremental-reflow.ts` now uses the same scheduler layer in both:
+    - static full rebuild path
+    - anchor-page incremental rebuild path
+  - stable suffix templating also now reuses template lines through `reuseUpdatingLine(...)` rather than always rebuilding suffix lines as fresh runtime objects
+  - this tranche is intentionally structural:
+    - acceptance still uses the current simplified usable-height test
+    - reuse still uses the current simplified visual/policy equality gate
+    - commit still materializes line geometry by cloning into page coordinates
+  - but runtime shape is now closer to the extracted WPS pipeline:
+    - `acceptUpdatingLine#3`
+    - `acceptUpdatingLine#4`
+    - `reuseUpdatingLine#3`
+    - `onCommitTextLine#1`
+  - executable state after landing the scheduler layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - execution staging advanced
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the first source-first runtime translation slice for line construction without changing the remaining wrap-debt shape:
   - new runtime modules:
     - `src/doc_viewupdater/layout/line-policy.ts`
