@@ -257,7 +257,15 @@ function estimateDenseLineCompressionBudget(
   if (cjkLikeCount / clean.length < 0.72) {
     return 0;
   }
-  return Math.min(metrics.size * 2.35, Math.max(0, cjkLikeCount - 12) * 0.72);
+  const punctuationCount = Array.from(clean).filter((char) =>
+    /[，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  const denseBaseBudget = Math.max(0, cjkLikeCount - 12) * 0.72;
+  const punctuationBudget =
+    clean.length >= 24 && cjkLikeCount / clean.length >= 0.86
+      ? punctuationCount * measureGlyphWidth("，", metrics) * 0.08
+      : 0;
+  return Math.min(metrics.size * 2.35, denseBaseBudget + punctuationBudget);
 }
 
 function leadingDenseTransferToken(text: string): string | null {
@@ -292,6 +300,36 @@ function collectTerminalNumericFillAmounts(text: string): number[] {
   return Array.from(amounts).sort((left, right) => left - right);
 }
 
+function collectDenseClauseFillAmounts(text: string): number[] {
+  if (!text.length) {
+    return [];
+  }
+  const amounts = new Set<number>();
+  let cjkCount = 0;
+  let punctuationCount = 0;
+  for (let end = 1; end < text.length && end <= 6; end += 1) {
+    const char = text[end - 1] ?? "";
+    if (/[0-9A-Za-z]/.test(char)) {
+      break;
+    }
+    if (isCjkChar(char)) {
+      cjkCount += 1;
+    } else if (/[，。；：、（）《》【】“”‘’！？]/u.test(char)) {
+      punctuationCount += 1;
+    } else {
+      break;
+    }
+    if (!isBreakOpportunity(text, end - 1) || cjkCount < 2 || punctuationCount > 2) {
+      continue;
+    }
+    if (punctuationCount === 0 && cjkCount <= 4) {
+      continue;
+    }
+    amounts.add(end);
+  }
+  return Array.from(amounts).sort((left, right) => left - right);
+}
+
 function collectDenseFillShiftAmounts(text: string, isTerminal: boolean): number[] {
   const amounts = new Set<number>();
   const transferToken = leadingDenseFillToken(text);
@@ -299,6 +337,9 @@ function collectDenseFillShiftAmounts(text: string, isTerminal: boolean): number
     for (let amount = 1; amount <= transferToken.length; amount += 1) {
       amounts.add(amount);
     }
+  }
+  for (const amount of collectDenseClauseFillAmounts(text)) {
+    amounts.add(amount);
   }
   if (isTerminal) {
     for (const amount of collectTerminalNumericFillAmounts(text)) {
@@ -589,45 +630,58 @@ function fillDenseParagraphLinesFromRight(
   config: StaticLayoutConfig,
 ): string[] {
   const nextTexts = [...texts];
-  for (let index = 0; index < nextTexts.length - 1; index += 1) {
-    const left = nextTexts[index] ?? "";
-    const right = nextTexts[index + 1] ?? "";
-    if (!left || !right) {
-      continue;
-    }
-    const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
-    const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
-    const leftBudget = estimateDenseLineCompressionBudget(left, metrics);
-    const isTerminalRight = index + 1 === nextTexts.length - 1;
-    const shiftAmounts = collectDenseFillShiftAmounts(right, isTerminalRight);
-    if (!shiftAmounts.length) {
-      continue;
-    }
-    const rightMinWidth = isTerminalRight
-      ? rightAvailableWidth * 0.42
-      : rightAvailableWidth * 0.84;
-    let best = { left, right };
-    let bestLeftWidth = lineTextWidth(left, metrics);
-    for (const amount of shiftAmounts) {
-      const candidate = shiftDenseBoundary(left, right, amount);
-      if (!candidate) {
+  for (let pass = 0; pass < 3; pass += 1) {
+    let changed = false;
+    for (let index = nextTexts.length - 2; index >= 0; index -= 1) {
+      const left = nextTexts[index] ?? "";
+      const right = nextTexts[index + 1] ?? "";
+      if (!left || !right) {
         continue;
       }
-      const leftWidth = lineTextWidth(candidate.left, metrics);
-      const rightWidth = lineTextWidth(candidate.right, metrics);
-      if (leftWidth > leftAvailableWidth + leftBudget + 1.2) {
+      const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
+      const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
+      const leftBudget = estimateDenseLineCompressionBudget(left, metrics);
+      const isTerminalRight = index + 1 === nextTexts.length - 1;
+      const shiftAmounts = collectDenseFillShiftAmounts(right, isTerminalRight);
+      if (!shiftAmounts.length) {
         continue;
       }
-      if (rightWidth < rightMinWidth - 0.01) {
-        continue;
+      const rightMinWidth = isTerminalRight
+        ? rightAvailableWidth * 0.42
+        : rightAvailableWidth * 0.84;
+      let best = { left, right };
+      let bestLeftWidth = lineTextWidth(left, metrics);
+      for (const amount of shiftAmounts) {
+        const candidate = shiftDenseBoundary(left, right, amount);
+        if (!candidate) {
+          continue;
+        }
+        const prefix = right.slice(0, amount);
+        const leftWidth = lineTextWidth(candidate.left, metrics);
+        const rightWidth = lineTextWidth(candidate.right, metrics);
+        const clauseOverflowBudget = /[，。；：、（）《》【】“”‘’！？]/u.test(prefix)
+          ? measureGlyphWidth("，", metrics) * 0.6
+          : 0;
+        if (leftWidth > leftAvailableWidth + leftBudget + 1.2 + clauseOverflowBudget) {
+          continue;
+        }
+        if (rightWidth < rightMinWidth - 0.01) {
+          continue;
+        }
+        if (leftWidth > bestLeftWidth + 0.001) {
+          best = candidate;
+          bestLeftWidth = leftWidth;
+        }
       }
-      if (leftWidth > bestLeftWidth + 0.001) {
-        best = candidate;
-        bestLeftWidth = leftWidth;
+      if (best.left !== left || best.right !== right) {
+        changed = true;
+        nextTexts[index] = best.left;
+        nextTexts[index + 1] = best.right;
       }
     }
-    nextTexts[index] = best.left;
-    nextTexts[index + 1] = best.right;
+    if (!changed) {
+      break;
+    }
   }
   return nextTexts;
 }

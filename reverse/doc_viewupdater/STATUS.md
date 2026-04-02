@@ -2,6 +2,34 @@
 
 ## Completed This Round
 
+- Tightened dense clause carry propagation without reintroducing corpus overfit:
+  - `src/doc_viewupdater/layout/line-updater.ts` now owns three generic pieces that used to be implicit or underpowered:
+    - punctuation-aware dense compression budget for long CJK-heavy lines
+    - `collectDenseClauseFillAmounts(...)` for short clause prefixes with punctuation or longer legal suffix carry
+    - bounded multi-pass right-to-left fill closure instead of a single pass
+  - this is still generic:
+    - no sample text
+    - no character allowlists
+    - no document-specific token tables
+    - only width / punctuation / break-opportunity / local carry-chain evidence
+  - current value is concrete:
+    - `paragraphWrapHints[3]` no-hint drift no longer starts at `...全部债务`
+    - runtime now owns the earlier `...全部债务的，除...` carry and the following `（一）实现债...` bridge
+    - the remaining residual starts one line later, after `...实现债权的...`
+  - the hint is still active:
+    - static no-hint residual remains on `layout-l05` / `layout-l06`
+    - live no-hint residual remains on `layout-l07-paragraph-split-mid-legal`
+  - full guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - current live blockers remain:
+    - `paragraphWrapHints[0]` for `layout-l08`
+    - `paragraphWrapHints[3]` for `layout-l07`
+
 - Tightened dense boundary scoring with a generic single-character dangling penalty and removed parenthesized-ASCII transfer from the dense CJK rebalancer:
   - `src/doc_viewupdater/layout/line-updater.ts` now raises local pair cost when:
     - the right line starts with a single mergeable CJK char

@@ -5,6 +5,34 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Tightened dense clause carry propagation without reintroducing corpus overfit:
+  - `src/doc_viewupdater/layout/line-updater.ts` now combines three generic runtime changes on the dense no-hint path:
+    - punctuation-aware dense compression budget for long CJK-heavy lines
+    - `collectDenseClauseFillAmounts(...)` for short clause prefixes that may include punctuation or longer CJK legal suffixes
+    - a bounded multi-pass right-to-left fill closure instead of the earlier single sweep
+  - this stays inside the translation boundary:
+    - no sample strings
+    - no per-character allowlists
+    - no current-document literals
+    - only width / punctuation-class / break-opportunity / local carry-chain evidence
+  - this round materially shrank the remaining legal-paragraph blocker `paragraphWrapHints[3]`:
+    - the old no-hint drift started at `...全部债务` / `的，除...`
+    - the new no-hint drift starts one line later, after `...实现债权的...`
+    - runtime now owns the earlier `...全部债务的，除...` carry and the following `（一）实现债...` bridge
+  - but the hint is not removable yet:
+    - static no-hint residual still remains for `layout-l05` / `layout-l06`
+    - live no-hint residual still remains for `layout-l07-paragraph-split-mid-legal`
+  - current executable state after landing the generic carry-closure path:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - current live blockers remain narrowed but unchanged in count:
+    - `paragraphWrapHints[0]` still gates `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[3]` still gates `layout-l07-paragraph-split-mid-legal`
+
 - Tightened dense boundary scoring with a generic single-character dangling penalty and stopped dragging parenthesized ASCII prefixes across dense CJK boundaries:
   - `src/doc_viewupdater/layout/line-updater.ts` now increases local boundary cost when:
     - the right line starts with a single CJK char that could be safely merged into the previous dense line
