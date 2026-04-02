@@ -129,6 +129,8 @@ export interface StyleDefinitionIR {
   isDefault?: boolean;
   paragraphProperties?: Record<string, string>;
   runProperties?: Record<string, string>;
+  resolvedParagraphProperties?: Record<string, string>;
+  resolvedRunProperties?: Record<string, string>;
 }
 
 export interface NumberingLevelIR {

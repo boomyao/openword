@@ -172,6 +172,8 @@ export function createDocumentSnapshot(document: DocumentIR) {
         isDefault: style.isDefault,
         paragraphProperties: style.paragraphProperties,
         runProperties: style.runProperties,
+        resolvedParagraphProperties: style.resolvedParagraphProperties,
+        resolvedRunProperties: style.resolvedRunProperties,
       }),
     ),
     numbering: document.numbering.map((numbering) =>

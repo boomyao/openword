@@ -1,0 +1,164 @@
+{
+  "format": "docx",
+  "summary": {
+    "mainPart": "word/document.xml",
+    "sectionCount": 1,
+    "styleCount": 4,
+    "numberingCount": 0,
+    "fontCount": 0,
+    "commentCount": 0,
+    "footnoteCount": 0,
+    "endnoteCount": 0,
+    "headerCount": 0,
+    "footerCount": 0,
+    "customXmlPartCount": 0,
+    "unsupportedNodeCount": 0
+  },
+  "metadata": {},
+  "settings": null,
+  "theme": null,
+  "fontTable": [],
+  "styles": [
+    {
+      "id": "Normal",
+      "type": "paragraph",
+      "name": "Normal",
+      "isDefault": true,
+      "paragraphProperties": {
+        "jc": "left"
+      },
+      "runProperties": {
+        "color": "111111",
+        "sz": "24"
+      },
+      "resolvedParagraphProperties": {
+        "jc": "left"
+      },
+      "resolvedRunProperties": {
+        "color": "111111",
+        "sz": "24"
+      }
+    },
+    {
+      "id": "Parent",
+      "type": "paragraph",
+      "name": "Parent",
+      "basedOn": "Normal",
+      "isDefault": false,
+      "paragraphProperties": {
+        "keepNext": ""
+      },
+      "runProperties": {
+        "b": ""
+      },
+      "resolvedParagraphProperties": {
+        "jc": "left",
+        "keepNext": ""
+      },
+      "resolvedRunProperties": {
+        "color": "111111",
+        "sz": "24",
+        "b": ""
+      }
+    },
+    {
+      "id": "Child",
+      "type": "paragraph",
+      "name": "Child",
+      "basedOn": "Parent",
+      "isDefault": false,
+      "paragraphProperties": {
+        "jc": "right"
+      },
+      "runProperties": {
+        "color": "AA0000"
+      },
+      "resolvedParagraphProperties": {
+        "jc": "right",
+        "keepNext": ""
+      },
+      "resolvedRunProperties": {
+        "color": "AA0000",
+        "sz": "24",
+        "b": ""
+      }
+    },
+    {
+      "id": "Grand",
+      "type": "paragraph",
+      "name": "Grand",
+      "basedOn": "Child",
+      "isDefault": false,
+      "paragraphProperties": {
+        "pageBreakBefore": ""
+      },
+      "runProperties": {
+        "i": ""
+      },
+      "resolvedParagraphProperties": {
+        "jc": "right",
+        "keepNext": "",
+        "pageBreakBefore": ""
+      },
+      "resolvedRunProperties": {
+        "color": "AA0000",
+        "sz": "24",
+        "b": "",
+        "i": ""
+      }
+    }
+  ],
+  "numbering": [],
+  "sections": [
+    {
+      "sectionIndex": 0,
+      "properties": {
+        "headerReferences": [],
+        "footerReferences": []
+      },
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "Grand style paragraph",
+          "properties": {
+            "styleId": "Grand"
+          },
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "Grand style paragraph",
+              "tab": false
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "text": "Parent style paragraph",
+          "properties": {
+            "styleId": "Parent"
+          },
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "Parent style paragraph",
+              "tab": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comments": [],
+  "footnotes": [],
+  "endnotes": [],
+  "headers": [],
+  "footers": [],
+  "customXmlParts": [],
+  "unsupportedNodes": []
+}

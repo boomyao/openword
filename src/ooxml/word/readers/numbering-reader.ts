@@ -7,16 +7,63 @@ export interface NumberingReaderOptions {
   xmlParser?: XmlParser;
 }
 
+function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null {
+  if (!node) {
+    return null;
+  }
+  return {
+    level: readIntegerAttribute(node, "ilvl") ?? 0,
+    format: readStringAttribute(findChild(node, "numFmt"), "val"),
+    text: readStringAttribute(findChild(node, "lvlText"), "val"),
+    start: readIntegerAttribute(findChild(node, "start"), "val"),
+  };
+}
+
 function readLevels(node: ReturnType<typeof findChild>): NumberingLevelIR[] {
   if (!node) {
     return [];
   }
-  return findChildren(node, "lvl").map((levelNode) => ({
-    level: readIntegerAttribute(levelNode, "ilvl") ?? 0,
-    format: readStringAttribute(findChild(levelNode, "numFmt"), "val"),
-    text: readStringAttribute(findChild(levelNode, "lvlText"), "val"),
-    start: readIntegerAttribute(findChild(levelNode, "start"), "val"),
-  }));
+  return findChildren(node, "lvl")
+    .map((levelNode) => readLevel(levelNode))
+    .filter((level): level is NumberingLevelIR => level !== null);
+}
+
+function mergeLevel(
+  baseLevel: NumberingLevelIR | undefined,
+  overrideLevel: Partial<NumberingLevelIR> & { level: number },
+): NumberingLevelIR {
+  return {
+    level: overrideLevel.level,
+    format: overrideLevel.format ?? baseLevel?.format,
+    text: overrideLevel.text ?? baseLevel?.text,
+    start: overrideLevel.start ?? baseLevel?.start,
+  };
+}
+
+function readLevelOverrides(node: ReturnType<typeof findChild>): Array<Partial<NumberingLevelIR> & { level: number }> {
+  if (!node) {
+    return [];
+  }
+
+  return findChildren(node, "lvlOverride")
+    .map<Partial<NumberingLevelIR> & { level: number } | null>((overrideNode) => {
+      const level = readIntegerAttribute(overrideNode, "ilvl");
+      if (level === undefined) {
+        return null;
+      }
+
+      const overrideLevelNode = findChild(overrideNode, "lvl");
+      const parsedLevel = readLevel(overrideLevelNode);
+      const startOverride = readIntegerAttribute(findChild(overrideNode, "startOverride"), "val");
+
+      return {
+        level,
+        format: parsedLevel?.format,
+        text: parsedLevel?.text,
+        start: startOverride ?? parsedLevel?.start,
+      };
+    })
+    .filter((entry): entry is Partial<NumberingLevelIR> & { level: number } => entry !== null);
 }
 
 export function readNumberingPart(
@@ -41,10 +88,20 @@ export function readNumberingPart(
         return null;
       }
       const abstractNumId = readStringAttribute(findChild(numNode, "abstractNumId"), "val");
+      const baseLevels = abstractNumId ? abstractDefinitions.get(abstractNumId) ?? [] : [];
+      const levelsByIndex = new Map(baseLevels.map((level) => [level.level, { ...level }]));
+
+      for (const overrideLevel of readLevelOverrides(numNode)) {
+        levelsByIndex.set(
+          overrideLevel.level,
+          mergeLevel(levelsByIndex.get(overrideLevel.level), overrideLevel),
+        );
+      }
+
       return {
         numId,
         abstractNumId,
-        levels: abstractNumId ? abstractDefinitions.get(abstractNumId) ?? [] : [],
+        levels: [...levelsByIndex.values()].sort((left, right) => left.level - right.level),
       };
     })
     .filter((entry): entry is NumberingDefinitionIR => entry !== null);

@@ -61,6 +61,13 @@
       "runProperties": {
         "b": "",
         "color": "AA0000"
+      },
+      "resolvedParagraphProperties": {
+        "jc": "center"
+      },
+      "resolvedRunProperties": {
+        "b": "",
+        "color": "AA0000"
       }
     },
     {
@@ -70,6 +77,13 @@
       "basedOn": "Title",
       "isDefault": false,
       "runProperties": {
+        "color": "333333"
+      },
+      "resolvedParagraphProperties": {
+        "jc": "center"
+      },
+      "resolvedRunProperties": {
+        "b": "",
         "color": "333333"
       }
     }

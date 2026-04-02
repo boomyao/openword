@@ -2,6 +2,24 @@
 
 ## Completed This Round
 
+- Extended the parser-first OOXML corpus to cover style inheritance and numbering overrides:
+  - added fixture cases:
+    - `fx-003-style-inheritance-chain`
+    - `fx-004-numbering-level-overrides`
+  - parser changes:
+    - style reader now resolves `basedOn` chains into:
+      - `resolvedParagraphProperties`
+      - `resolvedRunProperties`
+    - numbering reader now merges `lvlOverride` / `startOverride` into emitted numbering levels
+    - document snapshot output now freezes those resolved style property maps
+  - verification:
+    - type check passes with the parser-focused source set
+    - fixture wrapper now passes with four cases:
+      - `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+  - interpretation:
+    - parser-first work now covers two more high-value normalization layers that are likely to matter in WPS parity work
+    - the next semantic tranche should move to style application on paragraphs/runs or to field/revision coverage
+
 - Landed the first parser-first OOXML fixture corpus and runtime launcher:
   - added parser fixture corpus under:
     - `reverse/doc_viewupdater/baseline/ooxml-fixtures/**`

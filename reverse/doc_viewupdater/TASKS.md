@@ -5,6 +5,30 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Extended the parser-first OOXML corpus to cover style inheritance and numbering overrides:
+  - added fixture cases:
+    - `fx-003-style-inheritance-chain`
+    - `fx-004-numbering-level-overrides`
+  - parser changes:
+    - `src/ooxml/word/readers/styles-reader.ts`
+      - now resolves `basedOn` chains into:
+        - `resolvedParagraphProperties`
+        - `resolvedRunProperties`
+    - `src/ooxml/word/readers/numbering-reader.ts`
+      - now merges `lvlOverride` / `startOverride` into emitted numbering levels
+    - `src/ooxml/testing/document-snapshot.ts`
+      - now snapshots resolved style property maps
+    - `src/ooxml/xml/values.ts`
+      - on/off elements remain treated as present-true semantics
+  - verification:
+    - type check passes with:
+      - `node /Users/boomyao/.npm/_npx/483d2954a4c5190c/node_modules/typescript/lib/tsc.js --noEmit --pretty false --lib es2022,dom --module es2022 --target es2022 --moduleResolution bundler src/ooxml/node-shims.d.ts src/ooxml/index.ts src/ooxml/testing/directory-zip-reader.ts src/ooxml/testing/document-snapshot.ts src/ooxml/word/readers/styles-reader.ts src/ooxml/word/readers/numbering-reader.ts src/ooxml/ir/document.ts src/doc_viewupdater/types.ts`
+    - fixture wrapper passes with four cases:
+      - `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+  - interpretation:
+    - the parser now carries first-class normalization for two WPS-relevant semantic layers instead of only raw part extraction
+    - future style and numbering diffs can now be expressed as fixture/snapshot deltas instead of manual inspection
+
 - Landed the first parser-first OOXML fixture corpus and runtime launcher:
   - added parser fixture corpus under:
     - `reverse/doc_viewupdater/baseline/ooxml-fixtures/**`
