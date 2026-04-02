@@ -2,6 +2,38 @@
 
 ## Completed This Round
 
+- Proved that the remaining `hint[3]` live blocker is still an objective/ranking problem, not a candidate-surface problem:
+  - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts` now reports candidate boundary coverage for the live dense failure window
+  - current measured truth for `paragraphWrapHints[3]` with the hint omitted:
+    - actual offsets: `[27, 54, 79, 107]`
+    - expected offsets: `[28, 56, 84, 112]`
+    - candidate boundary offsets include every expected target
+    - `expectedBoundaryCoverage: [true, true, true, true]`
+    - `allExpectedBoundariesCovered: true`
+  - this removes one more false lead:
+    - the exact WPS target chain is already in the dense candidate surface
+    - so the remaining blocker is still the dense objective that ranks those candidates
+    - not missing candidates and not the pairwise-vs-direct prepass path
+
+- Explicitly rejected and reverted two more runtime directions before they could become translation debt:
+  - stronger dense terminal run-discount objective
+  - direct-vs-pairwise dense path competition in `rebalanceDenseParagraphLines(...)`
+  - neither changed the no-hint output for `hint[3]`
+  - none of that logic remains in `src/`
+  - this round therefore keeps runtime behavior stable and only improves the diagnostic layer
+  - all guardrails stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+
+- Current high-signal interpretation is now tighter:
+  - `paragraphWrapHints[0]` still gates live incremental `layout-l08`
+  - `paragraphWrapHints[3]` still gates live incremental `layout-l07`
+  - but for `hint[3]`, the next meaningful work should now stay inside dense objective design rather than candidate-surface expansion
+
 - Extended the dense-wrap feasibility inspector so it can evaluate the remaining no-hint blocker windows directly from the live wrap debt:
   - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
   - it now supports:

@@ -5,6 +5,39 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Proved that the remaining `hint[3]` live blocker is not a candidate-surface gap and rolled back another no-gain runtime branch before it could become translation debt:
+  - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
+    - now reports the dense DP candidate boundary surface for the live failure window
+    - current measured truth for `paragraphWrapHints[3]` on `layout-l06-multi-page-basic-flow` with the hint omitted:
+      - actual boundary offsets: `[27, 54, 79, 107]`
+      - expected boundary offsets: `[28, 56, 84, 112]`
+      - candidate boundary offsets:
+        - `[[25,26,27,28,29,30,32,33],[52,53,54,55,56,57,59,60],[78,79,80,81,82,84,85],[105,106,107,108,109,110,112,113]]`
+      - `expectedBoundaryCoverage: [true, true, true, true]`
+      - `allExpectedBoundariesCovered: true`
+      - meaning:
+        - the exact WPS target chain is already inside the current dense candidate surface
+        - the blocker is therefore still the dense paragraph objective / ranking
+        - not candidate generation, and not the pairwise-vs-direct prepass split
+  - two runtime directions were tested and then removed because they did not change no-hint truth:
+    - stronger dense terminal run-discount objective
+    - direct-vs-pairwise dense path competition in `rebalanceDenseParagraphLines(...)`
+  - translation-safe net result:
+    - no sample text added
+    - no corpus-bound heuristic added
+    - no runtime behavior change retained
+    - only the diagnostic layer gained a stronger proof of where the blocker really is
+  - executable guardrail after rolling the runtime back to the last stable behavior:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - next attack is now narrower again:
+    - `hint[3]` needs a stronger dense objective that prefers the WPS target chain even when all target boundaries are already available
+    - more candidate-surface work or another prepass variant should be considered lower priority than objective-level scoring changes
+
 - Upgraded dense-wrap diagnostics so the no-hint failure window can be inspected directly from the remaining wrap debt, and used it to reject three more runtime directions:
   - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
     - now supports:
