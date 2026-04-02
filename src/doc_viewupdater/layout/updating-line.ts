@@ -1,4 +1,5 @@
 import { acceptUpdatingLineByPolicies, onCommitTextLineByPolicies } from "./line-policy";
+import { commitTextLineWithToolkit } from "./pack-toolkit";
 import type { LayoutLinePolicyName, StaticTextLine } from "../types";
 
 export interface UpdatingLineHostGeometry {
@@ -153,18 +154,20 @@ export function onCommitTextLine(
   top: number,
 ): StaticTextLine {
   const height = line.bottom - line.top;
-  return onCommitTextLineByPolicies(
-    line.linePolicy ? [line.linePolicy] : undefined,
+  const committed = commitTextLineWithToolkit(
     {
       ...line,
-      embedCommitted: true,
-      layerCreated: true,
-      packStatus: "committed",
       index,
       top,
       bottom: top + height,
       range: { ...line.range },
     },
+    index,
+    top,
+  );
+  return onCommitTextLineByPolicies(
+    line.linePolicy ? [line.linePolicy] : undefined,
+    committed,
     index,
     top,
   );

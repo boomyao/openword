@@ -8,6 +8,7 @@ import type {
   TextLine,
 } from "../types";
 import { makeLinePolicies as makeStaticLinePolicies } from "./line-policy";
+import { makePackToolkit } from "./pack-toolkit";
 
 interface PackUpdaterContext {
   previousPack?: SchedulerPackTask | null;
@@ -53,6 +54,7 @@ export function makePackUpdater(
     pack,
     linePolicies,
     helpers,
+    packToolkit: makePackToolkit(),
     update(next?: Partial<Pack>): Pack {
       return {
         ...pack,
