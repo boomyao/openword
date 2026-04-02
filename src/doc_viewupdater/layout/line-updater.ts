@@ -439,7 +439,7 @@ function denseLineScore(
 
   const slack = Math.max(0, effectiveWidth - width);
   const isLeading = lineIndex === 0;
-  const shortThreshold = availableWidth * (isTerminal ? 0.42 : isLeading ? 0.84 : 0.84);
+  const shortThreshold = availableWidth * (isTerminal ? 0.34 : isLeading ? 0.84 : 0.84);
   const shortPenalty =
     width < shortThreshold
       ? Math.pow(shortThreshold - width, 2) * (isTerminal ? 0.1 : 1.4)
@@ -647,7 +647,7 @@ function fillDenseParagraphLinesFromRight(
         continue;
       }
       const rightMinWidth = isTerminalRight
-        ? rightAvailableWidth * 0.42
+        ? rightAvailableWidth * 0.34
         : rightAvailableWidth * 0.84;
       let best = { left, right };
       let bestLeftWidth = lineTextWidth(left, metrics);

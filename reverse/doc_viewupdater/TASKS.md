@@ -5,6 +5,36 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Lowered dense terminal-line minimum width to match shorter real WPS tail lines:
+  - `src/doc_viewupdater/layout/line-updater.ts` now treats dense terminal lines as valid down to `34%` of line width instead of `42%`
+  - the same threshold was aligned in both:
+    - `denseLineScore(...)`
+    - `fillDenseParagraphLinesFromRight(...)`
+  - this is generic runtime behavior, not corpus-driven:
+    - no sample strings
+    - no token tables
+    - no character allowlists
+    - only a different minimum-width policy for dense terminal lines
+  - current effect is concentrated on `paragraphWrapHints[0]`:
+    - the no-hint mixed-script tail now carries further into the penultimate line
+    - the former residual `...（LPR四倍）` / `计算，暂计至...` / `81193.96元，最终...` chain is shorter
+    - current `paragraphWrapHints[0]` drift now starts later:
+      - the terminal `...以法庭核算...` split is gone
+      - the remaining residual is the earlier `...资金占用费计算` / `算至...` and `...被告支付` / `付全部...` carry cluster
+  - this also tightened synthetic mixed-script incremental recovery:
+    - `run-incremental-layout-regressions.ts` still stays green
+    - mixed-script carry-page invalidations on page `1` remain exact but now shrink from `3` lines to `2` lines
+  - full executable guardrail after this threshold shift:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - live blockers remain unchanged in count:
+    - `paragraphWrapHints[0]` still gates `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[3]` still gates `layout-l07-paragraph-split-mid-legal`
+
 - Tightened dense clause carry propagation without reintroducing corpus overfit:
   - `src/doc_viewupdater/layout/line-updater.ts` now combines three generic runtime changes on the dense no-hint path:
     - punctuation-aware dense compression budget for long CJK-heavy lines

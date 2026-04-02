@@ -2,6 +2,37 @@
 
 ## Completed This Round
 
+- Lowered dense terminal-line minimum width to better match shorter real WPS tail lines:
+  - `src/doc_viewupdater/layout/line-updater.ts` now allows dense terminal lines down to `34%` of available width instead of `42%`
+  - this threshold is now aligned in both:
+    - `denseLineScore(...)`
+    - `fillDenseParagraphLinesFromRight(...)`
+  - this remains generic:
+    - no sample text
+    - no character lists
+    - no corpus-bound token rules
+    - only a narrower terminal-line minimum-width policy
+  - current value is clear on `paragraphWrapHints[0]`:
+    - the no-hint mixed-script tail now carries deeper into the penultimate line
+    - the previous terminal split `...81193.96元，最终` / `以法庭核算...` is gone
+    - the residual is now earlier and shorter:
+      - `...资金占用费计算` / `算至...`
+      - `...被告支付` / `付全部...`
+      - `...暂计至二原` / `告起诉之日...`
+  - this also shrank the synthetic mixed-script carry-page recovery window:
+    - `run-incremental-layout-regressions.ts` stays green
+    - mixed-script page-1 invalidations are now `2` lines instead of `3`
+  - full guardrail stayed green:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - live blocker count is unchanged:
+    - `paragraphWrapHints[0]` still gates `layout-l08`
+    - `paragraphWrapHints[3]` still gates `layout-l07`
+
 - Tightened dense clause carry propagation without reintroducing corpus overfit:
   - `src/doc_viewupdater/layout/line-updater.ts` now owns three generic pieces that used to be implicit or underpowered:
     - punctuation-aware dense compression budget for long CJK-heavy lines
