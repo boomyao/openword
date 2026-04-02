@@ -5,6 +5,36 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Wrote down the first practical TypeScript `.docx` parser plan for this repo:
+  - added `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
+  - conclusion:
+    - `.docx` / OOXML parsing in TS is practical
+    - native WPS parser cannot be 1:1 mechanically translated into TS
+    - the right strategy is staged reimplementation guided by native module boundaries plus OOXML structure
+  - defined the first repo-local boundary:
+    - parser owns package reading, XML part reading, semantic import, and document IR
+    - `src/doc_viewupdater` remains downstream layout/render/update logic
+  - defined the first recommended source layout under a future `src/ooxml/**`
+  - defined the first mandatory OOXML parts:
+    - `[Content_Types].xml`
+    - package and document relationships
+    - `word/document.xml`
+    - `styles.xml`
+    - `numbering.xml`
+    - `settings.xml`
+    - `theme1.xml`
+    - `fontTable.xml`
+    - `comments.xml`
+    - `footnotes.xml`
+    - `endnotes.xml`
+    - referenced `header*.xml` / `footer*.xml`
+  - defined the first practical milestones:
+    - milestone 1: deterministic `DocumentIR` emission for representative `.docx`
+    - milestone 2: bridge that IR into a simpler document model consumable by downstream reconstruction
+  - interpretation:
+    - parser-first work is now no longer just reverse analysis; there is a concrete TS implementation shape available
+    - the highest-value future implementation entry is a new parser surface, not more speculative native classification
+
 - Refined the native parser-first map from a linear framework chain into a stronger module-ownership model:
   - added `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
   - confirmed `wpscore.framework` dynamically depends on `wpsio.framework`

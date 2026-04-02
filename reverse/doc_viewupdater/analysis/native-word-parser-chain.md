@@ -6,6 +6,7 @@ See also:
 
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
+- `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
 
 ## Summary
 

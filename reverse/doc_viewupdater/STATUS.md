@@ -2,6 +2,24 @@
 
 ## Completed This Round
 
+- Wrote down the first practical TypeScript `.docx` parser plan for this repo:
+  - added `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
+  - conclusion:
+    - TS `.docx` / OOXML parsing is practical
+    - native WPS parser is not a candidate for 1:1 mechanical translation into TS
+    - the right path is staged reimplementation guided by native module boundaries
+  - fixed the repo-local boundary:
+    - parser owns package reading, XML part reading, semantic import, and document IR
+    - `src/doc_viewupdater` remains downstream layout/render/update logic
+  - defined:
+    - recommended future `src/ooxml/**` module shape
+    - minimum viable `DocumentIR`
+    - mandatory first-tranche OOXML parts
+    - milestone-1 and milestone-2 success criteria
+  - interpretation:
+    - parser-first work now has a concrete TS target shape instead of only native reverse notes
+    - the next implementation step can begin from a scoped parser scaffold rather than from another round of broad feasibility debate
+
 - Refined the native parser-first map into a stronger module-ownership model:
   - added `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
   - confirmed `wpscore.framework` dynamically depends on `wpsio.framework`
