@@ -5,6 +5,41 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added a scorer-feasibility diagnostic for the remaining dense wrap debt and used it to reject four ineffective runtime directions before they could land:
+  - new script:
+    - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
+  - current stable fact for `paragraphWrapHints[3]` on `layout-l06-multi-page-basic-flow` with the hint omitted:
+    - the target five-line chain is fully feasible under the current width/budget model
+    - but it is still *more expensive* under the current dense scorer than the runtime-selected chain
+    - measured totals from the new script:
+      - actual: `5021.949079552005`
+      - expected: `5818.898209792002`
+    - boundary deltas for the target chain are now explicit:
+      - `[1, 2, 5, 5]`
+  - this narrowed the next attack:
+    - the blocker is not a missing overflow budget
+    - and not a character allowlist
+    - the blocker is the current dense objective, which still prefers a fuller terminal line over WPS's denser nonterminal carry pattern
+  - four runtime experiments were tested and then rejected/reverted:
+    - `scoreSoftLeadingCjkCarry(...)` in `src/doc_viewupdater/layout/line-updater.ts`
+    - extra long-dense carry budget in `estimateDenseLineCompressionBudget(...)`
+    - lower dense terminal slack weight in `denseLineScore(...)`
+    - skipping `fillDenseParagraphLinesFromRight(...)` after the dense whole-paragraph DP
+  - reason each was rejected:
+    - no measurable gain, or
+    - it moved the drift earlier and widened the residual
+  - executable state after reverting all four experiments:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - latest debt truth after the fresh probe:
+    - `paragraphWrapHints[0]` still gates live incremental `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[3]` still gates live incremental `layout-l07-paragraph-split-mid-legal`
+    - the remaining four hints are still static-only
+
 - Expanded dense paragraph DP candidate generation to include the same generic clause-transfer moves already available to the right-to-left fill pass:
   - `src/doc_viewupdater/layout/line-updater.ts`
   - `optimizeDenseParagraphLines(...)` no longer limits the whole-paragraph dense optimizer to:

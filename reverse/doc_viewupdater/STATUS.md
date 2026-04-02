@@ -2,6 +2,36 @@
 
 ## Completed This Round
 
+- Added a stable dense-wrap scorer diagnostic and used it to reject four ineffective runtime experiments before they could become translation debt:
+  - new script:
+    - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
+  - current measured truth for `paragraphWrapHints[3]` with the hint omitted:
+    - the expected five-line legal carry chain is feasible under the current width/budget model
+    - but the current dense scorer still prefers the runtime-selected chain
+    - measured totals:
+      - actual: `5021.949079552005`
+      - expected: `5818.898209792002`
+    - target boundary deltas are now explicit:
+      - `[1, 2, 5, 5]`
+  - rejected/reverted experiments:
+    - `scoreSoftLeadingCjkCarry(...)`
+    - extra long-dense carry budget in `estimateDenseLineCompressionBudget(...)`
+    - lower terminal slack weight in `denseLineScore(...)`
+    - bypassing `fillDenseParagraphLinesFromRight(...)` after dense DP
+  - none of those remain in runtime:
+    - each either had no measurable effect or moved the drift earlier
+  - executable guardrail after reverting them all:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - latest blocker truth:
+    - `paragraphWrapHints[0]` still gates live incremental `layout-l08`
+    - `paragraphWrapHints[3]` still gates live incremental `layout-l07`
+    - the other four hints remain static-only
+
 - Expanded the dense whole-paragraph DP candidate set so the optimizer can see the same generic clause-transfer moves that were previously only available to the right-to-left fill pass:
   - `src/doc_viewupdater/layout/line-updater.ts`
   - `optimizeDenseParagraphLines(...)` now includes:
