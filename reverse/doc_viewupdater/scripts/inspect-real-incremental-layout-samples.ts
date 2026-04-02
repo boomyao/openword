@@ -118,6 +118,9 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     settledPos: task.settledPos,
     dropCount: task.dropCount,
     updatingPageIndex: task.updatingPageIndex,
+    updateViewOuterRectsDirty: task.updateViewOuterRectsDirty,
+    updateViewFromPageIndex: task.updateViewFromPageIndex,
+    updateViewDropCount: task.updateViewDropCount,
     pushStartPageIndex: task.pushStartPageIndex,
     pushDropFromPageIndex: task.pushDropFromPageIndex,
     pushDropToPageIndex: task.pushDropToPageIndex,
@@ -153,6 +156,10 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       pushSelected: page.pushSelected,
       pushDropped: page.pushDropped,
       pushClearCache: page.pushClearCache,
+      linked: page.linked,
+      linkedLayoutIndex: page.linkedLayoutIndex,
+      linkedOuterTop: page.linkedOuterTop,
+      pushMode: page.pushMode,
       pageDoneVisited: page.pageDoneVisited,
       pageDoneTerminal: page.pageDoneTerminal,
       pageDoneBreakAfter: page.pageDoneBreakAfter,
@@ -268,6 +275,37 @@ function summarizeExpectedPushUpdatingPage(
     clearCachePageIndex:
       activeOffset >= 0 && pages[activeOffset]?.reused ? selectedPageIndex : null,
   };
+}
+
+function computeExpectedLinkedOuterTop(layoutIndex: number | null): number | null {
+  if (layoutIndex === null) {
+    return null;
+  }
+  return 8 + layoutIndex * (LAYOUT_REGRESSION_CONFIG.pageHeight + LAYOUT_REGRESSION_CONFIG.pageGap);
+}
+
+function expectedPushMode(
+  page: {
+    pageIndex: number;
+    reused: boolean;
+    remade: boolean;
+  },
+  pageOffset: number,
+  expectedPush: ReturnType<typeof summarizeExpectedPushUpdatingPage> | null,
+): "none" | "pending-at" | "move-up" | "move-down" | "up-size" | "stable" {
+  if (!expectedPush || expectedPush.activeOffset !== pageOffset) {
+    return "none";
+  }
+  if (page.remade) {
+    return "pending-at";
+  }
+  if ((expectedPush.startPageIndex ?? page.pageIndex) < page.pageIndex) {
+    return "move-up";
+  }
+  if ((expectedPush.startPageIndex ?? page.pageIndex) > page.pageIndex) {
+    return "move-down";
+  }
+  return "stable";
 }
 
 function createLayoutUpdaterSnapshot(
@@ -417,6 +455,11 @@ async function main() {
           pageIndex < (expectedPush?.activeOffset ?? -1);
         const expectedPushClearCache =
           expectedPush?.activeOffset === pageIndex && page.reused;
+        const expectedLinked =
+          expectedPush?.activeOffset === pageIndex && (expectedPush?.startPageIndex ?? null) !== null;
+        const expectedLinkedLayoutIndex = expectedLinked ? expectedPush?.startPageIndex ?? null : null;
+        const expectedLinkedOuterTop = computeExpectedLinkedOuterTop(expectedLinkedLayoutIndex);
+        const expectedPagePushMode = expectedPushMode(page, pageIndex, expectedPush);
         const expectedPageDoneVisited = expectedPageDone?.visitedOffsets.has(pageIndex) ?? false;
         const expectedPageDoneTerminal = expectedPageDone?.terminalOffset === pageIndex;
         const expectedPageDoneBreakAfter =
@@ -431,6 +474,10 @@ async function main() {
           page.pushSelected === expectedPushSelected &&
           page.pushDropped === expectedPushDropped &&
           page.pushClearCache === expectedPushClearCache &&
+          page.linked === expectedLinked &&
+          page.linkedLayoutIndex === expectedLinkedLayoutIndex &&
+          page.linkedOuterTop === expectedLinkedOuterTop &&
+          page.pushMode === expectedPagePushMode &&
           page.pageDoneVisited === expectedPageDoneVisited &&
           page.pageDoneTerminal === expectedPageDoneTerminal &&
           page.pageDoneBreakAfter === expectedPageDoneBreakAfter &&
@@ -457,6 +504,14 @@ async function main() {
         (schedulerTaskSummary.pages[
           Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
         ]?.remade ?? false) &&
+      schedulerTaskSummary.updateViewOuterRectsDirty === (schedulerTaskSummary.pages.length > 0) &&
+      schedulerTaskSummary.updateViewFromPageIndex ===
+        (expectedPush?.startPageIndex ?? null) &&
+      schedulerTaskSummary.updateViewDropCount ===
+        Math.max(
+          schedulerTaskSummary.pages.findIndex((page) => page.usablePending),
+          0,
+        ) &&
       schedulerTaskSummary.pushStartPageIndex ===
         (expectedPush?.startPageIndex ?? null) &&
       schedulerTaskSummary.pushDropFromPageIndex ===

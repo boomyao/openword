@@ -32,6 +32,9 @@ export interface PageSchedulingSummary {
   pages: SchedulerPageTask[];
   dropCount: number;
   updatingPageIndex: number | null;
+  updateViewOuterRectsDirty: boolean;
+  updateViewFromPageIndex: number | null;
+  updateViewDropCount: number;
   pushStartPageIndex: number | null;
   pushDropFromPageIndex: number | null;
   pushDropToPageIndex: number | null;
@@ -227,6 +230,11 @@ interface PushUpdatingPageSummary {
   clearCachePageIndex: number | null;
 }
 
+interface LinkUpdatingPageSummary {
+  pages: SchedulerPageTask[];
+  linkedPageIndex: number | null;
+}
+
 function summarizePushUpdatingPage(
   pages: SchedulerPageTask[],
   updatingOffset: number,
@@ -236,6 +244,16 @@ function summarizePushUpdatingPage(
     pushSelected: index === updatingOffset,
     pushDropped: updatingOffset > 0 && index < updatingOffset,
     pushClearCache: index === updatingOffset && page.reused,
+    pushMode:
+      index === updatingOffset
+        ? page.remade
+          ? "pending-at"
+          : pages[0] && pages[0].pageIndex < page.pageIndex
+            ? "move-up"
+            : pages[0] && pages[0].pageIndex > page.pageIndex
+              ? "move-down"
+              : "stable"
+        : "none",
   }));
   const startPageIndex = normalizedPages[0]?.pageIndex ?? null;
   const selectedPageIndex =
@@ -253,6 +271,37 @@ function summarizePushUpdatingPage(
     clearCachePageIndex:
       updatingOffset >= 0 && normalizedPages[updatingOffset]?.reused
         ? selectedPageIndex
+        : null,
+  };
+}
+
+function summarizeLinkUpdatingPage(
+  pages: SchedulerPageTask[],
+  startPageIndex: number | null,
+  updatingOffset: number,
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+): LinkUpdatingPageSummary {
+  const normalizedPages = pages.map((page, index) => {
+    if (index !== updatingOffset || startPageIndex === null) {
+      return {
+        ...page,
+        linked: false,
+        linkedLayoutIndex: null,
+        linkedOuterTop: null,
+      };
+    }
+    return {
+      ...page,
+      linked: true,
+      linkedLayoutIndex: startPageIndex,
+      linkedOuterTop: buildPageRect(startPageIndex, config).top,
+    };
+  });
+  return {
+    pages: normalizedPages,
+    linkedPageIndex:
+      updatingOffset >= 0 && startPageIndex !== null
+        ? normalizedPages[updatingOffset]?.pageIndex ?? null
         : null,
   };
 }
@@ -318,13 +367,21 @@ export function summarizeUpdatingPageSchedule(
   const firstUsableIndex = scheduled.findIndex((page) => page.usablePending);
   const activeIndex = scheduled.length > 0 ? (firstUsableIndex >= 0 ? firstUsableIndex : 0) : -1;
   const pushSummary = summarizePushUpdatingPage(scheduled, activeIndex);
-  const pageDoneSummary = summarizePageDoneChain(pushSummary.pages, activeIndex);
+  const linkSummary = summarizeLinkUpdatingPage(
+    pushSummary.pages,
+    pushSummary.startPageIndex,
+    activeIndex,
+  );
+  const pageDoneSummary = summarizePageDoneChain(linkSummary.pages, activeIndex);
   const updatingPage =
     activeIndex >= 0 ? (pageDoneSummary.pages[activeIndex] ?? null) : null;
   return {
     pages: pageDoneSummary.pages,
     dropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
     updatingPageIndex: updatingPage?.pageIndex ?? null,
+    updateViewOuterRectsDirty: scheduled.length > 0,
+    updateViewFromPageIndex: pushSummary.startPageIndex,
+    updateViewDropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
     pushStartPageIndex: pushSummary.startPageIndex,
     pushDropFromPageIndex: pushSummary.dropFromPageIndex,
     pushDropToPageIndex: pushSummary.dropToPageIndex,

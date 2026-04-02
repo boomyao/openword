@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Landed the sixteenth source-first runtime translation slice for `linkPage / updateView / pushPage#1` handoff state:
+  - `src/doc_viewupdater/types.ts` now carries explicit page-link / update-view handoff state:
+    - `SchedulerPageTask.linked`
+    - `SchedulerPageTask.linkedLayoutIndex`
+    - `SchedulerPageTask.linkedOuterTop`
+    - `SchedulerPageTask.pushMode`
+    - `SchedulerRecoveryTask.updateViewOuterRectsDirty`
+    - `SchedulerRecoveryTask.updateViewFromPageIndex`
+    - `SchedulerRecoveryTask.updateViewDropCount`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit handoff summarization:
+    - `summarizeLinkUpdatingPage(...)`
+    - `summarizeUpdatingPageSchedule(...)` now materializes:
+      - linked updating page
+      - linked layout index and outer top
+      - per-page push mode
+      - top-level `updateView` dirty/from/drop-count state
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds link/push-mode defaults on page tasks
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the same handoff layer
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks `linked` / `linkedLayoutIndex` / `linkedOuterTop` / `pushMode`
+      - checks `updateViewOuterRectsDirty` / `updateViewFromPageIndex` / `updateViewDropCount`
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same handoff layer for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved beyond push-selection into source-shaped `linkPage / updateView / pushPage` handoff state
+    - scheduler recovery now explicitly distinguishes linked updating page, linked layout index/top, per-page push mode, and `updateView` dirty/from/drop-count summary
+    - wrap-hint debt remains a de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the fifteenth source-first runtime translation slice for `pushUpdatingPage#4` selection state:
   - `src/doc_viewupdater/types.ts` now carries explicit push-selection scheduler state:
     - `SchedulerPageTask.pushSelected`

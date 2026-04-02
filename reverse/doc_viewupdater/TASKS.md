@@ -5,6 +5,52 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the sixteenth source-first runtime translation slice for `linkPage / updateView / pushPage#1` handoff state:
+  - `src/doc_viewupdater/types.ts` now exposes explicit page-link / update-view scheduler state:
+    - `SchedulerPageTask.linked`
+    - `SchedulerPageTask.linkedLayoutIndex`
+    - `SchedulerPageTask.linkedOuterTop`
+    - `SchedulerPageTask.pushMode`
+    - `SchedulerRecoveryTask.updateViewOuterRectsDirty`
+    - `SchedulerRecoveryTask.updateViewFromPageIndex`
+    - `SchedulerRecoveryTask.updateViewDropCount`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit handoff summarization:
+    - `summarizeLinkUpdatingPage(...)`
+    - `summarizeUpdatingPageSchedule(...)` now materializes:
+      - the linked updating page selected by `linkPage`
+      - the linked layout index and outer-rect top propagated into that page
+      - per-page push mode (`pending-at` / `move-up` / `move-down` / `stable` / `none`)
+      - top-level `updateView` dirty/from/drop-count state
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds link/push-mode defaults on runtime page tasks
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the new handoff layer
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `linked`
+        - `linkedLayoutIndex`
+        - `linkedOuterTop`
+        - `pushMode`
+        - `updateViewOuterRectsDirty`
+        - `updateViewFromPageIndex`
+        - `updateViewDropCount`
+      - against the actual scheduler-page usable/push chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same handoff layer for live `L07` / `L08`
+  - executable state after landing page-link / update-view handoff state:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past push-selection state into source-shaped `linkPage / updateView / pushPage` handoff state
+    - scheduler recovery now explicitly distinguishes:
+      - the linked updating page
+      - the layout index/top injected by `linkPage`
+      - the per-page push mode chosen by `pushPage`
+      - the `updateView` dirty/from/drop-count summary emitted after scheduling
+    - wrap-hint debt remains de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the fifteenth source-first runtime translation slice for `pushUpdatingPage#4` selection state:
   - `src/doc_viewupdater/types.ts` now exposes explicit push-selection scheduler state:
     - `SchedulerPageTask.pushSelected`
