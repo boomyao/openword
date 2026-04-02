@@ -188,6 +188,35 @@ function shouldUseLineLookahead(
   return text.length > 120;
 }
 
+function shouldUseDenseParagraphRebalance(text: string): boolean {
+  const clean = sanitizeLayoutText(text);
+  if (clean.length <= 120) {
+    return false;
+  }
+  const cjkLikeCount = Array.from(clean).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  if (cjkLikeCount / clean.length < 0.78) {
+    return false;
+  }
+  const mixedCount = Array.from(clean).filter((char) => /[0-9A-Za-z]/.test(char)).length;
+  return mixedCount / clean.length < 0.14;
+}
+
+function shouldUseMixedParagraphRebalance(text: string): boolean {
+  const clean = sanitizeLayoutText(text);
+  if (clean.length <= 120) {
+    return false;
+  }
+  const cjkLikeCount = Array.from(clean).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  const mixedCount = Array.from(clean).filter((char) => /[0-9A-Za-z]/.test(char)).length;
+  const cjkRatio = cjkLikeCount / clean.length;
+  const mixedRatio = mixedCount / clean.length;
+  return cjkRatio >= 0.55 && mixedRatio >= 0.14 && mixedRatio <= 0.38;
+}
+
 function collectNearbyBreakCandidates(text: string, begin: number, baseEnd: number): number[] {
   const candidates = new Set<number>([baseEnd]);
   let seen = 0;
@@ -349,6 +378,38 @@ function collectDenseFillShiftAmounts(text: string, isTerminal: boolean): number
   return Array.from(amounts).sort((left, right) => left - right);
 }
 
+function collectBalancedPrefixFillAmounts(text: string, isTerminal: boolean): number[] {
+  const amounts = new Set<number>();
+  const maxPrefixLength = Math.min(text.length - 1, isTerminal ? 24 : 14);
+  for (let end = 1; end <= maxPrefixLength; end += 1) {
+    if (!isBreakOpportunity(text, end - 1)) {
+      continue;
+    }
+    const prefix = text.slice(0, end);
+    if (!prefix.trim() || /^[，。；：、）》】”’！？,.!?;:)\]]+$/u.test(prefix)) {
+      continue;
+    }
+    const prevChar = text[end - 1] ?? "";
+    const nextChar = text[end] ?? "";
+    if (/[0-9A-Za-z.]/.test(prevChar) && /[0-9A-Za-z.]/.test(nextChar)) {
+      continue;
+    }
+    if (/[0-9A-Za-z.]/.test(prevChar) && isCjkChar(nextChar)) {
+      continue;
+    }
+    if (end === 1 && !isCjkChar(prevChar) && !/[（(]/.test(prevChar)) {
+      continue;
+    }
+    amounts.add(end);
+  }
+  if (isTerminal) {
+    for (const amount of collectTerminalNumericFillAmounts(text)) {
+      amounts.add(amount);
+    }
+  }
+  return Array.from(amounts).sort((left, right) => left - right);
+}
+
 function trailingDenseTransferToken(text: string): string | null {
   const parenthesizedAscii = text.match(/[（(][A-Za-z]{1,4}$/)?.[0];
   if (parenthesizedAscii) {
@@ -407,6 +468,12 @@ function densePairScore(
   const leftSlack = Math.max(0, leftAvailableWidth + leftBudget - leftWidth);
   const rightSlack = Math.max(0, rightAvailableWidth + rightBudget - rightWidth);
   const balancePenalty = Math.abs(leftSlack - rightSlack);
+  const leftOverspan = Math.max(0, leftWidth - leftAvailableWidth);
+  const rightOverspan = Math.max(0, rightWidth - rightAvailableWidth);
+  const leftWideRightShortPenalty =
+    leftOverspan > 0 ? leftOverspan * Math.max(0, rightAvailableWidth - rightWidth) * 0.34 : 0;
+  const rightWideLeftShortPenalty =
+    rightOverspan > 0 ? rightOverspan * Math.max(0, leftAvailableWidth - leftWidth) * 0.28 : 0;
   const leadingTransfer = leadingDenseTransferToken(right);
   let danglingPenalty = 0;
   if (leadingTransfer && /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left)) {
@@ -418,7 +485,12 @@ function densePairScore(
       danglingPenalty += 64;
     }
   }
-  return leftSlack * 0.6 + rightSlack * 0.8 + balancePenalty * 0.4 + danglingPenalty;
+  return leftSlack * 0.6 +
+    rightSlack * 0.8 +
+    balancePenalty * 0.4 +
+    leftWideRightShortPenalty +
+    rightWideLeftShortPenalty +
+    danglingPenalty;
 }
 
 function denseLineScore(
@@ -684,6 +756,122 @@ function fillDenseParagraphLinesFromRight(
     }
   }
   return nextTexts;
+}
+
+function mixedPairScore(
+  left: string,
+  right: string,
+  metrics: FontMetrics,
+  leftAvailableWidth: number,
+  rightAvailableWidth: number,
+  isTerminalRight: boolean,
+): number {
+  const leftWidth = lineTextWidth(left, metrics);
+  const rightWidth = lineTextWidth(right, metrics);
+  if (leftWidth > leftAvailableWidth + 1.2 || rightWidth > rightAvailableWidth + 1.2) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const leftSlack = Math.max(0, leftAvailableWidth - leftWidth);
+  const rightSlack = Math.max(0, rightAvailableWidth - rightWidth);
+  const rightMinWidth = rightAvailableWidth * (isTerminalRight ? 0.34 : 0.82);
+  const shortRightPenalty =
+    rightWidth < rightMinWidth
+      ? Math.pow(rightMinWidth - rightWidth, 2) * (isTerminalRight ? 0.1 : 0.9)
+      : 0;
+  const balancePenalty = Math.abs(leftSlack - rightSlack);
+  let danglingPenalty = 0;
+  if (
+    /[\u4e00-\u9fff\u3400-\u4dbf]$/u.test(left) &&
+    isCjkChar(right[0] ?? "") &&
+    !/[，。；：、）》】”’！？,.!?;:)\]]/u.test(right[1] ?? "")
+  ) {
+    danglingPenalty += 52;
+  }
+  if (
+    /[，；：]$/u.test(left) &&
+    /^[\u4e00-\u9fff\u3400-\u4dbf]{2,4}/u.test(right)
+  ) {
+    danglingPenalty += 36;
+  }
+  if (isTerminalRight && /^[，。；：、]/u.test(right)) {
+    danglingPenalty += 48;
+  }
+  if (isTerminalRight) {
+    return Math.pow(leftSlack, 2) * 0.05 + Math.pow(rightSlack, 2) * 0.008 + shortRightPenalty * 0.18 + danglingPenalty;
+  }
+  return leftSlack * 0.42 + rightSlack * 0.72 + balancePenalty * 0.32 + shortRightPenalty + danglingPenalty;
+}
+
+function fillMixedParagraphLinesFromRight(
+  texts: string[],
+  lines: StaticTextLine[],
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): string[] {
+  const nextTexts = [...texts];
+  for (let pass = 0; pass < 3; pass += 1) {
+    let changed = false;
+    for (let index = nextTexts.length - 2; index >= 0; index -= 1) {
+      const left = nextTexts[index] ?? "";
+      const right = nextTexts[index + 1] ?? "";
+      if (!left || !right) {
+        continue;
+      }
+      const leftAvailableWidth = config.contentWidth - (lines[index]?.indentX ?? 0);
+      const rightAvailableWidth = config.contentWidth - (lines[index + 1]?.indentX ?? 0);
+      const isTerminalRight = index + 1 === nextTexts.length - 1;
+      let best = { left, right };
+      let bestScore = mixedPairScore(
+        left,
+        right,
+        metrics,
+        leftAvailableWidth,
+        rightAvailableWidth,
+        isTerminalRight,
+      );
+      for (const amount of collectBalancedPrefixFillAmounts(right, isTerminalRight)) {
+        const candidate = shiftDenseBoundary(left, right, amount);
+        if (!candidate) {
+          continue;
+        }
+        const score = mixedPairScore(
+          candidate.left,
+          candidate.right,
+          metrics,
+          leftAvailableWidth,
+          rightAvailableWidth,
+          isTerminalRight,
+        );
+        if (score < bestScore - 0.001) {
+          best = candidate;
+          bestScore = score;
+        }
+      }
+      if (best.left !== left || best.right !== right) {
+        changed = true;
+        nextTexts[index] = best.left;
+        nextTexts[index + 1] = best.right;
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+  return nextTexts;
+}
+
+function rebalanceMixedParagraphLines(
+  lines: StaticTextLine[],
+  paragraphBegin: number,
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): StaticTextLine[] {
+  if (lines.length < 2) {
+    return lines;
+  }
+  const texts = lines.map((line) => line.text);
+  const filledTexts = fillMixedParagraphLinesFromRight(texts, lines, metrics, config);
+  return rebuildDenseLines(filledTexts, lines, paragraphBegin, metrics);
 }
 
 function rebalanceDenseParagraphLines(
@@ -1170,9 +1358,16 @@ export function breakParagraphIntoLines(
     begin = end;
   }
 
-  return !hasLocalStyleSpan && style === "body" && text.length > 120 && lines.length >= 4
-    ? rebalanceDenseParagraphLines(lines, paragraph.begin, metrics, config)
-    : lines;
+  if (!hasLocalStyleSpan && style === "body" && lines.length >= 4) {
+    if (shouldUseDenseParagraphRebalance(text)) {
+      return rebalanceDenseParagraphLines(lines, paragraph.begin, metrics, config);
+    }
+    if (shouldUseMixedParagraphRebalance(text)) {
+      return rebalanceMixedParagraphLines(lines, paragraph.begin, metrics, config);
+    }
+  }
+
+  return lines;
 }
 
 export function adjustTextLineEnd(line: TextLine, _pack?: Pack): TextLine {

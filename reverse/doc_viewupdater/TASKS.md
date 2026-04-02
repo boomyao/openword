@@ -5,6 +5,43 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Narrowed the remaining mixed-script live blocker without reintroducing corpus overfit:
+  - `src/doc_viewupdater/layout/line-updater.ts` now has a generic mixed-paragraph tail-carry path for long body paragraphs whose text is neither pure dense-CJK nor short identity metadata:
+    - `shouldUseMixedParagraphRebalance(...)` gates by length and script ratios, not by sample text
+    - `fillMixedParagraphLinesFromRight(...)` reuses local break opportunities to pull terminal numeric/CJK continuation back into the previous lines
+    - `mixedPairScore(...)` now explicitly penalizes:
+      - single-CJK dangling carry at the start of the right line
+      - short clause prefixes stranded after `，/；/：`
+      - terminal lines that still begin with continuation punctuation
+  - this remains within the translation boundary:
+    - no sample strings
+    - no current-document literals
+    - no per-character allowlists
+    - only width / punctuation / break-opportunity / script-mix evidence
+  - concrete effect on `paragraphWrapHints[0]`:
+    - the no-hint mixed-script paragraph no longer drifts from the earlier `...为基` / `数，按照...` boundaries
+    - the remaining residual is now confined to the tail four-line carry cluster:
+      - `...全国银行间` / `同业拆借...`
+      - `...计算` / `，暂计至...`
+      - `...81193.96元` / `，最终以法...`
+    - live incremental exactness for `layout-l08-mixed-script-delete-open-paren` is preserved:
+      - `updatedPages: [0]`
+      - exact rollback/lookahead duplication
+      - exact touched-page window
+  - concrete effect on `paragraphWrapHints[3]`:
+    - the legal-paragraph blocker stays active, but its drift remains later than the original pre-dense-carry state
+    - current no-hint residual still starts at `...第五百七十七条之规` / `定，当事人...`
+  - executable guardrail after landing the mixed tail-carry path:
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - live blocker count is unchanged but narrower:
+    - `paragraphWrapHints[0]` still gates `layout-l08-mixed-script-delete-open-paren`
+    - `paragraphWrapHints[3]` still gates `layout-l07-paragraph-split-mid-legal`
+
 - Lowered dense terminal-line minimum width to match shorter real WPS tail lines:
   - `src/doc_viewupdater/layout/line-updater.ts` now treats dense terminal lines as valid down to `34%` of line width instead of `42%`
   - the same threshold was aligned in both:
