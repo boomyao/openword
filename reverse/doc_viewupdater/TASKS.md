@@ -5,6 +5,54 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the eleventh source-first runtime translation slice for `updatePage#5` phase execution and page anchors:
+  - `src/doc_viewupdater/layout/page-updater.ts` now exposes explicit page-phase helpers:
+    - `pushDecorativePageTask(...)`
+    - `updateDecorativePageTask(...)`
+    - `pushContentPageTask(...)`
+    - `updateContentPageTask(...)`
+    - `cleanSchedulerPageTask(...)`
+    - `pendingPosOfSchedulerHosts(...)`
+    - `settledPosOfSchedulerHosts(...)`
+  - `src/doc_viewupdater/types.ts` now exposes explicit page-phase / anchor state:
+    - `SchedulerPageTask.coreRectPushed`
+    - `SchedulerPageTask.decorativeBound`
+    - `SchedulerPageTask.firstPackEnsured`
+    - `SchedulerPageTask.settledPos`
+    - `SchedulerPageTask.pendingPos`
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` no longer assembles page scheduler state in one step:
+    - it now walks the source-shaped page phases:
+      - push decorative page
+      - push content page
+      - update decorative page
+      - update content page
+      - clean page
+    - and drives page anchor state from lane-policy first/final pack ownership
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `coreRectPushed`
+        - `decorativeBound`
+        - `firstPackEnsured`
+        - `pendingPos`
+        - `settledPos`
+      - against the actual first/final pack anchors of each page
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports the same page-phase / page-anchor state for live `L07` / `L08`
+  - executable state after landing page-phase execution:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - debt interpretation after this round:
+    - runtime no longer treats page scheduler state as only lifecycle booleans plus host arrays
+    - it now carries source-shaped page-phase execution and lane-anchor-derived page positions
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the tenth source-first runtime translation slice for lane-policy host anchors:
   - `src/doc_viewupdater/layout/pack-toolkit.ts` now exposes explicit host-pack anchor helpers:
     - `getFirstPackInHost(...)`

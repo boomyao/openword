@@ -445,6 +445,11 @@ export interface SchedulerPageTask {
   pageIndex: number;
   entered: boolean;
   hasUpdate: boolean;
+  coreRectPushed: boolean;
+  decorativeBound: boolean;
+  firstPackEnsured: boolean;
+  settledPos: number;
+  pendingPos: number;
   decorativePushed: boolean;
   decorativeUpdated: boolean;
   contentPushed: boolean;

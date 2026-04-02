@@ -252,6 +252,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       pageIndex: page.pageIndex,
       entered: page.entered,
       hasUpdate: page.hasUpdate,
+      coreRectPushed: page.coreRectPushed,
+      decorativeBound: page.decorativeBound,
+      firstPackEnsured: page.firstPackEnsured,
+      settledPos: page.settledPos,
+      pendingPos: page.pendingPos,
       decorativePushed: page.decorativePushed,
       decorativeUpdated: page.decorativeUpdated,
       contentPushed: page.contentPushed,
@@ -397,10 +402,38 @@ function collectPendingRecoveryConsistencyErrors(
     if (!page.hasUpdate) {
       errors.push(`scheduler_task.pages[${pageIndex}] hasUpdate is false`);
     }
+    if (!page.decorativePushed) {
+      errors.push(`scheduler_task.pages[${pageIndex}] decorative phase was not pushed`);
+    }
+    if (!page.coreRectPushed) {
+      errors.push(`scheduler_task.pages[${pageIndex}] core rect was not pushed`);
+    }
+    if (!page.decorativeBound) {
+      errors.push(`scheduler_task.pages[${pageIndex}] decorative binding is incomplete`);
+    }
+    if (!page.firstPackEnsured) {
+      errors.push(`scheduler_task.pages[${pageIndex}] first pack was not ensured`);
+    }
     if (!page.contentPushed || !page.contentUpdated || !page.cleaned) {
       errors.push(`scheduler_task.pages[${pageIndex}] content update lifecycle is incomplete`);
     }
     const expectedHostCount = page.hosts.length;
+    if (page.hosts.length > 0) {
+      const firstHost = page.hosts[0];
+      const lastHost = page.hosts[page.hosts.length - 1];
+      const expectedPendingPos = firstHost.firstPackRange?.begin ?? 0;
+      const expectedSettledPos = lastHost.finalPackRange?.end ?? 0;
+      if (page.pendingPos !== expectedPendingPos) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}] pendingPos mismatch: actual=${page.pendingPos} expected=${expectedPendingPos}`,
+        );
+      }
+      if (page.settledPos !== expectedSettledPos) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}] settledPos mismatch: actual=${page.settledPos} expected=${expectedSettledPos}`,
+        );
+      }
+    }
     page.hosts.forEach((host, hostIndex) => {
       if (host.pageIndex !== page.pageIndex) {
         errors.push(

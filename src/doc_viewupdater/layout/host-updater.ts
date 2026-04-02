@@ -1,4 +1,11 @@
 import { makeLinePolicies, makePackUpdater, createSchedulerPackTask } from "./pack-updater";
+import {
+  cleanSchedulerPageTask,
+  pushContentPageTask,
+  pushDecorativePageTask,
+  updateContentPageTask,
+  updateDecorativePageTask,
+} from "./page-updater";
 import type {
   LayoutLinePolicyName,
   Pack,
@@ -184,18 +191,29 @@ export function updatePage(pageIndex: number, hosts: PendingHostRecovery[]): Sch
     .sort((left, right) => left.range.begin - right.range.begin || left.hostPath.localeCompare(right.hostPath))
     .map(updateHost);
 
-  return {
+  let pageTask: SchedulerPageTask = {
     pageIndex,
     entered: true,
-    hasUpdate: updatedHosts.some((host) => host.pendingPacks.length > 0),
+    hasUpdate: false,
+    coreRectPushed: false,
+    decorativeBound: false,
+    firstPackEnsured: false,
+    settledPos: 0,
+    pendingPos: 0,
     decorativePushed: false,
     decorativeUpdated: false,
-    contentPushed: true,
-    contentUpdated: updatedHosts.some((host) => host.pendingPacks.length > 0),
-    cleaned: true,
+    contentPushed: false,
+    contentUpdated: false,
+    cleaned: false,
     left: true,
-    hosts: updatedHosts,
+    hosts: [],
   };
+  pageTask = pushDecorativePageTask(pageTask);
+  pageTask = pushContentPageTask(pageTask, updatedHosts);
+  pageTask = updateDecorativePageTask(pageTask);
+  pageTask = updateContentPageTask(pageTask, updatedHosts);
+  pageTask = cleanSchedulerPageTask(pageTask);
+  return pageTask;
 }
 
 export function updatePages(pendingHosts: PendingHostRecovery[] = []): SchedulerPageTask[] {

@@ -2,6 +2,47 @@
 
 ## Completed This Round
 
+- Landed the eleventh source-first runtime translation slice for `updatePage#5` phase execution and page anchors:
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit page-phase helpers:
+    - `pushDecorativePageTask(...)`
+    - `updateDecorativePageTask(...)`
+    - `pushContentPageTask(...)`
+    - `updateContentPageTask(...)`
+    - `cleanSchedulerPageTask(...)`
+    - `pendingPosOfSchedulerHosts(...)`
+    - `settledPosOfSchedulerHosts(...)`
+  - `src/doc_viewupdater/types.ts` now carries explicit page-phase / anchor state:
+    - `SchedulerPageTask.coreRectPushed`
+    - `SchedulerPageTask.decorativeBound`
+    - `SchedulerPageTask.firstPackEnsured`
+    - `SchedulerPageTask.pendingPos`
+    - `SchedulerPageTask.settledPos`
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now performs source-shaped page phases instead of one-step page assembly:
+    - push decorative page
+    - push content page
+    - update decorative page
+    - update content page
+    - clean page
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks page-phase state
+      - checks `pendingPos` / `settledPos` against first/final pack anchors
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports page-phase / page-anchor state for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - page update is no longer only a container around host lifecycle summaries
+    - runtime now carries source-shaped page phases plus lane-anchor-derived page positions
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the tenth source-first runtime translation slice for lane-policy host anchors:
   - `src/doc_viewupdater/layout/pack-toolkit.ts` now carries explicit host-pack anchor helpers:
     - `getFirstPackInHost(...)`

@@ -35,6 +35,8 @@ export function cloneSchedulerRecoveryTask(
     ...task,
     pages: task.pages.map((page) => ({
       ...page,
+      settledPos: page.settledPos,
+      pendingPos: page.pendingPos,
       hosts: page.hosts.map((host) => ({
         ...host,
         firstPackRange: host.firstPackRange ? { ...host.firstPackRange } : null,

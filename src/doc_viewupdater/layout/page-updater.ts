@@ -4,6 +4,8 @@ import { DEFAULT_STATIC_LAYOUT_CONFIG, sanitizeLayoutText } from "../measurement
 import type {
   LayoutPage,
   Range,
+  SchedulerHostTask,
+  SchedulerPageTask,
   StaticLayoutConfig,
   StaticParagraph,
   StaticStyleSpan,
@@ -24,6 +26,100 @@ export interface StaticLayoutResult {
 export interface StaticParagraphDocument {
   text: string;
   paragraphs: StaticParagraph[];
+}
+
+function cloneSchedulerHostTask(host: SchedulerHostTask): SchedulerHostTask {
+  return {
+    ...host,
+    firstPackRange: host.firstPackRange ? { ...host.firstPackRange } : null,
+    finalPackRange: host.finalPackRange ? { ...host.finalPackRange } : null,
+    lastPackRange: host.lastPackRange ? { ...host.lastPackRange } : null,
+    cachedPackRanges: host.cachedPackRanges.map((range) => ({ ...range })),
+    pendingPacks: host.pendingPacks.map((pack) => ({
+      ...pack,
+      range: { ...pack.range },
+      previousPackRange: pack.previousPackRange ? { ...pack.previousPackRange } : null,
+      nextPackRange: pack.nextPackRange ? { ...pack.nextPackRange } : null,
+    })),
+  };
+}
+
+function sortedSchedulerHosts(hosts: SchedulerHostTask[]): SchedulerHostTask[] {
+  return hosts
+    .map(cloneSchedulerHostTask)
+    .sort(
+      (left, right) =>
+        left.pageIndex - right.pageIndex ||
+        (left.firstPackRange?.begin ?? Number.MAX_SAFE_INTEGER) -
+          (right.firstPackRange?.begin ?? Number.MAX_SAFE_INTEGER) ||
+        left.hostPath.localeCompare(right.hostPath),
+    );
+}
+
+export function pendingPosOfSchedulerHosts(
+  hosts: SchedulerHostTask[] = [],
+  fallback = 0,
+): number {
+  const firstPack = sortedSchedulerHosts(hosts).find((host) => host.firstPackRange)?.firstPackRange;
+  return firstPack?.begin ?? fallback;
+}
+
+export function settledPosOfSchedulerHosts(hosts: SchedulerHostTask[] = []): number {
+  const ordered = sortedSchedulerHosts(hosts);
+  const finalPack = [...ordered]
+    .reverse()
+    .find((host) => host.finalPackRange)?.finalPackRange;
+  return finalPack?.end ?? 0;
+}
+
+export function pushDecorativePageTask(page: SchedulerPageTask): SchedulerPageTask {
+  return {
+    ...page,
+    decorativePushed: true,
+  };
+}
+
+export function updateDecorativePageTask(page: SchedulerPageTask): SchedulerPageTask {
+  return {
+    ...page,
+    decorativeUpdated: page.decorativePushed && page.decorativeBound,
+  };
+}
+
+export function pushContentPageTask(
+  page: SchedulerPageTask,
+  hosts: SchedulerHostTask[] = [],
+): SchedulerPageTask {
+  const orderedHosts = sortedSchedulerHosts(hosts);
+  return {
+    ...page,
+    coreRectPushed: orderedHosts.length > 0,
+    decorativeBound: page.decorativePushed,
+    firstPackEnsured: orderedHosts.some((host) => Boolean(host.firstPackRange)),
+    pendingPos: pendingPosOfSchedulerHosts(orderedHosts, 0),
+    settledPos: settledPosOfSchedulerHosts(orderedHosts),
+    contentPushed: true,
+  };
+}
+
+export function updateContentPageTask(
+  page: SchedulerPageTask,
+  hosts: SchedulerHostTask[] = [],
+): SchedulerPageTask {
+  const orderedHosts = sortedSchedulerHosts(hosts);
+  return {
+    ...page,
+    hasUpdate: orderedHosts.some((host) => host.pendingPacks.length > 0),
+    contentUpdated: orderedHosts.some((host) => host.pendingPacks.length > 0),
+    hosts: orderedHosts,
+  };
+}
+
+export function cleanSchedulerPageTask(page: SchedulerPageTask): SchedulerPageTask {
+  return {
+    ...page,
+    cleaned: true,
+  };
 }
 
 function hasLeadingFieldLabel(text: string): boolean {
