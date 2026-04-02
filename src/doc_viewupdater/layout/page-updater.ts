@@ -35,6 +35,11 @@ export interface PageSchedulingSummary {
   updateViewOuterRectsDirty: boolean;
   updateViewFromPageIndex: number | null;
   updateViewDropCount: number;
+  pushPendingAtPageIndex: number | null;
+  pushMovedPageIndex: number | null;
+  pushMoveDirection: "none" | "up" | "down";
+  pushUpSizedPageIndex: number | null;
+  cleanPageIndex: number | null;
   pushStartPageIndex: number | null;
   pushDropFromPageIndex: number | null;
   pushDropToPageIndex: number | null;
@@ -235,6 +240,15 @@ interface LinkUpdatingPageSummary {
   linkedPageIndex: number | null;
 }
 
+interface PushPageMotionSummary {
+  pages: SchedulerPageTask[];
+  pendingAtPageIndex: number | null;
+  movedPageIndex: number | null;
+  moveDirection: "none" | "up" | "down";
+  upSizedPageIndex: number | null;
+  cleanPageIndex: number | null;
+}
+
 function summarizePushUpdatingPage(
   pages: SchedulerPageTask[],
   updatingOffset: number,
@@ -306,6 +320,45 @@ function summarizeLinkUpdatingPage(
   };
 }
 
+function summarizePushPageMotion(
+  pages: SchedulerPageTask[],
+  updatingOffset: number,
+  config: StaticLayoutConfig = DEFAULT_STATIC_LAYOUT_CONFIG,
+): PushPageMotionSummary {
+  const normalizedPages = pages.map((page, index) => {
+    const selected = index === updatingOffset;
+    const oldOuterTop =
+      selected && page.reused ? buildPageRect(page.pageIndex, config).top : null;
+    const moveDirection =
+      selected &&
+      oldOuterTop !== null &&
+      page.linkedOuterTop !== null &&
+      page.linkedOuterTop !== oldOuterTop
+        ? page.linkedOuterTop < oldOuterTop
+          ? "up"
+          : "down"
+        : "none";
+    return {
+      ...page,
+      oldOuterTop,
+      pushPendingAt: selected && page.pushMode === "pending-at",
+      pushMoved: selected && moveDirection !== "none",
+      pushMoveDirection: moveDirection,
+      pushUpSized: false,
+      cleanedMotionFlags: selected,
+    };
+  });
+  const selectedPage = updatingOffset >= 0 ? normalizedPages[updatingOffset] ?? null : null;
+  return {
+    pages: normalizedPages,
+    pendingAtPageIndex: selectedPage?.pushPendingAt ? selectedPage.pageIndex : null,
+    movedPageIndex: selectedPage?.pushMoved ? selectedPage.pageIndex : null,
+    moveDirection: selectedPage?.pushMoveDirection ?? "none",
+    upSizedPageIndex: selectedPage?.pushUpSized ? selectedPage.pageIndex : null,
+    cleanPageIndex: selectedPage?.pageIndex ?? null,
+  };
+}
+
 interface PageDoneChainSummary {
   pages: SchedulerPageTask[];
   terminalPageIndex: number | null;
@@ -372,7 +425,8 @@ export function summarizeUpdatingPageSchedule(
     pushSummary.startPageIndex,
     activeIndex,
   );
-  const pageDoneSummary = summarizePageDoneChain(linkSummary.pages, activeIndex);
+  const motionSummary = summarizePushPageMotion(linkSummary.pages, activeIndex);
+  const pageDoneSummary = summarizePageDoneChain(motionSummary.pages, activeIndex);
   const updatingPage =
     activeIndex >= 0 ? (pageDoneSummary.pages[activeIndex] ?? null) : null;
   return {
@@ -382,6 +436,11 @@ export function summarizeUpdatingPageSchedule(
     updateViewOuterRectsDirty: scheduled.length > 0,
     updateViewFromPageIndex: pushSummary.startPageIndex,
     updateViewDropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
+    pushPendingAtPageIndex: motionSummary.pendingAtPageIndex,
+    pushMovedPageIndex: motionSummary.movedPageIndex,
+    pushMoveDirection: motionSummary.moveDirection,
+    pushUpSizedPageIndex: motionSummary.upSizedPageIndex,
+    cleanPageIndex: motionSummary.cleanPageIndex,
     pushStartPageIndex: pushSummary.startPageIndex,
     pushDropFromPageIndex: pushSummary.dropFromPageIndex,
     pushDropToPageIndex: pushSummary.dropToPageIndex,

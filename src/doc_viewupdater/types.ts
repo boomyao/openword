@@ -455,7 +455,13 @@ export interface SchedulerPageTask {
   linked: boolean;
   linkedLayoutIndex: number | null;
   linkedOuterTop: number | null;
+  oldOuterTop: number | null;
   pushMode: "none" | "pending-at" | "move-up" | "move-down" | "up-size" | "stable";
+  pushPendingAt: boolean;
+  pushMoved: boolean;
+  pushMoveDirection: "none" | "up" | "down";
+  pushUpSized: boolean;
+  cleanedMotionFlags: boolean;
   pageDoneVisited: boolean;
   pageDoneTerminal: boolean;
   pageDoneBreakAfter: boolean;
@@ -483,6 +489,11 @@ export interface SchedulerRecoveryTask {
   updateViewOuterRectsDirty: boolean;
   updateViewFromPageIndex: number | null;
   updateViewDropCount: number;
+  pushPendingAtPageIndex: number | null;
+  pushMovedPageIndex: number | null;
+  pushMoveDirection: "none" | "up" | "down";
+  pushUpSizedPageIndex: number | null;
+  cleanPageIndex: number | null;
   pushStartPageIndex: number | null;
   pushDropFromPageIndex: number | null;
   pushDropToPageIndex: number | null;

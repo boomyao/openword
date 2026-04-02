@@ -5,6 +5,57 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the seventeenth source-first runtime translation slice for `pushPage / _movePage / cleanPage` motion state:
+  - `src/doc_viewupdater/types.ts` now exposes explicit page-motion scheduler state:
+    - `SchedulerPageTask.oldOuterTop`
+    - `SchedulerPageTask.pushPendingAt`
+    - `SchedulerPageTask.pushMoved`
+    - `SchedulerPageTask.pushMoveDirection`
+    - `SchedulerPageTask.pushUpSized`
+    - `SchedulerPageTask.cleanedMotionFlags`
+    - `SchedulerRecoveryTask.pushPendingAtPageIndex`
+    - `SchedulerRecoveryTask.pushMovedPageIndex`
+    - `SchedulerRecoveryTask.pushMoveDirection`
+    - `SchedulerRecoveryTask.pushUpSizedPageIndex`
+    - `SchedulerRecoveryTask.cleanPageIndex`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit motion summarization:
+    - `summarizePushPageMotion(...)`
+    - `summarizeUpdatingPageSchedule(...)` now materializes:
+      - selected page old top before relink/reuse
+      - whether `pushPage` would go through `pending-at`
+      - whether the selected page would be moved up/down
+      - current move direction summary
+      - whether `cleanPage` has cleared motion flags for the selected page
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds motion defaults on runtime page tasks
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the new motion layer
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `oldOuterTop`
+        - `pushPendingAt`
+        - `pushMoved`
+        - `pushMoveDirection`
+        - `pushUpSized`
+        - `cleanedMotionFlags`
+        - `pushPendingAtPageIndex`
+        - `pushMovedPageIndex`
+        - `pushMoveDirection`
+        - `pushUpSizedPageIndex`
+        - `cleanPageIndex`
+      - against the actual selected-page scheduler chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same motion layer for live `L07` / `L08`
+  - executable state after landing page-motion state:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved beyond page-link / update-view handoff into source-shaped `pushPage / _movePage / cleanPage` motion state
+    - scheduler recovery now explicitly distinguishes selected-page relink top, old top, `pending-at` vs move vs stable path, and post-clean motion-flag clearing
+    - wrap-hint debt remains de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the sixteenth source-first runtime translation slice for `linkPage / updateView / pushPage#1` handoff state:
   - `src/doc_viewupdater/types.ts` now exposes explicit page-link / update-view scheduler state:
     - `SchedulerPageTask.linked`

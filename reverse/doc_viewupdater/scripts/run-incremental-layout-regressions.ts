@@ -238,6 +238,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     updateViewOuterRectsDirty: task.updateViewOuterRectsDirty,
     updateViewFromPageIndex: task.updateViewFromPageIndex,
     updateViewDropCount: task.updateViewDropCount,
+    pushPendingAtPageIndex: task.pushPendingAtPageIndex,
+    pushMovedPageIndex: task.pushMovedPageIndex,
+    pushMoveDirection: task.pushMoveDirection,
+    pushUpSizedPageIndex: task.pushUpSizedPageIndex,
+    cleanPageIndex: task.cleanPageIndex,
     pushStartPageIndex: task.pushStartPageIndex,
     pushDropFromPageIndex: task.pushDropFromPageIndex,
     pushDropToPageIndex: task.pushDropToPageIndex,
@@ -276,7 +281,13 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       linked: page.linked,
       linkedLayoutIndex: page.linkedLayoutIndex,
       linkedOuterTop: page.linkedOuterTop,
+      oldOuterTop: page.oldOuterTop,
       pushMode: page.pushMode,
+      pushPendingAt: page.pushPendingAt,
+      pushMoved: page.pushMoved,
+      pushMoveDirection: page.pushMoveDirection,
+      pushUpSized: page.pushUpSized,
+      cleanedMotionFlags: page.cleanedMotionFlags,
       pageDoneVisited: page.pageDoneVisited,
       pageDoneTerminal: page.pageDoneTerminal,
       pageDoneBreakAfter: page.pageDoneBreakAfter,
@@ -427,6 +438,28 @@ function expectedPushMode(
   return "stable";
 }
 
+function computeExpectedOldOuterTop(
+  pageIndex: number,
+  reused: boolean,
+): number | null {
+  if (!reused) {
+    return null;
+  }
+  return 8 + pageIndex * (LAYOUT_REGRESSION_CONFIG.pageHeight + LAYOUT_REGRESSION_CONFIG.pageGap);
+}
+
+function expectedPushMoveDirection(
+  expectedPushModeValue: "none" | "pending-at" | "move-up" | "move-down" | "up-size" | "stable",
+): "none" | "up" | "down" {
+  if (expectedPushModeValue === "move-up") {
+    return "up";
+  }
+  if (expectedPushModeValue === "move-down") {
+    return "down";
+  }
+  return "none";
+}
+
 function collectPendingRecoveryConsistencyErrors(
   pendingLines: PendingLine[],
   settledPos: number | null,
@@ -554,6 +587,43 @@ function collectPendingRecoveryConsistencyErrors(
       `scheduler_task.updateViewDropCount mismatch: actual=${schedulerTask.updateViewDropCount} expected=${expectedDropCount}`,
     );
   }
+  const expectedPushPendingAtPageIndex =
+    expectedUpdatingPage?.remade ? expectedUpdatingPage.pageIndex : null;
+  const expectedPushModeValue = expectedUpdatingPage
+    ? expectedPushMode(expectedUpdatingPage, expectedPush.activeOffset, expectedPush)
+    : "none";
+  const expectedPushMovedPageIndex =
+    expectedPushModeValue === "move-up" || expectedPushModeValue === "move-down"
+      ? expectedUpdatingPage?.pageIndex ?? null
+      : null;
+  const expectedPushMoveDirectionValue = expectedPushMoveDirection(expectedPushModeValue);
+  const expectedPushUpSizedPageIndex = null;
+  const expectedCleanPageIndex = expectedUpdatingPage?.pageIndex ?? null;
+  if (schedulerTask.pushPendingAtPageIndex !== expectedPushPendingAtPageIndex) {
+    errors.push(
+      `scheduler_task.pushPendingAtPageIndex mismatch: actual=${schedulerTask.pushPendingAtPageIndex} expected=${expectedPushPendingAtPageIndex}`,
+    );
+  }
+  if (schedulerTask.pushMovedPageIndex !== expectedPushMovedPageIndex) {
+    errors.push(
+      `scheduler_task.pushMovedPageIndex mismatch: actual=${schedulerTask.pushMovedPageIndex} expected=${expectedPushMovedPageIndex}`,
+    );
+  }
+  if (schedulerTask.pushMoveDirection !== expectedPushMoveDirectionValue) {
+    errors.push(
+      `scheduler_task.pushMoveDirection mismatch: actual=${schedulerTask.pushMoveDirection} expected=${expectedPushMoveDirectionValue}`,
+    );
+  }
+  if (schedulerTask.pushUpSizedPageIndex !== expectedPushUpSizedPageIndex) {
+    errors.push(
+      `scheduler_task.pushUpSizedPageIndex mismatch: actual=${schedulerTask.pushUpSizedPageIndex} expected=${expectedPushUpSizedPageIndex}`,
+    );
+  }
+  if (schedulerTask.cleanPageIndex !== expectedCleanPageIndex) {
+    errors.push(
+      `scheduler_task.cleanPageIndex mismatch: actual=${schedulerTask.cleanPageIndex} expected=${expectedCleanPageIndex}`,
+    );
+  }
   if (schedulerTask.pushStartPageIndex !== expectedPush.startPageIndex) {
     errors.push(
       `scheduler_task.pushStartPageIndex mismatch: actual=${schedulerTask.pushStartPageIndex} expected=${expectedPush.startPageIndex}`,
@@ -637,6 +707,14 @@ function collectPendingRecoveryConsistencyErrors(
     const expectedLinkedLayoutIndex = expectedLinked ? expectedPush.startPageIndex : null;
     const expectedLinkedOuterTopValue = computeExpectedLinkedOuterTop(expectedLinkedLayoutIndex);
     const expectedPagePushMode = expectedPushMode(page, pageIndex, expectedPush);
+    const expectedOldOuterTop = expectedPush.activeOffset === pageIndex
+      ? computeExpectedOldOuterTop(page.pageIndex, page.reused)
+      : null;
+    const expectedPagePushPendingAt = expectedPush.activeOffset === pageIndex && page.remade;
+    const expectedPagePushMoveDirection = expectedPushMoveDirection(expectedPagePushMode);
+    const expectedPagePushMoved = expectedPagePushMoveDirection !== "none";
+    const expectedPagePushUpSized = false;
+    const expectedCleanedMotionFlags = expectedPush.activeOffset === pageIndex;
     const expectedPageDoneVisited = expectedPageDone.visitedOffsets.has(pageIndex);
     const expectedPageDoneTerminal = expectedPageDone.terminalOffset === pageIndex;
     const expectedPageDoneBreakAfter =
@@ -714,9 +792,39 @@ function collectPendingRecoveryConsistencyErrors(
         `scheduler_task.pages[${pageIndex}] linkedOuterTop mismatch: actual=${page.linkedOuterTop} expected=${expectedLinkedOuterTopValue}`,
       );
     }
+    if (page.oldOuterTop !== expectedOldOuterTop) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] oldOuterTop mismatch: actual=${page.oldOuterTop} expected=${expectedOldOuterTop}`,
+      );
+    }
     if (page.pushMode !== expectedPagePushMode) {
       errors.push(
         `scheduler_task.pages[${pageIndex}] pushMode mismatch: actual=${page.pushMode} expected=${expectedPagePushMode}`,
+      );
+    }
+    if (page.pushPendingAt !== expectedPagePushPendingAt) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushPendingAt mismatch: actual=${page.pushPendingAt} expected=${expectedPagePushPendingAt}`,
+      );
+    }
+    if (page.pushMoved !== expectedPagePushMoved) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushMoved mismatch: actual=${page.pushMoved} expected=${expectedPagePushMoved}`,
+      );
+    }
+    if (page.pushMoveDirection !== expectedPagePushMoveDirection) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushMoveDirection mismatch: actual=${page.pushMoveDirection} expected=${expectedPagePushMoveDirection}`,
+      );
+    }
+    if (page.pushUpSized !== expectedPagePushUpSized) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushUpSized mismatch: actual=${page.pushUpSized} expected=${expectedPagePushUpSized}`,
+      );
+    }
+    if (page.cleanedMotionFlags !== expectedCleanedMotionFlags) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] cleanedMotionFlags mismatch: actual=${page.cleanedMotionFlags} expected=${expectedCleanedMotionFlags}`,
       );
     }
     if (page.pageDoneVisited !== expectedPageDoneVisited) {

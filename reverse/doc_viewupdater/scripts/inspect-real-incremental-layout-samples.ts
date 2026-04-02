@@ -121,6 +121,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     updateViewOuterRectsDirty: task.updateViewOuterRectsDirty,
     updateViewFromPageIndex: task.updateViewFromPageIndex,
     updateViewDropCount: task.updateViewDropCount,
+    pushPendingAtPageIndex: task.pushPendingAtPageIndex,
+    pushMovedPageIndex: task.pushMovedPageIndex,
+    pushMoveDirection: task.pushMoveDirection,
+    pushUpSizedPageIndex: task.pushUpSizedPageIndex,
+    cleanPageIndex: task.cleanPageIndex,
     pushStartPageIndex: task.pushStartPageIndex,
     pushDropFromPageIndex: task.pushDropFromPageIndex,
     pushDropToPageIndex: task.pushDropToPageIndex,
@@ -159,7 +164,13 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       linked: page.linked,
       linkedLayoutIndex: page.linkedLayoutIndex,
       linkedOuterTop: page.linkedOuterTop,
+      oldOuterTop: page.oldOuterTop,
       pushMode: page.pushMode,
+      pushPendingAt: page.pushPendingAt,
+      pushMoved: page.pushMoved,
+      pushMoveDirection: page.pushMoveDirection,
+      pushUpSized: page.pushUpSized,
+      cleanedMotionFlags: page.cleanedMotionFlags,
       pageDoneVisited: page.pageDoneVisited,
       pageDoneTerminal: page.pageDoneTerminal,
       pageDoneBreakAfter: page.pageDoneBreakAfter,
@@ -306,6 +317,25 @@ function expectedPushMode(
     return "move-down";
   }
   return "stable";
+}
+
+function computeExpectedOldOuterTop(pageIndex: number, reused: boolean): number | null {
+  if (!reused) {
+    return null;
+  }
+  return 8 + pageIndex * (LAYOUT_REGRESSION_CONFIG.pageHeight + LAYOUT_REGRESSION_CONFIG.pageGap);
+}
+
+function expectedPushMoveDirection(
+  expectedPushModeValue: "none" | "pending-at" | "move-up" | "move-down" | "up-size" | "stable",
+): "none" | "up" | "down" {
+  if (expectedPushModeValue === "move-up") {
+    return "up";
+  }
+  if (expectedPushModeValue === "move-down") {
+    return "down";
+  }
+  return "none";
 }
 
 function createLayoutUpdaterSnapshot(
@@ -460,6 +490,16 @@ async function main() {
         const expectedLinkedLayoutIndex = expectedLinked ? expectedPush?.startPageIndex ?? null : null;
         const expectedLinkedOuterTop = computeExpectedLinkedOuterTop(expectedLinkedLayoutIndex);
         const expectedPagePushMode = expectedPushMode(page, pageIndex, expectedPush);
+        const expectedOldOuterTop =
+          expectedPush?.activeOffset === pageIndex
+            ? computeExpectedOldOuterTop(page.pageIndex, page.reused)
+            : null;
+        const expectedPagePushPendingAt =
+          expectedPush?.activeOffset === pageIndex && page.remade;
+        const expectedPagePushMoveDirection = expectedPushMoveDirection(expectedPagePushMode);
+        const expectedPagePushMoved = expectedPagePushMoveDirection !== "none";
+        const expectedPagePushUpSized = false;
+        const expectedCleanedMotionFlags = expectedPush?.activeOffset === pageIndex;
         const expectedPageDoneVisited = expectedPageDone?.visitedOffsets.has(pageIndex) ?? false;
         const expectedPageDoneTerminal = expectedPageDone?.terminalOffset === pageIndex;
         const expectedPageDoneBreakAfter =
@@ -477,7 +517,13 @@ async function main() {
           page.linked === expectedLinked &&
           page.linkedLayoutIndex === expectedLinkedLayoutIndex &&
           page.linkedOuterTop === expectedLinkedOuterTop &&
+          page.oldOuterTop === expectedOldOuterTop &&
           page.pushMode === expectedPagePushMode &&
+          page.pushPendingAt === expectedPagePushPendingAt &&
+          page.pushMoved === expectedPagePushMoved &&
+          page.pushMoveDirection === expectedPagePushMoveDirection &&
+          page.pushUpSized === expectedPagePushUpSized &&
+          page.cleanedMotionFlags === expectedCleanedMotionFlags &&
           page.pageDoneVisited === expectedPageDoneVisited &&
           page.pageDoneTerminal === expectedPageDoneTerminal &&
           page.pageDoneBreakAfter === expectedPageDoneBreakAfter &&
@@ -512,6 +558,39 @@ async function main() {
           schedulerTaskSummary.pages.findIndex((page) => page.usablePending),
           0,
         ) &&
+      schedulerTaskSummary.pushPendingAtPageIndex ===
+        ((schedulerTaskSummary.pages[
+          Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+        ]?.remade ?? false)
+          ? schedulerTaskSummary.pages[
+              Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+            ]?.pageIndex ?? null
+          : null) &&
+      schedulerTaskSummary.pushMovedPageIndex ===
+        (() => {
+          const activeOffset = Math.max(
+            schedulerTaskSummary.pages.findIndex((page) => page.usablePending),
+            0,
+          );
+          const activePage = schedulerTaskSummary.pages[activeOffset];
+          const mode = activePage ? expectedPushMode(activePage, activeOffset, expectedPush) : "none";
+          return mode === "move-up" || mode === "move-down" ? activePage?.pageIndex ?? null : null;
+        })() &&
+      schedulerTaskSummary.pushMoveDirection ===
+        (() => {
+          const activeOffset = Math.max(
+            schedulerTaskSummary.pages.findIndex((page) => page.usablePending),
+            0,
+          );
+          const activePage = schedulerTaskSummary.pages[activeOffset];
+          const mode = activePage ? expectedPushMode(activePage, activeOffset, expectedPush) : "none";
+          return expectedPushMoveDirection(mode);
+        })() &&
+      schedulerTaskSummary.pushUpSizedPageIndex === null &&
+      schedulerTaskSummary.cleanPageIndex ===
+        (schedulerTaskSummary.pages[
+          Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
+        ]?.pageIndex ?? null) &&
       schedulerTaskSummary.pushStartPageIndex ===
         (expectedPush?.startPageIndex ?? null) &&
       schedulerTaskSummary.pushDropFromPageIndex ===
