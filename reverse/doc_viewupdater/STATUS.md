@@ -2,6 +2,30 @@
 
 ## Completed This Round
 
+- Added a candidate-level layout rebalance inspector and used it to reject an over-broad carry-forward relaxation before it could leak into runtime:
+  - added `reverse/doc_viewupdater/scripts/inspect-layout-rebalance-candidates.ts`
+  - exported reusable sample reconstruction helpers from `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`
+  - the new inspector now makes the remaining hint debt concrete:
+    - for `paragraphWrapHints[0]`, the late mixed-script carry cluster already has legal no-hint candidates, but `mixedPairScore(...)` still ranks the current boundary above the expected carry-forward alternatives
+    - for `paragraphWrapHints[3]`, the legal-paragraph blocker is now clearly a later carry cascade, not a missing first candidate
+  - this round also tested a broader runtime carry-forward relaxation for long dense/mixed pairs and then fully reverted it:
+    - it widened `paragraphWrapHints[0]` from the late tail cluster back into earlier date / numeric boundaries
+    - because that violated the "translate WPS, do not overfit" rule, nothing from that experiment remains in `src/`
+  - retained runtime state after the rollback is still the previously validated generic path:
+    - punctuated dense transfer support remains
+    - mixed carry overspan budget remains
+    - no sample strings or character allowlists were reintroduced
+  - guardrails stayed green after rollback:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - current live blocker interpretation is now narrower:
+    - `paragraphWrapHints[0]` = mixed-script carry ranking issue
+    - `paragraphWrapHints[3]` = later dense legal carry cascade
+
 - Narrowed the remaining mixed-script live blocker with a generic mixed tail-carry path:
   - `src/doc_viewupdater/layout/line-updater.ts` now distinguishes long mixed body paragraphs from dense-CJK legal paragraphs:
     - `shouldUseMixedParagraphRebalance(...)` gates by length and script ratio only

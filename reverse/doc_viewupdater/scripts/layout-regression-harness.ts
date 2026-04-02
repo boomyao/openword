@@ -176,7 +176,10 @@ function reconstructTextFromPages(pages: LayoutPage[]): string {
     .join("");
 }
 
-function buildExpectationPages(sample: LayoutSample, phase: "default" | "before" | "after"): LayoutPage[] {
+export function buildExpectationPagesForSample(
+  sample: LayoutSample,
+  phase: "default" | "before" | "after",
+): LayoutPage[] {
   if (phase === "before" && sample.before) {
     return sample.before.pages;
   }
@@ -186,7 +189,7 @@ function buildExpectationPages(sample: LayoutSample, phase: "default" | "before"
   return sample.layout?.touchedPages ?? [];
 }
 
-function buildSampleText(
+export function buildSampleTextForSample(
   sample: LayoutSample,
   phase: "default" | "before" | "after",
   sourceDocumentText?: string,
@@ -200,7 +203,7 @@ function buildSampleText(
   return decodeSampleMarkers(sample.textRange?.text ?? "");
 }
 
-function buildStaticParagraphs(
+export function buildStaticParagraphsForSample(
   sample: LayoutSample,
   config: StaticLayoutConfig,
 ): StaticParagraph[] {
@@ -228,16 +231,16 @@ function buildStaticParagraphs(
   });
 }
 
-function buildActualPages(
+export function buildActualPagesForSample(
   sample: LayoutSample,
   phase: "default" | "before" | "after",
   config: StaticLayoutConfig,
   sourceDocumentText?: string,
 ): LayoutPage[] {
   if (sample.captureKind === "static-range" && sample.paragraphs?.length) {
-    return paginateParagraphs(buildStaticParagraphs(sample, config), config).pages;
+    return paginateParagraphs(buildStaticParagraphsForSample(sample, config), config).pages;
   }
-  const text = buildSampleText(sample, phase, sourceDocumentText);
+  const text = buildSampleTextForSample(sample, phase, sourceDocumentText);
   const styleSpans = phase === "after" ? styleSpansForSample(sample) : [];
   return layoutTextDocument(text, config, styleSpans).pages;
 }
@@ -274,8 +277,8 @@ export function runLayoutRegressionForSample(
   const phases: Array<"default" | "before" | "after"> =
     sample.sampleId === "layout-l05-geometry-style-font-size" ? ["before", "after"] : ["default"];
   const phaseReports = phases.map((phase) => {
-    const actualPages = buildActualPages(sample, phase, config, sourceDocumentText);
-    const expectedPages = buildExpectationPages(sample, phase);
+    const actualPages = buildActualPagesForSample(sample, phase, config, sourceDocumentText);
+    const expectedPages = buildExpectationPagesForSample(sample, phase);
     const mismatches = sample.captureKind === "static-range"
       ? compareFlatLines(flattenLineTexts(actualPages), flattenLineTexts(expectedPages))
       : compareLinePages(pageLineTexts(actualPages), pageLineTexts(expectedPages));

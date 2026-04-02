@@ -5,6 +5,41 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Added an executable candidate-level inspector for the remaining paragraph wrap-hint debt and explicitly rejected an over-broad carry-forward experiment:
+  - added `reverse/doc_viewupdater/scripts/inspect-layout-rebalance-candidates.ts`
+  - added reusable exports in `reverse/doc_viewupdater/scripts/layout-regression-harness.ts` so diagnostics can reconstruct:
+    - expected pages
+    - actual no-hint pages
+    - sample text
+    - sample static paragraphs
+  - the inspector now exposes, for any `hintIndex/sample/phase`:
+    - mismatch line pair indexes
+    - top mixed / dense shift candidates
+    - per-candidate widths
+    - overspan legality
+    - scorer ranking
+  - current high-signal findings from the new tool:
+    - `paragraphWrapHints[0]` is not blocked by missing candidates alone; the late mixed-script carry cluster has legal `+1/+4/+5...` candidates, but current `mixedPairScore(...)` still ranks the no-shift boundary higher
+    - `paragraphWrapHints[3]` is not one failure mode; the remaining legal-paragraph drift is a later carry cascade after the first `...约定的` / `，应当...` boundary
+  - this round also tested a broader runtime carry-forward relaxation for long dense/mixed pairs and rejected it:
+    - the experiment widened mixed-script drift from the late `paragraphWrapHints[0]` tail back into earlier date / numeric boundaries
+    - it was fully reverted from `src/doc_viewupdater/layout/line-updater.ts`
+    - only the diagnostic tooling was retained
+  - runtime stayed inside the translation boundary:
+    - no sample text
+    - no character allowlists
+    - no document literals reintroduced
+  - current executable state after the rollback stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - the remaining live blockers are unchanged but now better characterized:
+    - `paragraphWrapHints[0]`: late mixed-script carry ranking problem
+    - `paragraphWrapHints[3]`: later legal dense carry cascade
+
 - Narrowed the remaining mixed-script live blocker without reintroducing corpus overfit:
   - `src/doc_viewupdater/layout/line-updater.ts` now has a generic mixed-paragraph tail-carry path for long body paragraphs whose text is neither pure dense-CJK nor short identity metadata:
     - `shouldUseMixedParagraphRebalance(...)` gates by length and script ratios, not by sample text

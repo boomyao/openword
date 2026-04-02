@@ -306,6 +306,11 @@ function leadingDenseFillToken(text: string): string | null {
   return text.match(/^[\u4e00-\u9fff\u3400-\u4dbf]{2,4}/u)?.[0] ?? null;
 }
 
+function collectLeadingPunctuatedTransferAmounts(text: string): number[] {
+  const punctuatedPrefix = text.match(/^[\u4e00-\u9fff\u3400-\u4dbf][，。；：、]/u)?.[0];
+  return punctuatedPrefix ? [punctuatedPrefix.length] : [];
+}
+
 function collectTerminalNumericFillAmounts(text: string): number[] {
   if (!/^\d/.test(text)) {
     return [];
@@ -366,6 +371,9 @@ function collectDenseFillShiftAmounts(text: string, isTerminal: boolean): number
     for (let amount = 1; amount <= transferToken.length; amount += 1) {
       amounts.add(amount);
     }
+  }
+  for (const amount of collectLeadingPunctuatedTransferAmounts(text)) {
+    amounts.add(amount);
   }
   for (const amount of collectDenseClauseFillAmounts(text)) {
     amounts.add(amount);
@@ -447,6 +455,27 @@ function shiftDenseBoundary(
     left: left.slice(0, -amount),
     right: `${left.slice(-amount)}${right}`,
   };
+}
+
+function estimateMixedCarryOverspanBudget(
+  left: string,
+  right: string,
+  metrics: FontMetrics,
+): number {
+  const span = sanitizeLayoutText(`${left}${right}`);
+  if (span.length < 40) {
+    return 0;
+  }
+  const cjkLikeCount = Array.from(span).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  const mixedCount = Array.from(span).filter((char) => /[0-9A-Za-z]/.test(char)).length;
+  const cjkRatio = cjkLikeCount / span.length;
+  const mixedRatio = mixedCount / span.length;
+  if (cjkRatio < 0.55 || mixedRatio < 0.14 || mixedRatio > 0.38) {
+    return 0;
+  }
+  return measureGlyphWidth("中", metrics);
 }
 
 function densePairScore(
@@ -718,9 +747,6 @@ function fillDenseParagraphLinesFromRight(
       if (!shiftAmounts.length) {
         continue;
       }
-      const rightMinWidth = isTerminalRight
-        ? rightAvailableWidth * 0.34
-        : rightAvailableWidth * 0.84;
       let best = { left, right };
       let bestLeftWidth = lineTextWidth(left, metrics);
       for (const amount of shiftAmounts) {
@@ -734,6 +760,9 @@ function fillDenseParagraphLinesFromRight(
         const clauseOverflowBudget = /[，。；：、（）《》【】“”‘’！？]/u.test(prefix)
           ? measureGlyphWidth("，", metrics) * 0.6
           : 0;
+        const rightMinWidth = isTerminalRight
+          ? rightAvailableWidth * 0.34
+          : rightAvailableWidth * 0.84;
         if (leftWidth > leftAvailableWidth + leftBudget + 1.2 + clauseOverflowBudget) {
           continue;
         }
@@ -768,10 +797,11 @@ function mixedPairScore(
 ): number {
   const leftWidth = lineTextWidth(left, metrics);
   const rightWidth = lineTextWidth(right, metrics);
-  if (leftWidth > leftAvailableWidth + 1.2 || rightWidth > rightAvailableWidth + 1.2) {
+  const leftBudget = estimateMixedCarryOverspanBudget(left, right, metrics);
+  if (leftWidth > leftAvailableWidth + leftBudget + 1.2 || rightWidth > rightAvailableWidth + 1.2) {
     return Number.POSITIVE_INFINITY;
   }
-  const leftSlack = Math.max(0, leftAvailableWidth - leftWidth);
+  const leftSlack = Math.max(0, leftAvailableWidth + leftBudget - leftWidth);
   const rightSlack = Math.max(0, rightAvailableWidth - rightWidth);
   const rightMinWidth = rightAvailableWidth * (isTerminalRight ? 0.34 : 0.82);
   const shortRightPenalty =
@@ -904,6 +934,9 @@ function rebalanceDenseParagraphLines(
         for (let amount = 1; amount <= transferToken.length; amount += 1) {
           shifts.add(amount);
         }
+      }
+      for (const amount of collectLeadingPunctuatedTransferAmounts(right)) {
+        shifts.add(amount);
       }
       const trailingToken = trailingDenseTransferToken(left);
       if (trailingToken && /[\u4e00-\u9fff\u3400-\u4dbf（(]/u.test(right[0] ?? "")) {
