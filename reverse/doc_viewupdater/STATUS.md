@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Switched the next layout tranche to a direct source-first translation backlog instead of another generic scorer-tuning loop:
+  - added:
+    - `reverse/doc_viewupdater/analysis/layout-source-first-backlog.md`
+  - the note now anchors the next runtime work to extracted WPS methods rather than only to sample behavior:
+    - page / host update:
+      - `updatePage#1`
+      - `updatePage#5`
+      - `updateHost#1`
+    - pack / line policy construction:
+      - `makePackUpdater#5`
+      - `makeLinePolicies#3`
+    - text line creation / break / compression:
+      - `createInnerLine#2`
+      - `createInnerLineStatus#1`
+      - `processSpace#1`
+      - `doSpaceCompress#1`
+      - `__checkLineBreakCode#1`
+      - `isPartOfWord#1`
+      - `adjustTextLineEnd#1`
+    - line accept / reuse / commit:
+      - `acceptUpdatingLine#4`
+      - `reuseUpdatingLine#3`
+      - `onCommitTextLine#1`
+    - recovery / pending / rollback:
+      - `pendingByRange#1`
+      - `pendingByOutdatedAndResumeInfo#1`
+      - `pushPendingLines#1`
+      - `makeLookaheadOfRollback#1`
+  - the next runtime targets are now explicit and source-backed:
+    - `TextLineStatus`
+    - `LinePolicy` split
+    - accept/reuse/commit scheduler
+    - pending-line recovery model
+  - this is the first clean checkpoint where the next layout work is no longer framed as "more heuristic tightening", but as "translate the missing execution stages already visible in extracted source"
+
 - Proved that the remaining `hint[3]` live blocker is still an objective/ranking problem, not a candidate-surface problem:
   - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts` now reports candidate boundary coverage for the live dense failure window
   - current measured truth for `paragraphWrapHints[3]` with the hint omitted:

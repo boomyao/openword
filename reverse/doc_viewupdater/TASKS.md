@@ -5,6 +5,44 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Created a source-first layout translation backlog so the next tranche is driven by extracted WPS methods instead of generic heuristic tuning:
+  - new analysis note:
+    - `reverse/doc_viewupdater/analysis/layout-source-first-backlog.md`
+  - it ties the current runtime modules to direct extracted source methods:
+    - page/update host pipeline:
+      - `updatePage#1`
+      - `updatePage#5`
+      - `updateHost#1`
+    - pack / line policy construction:
+      - `makePackUpdater#5`
+      - `makeLinePolicies#3`
+    - text line construction / break / compression:
+      - `createInnerLine#2`
+      - `createInnerLineStatus#1`
+      - `processSpace#1`
+      - `doSpaceCompress#1`
+      - `__checkLineBreakCode#1`
+      - `isPartOfWord#1`
+      - `adjustTextLineEnd#1`
+    - line accept / reuse / commit:
+      - `acceptUpdatingLine#4`
+      - `reuseUpdatingLine#3`
+      - `onCommitTextLine#1`
+    - recovery / pending / rollback:
+      - `pendingByRange#1`
+      - `pendingByOutdatedAndResumeInfo#1`
+      - `pushPendingLines#1`
+      - `makeLookaheadOfRollback#1`
+  - concrete translation targets are now explicit:
+    - `TextLineStatus`
+    - `LinePolicy` split
+    - accept/reuse/commit scheduler
+    - pending-line recovery model
+  - this changes the next layout tranche from:
+    - "keep tuning scorer heuristics until hints disappear"
+    - to:
+    - "translate the missing execution stages that the extracted source already exposes"
+
 - Proved that the remaining `hint[3]` live blocker is not a candidate-surface gap and rolled back another no-gain runtime branch before it could become translation debt:
   - `reverse/doc_viewupdater/scripts/inspect-dense-wrap-feasibility.ts`
     - now reports the dense DP candidate boundary surface for the live failure window
