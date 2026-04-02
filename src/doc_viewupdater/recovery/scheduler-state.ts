@@ -37,6 +37,9 @@ export function cloneSchedulerRecoveryTask(
       ...page,
       hosts: page.hosts.map((host) => ({
         ...host,
+        firstPackRange: host.firstPackRange ? { ...host.firstPackRange } : null,
+        finalPackRange: host.finalPackRange ? { ...host.finalPackRange } : null,
+        lastPackRange: host.lastPackRange ? { ...host.lastPackRange } : null,
         pendingPacks: host.pendingPacks.map((pack) => ({
           ...pack,
           range: { ...pack.range },

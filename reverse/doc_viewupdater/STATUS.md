@@ -2,6 +2,72 @@
 
 ## Completed This Round
 
+- Landed the tenth source-first runtime translation slice for lane-policy host anchors:
+  - `src/doc_viewupdater/layout/pack-toolkit.ts` now carries explicit host-pack anchor helpers:
+    - `getFirstPackInHost(...)`
+    - `getFinalPackInHost(...)`
+  - `src/doc_viewupdater/types.ts` now carries explicit host anchor state:
+    - `SchedulerHostTask.firstPackRange`
+    - `SchedulerHostTask.finalPackRange`
+  - `src/doc_viewupdater/layout/host-updater.ts:makeHostStatus(...)` now records host anchor ranges via runtime lane policy instead of leaving them implicit in pack order
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks `firstPackRange` / `finalPackRange`
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports first/final pack anchors for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime now carries source-visible first/final pack anchors
+    - later `settledPos / pendingPos / page push` translation can bind to explicit anchor state instead of recomputing from pack arrays
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
+- Landed the ninth source-first runtime translation slice for `updateHost#1` pack ownership and continuation flow:
+  - `src/doc_viewupdater/layout/pack-toolkit.ts` now carries explicit runtime `lanePolicy` state:
+    - `getPrevPack(...)`
+    - `getNextPack(...)`
+    - `isFinalPackInHost(...)`
+  - `src/doc_viewupdater/types.ts` now carries explicit ownership / continuation state:
+    - `SchedulerPackTask.pulledPrev`
+    - `SchedulerPackTask.pushedNext`
+    - `SchedulerPackTask.pushedNextHost`
+    - `SchedulerPackTask.finalInHost`
+    - `SchedulerHostTask.packUpdaterCreated`
+    - `SchedulerHostTask.packToolkitBound`
+    - `SchedulerHostTask.lanePolicyName`
+    - `SchedulerHostTask.lastPackRange`
+  - `src/doc_viewupdater/layout/host-updater.ts` now materializes the source-shaped `updateHost#1` sequence:
+    - bind toolkit
+    - pull previous pack
+    - update current pack
+    - cache pack info
+    - push next pack / next host continuation
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks host ownership state
+      - checks pack continuation state
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports ownership / continuation state for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past lifecycle markers into source-shaped pack ownership / continuation semantics
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the eighth source-first runtime translation slice for `acceptUpdatingLine#3` policy gate and `onCommitTextLine#1` side effects:
   - `src/doc_viewupdater/layout/line-policy.ts` now carries explicit line-stage dispatch helpers:
     - `acceptUpdatingLineByPolicies(...)`

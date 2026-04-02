@@ -396,6 +396,10 @@ export interface SchedulerPackTask {
   toolkitBound: boolean;
   settled: boolean;
   cached: boolean;
+  pulledPrev: boolean;
+  pushedNext: boolean;
+  pushedNextHost: boolean;
+  finalInHost: boolean;
   settledPos: number;
   previousPackRange?: {
     begin: number;
@@ -414,6 +418,21 @@ export interface SchedulerHostTask {
   checked: boolean;
   entered: boolean;
   left: boolean;
+  packUpdaterCreated: boolean;
+  packToolkitBound: boolean;
+  lanePolicyName: string | null;
+  firstPackRange?: {
+    begin: number;
+    end: number;
+  } | null;
+  finalPackRange?: {
+    begin: number;
+    end: number;
+  } | null;
+  lastPackRange?: {
+    begin: number;
+    end: number;
+  } | null;
   linePolicyNames: LayoutLinePolicyName[];
   cachedPackRanges: Array<{
     begin: number;

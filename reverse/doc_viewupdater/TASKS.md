@@ -5,6 +5,87 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the tenth source-first runtime translation slice for lane-policy host anchors:
+  - `src/doc_viewupdater/layout/pack-toolkit.ts` now exposes explicit host-pack anchor helpers:
+    - `getFirstPackInHost(...)`
+    - `getFinalPackInHost(...)`
+  - `src/doc_viewupdater/types.ts` now exposes explicit host anchor state:
+    - `SchedulerHostTask.firstPackRange`
+    - `SchedulerHostTask.finalPackRange`
+  - `src/doc_viewupdater/layout/host-updater.ts:makeHostStatus(...)` no longer leaves first/final pack ownership implicit in `pendingPacks` order:
+    - it now resolves and records host anchor ranges through runtime lane policy
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates `firstPackRange` / `finalPackRange`
+      - against the actual pending-pack sequence
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports first/final pack anchors for live `L07` / `L08`
+  - executable state after landing host anchor state:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - debt interpretation after this round:
+    - lane-policy host anchors are no longer inferred ad hoc from pack arrays during later phases
+    - runtime now has explicit state for source-visible first/final pack ownership
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
+- Landed the ninth source-first runtime translation slice for `updateHost#1` pack ownership and continuation flow:
+  - `src/doc_viewupdater/layout/pack-toolkit.ts` now exposes explicit runtime `lanePolicy` state:
+    - `getPrevPack(...)`
+    - `getNextPack(...)`
+    - `isFinalPackInHost(...)`
+  - `src/doc_viewupdater/types.ts` now exposes explicit pack / host ownership state instead of only settled/cache summaries:
+    - `SchedulerPackTask.pulledPrev`
+    - `SchedulerPackTask.pushedNext`
+    - `SchedulerPackTask.pushedNextHost`
+    - `SchedulerPackTask.finalInHost`
+    - `SchedulerHostTask.packUpdaterCreated`
+    - `SchedulerHostTask.packToolkitBound`
+    - `SchedulerHostTask.lanePolicyName`
+    - `SchedulerHostTask.lastPackRange`
+  - `src/doc_viewupdater/layout/host-updater.ts` no longer treats `updateHost(...)` as "bind + settle + summarize":
+    - it now materializes the source-shaped sequence:
+      - `bindPackToolkit(...)`
+      - `pullPrevPack(...)`
+      - `updatePack(...)`
+      - `cachePackInfo(...)`
+      - `pushNextPack(...)`
+    - and records the resulting ownership / continuation state on host/pack scheduler tasks
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates host-side pack ownership state:
+        - `packUpdaterCreated`
+        - `packToolkitBound`
+        - `lanePolicyName`
+        - `lastPackRange`
+      - and pack-side continuation state:
+        - `pulledPrev`
+        - `pushedNext`
+        - `pushedNextHost`
+        - `finalInHost`
+        - `previousPackRange`
+        - `nextPackRange`
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports the same ownership / continuation layer for live `L07` / `L08`
+  - executable state after landing the ownership / continuation layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - debt interpretation after this round:
+    - host update is no longer only page/host/pack topology plus lifecycle markers
+    - it now carries source-shaped pack ownership and continuation state
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the eighth source-first runtime translation slice for `acceptUpdatingLine#3` policy gate and `onCommitTextLine#1` side effects:
   - `src/doc_viewupdater/layout/line-policy.ts` now exposes explicit runtime dispatch helpers:
     - `acceptUpdatingLineByPolicies(...)`

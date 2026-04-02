@@ -265,8 +265,25 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
         checked: host.checked,
         entered: host.entered,
         left: host.left,
+        packUpdaterCreated: host.packUpdaterCreated,
+        packToolkitBound: host.packToolkitBound,
+        lanePolicyName: host.lanePolicyName,
+        firstPackRange: host.firstPackRange ? { ...host.firstPackRange } : null,
+        finalPackRange: host.finalPackRange ? { ...host.finalPackRange } : null,
+        lastPackRange: host.lastPackRange ? { ...host.lastPackRange } : null,
         cachedPackCount: host.cachedPackRanges.length,
         pendingPackCount: host.pendingPacks.length,
+        pendingPacks: host.pendingPacks.map((pack) => ({
+          range: { ...pack.range },
+          previousPackRange: pack.previousPackRange ? { ...pack.previousPackRange } : null,
+          nextPackRange: pack.nextPackRange ? { ...pack.nextPackRange } : null,
+          toolkitBound: pack.toolkitBound,
+          cached: pack.cached,
+          pulledPrev: pack.pulledPrev,
+          pushedNext: pack.pushedNext,
+          pushedNextHost: pack.pushedNextHost,
+          finalInHost: pack.finalInHost,
+        })),
       })),
     })),
   };
@@ -403,6 +420,46 @@ function collectPendingRecoveryConsistencyErrors(
           `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] cached pack count mismatch`,
         );
       }
+      if (!host.packUpdaterCreated || !host.packToolkitBound || !host.lanePolicyName) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] pack ownership state is incomplete`,
+        );
+      }
+      if (host.pendingPacks.length > 0 && !host.firstPackRange) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] firstPackRange is missing`,
+        );
+      }
+      if (host.pendingPacks.length > 0 && !host.finalPackRange) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] finalPackRange is missing`,
+        );
+      }
+      if (host.pendingPacks.length > 0 && !host.lastPackRange) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] lastPackRange is missing`,
+        );
+      }
+      if (host.pendingPacks.length > 0) {
+        const firstPack = host.pendingPacks[0];
+        const finalPack = host.pendingPacks[host.pendingPacks.length - 1];
+        if (
+          host.firstPackRange?.begin !== firstPack.range.begin ||
+          host.firstPackRange?.end !== firstPack.range.end
+        ) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] firstPackRange mismatch`,
+          );
+        }
+        if (
+          host.finalPackRange?.begin !== finalPack.range.begin ||
+          host.finalPackRange?.end !== finalPack.range.end
+        ) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] finalPackRange mismatch`,
+          );
+        }
+      }
       host.pendingPacks.forEach((pack, packIndex) => {
         if (!pack.toolkitBound || !pack.cached) {
           errors.push(
@@ -422,6 +479,38 @@ function collectPendingRecoveryConsistencyErrors(
         if (pack.pageIndex !== host.pageIndex || pack.hostPath !== host.hostPath) {
           errors.push(
             `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] host/page mismatch`,
+          );
+        }
+        const expectedHasPrev = packIndex > 0;
+        const expectedFinal = packIndex === host.pendingPacks.length - 1;
+        if (pack.pulledPrev !== expectedHasPrev) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] pulledPrev mismatch`,
+          );
+        }
+        if (Boolean(pack.previousPackRange) !== expectedHasPrev) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] previousPackRange mismatch`,
+          );
+        }
+        if (!pack.pushedNext) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] pushedNext is false`,
+          );
+        }
+        if (pack.finalInHost !== expectedFinal) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] finalInHost mismatch`,
+          );
+        }
+        if (pack.pushedNextHost !== expectedFinal) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] pushedNextHost mismatch`,
+          );
+        }
+        if (Boolean(pack.nextPackRange) !== !expectedFinal) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] nextPackRange mismatch`,
           );
         }
       });
