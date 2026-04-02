@@ -9,7 +9,9 @@ import type {
   LayoutLineInvalidation,
   LayoutPage,
   Lookahead,
+  PendingLine,
   Rollback,
+  SchedulerRecoveryTask,
   TextDelta,
   UpdaterSnapshot,
 } from "../../../src/doc_viewupdater/types.ts";
@@ -97,6 +99,41 @@ function normalizeRollback(rollback: Rollback | undefined) {
   };
 }
 
+function summarizePendingLines(pendingLines: PendingLine[]) {
+  return pendingLines.map((pendingLine) => ({
+    pageIndex: pendingLine.pageIndex,
+    hostPath: pendingLine.hostPath,
+    beginLineIndex: pendingLine.beginLineIndex,
+    endLineIndex: pendingLine.endLineIndex,
+    range: { ...pendingLine.range },
+  }));
+}
+
+function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) {
+  if (!task) {
+    return null;
+  }
+  return {
+    scheduling: task.scheduling,
+    settledPos: task.settledPos,
+    nextPendingLine: task.nextPendingLine
+      ? {
+          pageIndex: task.nextPendingLine.pageIndex,
+          hostPath: task.nextPendingLine.hostPath,
+          beginLineIndex: task.nextPendingLine.beginLineIndex,
+          endLineIndex: task.nextPendingLine.endLineIndex,
+          range: { ...task.nextPendingLine.range },
+        }
+      : null,
+    pendingHosts: task.pendingHosts.map((host) => ({
+      hostPath: host.hostPath,
+      pageIndex: host.pageIndex,
+      range: { ...host.range },
+      pendingLineCount: host.pendingLineCount,
+    })),
+  };
+}
+
 function createLayoutUpdaterSnapshot(
   sample: IncrementalLayoutSample,
   pages: LayoutPage[],
@@ -172,6 +209,17 @@ async function main() {
     )
       ? ((result.result as { line_invalidations?: LayoutLineInvalidation[] }).line_invalidations ?? [])
       : [];
+    const pendingLines = Array.isArray(
+      (result.result as { pending_lines?: PendingLine[] } | undefined)?.pending_lines,
+    )
+      ? ((result.result as { pending_lines?: PendingLine[] }).pending_lines ?? [])
+      : [];
+    const settledPos =
+      typeof (result.result as { settled_pos?: number } | undefined)?.settled_pos === "number"
+        ? (result.result as { settled_pos?: number }).settled_pos ?? null
+        : null;
+    const schedulerTask = ((result.result as { scheduler_task?: SchedulerRecoveryTask } | undefined)?.scheduler_task ??
+      null) as SchedulerRecoveryTask | null;
     const touchedPageIndex = expectedUpdatedPages[0] ?? 0;
     const actualWindow = collectPageWindow(updater.view.layout_pages[touchedPageIndex], sample.operation.diffStart);
     const expectedWindow = collectPageWindow(sample.after.layout.pages[touchedPageIndex], sample.operation.diffStart);
@@ -179,6 +227,30 @@ async function main() {
     const actualLookaheads = result.lookaheads.map(normalizeLookahead);
     const expectedRollbacks = sample.after.layout.engineState.rollbacks.map(normalizeRollback);
     const actualRollbacks = result.rollbacks.map(normalizeRollback);
+    const expectedPendingLines = lineInvalidations.length
+      ? [
+          {
+            pageIndex: lineInvalidations[0].pageIndex,
+            hostPath: lineInvalidations[0].hostPath,
+            beginLineIndex: lineInvalidations[0].beginLineIndex,
+            endLineIndex: lineInvalidations[0].endLineIndex,
+            range: {
+              begin: lineInvalidations[0].beginPos,
+              end: lineInvalidations[0].endPos,
+            },
+          },
+        ]
+      : [];
+    const actualPendingLines = summarizePendingLines(pendingLines);
+    const pendingLinesExact =
+      JSON.stringify(expectedPendingLines) === JSON.stringify(actualPendingLines);
+    const settledPosExact = settledPos === (expectedPendingLines[0]?.range.begin ?? 0);
+    const schedulerTaskSummary = summarizeSchedulerTask(schedulerTask);
+    const schedulerTaskConsistent =
+      !!schedulerTaskSummary &&
+      schedulerTaskSummary.scheduling === (pendingLines.length > 0) &&
+      schedulerTaskSummary.settledPos === settledPos &&
+      JSON.stringify(schedulerTaskSummary.nextPendingLine) === JSON.stringify(expectedPendingLines[0] ?? null);
 
     reports.push({
       sampleId: sample.sampleId,
@@ -200,6 +272,13 @@ async function main() {
       expectedRollbacks,
       actualRollbacks,
       rollbacksExact: JSON.stringify(expectedRollbacks) === JSON.stringify(actualRollbacks),
+      expectedPendingLines,
+      actualPendingLines,
+      pendingLinesExact,
+      settledPos,
+      settledPosExact,
+      schedulerTask: schedulerTaskSummary,
+      schedulerTaskConsistent,
       touchedPageIndex,
       expectedWindow,
       actualWindow,
@@ -208,7 +287,14 @@ async function main() {
   }
 
   const ok = reports.every(
-    (report) => report.updatedPagesExact && report.windowExact && report.lookaheadsExact && report.rollbacksExact,
+    (report) =>
+      report.updatedPagesExact &&
+      report.windowExact &&
+      report.lookaheadsExact &&
+      report.rollbacksExact &&
+      report.pendingLinesExact &&
+      report.settledPosExact &&
+      report.schedulerTaskConsistent,
   );
   console.log(JSON.stringify({ ok, sampleCount: reports.length, reports }, null, 2));
 }

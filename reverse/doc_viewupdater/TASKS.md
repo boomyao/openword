@@ -5,6 +5,45 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the fourth source-first runtime translation slice for scheduler-visible pending recovery:
+  - new runtime module:
+    - `src/doc_viewupdater/recovery/scheduler-state.ts`
+  - `src/doc_viewupdater/types.ts` now exposes explicit scheduler-facing recovery structures:
+    - `PendingHostRecovery`
+    - `SchedulerRecoveryTask`
+    - `UpdaterSnapshot.pendingLines`
+    - `UpdaterSnapshot.settledPos`
+  - `src/doc_viewupdater/updater.ts` no longer leaves pending recovery as a passive result blob:
+    - constructor now restores `pendingLines` and `settledPos` from snapshot
+    - `schedulerUpdateTask()` now normalizes recovery state instead of remaining empty
+    - `view.scheduling` is now driven from actual pending recovery state
+    - `updateUntil().result` now exposes:
+      - `scheduler_task`
+      - alongside the already explicit `pending_lines` and `settled_pos`
+  - this tranche translates the next source-visible bridge between pending lines and scheduling:
+    - `pendingByRange#1` fans into host-level pending buckets
+    - `pushPendingLines#1` is now part of explicit scheduler normalization
+    - updater snapshots can now persist and restore recovery state instead of dropping it between tasks
+  - the new scheduler contract is executable, not just typed:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates `pendingLines`, `settledPos`, and `scheduler_task` consistency for all five synthetic incremental cases
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now validates exact `pendingLines` / `settledPos` / `scheduler_task` shape for live `L07` and `L08`
+  - executable state after landing the scheduler-facing recovery layer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - scheduler-visible recovery state advanced
+    - host/page bucketization now exists, but still without full `updateHost` / pack ownership semantics
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the third source-first runtime translation slice for pending-line recovery without changing the remaining wrap-debt shape:
   - new runtime module:
     - `src/doc_viewupdater/recovery/pending-lines.ts`

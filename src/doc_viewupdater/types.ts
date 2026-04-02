@@ -355,6 +355,24 @@ export interface PendingRecoveryState {
   settledPos: number;
 }
 
+export interface PendingHostRecovery {
+  hostPath: string;
+  pageIndex: number;
+  range: {
+    begin: number;
+    end: number;
+  };
+  pendingLineCount: number;
+  pendingLines: PendingLine[];
+}
+
+export interface SchedulerRecoveryTask {
+  scheduling: boolean;
+  settledPos: number;
+  pendingHosts: PendingHostRecovery[];
+  nextPendingLine?: PendingLine | null;
+}
+
 export interface RenderPageCommand {
   kind: "page";
   pageIndex: number;
@@ -469,6 +487,8 @@ export interface UpdaterSnapshot {
   autonum?: unknown;
   lookaheads?: Lookahead[];
   rollbacks?: Rollback[];
+  pendingLines?: PendingLine[];
+  settledPos?: number;
   scheduler?: unknown;
 }
 

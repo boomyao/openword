@@ -1,6 +1,11 @@
 import { pendingByOutdatedRange } from "./invalidation/range";
 import { closureRollback, resumeByLookaheads } from "./recovery/lookahead";
 import { pendingByOutdatedAndResumeInfo } from "./recovery/pending-lines";
+import {
+  clonePendingLine,
+  cloneSchedulerRecoveryTask,
+  normalizePendingRecoveryState,
+} from "./recovery/scheduler-state";
 import { updatePage, updateView } from "./layout/page-updater";
 import { measureChars } from "./layout/line-updater";
 import {
@@ -21,6 +26,7 @@ import type {
   PendingLine,
   Range,
   Rollback,
+  SchedulerRecoveryTask,
   TextLine,
   TextDelta,
   UpdateResult,
@@ -37,7 +43,7 @@ export class DocViewUpdater implements UpdaterHooks {
   autonum: unknown;
   lookaheads: Lookahead[];
   annotations: AnnotationState | null;
-  scheduler: unknown;
+  scheduler: SchedulerRecoveryTask | null;
   pendingOutdated: OutdatedRange[];
   pendingRollbacks: Rollback[];
   pendingLines: PendingLine[];
@@ -53,11 +59,11 @@ export class DocViewUpdater implements UpdaterHooks {
     this.autonum = snapshot.autonum;
     this.lookaheads = snapshot.lookaheads ?? [];
     this.annotations = cloneAnnotationState(snapshot.annotations) ?? null;
-    this.scheduler = snapshot.scheduler;
+    this.scheduler = null;
     this.pendingOutdated = [];
     this.pendingRollbacks = snapshot.rollbacks ?? [];
-    this.pendingLines = [];
-    this.settledPos = 0;
+    this.pendingLines = snapshot.pendingLines?.map(clonePendingLine) ?? [];
+    this.settledPos = snapshot.settledPos ?? 0;
     this.updatedPages = [];
     this.staticLayoutState = snapshot.staticLayout
       ? buildStaticDocumentLayout(
@@ -66,6 +72,7 @@ export class DocViewUpdater implements UpdaterHooks {
           snapshot.staticLayout.styleSpans ?? [],
         )
       : null;
+    this.syncSchedulerRecoveryTask();
   }
 
   onBeforeInsertText(_range?: Range): void {}
@@ -97,10 +104,11 @@ export class DocViewUpdater implements UpdaterHooks {
   }
 
   schedulerUpdateTask(): void {
-    // The scheduling strategy will be filled in after the recovery pipeline is stabilized.
+    this.syncSchedulerRecoveryTask();
   }
 
   updateUntil(): UpdateResult {
+    this.schedulerUpdateTask();
     return {
       status: this.updatedPages.length ? "ok" : "pending",
       updated_pages: this.updatedPages.slice(),
@@ -108,15 +116,9 @@ export class DocViewUpdater implements UpdaterHooks {
       rollbacks: this.pendingRollbacks.slice(),
       stable: this.updatedPages.length > 0,
       result: {
-        pending_lines: this.pendingLines.map((pendingLine) => ({
-          ...pendingLine,
-          range: { ...pendingLine.range },
-          lines: pendingLine.lines.map((line) => ({
-            ...line,
-            range: { ...line.range },
-          })),
-        })),
+        pending_lines: this.pendingLines.map(clonePendingLine),
         settled_pos: this.settledPos,
+        scheduler_task: cloneSchedulerRecoveryTask(this.scheduler),
       },
     };
   }
@@ -269,14 +271,7 @@ export class DocViewUpdater implements UpdaterHooks {
     this.updatedPages = nextLayout.updatedPages.slice();
     this.lookaheads = nextLayout.lookaheads.map((lookahead) => ({ ...lookahead }));
     this.pendingRollbacks = nextLayout.rollbacks.map((rollback) => ({ ...rollback }));
-    this.pendingLines = nextLayout.pendingLines.map((pendingLine) => ({
-      ...pendingLine,
-      range: { ...pendingLine.range },
-      lines: pendingLine.lines.map((line) => ({
-        ...line,
-        range: { ...line.range },
-      })),
-    }));
+    this.pendingLines = nextLayout.pendingLines.map(clonePendingLine);
     this.settledPos = nextLayout.settledPos;
     this.pendingOutdated = nextLayout.outdatedRanges.map((outdated) => ({
       ...outdated,
@@ -286,6 +281,7 @@ export class DocViewUpdater implements UpdaterHooks {
       })),
     }));
     this.applyExpectedAnnotations(delta);
+    this.schedulerUpdateTask();
 
     return {
       status: "ok",
@@ -302,15 +298,9 @@ export class DocViewUpdater implements UpdaterHooks {
             range: { ...line.range },
           })),
         })),
-        pending_lines: nextLayout.pendingLines.map((pendingLine) => ({
-          ...pendingLine,
-          range: { ...pendingLine.range },
-          lines: pendingLine.lines.map((line) => ({
-            ...line,
-            range: { ...line.range },
-          })),
-        })),
+        pending_lines: this.pendingLines.map(clonePendingLine),
         settled_pos: nextLayout.settledPos,
+        scheduler_task: cloneSchedulerRecoveryTask(this.scheduler),
         anchorParagraphIndex: nextLayout.anchorParagraphIndex,
         anchorPageIndex: nextLayout.anchorPageIndex,
       },
@@ -628,6 +618,16 @@ export class DocViewUpdater implements UpdaterHooks {
         ...line,
         range: { ...line.range },
       })),
+    };
+  }
+
+  private syncSchedulerRecoveryTask(): void {
+    const normalized = normalizePendingRecoveryState(this.pendingLines, this.settledPos);
+    this.pendingLines = normalized.pendingLines.map(clonePendingLine);
+    this.scheduler = cloneSchedulerRecoveryTask(normalized.schedulerTask);
+    this.view = {
+      ...this.view,
+      scheduling: normalized.schedulerTask.scheduling,
     };
   }
 

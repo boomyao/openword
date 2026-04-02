@@ -1,0 +1,91 @@
+import type {
+  PendingHostRecovery,
+  PendingLine,
+  SchedulerRecoveryTask,
+} from "../types";
+import { pushPendingLines } from "./pending-lines";
+
+export function clonePendingLine(pendingLine: PendingLine): PendingLine {
+  return {
+    ...pendingLine,
+    range: { ...pendingLine.range },
+    lines: pendingLine.lines.map((line) => ({
+      ...line,
+      range: { ...line.range },
+    })),
+  };
+}
+
+function clonePendingHostRecovery(host: PendingHostRecovery): PendingHostRecovery {
+  return {
+    ...host,
+    range: { ...host.range },
+    pendingLines: host.pendingLines.map(clonePendingLine),
+  };
+}
+
+export function cloneSchedulerRecoveryTask(
+  task: SchedulerRecoveryTask | null | undefined,
+): SchedulerRecoveryTask | null {
+  if (!task) {
+    return null;
+  }
+  return {
+    ...task,
+    pendingHosts: task.pendingHosts.map(clonePendingHostRecovery),
+    nextPendingLine: task.nextPendingLine ? clonePendingLine(task.nextPendingLine) : null,
+  };
+}
+
+export function buildPendingHosts(
+  pendingLines: PendingLine[] = [],
+): PendingHostRecovery[] {
+  const buckets = new Map<string, PendingHostRecovery>();
+  for (const pendingLine of pendingLines) {
+    const key = `${pendingLine.hostPath}:${pendingLine.pageIndex}`;
+    const existing = buckets.get(key);
+    if (!existing) {
+      buckets.set(key, {
+        hostPath: pendingLine.hostPath,
+        pageIndex: pendingLine.pageIndex,
+        range: {
+          begin: pendingLine.range.begin,
+          end: pendingLine.range.end,
+        },
+        pendingLineCount: 1,
+        pendingLines: [clonePendingLine(pendingLine)],
+      });
+      continue;
+    }
+    existing.range.begin = Math.min(existing.range.begin, pendingLine.range.begin);
+    existing.range.end = Math.max(existing.range.end, pendingLine.range.end);
+    existing.pendingLineCount += 1;
+    existing.pendingLines.push(clonePendingLine(pendingLine));
+  }
+  return Array.from(buckets.values())
+    .sort(
+      (left, right) =>
+        left.range.begin - right.range.begin ||
+        left.pageIndex - right.pageIndex ||
+        left.hostPath.localeCompare(right.hostPath),
+    )
+    .map(clonePendingHostRecovery);
+}
+
+export function normalizePendingRecoveryState(
+  pendingLines: PendingLine[] = [],
+  settledPos = 0,
+): { pendingLines: PendingLine[]; schedulerTask: SchedulerRecoveryTask } {
+  const normalizedPendingLines = pushPendingLines(pendingLines, settledPos);
+  return {
+    pendingLines: normalizedPendingLines.map(clonePendingLine),
+    schedulerTask: {
+      scheduling: normalizedPendingLines.length > 0,
+      settledPos,
+      pendingHosts: buildPendingHosts(normalizedPendingLines),
+      nextPendingLine: normalizedPendingLines.length
+        ? clonePendingLine(normalizedPendingLines[0])
+        : null,
+    },
+  };
+}

@@ -8,6 +8,8 @@ import type {
   LayoutLineInvalidation,
   LayoutPage,
   OutdatedRange,
+  PendingLine,
+  SchedulerRecoveryTask,
   StaticStyleSpan,
   TextDelta,
   UpdaterSnapshot,
@@ -214,6 +216,136 @@ function summarizeOutdatedRanges(outdatedRanges: OutdatedRange[]) {
   }));
 }
 
+function summarizePendingLines(pendingLines: PendingLine[]) {
+  return pendingLines.map((pendingLine) => ({
+    pageIndex: pendingLine.pageIndex,
+    hostPath: pendingLine.hostPath,
+    beginLineIndex: pendingLine.beginLineIndex,
+    endLineIndex: pendingLine.endLineIndex,
+    range: { ...pendingLine.range },
+  }));
+}
+
+function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) {
+  if (!task) {
+    return null;
+  }
+  return {
+    scheduling: task.scheduling,
+    settledPos: task.settledPos,
+    nextPendingLine: task.nextPendingLine
+      ? {
+          pageIndex: task.nextPendingLine.pageIndex,
+          hostPath: task.nextPendingLine.hostPath,
+          beginLineIndex: task.nextPendingLine.beginLineIndex,
+          endLineIndex: task.nextPendingLine.endLineIndex,
+          range: { ...task.nextPendingLine.range },
+        }
+      : null,
+    pendingHosts: task.pendingHosts.map((host) => ({
+      hostPath: host.hostPath,
+      pageIndex: host.pageIndex,
+      range: { ...host.range },
+      pendingLineCount: host.pendingLineCount,
+    })),
+  };
+}
+
+function collectPendingRecoveryConsistencyErrors(
+  pendingLines: PendingLine[],
+  settledPos: number | null,
+  schedulerTask: SchedulerRecoveryTask | null | undefined,
+): string[] {
+  const errors: string[] = [];
+  if (typeof settledPos !== "number") {
+    errors.push("settledPos is missing");
+  }
+  for (let index = 1; index < pendingLines.length; index += 1) {
+    if (pendingLines[index - 1].range.begin > pendingLines[index].range.begin) {
+      errors.push("pendingLines are not sorted by begin position");
+      break;
+    }
+  }
+  if (typeof settledPos === "number") {
+    pendingLines.forEach((pendingLine, index) => {
+      if (pendingLine.range.begin < settledPos) {
+        errors.push(
+          `pendingLines[${index}] begins before settledPos: begin=${pendingLine.range.begin} settledPos=${settledPos}`,
+        );
+      }
+    });
+  }
+  if (!schedulerTask) {
+    errors.push("scheduler_task is missing");
+    return errors;
+  }
+  if (typeof settledPos === "number" && schedulerTask.settledPos !== settledPos) {
+    errors.push(
+      `scheduler_task.settledPos mismatch: actual=${schedulerTask.settledPos} expected=${settledPos}`,
+    );
+  }
+  if (schedulerTask.scheduling !== (pendingLines.length > 0)) {
+    errors.push(
+      `scheduler_task.scheduling mismatch: actual=${schedulerTask.scheduling} expected=${pendingLines.length > 0}`,
+    );
+  }
+  const nextPendingLine = pendingLines[0];
+  if (!nextPendingLine && schedulerTask.nextPendingLine) {
+    errors.push("scheduler_task.nextPendingLine exists without pendingLines");
+  }
+  if (nextPendingLine && !schedulerTask.nextPendingLine) {
+    errors.push("scheduler_task.nextPendingLine is missing");
+  }
+  if (nextPendingLine && schedulerTask.nextPendingLine) {
+    if (
+      nextPendingLine.range.begin !== schedulerTask.nextPendingLine.range.begin ||
+      nextPendingLine.range.end !== schedulerTask.nextPendingLine.range.end ||
+      nextPendingLine.pageIndex !== schedulerTask.nextPendingLine.pageIndex
+    ) {
+      errors.push("scheduler_task.nextPendingLine does not match first pending line");
+    }
+  }
+  const expectedHosts = new Map<string, { pageIndex: number; begin: number; end: number; count: number }>();
+  pendingLines.forEach((pendingLine) => {
+    const key = `${pendingLine.hostPath}:${pendingLine.pageIndex}`;
+    const existing = expectedHosts.get(key);
+    if (!existing) {
+      expectedHosts.set(key, {
+        pageIndex: pendingLine.pageIndex,
+        begin: pendingLine.range.begin,
+        end: pendingLine.range.end,
+        count: 1,
+      });
+      return;
+    }
+    existing.begin = Math.min(existing.begin, pendingLine.range.begin);
+    existing.end = Math.max(existing.end, pendingLine.range.end);
+    existing.count += 1;
+  });
+  if (schedulerTask.pendingHosts.length !== expectedHosts.size) {
+    errors.push(
+      `scheduler_task.pendingHosts length mismatch: actual=${schedulerTask.pendingHosts.length} expected=${expectedHosts.size}`,
+    );
+  }
+  schedulerTask.pendingHosts.forEach((host, index) => {
+    const expected = expectedHosts.get(`${host.hostPath}:${host.pageIndex}`);
+    if (!expected) {
+      errors.push(`scheduler_task.pendingHosts[${index}] is unexpected`);
+      return;
+    }
+    if (
+      host.range.begin !== expected.begin ||
+      host.range.end !== expected.end ||
+      host.pendingLineCount !== expected.count
+    ) {
+      errors.push(
+        `scheduler_task.pendingHosts[${index}] mismatch: actual=${JSON.stringify(host)} expected=${JSON.stringify(expected)}`,
+      );
+    }
+  });
+  return errors;
+}
+
 function clonePage(page: LayoutPage): LayoutPage {
   return {
     ...page,
@@ -395,20 +527,44 @@ async function main() {
     )
       ? ((result.result as { line_invalidations?: LayoutLineInvalidation[] }).line_invalidations ?? [])
       : [];
+    const pendingLines = Array.isArray(
+      (result.result as { pending_lines?: PendingLine[] } | undefined)?.pending_lines,
+    )
+      ? ((result.result as { pending_lines?: PendingLine[] }).pending_lines ?? [])
+      : [];
+    const settledPos =
+      typeof (result.result as { settled_pos?: number } | undefined)?.settled_pos === "number"
+        ? (result.result as { settled_pos?: number }).settled_pos ?? null
+        : null;
+    const schedulerTask = ((result.result as { scheduler_task?: SchedulerRecoveryTask } | undefined)?.scheduler_task ??
+      null) as SchedulerRecoveryTask | null;
     const recoveryConsistencyErrors = collectRecoveryConsistencyErrors(
       result.updated_pages,
       updater.pendingOutdated,
       lineInvalidations,
     );
+    const pendingRecoveryConsistencyErrors = collectPendingRecoveryConsistencyErrors(
+      pendingLines,
+      settledPos,
+      schedulerTask,
+    );
     const reusedPagesMatch =
       JSON.stringify(actualReusedPages) === JSON.stringify(expectedReusedPages);
     reports.push({
       caseId: testCase.caseId,
-      ok: !firstMismatch && updatedPagesMatch && reusedPagesMatch && recoveryConsistencyErrors.length === 0,
+      ok:
+        !firstMismatch &&
+        updatedPagesMatch &&
+        reusedPagesMatch &&
+        recoveryConsistencyErrors.length === 0 &&
+        pendingRecoveryConsistencyErrors.length === 0,
       expectedUpdatedPages,
       actualUpdatedPages: result.updated_pages,
       reusedPages: actualReusedPages,
       lineInvalidations: summarizeLineInvalidations(lineInvalidations),
+      pendingLines: summarizePendingLines(pendingLines),
+      settledPos,
+      schedulerTask: summarizeSchedulerTask(schedulerTask),
       anchorParagraphIndex: (result.result as { anchorParagraphIndex?: number } | undefined)?.anchorParagraphIndex,
       anchorPageIndex: (result.result as { anchorPageIndex?: number } | undefined)?.anchorPageIndex,
       outdatedRanges: summarizeOutdatedRanges(updater.pendingOutdated),
@@ -418,6 +574,7 @@ async function main() {
       updatedPagesMatch,
       reusedPagesMatch,
       recoveryConsistencyErrors,
+      pendingRecoveryConsistencyErrors,
     });
   }
 

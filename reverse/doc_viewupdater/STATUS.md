@@ -2,6 +2,41 @@
 
 ## Completed This Round
 
+- Landed the fourth source-first runtime translation slice for scheduler-visible pending recovery:
+  - added:
+    - `src/doc_viewupdater/recovery/scheduler-state.ts`
+  - `src/doc_viewupdater/types.ts` now carries explicit scheduler-facing recovery structures:
+    - `PendingHostRecovery`
+    - `SchedulerRecoveryTask`
+    - snapshot-level `pendingLines`
+    - snapshot-level `settledPos`
+  - `src/doc_viewupdater/updater.ts` now restores and normalizes recovery state in-band:
+    - constructor restores `pendingLines` / `settledPos`
+    - `schedulerUpdateTask()` now synchronizes recovery state instead of remaining empty
+    - `view.scheduling` now reflects actual pending recovery state
+    - `updateUntil().result` now exposes `scheduler_task`
+  - this is still a structure-first checkpoint:
+    - it does not yet claim full host-agent ownership or extracted `updateHost` pack scheduling
+    - it does move runtime one stage closer to the source by making pending recovery visible to the scheduler layer instead of leaving it as an inert result payload
+  - the new runtime layer is now covered by executable guards:
+    - `run-incremental-layout-regressions.ts`
+      - validates `pendingLines`, `settledPos`, and grouped `scheduler_task` consistency across all five synthetic incremental cases
+    - `inspect-real-incremental-layout-samples.ts`
+      - validates exact `pendingLines` / `settledPos` / `scheduler_task` shape for live `L07` and `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - scheduler-visible recovery state now exists in runtime and is preserved across snapshots
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the third source-first runtime translation slice for pending-line recovery:
   - added:
     - `src/doc_viewupdater/recovery/pending-lines.ts`
@@ -1477,7 +1512,8 @@
 - Preparing the next implementation pass that shrinks the remaining gap between the updater-owned incremental path and a real line/page recovery scheduler.
 - Building on the new pending-line layer so recovery is no longer just post-hoc outdated-range bookkeeping:
   - next step is to connect `pendingLines` / `settledPos` to richer host/page-aware scheduling
-  - then let `schedulerUpdateTask()` consume recovery state instead of reconstructing it from coarser invalidation slices
+  - `schedulerUpdateTask()` now consumes grouped pending recovery state
+  - the next step is to let that scheduler-visible state drive richer host/page / pack ownership instead of remaining a normalized summary
 - The next concrete target is to keep shrinking the gap between rollback-style recovery windows and a true carry-aware line/page scheduler, now focused on the remaining broad windows:
   - paragraph-split anchor-page trailing windows
   - terminal carry pages with no later updated page to absorb the carry-out tail
@@ -1487,3 +1523,4 @@
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
 - Build on the new carry-surface narrowing so paragraph-split anchor pages and terminal carry pages can close on narrower line/page boundaries instead of broad trailing-page windows.
 - Build on the new pending-line / settledPos recovery layer so rollback/lookahead construction can stop being a mostly post-hoc normalization step and become part of the updater-owned scheduler path.
+- Build on the new scheduler-visible pending-host buckets so the next layout tranche can translate host/page / pack ownership instead of only normalizing line-slice recovery output.
