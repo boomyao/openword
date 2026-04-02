@@ -5,6 +5,35 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed a stable paragraph-level mixed boundary optimizer and explicitly rejected two no-gain incremental templating experiments:
+  - `src/doc_viewupdater/layout/line-updater.ts` now owns a generic whole-paragraph mixed rebalance path for long mixed-script body text:
+    - added `estimateMixedLineCompressionBudget(...)`
+    - added `mixedLineScore(...)`
+    - added `optimizeMixedParagraphLines(...)`
+    - `rebalanceMixedParagraphLines(...)` now runs paragraph-level mixed DP before the existing right-to-left mixed fill pass
+  - this round stayed inside the translation boundary:
+    - no sample text
+    - no character allowlists
+    - no document-bound literals
+    - only width / punctuation / script-mix / local boundary evidence
+  - two experimental `src/doc_viewupdater/layout/incremental-reflow.ts` edits were tested and then removed before landing the stable point:
+    - the `scoreTemplatedBoundary(...)` left-slack / long-leading-CJK penalty
+    - the `deriveSameParagraphTemplateLines(...)` fixed-leading CJK prefix release
+    - neither reduced live wrap-hint debt, so neither remains in runtime
+  - executable state after keeping only the stable mixed optimizer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - net effect on current debt:
+    - static no-hint `paragraphWrapHints[0]` narrowed again at the late mixed-script carry cluster
+    - live blocker count did not change
+    - remaining live blockers are still:
+      - `paragraphWrapHints[0]` for `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` for `layout-l07-paragraph-split-mid-legal`
+
 - Landed a stable dense-breaker genericization pass without reintroducing corpus-specific runtime logic:
   - widened `collectNearbyBreakCandidates(...)` from the old `4`-break window to a `6`-break local search so dense DP can consider later nearby legal boundaries instead of truncating at `+4`
   - translated dense right-line width gating into a shared generic helper in `src/doc_viewupdater/layout/line-updater.ts`:

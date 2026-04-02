@@ -483,6 +483,26 @@ function estimateMixedCarryOverspanBudget(
   return measureGlyphWidth("中", metrics);
 }
 
+function estimateMixedLineCompressionBudget(
+  text: string,
+  metrics: FontMetrics,
+): number {
+  const clean = sanitizeLayoutText(text);
+  if (clean.length < 32) {
+    return 0;
+  }
+  const cjkLikeCount = Array.from(clean).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  const mixedCount = Array.from(clean).filter((char) => /[0-9A-Za-z]/.test(char)).length;
+  const cjkRatio = cjkLikeCount / clean.length;
+  const mixedRatio = mixedCount / clean.length;
+  if (cjkRatio < 0.55 || mixedRatio < 0.1 || mixedRatio > 0.42) {
+    return 0;
+  }
+  return measureGlyphWidth("中", metrics);
+}
+
 function isLongDenseCarrySpan(left: string, right: string): boolean {
   const span = sanitizeLayoutText(`${left}${right}`);
   if (span.length < 48) {
@@ -907,6 +927,187 @@ function mixedPairScore(
   return leftSlack * 0.42 + rightSlack * 0.72 + balancePenalty * 0.32 + shortRightPenalty + danglingPenalty;
 }
 
+function mixedLineScore(
+  text: string,
+  metrics: FontMetrics,
+  availableWidth: number,
+  lineIndex: number,
+  lineCount: number,
+  isTerminal: boolean,
+): number {
+  const width = lineTextWidth(text, metrics);
+  const budget = estimateMixedLineCompressionBudget(text, metrics);
+  const effectiveWidth = availableWidth + budget;
+  const overflow = Math.max(0, width - effectiveWidth);
+  if (overflow > 0.01) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  const slack = Math.max(0, effectiveWidth - width);
+  const isLeading = lineIndex === 0;
+  const isMiddle = lineIndex > 0 && lineIndex < lineCount - 1;
+  const shortThreshold = availableWidth * (
+    isTerminal
+      ? 0.34
+      : isLeading
+        ? 0.82
+        : isMiddle
+          ? 0.74
+          : 0.78
+  );
+  const shortPenalty =
+    width < shortThreshold
+      ? Math.pow(shortThreshold - width, 2) * (isTerminal ? 0.08 : 1.05)
+      : 0;
+  let leadingPenalty = 0;
+  if (/^[，。；：、]/u.test(text)) {
+    leadingPenalty += 72;
+  }
+  if (/^[\u4e00-\u9fff\u3400-\u4dbf]{1,2}[，。；：、]/u.test(text)) {
+    leadingPenalty += 42;
+  }
+  return Math.pow(slack, 2) * (isTerminal ? 0.04 : 0.28) + shortPenalty + leadingPenalty;
+}
+
+function optimizeMixedParagraphLines(
+  texts: string[],
+  lines: StaticTextLine[],
+  metrics: FontMetrics,
+  config: StaticLayoutConfig,
+): string[] {
+  if (texts.length < 4) {
+    return texts;
+  }
+
+  const paragraphText = texts.join("");
+  const boundaryCandidates: number[][] = [];
+  let cursor = 0;
+  for (let index = 0; index < texts.length - 1; index += 1) {
+    cursor += texts[index]?.length ?? 0;
+    const candidates = new Set<number>([cursor]);
+    const right = texts[index + 1] ?? "";
+    const isTerminalRight = index + 1 === texts.length - 1;
+    for (const amount of collectBalancedPrefixFillAmounts(right, isTerminalRight)) {
+      candidates.add(cursor + amount);
+    }
+    boundaryCandidates.push(
+      Array.from(candidates)
+        .filter((candidate) => candidate > 0 && candidate < paragraphText.length)
+        .sort((leftPos, rightPos) => leftPos - rightPos),
+    );
+  }
+
+  type MixedState = {
+    cost: number;
+    previousCandidateIndex: number;
+  };
+
+  const states: MixedState[][] = boundaryCandidates.map((candidates) =>
+    candidates.map(() => ({
+      cost: Number.POSITIVE_INFINITY,
+      previousCandidateIndex: -1,
+    })),
+  );
+
+  for (let boundaryIndex = 0; boundaryIndex < boundaryCandidates.length; boundaryIndex += 1) {
+    const candidates = boundaryCandidates[boundaryIndex];
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex += 1) {
+      const boundary = candidates[candidateIndex];
+      const availableWidth = config.contentWidth - (lines[boundaryIndex]?.indentX ?? 0);
+      if (boundaryIndex === 0) {
+        const text = paragraphText.slice(0, boundary);
+        const cost = mixedLineScore(text, metrics, availableWidth, boundaryIndex, lines.length, false);
+        if (Number.isFinite(cost)) {
+          states[boundaryIndex][candidateIndex] = {
+            cost,
+            previousCandidateIndex: -1,
+          };
+        }
+        continue;
+      }
+
+      const previousCandidates = boundaryCandidates[boundaryIndex - 1];
+      for (let previousIndex = 0; previousIndex < previousCandidates.length; previousIndex += 1) {
+        const previousState = states[boundaryIndex - 1][previousIndex];
+        if (!Number.isFinite(previousState.cost)) {
+          continue;
+        }
+        const previousBoundary = previousCandidates[previousIndex];
+        if (boundary <= previousBoundary) {
+          continue;
+        }
+        const text = paragraphText.slice(previousBoundary, boundary);
+        const cost = mixedLineScore(text, metrics, availableWidth, boundaryIndex, lines.length, false);
+        if (!Number.isFinite(cost)) {
+          continue;
+        }
+        const nextCost = previousState.cost + cost;
+        if (nextCost < states[boundaryIndex][candidateIndex].cost - 0.001) {
+          states[boundaryIndex][candidateIndex] = {
+            cost: nextCost,
+            previousCandidateIndex: previousIndex,
+          };
+        }
+      }
+    }
+  }
+
+  const lastBoundaryIndex = boundaryCandidates.length - 1;
+  if (lastBoundaryIndex < 0) {
+    return texts;
+  }
+  const lastCandidates = boundaryCandidates[lastBoundaryIndex];
+  let bestTerminalCost = Number.POSITIVE_INFINITY;
+  let bestTerminalIndex = -1;
+  for (let candidateIndex = 0; candidateIndex < lastCandidates.length; candidateIndex += 1) {
+    const state = states[lastBoundaryIndex][candidateIndex];
+    if (!Number.isFinite(state.cost)) {
+      continue;
+    }
+    const boundary = lastCandidates[candidateIndex];
+    const availableWidth = config.contentWidth - (lines[lines.length - 1]?.indentX ?? 0);
+    const terminalText = paragraphText.slice(boundary);
+    const terminalCost = mixedLineScore(
+      terminalText,
+      metrics,
+      availableWidth,
+      lines.length - 1,
+      lines.length,
+      true,
+    );
+    if (!Number.isFinite(terminalCost)) {
+      continue;
+    }
+    const totalCost = state.cost + terminalCost;
+    if (totalCost < bestTerminalCost - 0.001) {
+      bestTerminalCost = totalCost;
+      bestTerminalIndex = candidateIndex;
+    }
+  }
+
+  if (bestTerminalIndex < 0) {
+    return texts;
+  }
+
+  const boundaries = new Array<number>(boundaryCandidates.length);
+  let boundaryIndex = lastBoundaryIndex;
+  let candidateIndex = bestTerminalIndex;
+  while (boundaryIndex >= 0) {
+    boundaries[boundaryIndex] = boundaryCandidates[boundaryIndex][candidateIndex];
+    candidateIndex = states[boundaryIndex][candidateIndex].previousCandidateIndex;
+    boundaryIndex -= 1;
+  }
+
+  const nextTexts: string[] = [];
+  let begin = 0;
+  for (const boundary of boundaries) {
+    nextTexts.push(paragraphText.slice(begin, boundary));
+    begin = boundary;
+  }
+  nextTexts.push(paragraphText.slice(begin));
+  return nextTexts.every((text) => text.length > 0) ? nextTexts : texts;
+}
+
 function fillMixedParagraphLinesFromRight(
   texts: string[],
   lines: StaticTextLine[],
@@ -975,7 +1176,8 @@ function rebalanceMixedParagraphLines(
     return lines;
   }
   const texts = lines.map((line) => line.text);
-  const filledTexts = fillMixedParagraphLinesFromRight(texts, lines, metrics, config);
+  const optimizedTexts = optimizeMixedParagraphLines(texts, lines, metrics, config);
+  const filledTexts = fillMixedParagraphLinesFromRight(optimizedTexts, lines, metrics, config);
   return rebuildDenseLines(filledTexts, lines, paragraphBegin, metrics);
 }
 

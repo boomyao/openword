@@ -2,6 +2,33 @@
 
 ## Completed This Round
 
+- Landed a stable paragraph-level mixed boundary optimizer and removed two ineffective incremental templating experiments before they could become runtime debt:
+  - `src/doc_viewupdater/layout/line-updater.ts` now owns a whole-paragraph mixed rebalance path for long mixed-script body paragraphs:
+    - added `estimateMixedLineCompressionBudget(...)`
+    - added `mixedLineScore(...)`
+    - added `optimizeMixedParagraphLines(...)`
+    - `rebalanceMixedParagraphLines(...)` now runs paragraph-level mixed DP before the existing right-to-left mixed fill pass
+  - the implementation remains translation-safe:
+    - no sample strings
+    - no character allowlists
+    - no document literals
+    - only width / punctuation / script-mix / boundary evidence
+  - two tested `src/doc_viewupdater/layout/incremental-reflow.ts` experiments were explicitly rolled back:
+    - the `scoreTemplatedBoundary(...)` left-slack / long-leading-CJK bias
+    - the `deriveSameParagraphTemplateLines(...)` fixed-leading CJK prefix release
+    - neither changed live wrap-hint truth, so neither remains in runtime
+  - guardrails after retaining only the stable mixed optimizer:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+  - current debt truth is unchanged in count but better narrowed:
+    - `paragraphWrapHints[0]` still gates `layout-l08`
+    - `paragraphWrapHints[3]` still gates `layout-l07`
+    - static no-hint `paragraphWrapHints[0]` residual is shorter than before, but not removable yet
+
 - Landed a stable dense-breaker genericization pass and verified that all guardrails still hold:
   - `src/doc_viewupdater/layout/line-updater.ts` now searches a wider nearby break window (`6` local breaks instead of the old `4`) when building dense DP candidates
   - dense right-line width gating is now runtime-owned and shared:
