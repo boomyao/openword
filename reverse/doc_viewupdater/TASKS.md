@@ -5,6 +5,56 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the fifteenth source-first runtime translation slice for `pushUpdatingPage#4` selection state:
+  - `src/doc_viewupdater/types.ts` now exposes explicit push-selection scheduler state:
+    - `SchedulerPageTask.pushSelected`
+    - `SchedulerPageTask.pushDropped`
+    - `SchedulerPageTask.pushClearCache`
+    - `SchedulerRecoveryTask.pushStartPageIndex`
+    - `SchedulerRecoveryTask.pushDropFromPageIndex`
+    - `SchedulerRecoveryTask.pushDropToPageIndex`
+    - `SchedulerRecoveryTask.pushLayoutIndexUpdatedAtPageIndex`
+    - `SchedulerRecoveryTask.pushClearCachePageIndex`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit push-selection summarization:
+    - `summarizePushUpdatingPage(...)`
+    - `summarizeUpdatingPageSchedule(...)` no longer stops at usable/reuse/pageDone
+    - it now also materializes:
+      - initial push start page
+      - dropped range before the selected usable page
+      - whether layout-index patching would be applied
+      - whether the selected page would request cache clearing on reuse
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds push-selection flags on each runtime page task
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the new push-selection layer
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `pushSelected`
+        - `pushDropped`
+        - `pushClearCache`
+        - `pushStartPageIndex`
+        - `pushDropFromPageIndex`
+        - `pushDropToPageIndex`
+        - `pushLayoutIndexUpdatedAtPageIndex`
+        - `pushClearCachePageIndex`
+      - against the actual scheduler-page usable/reuse chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same push-selection state for live `L07` / `L08`
+  - executable state after landing push-selection state:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past pageDone chain state into source-shaped push-selection / drop / clear-cache scheduling
+    - scheduler recovery now distinguishes:
+      - initial push start page
+      - dropped pages before the usable updating page
+      - selected push page
+      - layout-index patch point
+      - cache-clear request on reuse
+    - wrap-hint debt remains de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the fourteenth source-first runtime translation slice for `pageDone#3` chain state:
   - `src/doc_viewupdater/types.ts` now exposes explicit page-done scheduler state:
     - `SchedulerPageTask.pageDoneVisited`

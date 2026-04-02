@@ -235,6 +235,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     settledPos: task.settledPos,
     dropCount: task.dropCount,
     updatingPageIndex: task.updatingPageIndex,
+    pushStartPageIndex: task.pushStartPageIndex,
+    pushDropFromPageIndex: task.pushDropFromPageIndex,
+    pushDropToPageIndex: task.pushDropToPageIndex,
+    pushLayoutIndexUpdatedAtPageIndex: task.pushLayoutIndexUpdatedAtPageIndex,
+    pushClearCachePageIndex: task.pushClearCachePageIndex,
     reusedUpdatingPage: task.reusedUpdatingPage,
     remadeUpdatingPage: task.remadeUpdatingPage,
     pageDoneTerminalPageIndex: task.pageDoneTerminalPageIndex,
@@ -262,6 +267,9 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
       compatWithNext: page.compatWithNext,
+      pushSelected: page.pushSelected,
+      pushDropped: page.pushDropped,
+      pushClearCache: page.pushClearCache,
       pageDoneVisited: page.pageDoneVisited,
       pageDoneTerminal: page.pageDoneTerminal,
       pageDoneBreakAfter: page.pageDoneBreakAfter,
@@ -346,6 +354,38 @@ function summarizeExpectedPageDoneChain(
     terminalPageIndex: terminalOffset >= 0 ? pages[terminalOffset]?.pageIndex ?? null : null,
     rectDirtyPageIndex,
     visitedOffsets,
+  };
+}
+
+function summarizeExpectedPushUpdatingPage(
+  pages: Array<{
+    pageIndex: number;
+    usablePending: boolean;
+    reused: boolean;
+    remade: boolean;
+  }>,
+) {
+  const activeOffset = pages.length
+    ? Math.max(
+        pages.findIndex((page) => page.usablePending),
+        0,
+      )
+    : -1;
+  const startPageIndex = pages[0]?.pageIndex ?? null;
+  const selectedPageIndex =
+    activeOffset >= 0 ? pages[activeOffset]?.pageIndex ?? null : null;
+  return {
+    activeOffset,
+    startPageIndex,
+    selectedPageIndex,
+    dropFromPageIndex: activeOffset > 0 ? startPageIndex : null,
+    dropToPageIndex: activeOffset > 0 ? selectedPageIndex : null,
+    layoutIndexUpdatedAtPageIndex:
+      activeOffset >= 0 && (activeOffset > 0 || pages[activeOffset]?.remade)
+        ? startPageIndex
+        : null,
+    clearCachePageIndex:
+      activeOffset >= 0 && pages[activeOffset]?.reused ? selectedPageIndex : null,
   };
 }
 
@@ -449,6 +489,7 @@ function collectPendingRecoveryConsistencyErrors(
   const expectedUpdatingPage = schedulerTask.pages.length
     ? schedulerTask.pages[expectedDropIndex >= 0 ? expectedDropIndex : 0]
     : null;
+  const expectedPush = summarizeExpectedPushUpdatingPage(schedulerTask.pages);
   const expectedPageDone = summarizeExpectedPageDoneChain(schedulerTask.pages);
   if (schedulerTask.dropCount !== expectedDropCount) {
     errors.push(
@@ -458,6 +499,34 @@ function collectPendingRecoveryConsistencyErrors(
   if (schedulerTask.updatingPageIndex !== (expectedUpdatingPage?.pageIndex ?? null)) {
     errors.push(
       `scheduler_task.updatingPageIndex mismatch: actual=${schedulerTask.updatingPageIndex} expected=${expectedUpdatingPage?.pageIndex ?? null}`,
+    );
+  }
+  if (schedulerTask.pushStartPageIndex !== expectedPush.startPageIndex) {
+    errors.push(
+      `scheduler_task.pushStartPageIndex mismatch: actual=${schedulerTask.pushStartPageIndex} expected=${expectedPush.startPageIndex}`,
+    );
+  }
+  if (schedulerTask.pushDropFromPageIndex !== expectedPush.dropFromPageIndex) {
+    errors.push(
+      `scheduler_task.pushDropFromPageIndex mismatch: actual=${schedulerTask.pushDropFromPageIndex} expected=${expectedPush.dropFromPageIndex}`,
+    );
+  }
+  if (schedulerTask.pushDropToPageIndex !== expectedPush.dropToPageIndex) {
+    errors.push(
+      `scheduler_task.pushDropToPageIndex mismatch: actual=${schedulerTask.pushDropToPageIndex} expected=${expectedPush.dropToPageIndex}`,
+    );
+  }
+  if (
+    schedulerTask.pushLayoutIndexUpdatedAtPageIndex !==
+    expectedPush.layoutIndexUpdatedAtPageIndex
+  ) {
+    errors.push(
+      `scheduler_task.pushLayoutIndexUpdatedAtPageIndex mismatch: actual=${schedulerTask.pushLayoutIndexUpdatedAtPageIndex} expected=${expectedPush.layoutIndexUpdatedAtPageIndex}`,
+    );
+  }
+  if (schedulerTask.pushClearCachePageIndex !== expectedPush.clearCachePageIndex) {
+    errors.push(
+      `scheduler_task.pushClearCachePageIndex mismatch: actual=${schedulerTask.pushClearCachePageIndex} expected=${expectedPush.clearCachePageIndex}`,
     );
   }
   if (schedulerTask.reusedUpdatingPage !== (expectedUpdatingPage?.reused ?? false)) {
@@ -507,6 +576,10 @@ function collectPendingRecoveryConsistencyErrors(
         !nextPage.hosts.some((host) => host.conflicting) &&
         page.settledPos === nextPage.pendingPos
       : false;
+    const expectedPushSelected = expectedPush.activeOffset === pageIndex;
+    const expectedPushDropped = expectedPush.activeOffset > 0 && pageIndex < expectedPush.activeOffset;
+    const expectedPushClearCache =
+      expectedPush.activeOffset === pageIndex && page.reused;
     const expectedPageDoneVisited = expectedPageDone.visitedOffsets.has(pageIndex);
     const expectedPageDoneTerminal = expectedPageDone.terminalOffset === pageIndex;
     const expectedPageDoneBreakAfter =
@@ -552,6 +625,21 @@ function collectPendingRecoveryConsistencyErrors(
     if (page.compatWithNext !== expectedCompatWithNext) {
       errors.push(
         `scheduler_task.pages[${pageIndex}] compatWithNext mismatch: actual=${page.compatWithNext} expected=${expectedCompatWithNext}`,
+      );
+    }
+    if (page.pushSelected !== expectedPushSelected) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushSelected mismatch: actual=${page.pushSelected} expected=${expectedPushSelected}`,
+      );
+    }
+    if (page.pushDropped !== expectedPushDropped) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushDropped mismatch: actual=${page.pushDropped} expected=${expectedPushDropped}`,
+      );
+    }
+    if (page.pushClearCache !== expectedPushClearCache) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pushClearCache mismatch: actual=${page.pushClearCache} expected=${expectedPushClearCache}`,
       );
     }
     if (page.pageDoneVisited !== expectedPageDoneVisited) {

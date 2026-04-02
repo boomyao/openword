@@ -449,6 +449,9 @@ export interface SchedulerPageTask {
   prevSettledPos: number | null;
   compatWithPrev: boolean;
   compatWithNext: boolean;
+  pushSelected: boolean;
+  pushDropped: boolean;
+  pushClearCache: boolean;
   pageDoneVisited: boolean;
   pageDoneTerminal: boolean;
   pageDoneBreakAfter: boolean;
@@ -473,6 +476,11 @@ export interface SchedulerRecoveryTask {
   settledPos: number;
   dropCount: number;
   updatingPageIndex: number | null;
+  pushStartPageIndex: number | null;
+  pushDropFromPageIndex: number | null;
+  pushDropToPageIndex: number | null;
+  pushLayoutIndexUpdatedAtPageIndex: number | null;
+  pushClearCachePageIndex: number | null;
   reusedUpdatingPage: boolean;
   remadeUpdatingPage: boolean;
   pageDoneTerminalPageIndex: number | null;

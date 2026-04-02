@@ -32,6 +32,11 @@ export interface PageSchedulingSummary {
   pages: SchedulerPageTask[];
   dropCount: number;
   updatingPageIndex: number | null;
+  pushStartPageIndex: number | null;
+  pushDropFromPageIndex: number | null;
+  pushDropToPageIndex: number | null;
+  pushLayoutIndexUpdatedAtPageIndex: number | null;
+  pushClearCachePageIndex: number | null;
   reusedUpdatingPage: boolean;
   remadeUpdatingPage: boolean;
   pageDoneTerminalPageIndex: number | null;
@@ -213,6 +218,45 @@ export function scheduleUpdatingPages(
   }));
 }
 
+interface PushUpdatingPageSummary {
+  pages: SchedulerPageTask[];
+  startPageIndex: number | null;
+  dropFromPageIndex: number | null;
+  dropToPageIndex: number | null;
+  layoutIndexUpdatedAtPageIndex: number | null;
+  clearCachePageIndex: number | null;
+}
+
+function summarizePushUpdatingPage(
+  pages: SchedulerPageTask[],
+  updatingOffset: number,
+): PushUpdatingPageSummary {
+  const normalizedPages = pages.map((page, index) => ({
+    ...page,
+    pushSelected: index === updatingOffset,
+    pushDropped: updatingOffset > 0 && index < updatingOffset,
+    pushClearCache: index === updatingOffset && page.reused,
+  }));
+  const startPageIndex = normalizedPages[0]?.pageIndex ?? null;
+  const selectedPageIndex =
+    updatingOffset >= 0 ? normalizedPages[updatingOffset]?.pageIndex ?? null : null;
+  const shouldUpdateLayoutIndex =
+    Boolean(startPageIndex !== null && updatingOffset > 0) ||
+    Boolean(updatingOffset >= 0 && normalizedPages[updatingOffset]?.remade);
+
+  return {
+    pages: normalizedPages,
+    startPageIndex,
+    dropFromPageIndex: updatingOffset > 0 ? startPageIndex : null,
+    dropToPageIndex: updatingOffset > 0 ? selectedPageIndex : null,
+    layoutIndexUpdatedAtPageIndex: shouldUpdateLayoutIndex ? startPageIndex : null,
+    clearCachePageIndex:
+      updatingOffset >= 0 && normalizedPages[updatingOffset]?.reused
+        ? selectedPageIndex
+        : null,
+  };
+}
+
 interface PageDoneChainSummary {
   pages: SchedulerPageTask[];
   terminalPageIndex: number | null;
@@ -273,13 +317,19 @@ export function summarizeUpdatingPageSchedule(
   const scheduled = scheduleUpdatingPages(pages);
   const firstUsableIndex = scheduled.findIndex((page) => page.usablePending);
   const activeIndex = scheduled.length > 0 ? (firstUsableIndex >= 0 ? firstUsableIndex : 0) : -1;
-  const pageDoneSummary = summarizePageDoneChain(scheduled, activeIndex);
+  const pushSummary = summarizePushUpdatingPage(scheduled, activeIndex);
+  const pageDoneSummary = summarizePageDoneChain(pushSummary.pages, activeIndex);
   const updatingPage =
     activeIndex >= 0 ? (pageDoneSummary.pages[activeIndex] ?? null) : null;
   return {
     pages: pageDoneSummary.pages,
     dropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
     updatingPageIndex: updatingPage?.pageIndex ?? null,
+    pushStartPageIndex: pushSummary.startPageIndex,
+    pushDropFromPageIndex: pushSummary.dropFromPageIndex,
+    pushDropToPageIndex: pushSummary.dropToPageIndex,
+    pushLayoutIndexUpdatedAtPageIndex: pushSummary.layoutIndexUpdatedAtPageIndex,
+    pushClearCachePageIndex: pushSummary.clearCachePageIndex,
     reusedUpdatingPage: updatingPage?.reused ?? false,
     remadeUpdatingPage: updatingPage?.remade ?? false,
     pageDoneTerminalPageIndex: pageDoneSummary.terminalPageIndex,

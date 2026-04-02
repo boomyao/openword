@@ -118,6 +118,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     settledPos: task.settledPos,
     dropCount: task.dropCount,
     updatingPageIndex: task.updatingPageIndex,
+    pushStartPageIndex: task.pushStartPageIndex,
+    pushDropFromPageIndex: task.pushDropFromPageIndex,
+    pushDropToPageIndex: task.pushDropToPageIndex,
+    pushLayoutIndexUpdatedAtPageIndex: task.pushLayoutIndexUpdatedAtPageIndex,
+    pushClearCachePageIndex: task.pushClearCachePageIndex,
     reusedUpdatingPage: task.reusedUpdatingPage,
     remadeUpdatingPage: task.remadeUpdatingPage,
     pageDoneTerminalPageIndex: task.pageDoneTerminalPageIndex,
@@ -145,6 +150,9 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
       compatWithNext: page.compatWithNext,
+      pushSelected: page.pushSelected,
+      pushDropped: page.pushDropped,
+      pushClearCache: page.pushClearCache,
       pageDoneVisited: page.pageDoneVisited,
       pageDoneTerminal: page.pageDoneTerminal,
       pageDoneBreakAfter: page.pageDoneBreakAfter,
@@ -227,6 +235,38 @@ function summarizeExpectedPageDoneChain(
     terminalPageIndex: terminalOffset >= 0 ? pages[terminalOffset]?.pageIndex ?? null : null,
     rectDirtyPageIndex,
     visitedOffsets,
+  };
+}
+
+function summarizeExpectedPushUpdatingPage(
+  pages: Array<{
+    pageIndex: number;
+    usablePending: boolean;
+    reused: boolean;
+    remade: boolean;
+  }>,
+) {
+  const activeOffset = pages.length
+    ? Math.max(
+        pages.findIndex((page) => page.usablePending),
+        0,
+      )
+    : -1;
+  const startPageIndex = pages[0]?.pageIndex ?? null;
+  const selectedPageIndex =
+    activeOffset >= 0 ? pages[activeOffset]?.pageIndex ?? null : null;
+  return {
+    activeOffset,
+    startPageIndex,
+    selectedPageIndex,
+    dropFromPageIndex: activeOffset > 0 ? startPageIndex : null,
+    dropToPageIndex: activeOffset > 0 ? selectedPageIndex : null,
+    layoutIndexUpdatedAtPageIndex:
+      activeOffset >= 0 && (activeOffset > 0 || pages[activeOffset]?.remade)
+        ? startPageIndex
+        : null,
+    clearCachePageIndex:
+      activeOffset >= 0 && pages[activeOffset]?.reused ? selectedPageIndex : null,
   };
 }
 
@@ -342,6 +382,9 @@ async function main() {
       JSON.stringify(expectedPendingLines) === JSON.stringify(actualPendingLines);
     const settledPosExact = settledPos === (expectedPendingLines[0]?.range.begin ?? 0);
     const schedulerTaskSummary = summarizeSchedulerTask(schedulerTask);
+    const expectedPush = schedulerTaskSummary
+      ? summarizeExpectedPushUpdatingPage(schedulerTaskSummary.pages)
+      : null;
     const expectedPageDone = schedulerTaskSummary
       ? summarizeExpectedPageDoneChain(schedulerTaskSummary.pages)
       : null;
@@ -368,6 +411,12 @@ async function main() {
             !nextPage.hosts.some((host) => host.conflicting) &&
             page.settledPos === nextPage.pendingPos
           : false;
+        const expectedPushSelected = expectedPush?.activeOffset === pageIndex;
+        const expectedPushDropped =
+          (expectedPush?.activeOffset ?? -1) > 0 &&
+          pageIndex < (expectedPush?.activeOffset ?? -1);
+        const expectedPushClearCache =
+          expectedPush?.activeOffset === pageIndex && page.reused;
         const expectedPageDoneVisited = expectedPageDone?.visitedOffsets.has(pageIndex) ?? false;
         const expectedPageDoneTerminal = expectedPageDone?.terminalOffset === pageIndex;
         const expectedPageDoneBreakAfter =
@@ -379,6 +428,9 @@ async function main() {
           page.usablePending === expectedUsablePending &&
           page.compatWithPrev === expectedCompatWithPrev &&
           page.compatWithNext === expectedCompatWithNext &&
+          page.pushSelected === expectedPushSelected &&
+          page.pushDropped === expectedPushDropped &&
+          page.pushClearCache === expectedPushClearCache &&
           page.pageDoneVisited === expectedPageDoneVisited &&
           page.pageDoneTerminal === expectedPageDoneTerminal &&
           page.pageDoneBreakAfter === expectedPageDoneBreakAfter &&
@@ -405,6 +457,16 @@ async function main() {
         (schedulerTaskSummary.pages[
           Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
         ]?.remade ?? false) &&
+      schedulerTaskSummary.pushStartPageIndex ===
+        (expectedPush?.startPageIndex ?? null) &&
+      schedulerTaskSummary.pushDropFromPageIndex ===
+        (expectedPush?.dropFromPageIndex ?? null) &&
+      schedulerTaskSummary.pushDropToPageIndex ===
+        (expectedPush?.dropToPageIndex ?? null) &&
+      schedulerTaskSummary.pushLayoutIndexUpdatedAtPageIndex ===
+        (expectedPush?.layoutIndexUpdatedAtPageIndex ?? null) &&
+      schedulerTaskSummary.pushClearCachePageIndex ===
+        (expectedPush?.clearCachePageIndex ?? null) &&
       schedulerTaskSummary.pageDoneTerminalPageIndex ===
         (expectedPageDone?.terminalPageIndex ?? null) &&
       schedulerTaskSummary.pageDoneRectDirtyPageIndex ===
