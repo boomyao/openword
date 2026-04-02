@@ -2,6 +2,31 @@
 
 ## Completed This Round
 
+- Expanded the dense whole-paragraph DP candidate set so the optimizer can see the same generic clause-transfer moves that were previously only available to the right-to-left fill pass:
+  - `src/doc_viewupdater/layout/line-updater.ts`
+  - `optimizeDenseParagraphLines(...)` now includes:
+    - `collectLeadingPunctuatedTransferAmounts(...)`
+    - `collectDenseClauseFillAmounts(...)`
+    - terminal `collectTerminalNumericFillAmounts(...)`
+  - this remains translation-safe:
+    - no sample text
+    - no document literals
+    - no character allowlists
+    - only generic punctuation / clause / terminal numeric boundary evidence
+  - current measurable effect:
+    - `paragraphWrapHints[3]` static no-hint residual moved later again
+    - more of the legal carry cascade is now runtime-owned before the remaining drift begins
+    - the exact target shape is still not removable yet, so live blocker count is unchanged:
+      - `paragraphWrapHints[0]` still gates `layout-l08`
+      - `paragraphWrapHints[3]` still gates `layout-l07`
+  - all guardrails stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+
 - Landed a stable paragraph-level mixed boundary optimizer and removed two ineffective incremental templating experiments before they could become runtime debt:
   - `src/doc_viewupdater/layout/line-updater.ts` now owns a whole-paragraph mixed rebalance path for long mixed-script body paragraphs:
     - added `estimateMixedLineCompressionBudget(...)`

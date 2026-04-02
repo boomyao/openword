@@ -679,9 +679,21 @@ function optimizeDenseParagraphLines(
     const candidates = new Set<number>([cursor]);
     const left = texts[index] ?? "";
     const right = texts[index + 1] ?? "";
+    const isTerminalRight = index + 1 === texts.length - 1;
     const leadingToken = leadingDenseTransferToken(right);
     if (leadingToken) {
       for (let amount = 1; amount <= leadingToken.length; amount += 1) {
+        candidates.add(cursor + amount);
+      }
+    }
+    for (const amount of collectLeadingPunctuatedTransferAmounts(right)) {
+      candidates.add(cursor + amount);
+    }
+    for (const amount of collectDenseClauseFillAmounts(right)) {
+      candidates.add(cursor + amount);
+    }
+    if (isTerminalRight) {
+      for (const amount of collectTerminalNumericFillAmounts(right)) {
         candidates.add(cursor + amount);
       }
     }

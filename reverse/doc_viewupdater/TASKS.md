@@ -5,6 +5,38 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Expanded dense paragraph DP candidate generation to include the same generic clause-transfer moves already available to the right-to-left fill pass:
+  - `src/doc_viewupdater/layout/line-updater.ts`
+  - `optimizeDenseParagraphLines(...)` no longer limits the whole-paragraph dense optimizer to:
+    - leading dense CJK token carry
+    - trailing token release
+    - single-char fallback release
+  - it now also considers:
+    - `collectLeadingPunctuatedTransferAmounts(...)`
+    - `collectDenseClauseFillAmounts(...)`
+    - terminal `collectTerminalNumericFillAmounts(...)`
+  - this keeps the change translation-safe:
+    - no sample literals
+    - no corpus-specific token lists
+    - only generic punctuation / clause / terminal numeric boundary evidence
+  - current measured effect:
+    - `paragraphWrapHints[3]` static no-hint residual moved later again
+    - runtime now owns more of the legal carry cascade:
+      - it reaches `...赔偿损失等违约责任。`
+      - then `...第五百八十三条之规定，当事人一方不履行合同义务或者`
+      - then `...履行合同义务不符合约定的，在履行义务或者采取补救措施后，`
+    - the exact expected `hint[3]` shape is still not removable yet
+    - live blocker count did not change:
+      - `paragraphWrapHints[0]` still gates `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` still gates `layout-l07-paragraph-split-mid-legal`
+  - executable guardrail stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+
 - Landed a stable paragraph-level mixed boundary optimizer and explicitly rejected two no-gain incremental templating experiments:
   - `src/doc_viewupdater/layout/line-updater.ts` now owns a generic whole-paragraph mixed rebalance path for long mixed-script body text:
     - added `estimateMixedLineCompressionBudget(...)`
