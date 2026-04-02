@@ -5,6 +5,54 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Confirmed the native macOS WPS client contains a real Word/OOXML parser chain outside the web `doc_viewupdater` slice:
+  - added `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+  - confirmed the web frontend consumes structured `naked_doc + textStream + docInfo` rather than exposing a raw `docx` package parser in the reversed JS slice
+  - confirmed the installed macOS client ships native parser-side frameworks:
+    - `ziparchive.framework`
+      - package access evidence: `UnzipOpenFile`, `UnzipOpenFile:Password`, `UnzipFileTo`, `UnzipCloseFile`
+    - `wpsxmlrw.framework`
+      - XML/WordprocessingML handler evidence:
+        - `KXmlBodyHandler`
+        - `KXmlHdrFtrHandler`
+        - `KXmlStylesHandler`
+        - `KXmlListsHandler`
+        - `KXmlFootEndNoteHandler`
+        - `KXmlRevisionsHandler`
+    - `wpsio.framework`
+      - OOXML importer evidence:
+        - `KOoxmlDocumentBase`
+        - `KTxDocumentImporter`
+        - `KTxDocumentImporter_ImportMeta`
+        - `KTxDocumentImporter_ImportStyles`
+        - `KTxDocumentImporter_ImportVBAObject`
+        - `KTxDocumentImporter_ImportWriteProtectedInfo`
+        - `KTxDocxFootEndnoteImporter`
+        - `KTxDocxCommentManager`
+        - `KTxDocxBookmarkManager`
+        - `KTxAltChunkImporter_Import`
+        - `_KDxTheme_Import`
+        - `_KDxCustomXmlParts_Import`
+        - `_KDxHeaderFooter_DxImportHeaderFooter`
+        - `KDxComments_Import`
+        - `KDxFootEndnote_ImportFootnoteBody`
+        - `KDxFootEndnote_ImportEndnoteBody`
+    - `wpscore.framework`
+      - document landing-layer evidence:
+        - `KWpsDocumentFactory`
+        - `KTxImportDocumet`
+        - `KTxFilterImport`
+        - `KTxPartTimeImporter`
+        - `KTxRangeImport`
+        - `KWpsTextStreamLayerImpl`
+  - confirmed the native client also ships writer/export-side frameworks:
+    - `wordml12w.framework`
+    - `docwriter.framework`
+  - interpretation:
+    - the web JS slice still looks like a structured document assembler + consumer
+    - the native client clearly contains the raw package/XML/OOXML import path
+    - parser-first reverse work should prioritize `wpsio -> wpsxmlrw -> wpscore -> ziparchive`
+
 - Landed the seventeenth source-first runtime translation slice for `pushPage / _movePage / cleanPage` motion state:
   - `src/doc_viewupdater/types.ts` now exposes explicit page-motion scheduler state:
     - `SchedulerPageTask.oldOuterTop`

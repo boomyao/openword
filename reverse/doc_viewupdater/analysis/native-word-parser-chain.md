@@ -1,0 +1,160 @@
+# Native WPS Word Parser Chain
+
+This note records the current evidence for where WPS' Word file parsing lives.
+
+## Summary
+
+The web frontend bundle we reversed under `doc_viewupdater` does not show a raw
+`docx` package parser. It consumes a structured `naked_doc + textStream +
+docInfo` payload and builds a frontend `Document` object from that.
+
+The installed macOS WPS client, however, clearly contains a native OOXML/Word
+import stack. The strongest parser-side candidates are:
+
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/ziparchive.framework/Versions/A/ziparchive`
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/wpsxmlrw.framework/Versions/A/wpsxmlrw`
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/wpsio.framework/Versions/A/wpsio`
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/wpscore.framework/Versions/A/wpscore`
+
+The strongest write-side candidates are:
+
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/wordml12w.framework/Versions/A/wordml12w`
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/docwriter.framework/Versions/A/docwriter`
+
+## Layering
+
+### 1. Package / unzip layer
+
+`ziparchive.framework` exposes unzip primitives:
+
+- `UnzipOpenFile`
+- `UnzipOpenFile:Password`
+- `UnzipFileTo`
+- `UnzipCloseFile`
+
+The same app bundle also ships:
+
+- `/Applications/wpsoffice.app/Contents/Frameworks/office6/lib7zip.dylib`
+
+This is the lowest-level package access evidence in the native client.
+
+### 2. XML reader / handler layer
+
+`wpsxmlrw.framework` exposes WordprocessingML-style handler names:
+
+- `KXmlDocumentHandler`
+- `KXmlDocPropsHandler`
+- `KXmlCustomDocPropsHandler`
+- `KXmlBodyHandler`
+- `KXmlSectionHandler`
+- `KXmlSubSectHandler`
+- `KXmlHdrFtrHandler`
+- `KXmlStylesHandler`
+- `KXmlStyleHandler`
+- `KXmlListsHandler`
+- `KXmlFootEndNoteHandler`
+- `KXmlRevisionsHandler`
+- `KXmlFieldHandler`
+- `KXmlSimpleFieldHandler`
+- `KXmlFontsHandler`
+
+This looks like a dedicated XML SAX/handler layer for Word document parts.
+
+### 3. OOXML / Docx import layer
+
+`wpsio.framework` contains the clearest parser/import evidence:
+
+- `KOoxmlDocumentBase`
+- `KOoxmlThemeAgent`
+- `KTxDocumentImporter`
+- `KTxDocxFootEndnoteImporter`
+- `KTxDocxCommentManager`
+- `KTxDocxBookmarkManager`
+- `KTxAltChunkImporter_Import`
+- `KTxDrawingImporter_ImportVbaProject`
+- `KTxDocumentImporter_ImportMeta`
+- `KTxDocumentImporter_ImportStyles`
+- `KTxDocumentImporter_ImportVBAObject`
+- `KTxDocumentImporter_ImportWriteProtectedInfo`
+- `KTxFontsImporter_ImportFont`
+- `KTxMathMgr_Import`
+- `KDxComments_Import`
+- `KDxFootEndnote_ImportFootnoteBody`
+- `KDxFootEndnote_ImportEndnoteBody`
+- `_KDxHeaderFooter_DxImportHeaderFooter`
+- `_KDxTheme_Import`
+- `_KDxCustomXmlParts_Import`
+
+This is strong evidence that the native client contains a real OOXML importer,
+not just a consumer of already-built document objects.
+
+### 4. Document-model landing layer
+
+`wpscore.framework` looks like the layer where imported content lands in core
+document objects:
+
+- `KWpsDocumentFactory`
+- `KTxImportDocumet`
+- `KTxFilterImport`
+- `KTxPartTimeImporter`
+- `KTxRangeImport`
+- `KWpsTextStreamLayerImpl`
+- `KSections`
+- `KWpsHeaderFooterEx`
+- `KWpsThemeColorScheme`
+
+This is the strongest native analogue to the web frontend's `Document` object
+graph.
+
+### 5. Writer / export layer
+
+Two native frameworks look primarily write/export-oriented:
+
+`wordml12w.framework`
+
+- `KDocxWriterContext`
+- `KDocxSaveDataInner`
+- `KDocxMetaHandler`
+
+`docwriter.framework`
+
+- `KDocWriter`
+- `KXmlWriter`
+- `KRtfWriter`
+- `KMhtWriter`
+
+These are useful, but they do not look like the primary import/parser entry.
+
+## Relation To The Web Frontend
+
+In the live web runtime:
+
+- `doc_application_base` applies server init data via `applyServerInitData(...)`
+- then initializes the app with `naked_doc`, `textStream`, `concernRanges`,
+  `docInfo`, and related structured fields
+- `doc_application_pc` constructs the frontend `Document` from that structured
+  payload
+- `doc_viewupdater` consumes the resulting document model
+
+So the current evidence suggests:
+
+- web frontend: structured document assembler + consumer
+- native client: raw package/XML/OOXML importer + document-model landing
+
+## Implication
+
+If the translation target shifts from layout-first to parser-first, the next
+high-value reverse path is no longer `doc_viewupdater` itself. The native-side
+priority should be:
+
+1. `wpsio.framework`
+2. `wpsxmlrw.framework`
+3. `wpscore.framework`
+4. `ziparchive.framework`
+
+That path should recover:
+
+- package part discovery
+- XML part readers
+- style/numbering/theme/header-footer/comment/footnote import
+- final document object construction

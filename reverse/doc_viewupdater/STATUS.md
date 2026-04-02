@@ -2,6 +2,25 @@
 
 ## Completed This Round
 
+- Confirmed the installed native macOS WPS client contains the real Word/OOXML parser chain that is missing from the current web `doc_viewupdater` slice:
+  - added `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+  - confirmed again from the live web runtime that the frontend app initializes from structured `naked_doc + textStream + docInfo` server-init payloads instead of exposing a raw `docx` package parser in JS
+  - confirmed native parser-side frameworks and their roles:
+    - `ziparchive.framework`
+      - unzip evidence: `UnzipOpenFile`, `UnzipOpenFile:Password`, `UnzipFileTo`, `UnzipCloseFile`
+    - `wpsxmlrw.framework`
+      - XML handler evidence: `KXmlBodyHandler`, `KXmlHdrFtrHandler`, `KXmlStylesHandler`, `KXmlListsHandler`, `KXmlFootEndNoteHandler`, `KXmlRevisionsHandler`
+    - `wpsio.framework`
+      - OOXML importer evidence: `KOoxmlDocumentBase`, `KTxDocumentImporter`, `KTxDocxFootEndnoteImporter`, `KTxDocxCommentManager`, `KTxDocxBookmarkManager`, `KTxAltChunkImporter_Import`, `KTxDocumentImporter_ImportMeta`, `KTxDocumentImporter_ImportStyles`, `KTxDocumentImporter_ImportVBAObject`, `KTxDocumentImporter_ImportWriteProtectedInfo`, `_KDxTheme_Import`, `_KDxCustomXmlParts_Import`, `_KDxHeaderFooter_DxImportHeaderFooter`, `KDxComments_Import`, `KDxFootEndnote_ImportFootnoteBody`, `KDxFootEndnote_ImportEndnoteBody`
+    - `wpscore.framework`
+      - landing-layer evidence: `KWpsDocumentFactory`, `KTxImportDocumet`, `KTxFilterImport`, `KTxPartTimeImporter`, `KTxRangeImport`, `KWpsTextStreamLayerImpl`
+  - confirmed likely write/export-side frameworks:
+    - `wordml12w.framework`
+    - `docwriter.framework`
+  - interpretation:
+    - the native client, not the current web JS slice, is the right place to continue parser-first reverse work
+    - the current upstream priority is now `wpsio -> wpsxmlrw -> wpscore -> ziparchive`
+
 - Landed the seventeenth source-first runtime translation slice for `pushPage / _movePage / cleanPage` motion state:
   - `src/doc_viewupdater/types.ts` now carries explicit page-motion state:
     - `SchedulerPageTask.oldOuterTop`
