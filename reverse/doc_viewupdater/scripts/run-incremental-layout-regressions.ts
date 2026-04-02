@@ -248,6 +248,16 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       range: { ...host.range },
       pendingLineCount: host.pendingLineCount,
     })),
+    pages: task.pages.map((page) => ({
+      pageIndex: page.pageIndex,
+      hasUpdate: page.hasUpdate,
+      hosts: page.hosts.map((host) => ({
+        hostPath: host.hostPath,
+        pageIndex: host.pageIndex,
+        conflicting: host.conflicting,
+        pendingPackCount: host.pendingPacks.length,
+      })),
+    })),
   };
 }
 
@@ -341,6 +351,51 @@ function collectPendingRecoveryConsistencyErrors(
       errors.push(
         `scheduler_task.pendingHosts[${index}] mismatch: actual=${JSON.stringify(host)} expected=${JSON.stringify(expected)}`,
       );
+    }
+  });
+  const expectedPageIndexes = Array.from(
+    new Set(pendingLines.map((pendingLine) => pendingLine.pageIndex)),
+  ).sort((left, right) => left - right);
+  const actualPageIndexes = schedulerTask.pages.map((page) => page.pageIndex);
+  if (JSON.stringify(actualPageIndexes) !== JSON.stringify(expectedPageIndexes)) {
+    errors.push(
+      `scheduler_task.pages mismatch: actual=${JSON.stringify(actualPageIndexes)} expected=${JSON.stringify(expectedPageIndexes)}`,
+    );
+  }
+  schedulerTask.pages.forEach((page, pageIndex) => {
+    if (!page.hasUpdate) {
+      errors.push(`scheduler_task.pages[${pageIndex}] hasUpdate is false`);
+    }
+    const expectedHostCount = page.hosts.length;
+    page.hosts.forEach((host, hostIndex) => {
+      if (host.pageIndex !== page.pageIndex) {
+        errors.push(
+          `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] pageIndex mismatch: actual=${host.pageIndex} expected=${page.pageIndex}`,
+        );
+      }
+      if (host.pendingPacks.length === 0) {
+        errors.push(`scheduler_task.pages[${pageIndex}].hosts[${hostIndex}] has no pending packs`);
+      }
+      host.pendingPacks.forEach((pack, packIndex) => {
+        if (!pack.settled) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] is not settled`,
+          );
+        }
+        if (pack.settledPos !== pack.range.end) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] settledPos mismatch`,
+          );
+        }
+        if (pack.pageIndex !== host.pageIndex || pack.hostPath !== host.hostPath) {
+          errors.push(
+            `scheduler_task.pages[${pageIndex}].hosts[${hostIndex}].pendingPacks[${packIndex}] host/page mismatch`,
+          );
+        }
+      });
+    });
+    if (expectedHostCount === 0) {
+      errors.push(`scheduler_task.pages[${pageIndex}] has no hosts`);
     }
   });
   return errors;

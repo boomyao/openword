@@ -5,6 +5,56 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the fifth source-first runtime translation slice for page / host / pack scheduler structure:
+  - new runtime module:
+    - `src/doc_viewupdater/layout/host-updater.ts`
+  - `src/doc_viewupdater/types.ts` now exposes explicit scheduler-owned page / host / pack structures:
+    - `SchedulerPackTask`
+    - `SchedulerHostTask`
+    - `SchedulerPageTask`
+    - `SchedulerRecoveryTask.pages`
+  - `src/doc_viewupdater/layout/pack-updater.ts` is no longer only a static helper shell:
+    - `createSchedulerPackTask(...)` now materializes pack scheduler state from `PendingLine`
+    - `makePackUpdater(...).updatePack(...)` now settles packs in-band and records:
+      - `settled`
+      - `settledPos`
+      - `previousPackRange`
+      - `nextPackRange`
+      - `linePolicyNames`
+  - `src/doc_viewupdater/layout/host-updater.ts` now translates the next extracted source-visible ownership layer:
+    - `makeHostStatus(...)`
+    - `updateHost(...)`
+    - `updatePage(...)`
+    - `updatePages(...)`
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` no longer leaves `schedulerTask` at grouped pending hosts only:
+    - it now normalizes:
+      - `pages -> hosts -> pendingPacks`
+    - via explicit page/host update functions rather than only bucketizing pending lines
+  - executable guards were tightened to validate the new scheduler-owned structure:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates `scheduler_task.pages`
+      - page indexes
+      - host/page ownership
+      - settled pending packs
+      - pack-level `settledPos === range.end`
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports and validates live `scheduler_task.pages`
+      - for real `L07` / `L08`
+  - executable state after landing the page/host/pack scheduler slice:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - debt interpretation after this round:
+    - scheduler state is now page-scoped and pack-aware
+    - runtime is materially closer to extracted `updatePage#1` / `updateHost#1` / `makePackUpdater#5`
+    - remaining wrap debt count and live blockers did not change
+    - live blockers are still:
+      - `paragraphWrapHints[0]` -> `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` -> `layout-l07-paragraph-split-mid-legal`
+
 - Landed the fourth source-first runtime translation slice for scheduler-visible pending recovery:
   - new runtime module:
     - `src/doc_viewupdater/recovery/scheduler-state.ts`

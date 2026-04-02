@@ -2,6 +2,49 @@
 
 ## Completed This Round
 
+- Landed the fifth source-first runtime translation slice for page / host / pack scheduler structure:
+  - added:
+    - `src/doc_viewupdater/layout/host-updater.ts`
+  - `src/doc_viewupdater/types.ts` now carries explicit scheduler-owned page / host / pack state:
+    - `SchedulerPackTask`
+    - `SchedulerHostTask`
+    - `SchedulerPageTask`
+    - `SchedulerRecoveryTask.pages`
+  - `src/doc_viewupdater/layout/pack-updater.ts` now materializes and settles pack scheduler tasks:
+    - `createSchedulerPackTask(...)`
+    - `makePackUpdater(...).updatePack(...)`
+  - `src/doc_viewupdater/layout/host-updater.ts` now translates page-scope scheduler ownership through:
+    - `makeHostStatus(...)`
+    - `updateHost(...)`
+    - `updatePage(...)`
+    - `updatePages(...)`
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now normalizes scheduler recovery into:
+    - `pages -> hosts -> pendingPacks`
+    - instead of stopping at grouped pending hosts
+  - executable guards now validate the richer scheduler structure:
+    - `run-incremental-layout-regressions.ts`
+      - checks `scheduler_task.pages`
+      - page indexes
+      - host/page ownership
+      - pack settled state
+      - pack `settledPos`
+    - `inspect-real-incremental-layout-samples.ts`
+      - now validates `scheduler_task.pages` shape for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - interpretation:
+    - scheduler recovery is now page-scoped and pack-aware
+    - runtime moved closer to extracted `updatePage#1` / `updateHost#1` / `makePackUpdater#5`
+    - wrap-hint debt shape did not shrink yet
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+
 - Landed the fourth source-first runtime translation slice for scheduler-visible pending recovery:
   - added:
     - `src/doc_viewupdater/recovery/scheduler-state.ts`

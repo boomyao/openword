@@ -366,9 +366,47 @@ export interface PendingHostRecovery {
   pendingLines: PendingLine[];
 }
 
+export interface SchedulerPackTask {
+  hostPath: string;
+  pageIndex: number;
+  beginLineIndex: number;
+  endLineIndex: number;
+  lineCount: number;
+  range: {
+    begin: number;
+    end: number;
+  };
+  linePolicyNames: LayoutLinePolicyName[];
+  settled: boolean;
+  settledPos: number;
+  previousPackRange?: {
+    begin: number;
+    end: number;
+  } | null;
+  nextPackRange?: {
+    begin: number;
+    end: number;
+  } | null;
+}
+
+export interface SchedulerHostTask {
+  hostPath: string;
+  pageIndex: number;
+  conflicting: boolean;
+  linePolicyNames: LayoutLinePolicyName[];
+  pendingPacks: SchedulerPackTask[];
+}
+
+export interface SchedulerPageTask {
+  pageIndex: number;
+  hasUpdate: boolean;
+  hosts: SchedulerHostTask[];
+}
+
 export interface SchedulerRecoveryTask {
   scheduling: boolean;
   settledPos: number;
+  pages: SchedulerPageTask[];
   pendingHosts: PendingHostRecovery[];
   nextPendingLine?: PendingLine | null;
 }

@@ -131,6 +131,16 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       range: { ...host.range },
       pendingLineCount: host.pendingLineCount,
     })),
+    pages: task.pages.map((page) => ({
+      pageIndex: page.pageIndex,
+      hasUpdate: page.hasUpdate,
+      hosts: page.hosts.map((host) => ({
+        hostPath: host.hostPath,
+        pageIndex: host.pageIndex,
+        conflicting: host.conflicting,
+        pendingPackCount: host.pendingPacks.length,
+      })),
+    })),
   };
 }
 
@@ -250,7 +260,9 @@ async function main() {
       !!schedulerTaskSummary &&
       schedulerTaskSummary.scheduling === (pendingLines.length > 0) &&
       schedulerTaskSummary.settledPos === settledPos &&
-      JSON.stringify(schedulerTaskSummary.nextPendingLine) === JSON.stringify(expectedPendingLines[0] ?? null);
+      JSON.stringify(schedulerTaskSummary.nextPendingLine) === JSON.stringify(expectedPendingLines[0] ?? null) &&
+      JSON.stringify(schedulerTaskSummary.pages.map((page) => page.pageIndex)) ===
+        JSON.stringify(Array.from(new Set(expectedPendingLines.map((line) => line.pageIndex))));
 
     reports.push({
       sampleId: sample.sampleId,

@@ -3,6 +3,7 @@ import type {
   PendingLine,
   SchedulerRecoveryTask,
 } from "../types";
+import { updatePages } from "../layout/host-updater";
 import { pushPendingLines } from "./pending-lines";
 
 export function clonePendingLine(pendingLine: PendingLine): PendingLine {
@@ -32,6 +33,18 @@ export function cloneSchedulerRecoveryTask(
   }
   return {
     ...task,
+    pages: task.pages.map((page) => ({
+      ...page,
+      hosts: page.hosts.map((host) => ({
+        ...host,
+        pendingPacks: host.pendingPacks.map((pack) => ({
+          ...pack,
+          range: { ...pack.range },
+          previousPackRange: pack.previousPackRange ? { ...pack.previousPackRange } : null,
+          nextPackRange: pack.nextPackRange ? { ...pack.nextPackRange } : null,
+        })),
+      })),
+    })),
     pendingHosts: task.pendingHosts.map(clonePendingHostRecovery),
     nextPendingLine: task.nextPendingLine ? clonePendingLine(task.nextPendingLine) : null,
   };
@@ -77,12 +90,14 @@ export function normalizePendingRecoveryState(
   settledPos = 0,
 ): { pendingLines: PendingLine[]; schedulerTask: SchedulerRecoveryTask } {
   const normalizedPendingLines = pushPendingLines(pendingLines, settledPos);
+  const pendingHosts = buildPendingHosts(normalizedPendingLines);
   return {
     pendingLines: normalizedPendingLines.map(clonePendingLine),
     schedulerTask: {
       scheduling: normalizedPendingLines.length > 0,
       settledPos,
-      pendingHosts: buildPendingHosts(normalizedPendingLines),
+      pages: updatePages(pendingHosts),
+      pendingHosts,
       nextPendingLine: normalizedPendingLines.length
         ? clonePendingLine(normalizedPendingLines[0])
         : null,
