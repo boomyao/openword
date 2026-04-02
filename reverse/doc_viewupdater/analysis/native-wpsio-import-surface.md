@@ -165,6 +165,10 @@ That does not weaken the parser conclusion much: the unresolved point is mainly
 how the native stack is packaged, not whether `wpsio` participates in Word
 import.
 
+Follow-up work in `native-parser-module-ownership.md` further suggests that
+`wpscore` sits above `wpsio` as an import-orchestration/document-landing layer,
+while `wpsio` remains the best concrete entry for the OOXML/WML read surface.
+
 ## Implication For Next Reverse Step
 
 The next high-value parser-first path inside the native client is:

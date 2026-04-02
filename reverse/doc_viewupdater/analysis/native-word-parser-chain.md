@@ -5,6 +5,7 @@ This note records the current evidence for where WPS' Word file parsing lives.
 See also:
 
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
+- `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
 
 ## Summary
 
@@ -148,13 +149,31 @@ So the current evidence suggests:
 ## Implication
 
 If the translation target shifts from layout-first to parser-first, the next
-high-value reverse path is no longer `doc_viewupdater` itself. The native-side
-priority should be:
+high-value reverse path is no longer `doc_viewupdater` itself.
 
-1. `wpsio.framework`
-2. `wpsxmlrw.framework`
-3. `wpscore.framework`
+At the framework capability level, the important native modules are still:
+
+1. `wpscore.framework`
+2. `wpsio.framework`
+3. `wpsxmlrw.framework`
 4. `ziparchive.framework`
+
+At the concrete reverse-entry level, the best current path is:
+
+1. `wpsio`
+   - `KTxDocumentImporter`
+   - `WordMainPart::Read(...)`
+   - `Wml*Part::Read(...)`
+   - `WmlContentCallBack::*`
+2. `wpscore`
+   - `KDx*` / `KDy*` helpers
+   - `KTxImportDocumet`
+   - `KWpsDocumentFactory`
+   - `KWpsTextStreamLayerImpl`
+3. `wpsxmlrw`
+   - `KXml*` handlers
+4. `ziparchive`
+   - unzip/package access
 
 That path should recover:
 

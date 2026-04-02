@@ -2,6 +2,61 @@
 
 ## Completed This Round
 
+- Refined the native parser-first map into a stronger module-ownership model:
+  - added `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
+  - confirmed `wpscore.framework` dynamically depends on `wpsio.framework`
+  - confirmed `wpsio` owns the clearest visible OOXML/WML read surface:
+    - `WordMainPart::GetStylesPart`
+    - `WordMainPart::GetCommentsPart`
+    - `WordMainPart::Read(WmlContentCallBack*, IProgressCallback*, IXmlSaxParserStackHelper*)`
+    - `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+    - `WmlStylesPart::Read(WmlStyles*)`
+    - `WmlCommentsPart::Read(WmlContentCallBack*)`
+    - `WmlFootnotesPart::Read(WmlContentCallBack*)`
+    - `WmlContentCallBack::EnterDocument`
+    - `WmlContentCallBack::EnterComments`
+    - `WmlContentCallBack::EnterComment`
+    - `WmlContentCallBack::EnterFootnote`
+    - `WmlContentCallBack::EnterHeaderFooter`
+  - confirmed `wpscore` carries the richer upper import/landing helper surface:
+    - `KTxImportDocumet`
+    - `KTxFilterImport`
+    - `KTxPartTimeImporter`
+    - `KTxRangeImport`
+    - `KWpsDocumentFactory`
+    - `KWpsTextStreamLayerImpl`
+    - `KDxComments_Import`
+    - `_KDxHeaderFooter_DxImportHeaderFooter`
+    - `KDxFootEndnote_ImportFootnoteBody`
+    - `KDxFootEndnote_ImportEndnoteBody`
+    - `_KDxCustomXmlParts_Import`
+    - `_KDxTheme_Import`
+    - `_KDxSettings_Import`
+    - `_KDxVbaObject_Import`
+    - `KDxPeople_Import`
+    - `KDxStyles_Import`
+    - `DyImportMeta`
+    - `DyImportStyles`
+    - `DyImportSetting`
+    - `DyImportDocProt`
+    - `DyImportMacros`
+    - `KDyComments_ImportComments`
+    - `KDyHeaderFooter_Import`
+    - `KDyFootEndnote_ImportFootEndnoteBody`
+    - `KDyNumbering_AddNumbering`
+    - `KDyTableMgr_ImportTopTable`
+    - `KDyFieldMgr_TransformSpCh`
+  - interpretation:
+    - `wpscore` now looks like the higher-level import orchestration + document landing layer over `wpsio`
+    - `wpsio` remains the best concrete entry for raw OOXML/WML part traversal
+    - `wpsxmlrw` still looks like XML-handler infrastructure rather than the owner of the `WordMainPart` / `WmlContentCallBack` surface
+    - the current best `Dx` / `Dy` hypothesis is:
+      - `Dx`: closer to direct part/XML import
+      - `Dy`: closer to document-side transform/integration
+    - the next upstream reverse target is now:
+      - `wpsio: KTxDocumentImporter -> WordMainPart::Read -> Wml*Part::Read -> WmlContentCallBack`
+      - then `wpscore: KDx* / KDy* -> KTxImportDocumet / KWpsDocumentFactory`
+
 - Narrowed the native parser-first path from framework-level evidence to the concrete `wpsio.framework` import surface:
   - added `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
   - confirmed `wpsio` exposes concrete OOXML import helpers:
