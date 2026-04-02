@@ -50,10 +50,22 @@ Keep it updated as new evidence lands.
     - `KDyNumbering_AddNumbering`
     - `KDyTableMgr_ImportTopTable`
     - `KDyFieldMgr_TransformSpCh`
+  - confirmed `wpscore` also surfaces overlap with importer helper names first seen in `wpsio`:
+    - `KTxDocumentImporter_ImportMeta`
+    - `KTxDocumentImporter_ImportStyles`
+    - `KTxDocumentImporter_ImportVBAObject`
+    - `KTxDocumentImporter_ImportWriteProtectedInfo`
+    - `KTxDocumentImporter_ImportUser`
+    - `KTxDocumentImporter_ImportJdeData`
+    - `KTxFontsImporter_ImportFont`
+    - `KTxMathMgr_Import`
+    - `KTxAltChunkImporter_Import`
+    - `KTxCustomXmlPartImporter_Import`
   - interpretation:
     - `wpscore` now looks like the higher-level import orchestration + document landing layer
     - `wpsio` still looks like the best entry for raw OOXML main-part / subpart traversal
     - `wpsxmlrw` still looks like XML-handler infrastructure, not yet the owner of the `WordMainPart` / `WmlContentCallBack` surface
+    - `wpscore` now also appears close to the importer-helper layer, not only the final landing layer
     - the current best `Dx`/`Dy` hypothesis is:
       - `Dx`: closer to direct part/XML import
       - `Dy`: closer to document-side transform/integration

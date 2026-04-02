@@ -82,6 +82,25 @@ location for:
 - `KWpsDocumentFactory`
 - `KWpsTextStreamLayerImpl`
 
+It also surfaces overlap with the importer-helper names previously observed in
+`wpsio`:
+
+- `KTxDocumentImporter_ImportMeta`
+- `KTxDocumentImporter_ImportStyles`
+- `KTxDocumentImporter_ImportVBAObject`
+- `KTxDocumentImporter_ImportWriteProtectedInfo`
+- `KTxDocumentImporter_ImportUser`
+- `KTxDocumentImporter_ImportJdeData`
+- `KTxFontsImporter_ImportFont`
+- `KTxMathMgr_Import`
+- `KTxAltChunkImporter_Import`
+- `KTxCustomXmlPartImporter_Import`
+
+That overlap does not prove which binary defines those helpers, but it does
+strengthen the idea that `wpscore` is not just receiving final document
+objects. It appears to sit close to the importer-helper layer and may
+orchestrate part import work over `wpsio`.
+
 It also exposes a much richer `KDx*` / `KDy*` family than the earlier
 framework-level map:
 
