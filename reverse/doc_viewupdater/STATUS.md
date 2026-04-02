@@ -2,6 +2,32 @@
 
 ## Completed This Round
 
+- Landed a stable dense-breaker genericization pass and verified that all guardrails still hold:
+  - `src/doc_viewupdater/layout/line-updater.ts` now searches a wider nearby break window (`6` local breaks instead of the old `4`) when building dense DP candidates
+  - dense right-line width gating is now runtime-owned and shared:
+    - added `isLongDenseCarrySpan(...)`
+    - added `estimateDenseRightMinRatio(...)`
+    - both `densePairScore(...)` and `fillDenseParagraphLinesFromRight(...)` use the same long-span / terminal-aware right-min-width policy
+  - `densePairScore(...)` is now terminal-aware rather than treating paragraph tails like ordinary middle lines
+  - `denseLineScore(...)` now distinguishes middle lines from leading / terminal lines:
+    - middle dense lines use a `0.78` short threshold
+    - trailing nonterminal lines keep `0.82`
+  - the generic dense dangling penalty for punctuation-led clause continuations (`，` + short CJK prefix) was strengthened, without reintroducing sample literals
+  - all executable guardrails stayed green:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - current hint truth did not shrink yet:
+    - `probe-layout-wrap-hint-dependencies.ts`: still `ok: false / hintCount: 6 / removableHintCount: 0`
+    - live blockers remain:
+      - `paragraphWrapHints[0]` -> `layout-l08`
+      - `paragraphWrapHints[3]` -> `layout-l07`
+  - measurable but bounded benefit:
+    - `paragraphWrapHints[0]` tail punctuation residual narrowed again; the no-hint output now carries the trailing comma with `81193.96元，` instead of leaving it stranded on the next line
+    - `paragraphWrapHints[3]` is unchanged in shape, which confirms the next useful target is the dense long-paragraph scheduler rather than more local carry penalties
+
 - Added a candidate-level layout rebalance inspector and used it to reject an over-broad carry-forward relaxation before it could leak into runtime:
   - added `reverse/doc_viewupdater/scripts/inspect-layout-rebalance-candidates.ts`
   - exported reusable sample reconstruction helpers from `reverse/doc_viewupdater/scripts/layout-regression-harness.ts`

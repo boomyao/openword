@@ -219,15 +219,20 @@ function shouldUseMixedParagraphRebalance(text: string): boolean {
 
 function collectNearbyBreakCandidates(text: string, begin: number, baseEnd: number): number[] {
   const candidates = new Set<number>([baseEnd]);
+  const maxNearbyBreaks = 6;
   let seen = 0;
-  for (let end = baseEnd - 1; end > begin && seen < 4; end -= 1) {
+  for (let end = baseEnd - 1; end > begin && seen < maxNearbyBreaks; end -= 1) {
     if (isBreakOpportunity(text, end - 1)) {
       candidates.add(end);
       seen += 1;
     }
   }
   seen = 0;
-  for (let end = baseEnd + 1; end <= Math.min(text.length, baseEnd + 6) && seen < 4; end += 1) {
+  for (
+    let end = baseEnd + 1;
+    end <= Math.min(text.length, baseEnd + maxNearbyBreaks + 2) && seen < maxNearbyBreaks;
+    end += 1
+  ) {
     if (end === text.length || isBreakOpportunity(text, end - 1)) {
       candidates.add(end);
       seen += 1;
@@ -478,12 +483,55 @@ function estimateMixedCarryOverspanBudget(
   return measureGlyphWidth("中", metrics);
 }
 
+function isLongDenseCarrySpan(left: string, right: string): boolean {
+  const span = sanitizeLayoutText(`${left}${right}`);
+  if (span.length < 48) {
+    return false;
+  }
+  const cjkLikeCount = Array.from(span).filter((char) =>
+    /[\u4e00-\u9fff\u3400-\u4dbf，。；：、（）《》【】“”‘’！？]/u.test(char)
+  ).length;
+  const mixedCount = Array.from(span).filter((char) => /[0-9A-Za-z]/.test(char)).length;
+  return cjkLikeCount / span.length >= 0.78 && mixedCount / span.length <= 0.14;
+}
+
+function estimateDenseRightMinRatio(
+  left: string,
+  right: string,
+  metrics: FontMetrics,
+  leftAvailableWidth: number,
+  rightAvailableWidth: number,
+  isTerminalRight: boolean,
+): number {
+  if (isTerminalRight) {
+    return 0.34;
+  }
+  if (!isLongDenseCarrySpan(left, right)) {
+    return 0.82;
+  }
+  const leftWidth = lineTextWidth(left, metrics);
+  const rightWidth = lineTextWidth(right, metrics);
+  const leftFillRatio = leftWidth / Math.max(1, leftAvailableWidth);
+  const rightFillRatio = rightWidth / Math.max(1, rightAvailableWidth);
+  if (leftFillRatio >= 0.99 && rightFillRatio >= 0.72) {
+    return 0.72;
+  }
+  if (leftFillRatio >= 0.96 && rightFillRatio >= 0.76) {
+    return 0.76;
+  }
+  if (leftFillRatio >= 0.93 && rightFillRatio >= 0.8) {
+    return 0.8;
+  }
+  return 0.82;
+}
+
 function densePairScore(
   left: string,
   right: string,
   metrics: FontMetrics,
   leftAvailableWidth: number,
   rightAvailableWidth: number,
+  isTerminalRight: boolean,
 ): number {
   const leftWidth = lineTextWidth(left, metrics);
   const rightWidth = lineTextWidth(right, metrics);
@@ -496,6 +544,18 @@ function densePairScore(
   }
   const leftSlack = Math.max(0, leftAvailableWidth + leftBudget - leftWidth);
   const rightSlack = Math.max(0, rightAvailableWidth + rightBudget - rightWidth);
+  const rightMinWidth = rightAvailableWidth * estimateDenseRightMinRatio(
+    left,
+    right,
+    metrics,
+    leftAvailableWidth,
+    rightAvailableWidth,
+    isTerminalRight,
+  );
+  const shortRightPenalty =
+    rightWidth < rightMinWidth
+      ? Math.pow(rightMinWidth - rightWidth, 2) * (isTerminalRight ? 0.1 : 0.64)
+      : 0;
   const balancePenalty = Math.abs(leftSlack - rightSlack);
   const leftOverspan = Math.max(0, leftWidth - leftAvailableWidth);
   const rightOverspan = Math.max(0, rightWidth - rightAvailableWidth);
@@ -517,6 +577,7 @@ function densePairScore(
   return leftSlack * 0.6 +
     rightSlack * 0.8 +
     balancePenalty * 0.4 +
+    shortRightPenalty +
     leftWideRightShortPenalty +
     rightWideLeftShortPenalty +
     danglingPenalty;
@@ -527,7 +588,7 @@ function denseLineScore(
   metrics: FontMetrics,
   availableWidth: number,
   lineIndex: number,
-  _lineCount: number,
+  lineCount: number,
   isTerminal: boolean,
 ): number {
   const width = lineTextWidth(text, metrics);
@@ -540,7 +601,16 @@ function denseLineScore(
 
   const slack = Math.max(0, effectiveWidth - width);
   const isLeading = lineIndex === 0;
-  const shortThreshold = availableWidth * (isTerminal ? 0.34 : isLeading ? 0.84 : 0.84);
+  const isMiddle = lineIndex > 0 && lineIndex < lineCount - 1;
+  const shortThreshold = availableWidth * (
+    isTerminal
+      ? 0.34
+      : isLeading
+        ? 0.84
+        : isMiddle
+          ? 0.78
+          : 0.82
+  );
   const shortPenalty =
     width < shortThreshold
       ? Math.pow(shortThreshold - width, 2) * (isTerminal ? 0.1 : 1.4)
@@ -760,9 +830,14 @@ function fillDenseParagraphLinesFromRight(
         const clauseOverflowBudget = /[，。；：、（）《》【】“”‘’！？]/u.test(prefix)
           ? measureGlyphWidth("，", metrics) * 0.6
           : 0;
-        const rightMinWidth = isTerminalRight
-          ? rightAvailableWidth * 0.34
-          : rightAvailableWidth * 0.84;
+        const rightMinWidth = rightAvailableWidth * estimateDenseRightMinRatio(
+          candidate.left,
+          candidate.right,
+          metrics,
+          leftAvailableWidth,
+          rightAvailableWidth,
+          isTerminalRight,
+        );
         if (leftWidth > leftAvailableWidth + leftBudget + 1.2 + clauseOverflowBudget) {
           continue;
         }
@@ -821,7 +896,7 @@ function mixedPairScore(
     /[，；：]$/u.test(left) &&
     /^[\u4e00-\u9fff\u3400-\u4dbf]{2,4}/u.test(right)
   ) {
-    danglingPenalty += 36;
+    danglingPenalty += 64;
   }
   if (isTerminalRight && /^[，。；：、]/u.test(right)) {
     danglingPenalty += 48;
@@ -949,8 +1024,16 @@ function rebalanceDenseParagraphLines(
       ) {
         shifts.add(-1);
       }
+      const isTerminalRight = index + 1 === texts.length - 1;
       let best = { left, right };
-      let bestScore = densePairScore(left, right, metrics, leftAvailableWidth, rightAvailableWidth);
+      let bestScore = densePairScore(
+        left,
+        right,
+        metrics,
+        leftAvailableWidth,
+        rightAvailableWidth,
+        isTerminalRight,
+      );
       for (const shift of shifts) {
         const candidate = shiftDenseBoundary(left, right, shift);
         if (!candidate) {
@@ -962,6 +1045,7 @@ function rebalanceDenseParagraphLines(
           metrics,
           leftAvailableWidth,
           rightAvailableWidth,
+          isTerminalRight,
         );
         if (score < bestScore - 0.001) {
           best = candidate;

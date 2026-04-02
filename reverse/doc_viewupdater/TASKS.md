@@ -5,6 +5,40 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed a stable dense-breaker genericization pass without reintroducing corpus-specific runtime logic:
+  - widened `collectNearbyBreakCandidates(...)` from the old `4`-break window to a `6`-break local search so dense DP can consider later nearby legal boundaries instead of truncating at `+4`
+  - translated dense right-line width gating into a shared generic helper in `src/doc_viewupdater/layout/line-updater.ts`:
+    - added `isLongDenseCarrySpan(...)`
+    - added `estimateDenseRightMinRatio(...)`
+    - `densePairScore(...)` and `fillDenseParagraphLinesFromRight(...)` now share the same long-span / terminal-aware right-min-width policy
+  - `densePairScore(...)` is now terminal-aware:
+    - right terminal lines are no longer scored with the same minimum-width assumption as middle lines
+    - this keeps runtime aligned with the already-terminal-aware dense DP scorer instead of over-penalizing short paragraph tails
+  - `denseLineScore(...)` now distinguishes middle lines from leading / terminal lines:
+    - middle dense lines use a lower short-line threshold (`0.78`)
+    - trailing nonterminal lines keep the narrower `0.82`
+  - strengthened the generic dense dangling penalty for `，` + short CJK continuation starts so punctuation-led clause carry is treated as a higher-cost boundary than before
+  - this round stayed inside the translation boundary:
+    - no sample text
+    - no current-document literals
+    - no character allowlists
+    - no config-bound hint was reintroduced into `src/`
+  - executable state after landing the changes:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+    - `probe-layout-wrap-hint-dependencies.ts`: unchanged at `ok: false / hintCount: 6 / removableHintCount: 0`
+  - net effect on remaining hint debt:
+    - no new `paragraphWrapHints[index]` became removable yet
+    - the live blocker set is still:
+      - `paragraphWrapHints[0]` for `layout-l08-mixed-script-delete-open-paren`
+      - `paragraphWrapHints[3]` for `layout-l07-paragraph-split-mid-legal`
+    - but `paragraphWrapHints[0]` tail punctuation residual narrowed one more step:
+      - the no-hint output now keeps the trailing `，` on the `81193.96元，` line and no longer leaves it as a separate leading punctuation on the next line
+    - `paragraphWrapHints[3]` still reflects the same long legal underfill cascade, so the next effective attack remains the dense long-paragraph scheduler itself rather than more local threshold tweaking
+
 - Added an executable candidate-level inspector for the remaining paragraph wrap-hint debt and explicitly rejected an over-broad carry-forward experiment:
   - added `reverse/doc_viewupdater/scripts/inspect-layout-rebalance-candidates.ts`
   - added reusable exports in `reverse/doc_viewupdater/scripts/layout-regression-harness.ts` so diagnostics can reconstruct:
