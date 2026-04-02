@@ -38,6 +38,8 @@ export function cloneSchedulerRecoveryTask(
     updatingPageIndex: task.updatingPageIndex,
     reusedUpdatingPage: task.reusedUpdatingPage,
     remadeUpdatingPage: task.remadeUpdatingPage,
+    pageDoneTerminalPageIndex: task.pageDoneTerminalPageIndex,
+    pageDoneRectDirtyPageIndex: task.pageDoneRectDirtyPageIndex,
     pages: task.pages.map((page) => ({
       ...page,
       settledPos: page.settledPos,
@@ -112,6 +114,8 @@ export function normalizePendingRecoveryState(
       updatingPageIndex: pageSchedule.updatingPageIndex,
       reusedUpdatingPage: pageSchedule.reusedUpdatingPage,
       remadeUpdatingPage: pageSchedule.remadeUpdatingPage,
+      pageDoneTerminalPageIndex: pageSchedule.pageDoneTerminalPageIndex,
+      pageDoneRectDirtyPageIndex: pageSchedule.pageDoneRectDirtyPageIndex,
       pages: pageSchedule.pages,
       pendingHosts,
       nextPendingLine: normalizedPendingLines.length

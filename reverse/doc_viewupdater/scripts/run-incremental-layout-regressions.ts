@@ -237,6 +237,8 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     updatingPageIndex: task.updatingPageIndex,
     reusedUpdatingPage: task.reusedUpdatingPage,
     remadeUpdatingPage: task.remadeUpdatingPage,
+    pageDoneTerminalPageIndex: task.pageDoneTerminalPageIndex,
+    pageDoneRectDirtyPageIndex: task.pageDoneRectDirtyPageIndex,
     nextPendingLine: task.nextPendingLine
       ? {
           pageIndex: task.nextPendingLine.pageIndex,
@@ -260,6 +262,9 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
       compatWithNext: page.compatWithNext,
+      pageDoneVisited: page.pageDoneVisited,
+      pageDoneTerminal: page.pageDoneTerminal,
+      pageDoneBreakAfter: page.pageDoneBreakAfter,
       reused: page.reused,
       remade: page.remade,
       coreRectPushed: page.coreRectPushed,
@@ -301,6 +306,46 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
         })),
       })),
     })),
+  };
+}
+
+function summarizeExpectedPageDoneChain(
+  pages: Array<{
+    pageIndex: number;
+    usablePending: boolean;
+    compatWithNext: boolean;
+  }>,
+) {
+  const activeOffset = pages.length
+    ? Math.max(
+        pages.findIndex((page) => page.usablePending),
+        0,
+      )
+    : -1;
+  const visitedOffsets = new Set<number>();
+  let terminalOffset = -1;
+  let rectDirtyPageIndex: number | null = null;
+
+  if (activeOffset >= 0) {
+    for (let index = activeOffset; index < pages.length; index += 1) {
+      visitedOffsets.add(index);
+      terminalOffset = index;
+      const nextPage = pages[index + 1] ?? null;
+      if (!nextPage || !pages[index].compatWithNext) {
+        if (nextPage) {
+          rectDirtyPageIndex = nextPage.pageIndex;
+        }
+        break;
+      }
+    }
+  }
+
+  return {
+    activeOffset,
+    terminalOffset,
+    terminalPageIndex: terminalOffset >= 0 ? pages[terminalOffset]?.pageIndex ?? null : null,
+    rectDirtyPageIndex,
+    visitedOffsets,
   };
 }
 
@@ -404,6 +449,7 @@ function collectPendingRecoveryConsistencyErrors(
   const expectedUpdatingPage = schedulerTask.pages.length
     ? schedulerTask.pages[expectedDropIndex >= 0 ? expectedDropIndex : 0]
     : null;
+  const expectedPageDone = summarizeExpectedPageDoneChain(schedulerTask.pages);
   if (schedulerTask.dropCount !== expectedDropCount) {
     errors.push(
       `scheduler_task.dropCount mismatch: actual=${schedulerTask.dropCount} expected=${expectedDropCount}`,
@@ -422,6 +468,16 @@ function collectPendingRecoveryConsistencyErrors(
   if (schedulerTask.remadeUpdatingPage !== (expectedUpdatingPage?.remade ?? false)) {
     errors.push(
       `scheduler_task.remadeUpdatingPage mismatch: actual=${schedulerTask.remadeUpdatingPage} expected=${expectedUpdatingPage?.remade ?? false}`,
+    );
+  }
+  if (schedulerTask.pageDoneTerminalPageIndex !== expectedPageDone.terminalPageIndex) {
+    errors.push(
+      `scheduler_task.pageDoneTerminalPageIndex mismatch: actual=${schedulerTask.pageDoneTerminalPageIndex} expected=${expectedPageDone.terminalPageIndex}`,
+    );
+  }
+  if (schedulerTask.pageDoneRectDirtyPageIndex !== expectedPageDone.rectDirtyPageIndex) {
+    errors.push(
+      `scheduler_task.pageDoneRectDirtyPageIndex mismatch: actual=${schedulerTask.pageDoneRectDirtyPageIndex} expected=${expectedPageDone.rectDirtyPageIndex}`,
     );
   }
   const actualPageIndexes = schedulerTask.pages.map((page) => page.pageIndex);
@@ -451,6 +507,12 @@ function collectPendingRecoveryConsistencyErrors(
         !nextPage.hosts.some((host) => host.conflicting) &&
         page.settledPos === nextPage.pendingPos
       : false;
+    const expectedPageDoneVisited = expectedPageDone.visitedOffsets.has(pageIndex);
+    const expectedPageDoneTerminal = expectedPageDone.terminalOffset === pageIndex;
+    const expectedPageDoneBreakAfter =
+      expectedPageDone.terminalOffset === pageIndex &&
+      pageIndex + 1 < schedulerTask.pages.length &&
+      !page.compatWithNext;
     if (!page.entered || !page.left) {
       errors.push(`scheduler_task.pages[${pageIndex}] page scope is not closed`);
     }
@@ -490,6 +552,21 @@ function collectPendingRecoveryConsistencyErrors(
     if (page.compatWithNext !== expectedCompatWithNext) {
       errors.push(
         `scheduler_task.pages[${pageIndex}] compatWithNext mismatch: actual=${page.compatWithNext} expected=${expectedCompatWithNext}`,
+      );
+    }
+    if (page.pageDoneVisited !== expectedPageDoneVisited) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pageDoneVisited mismatch: actual=${page.pageDoneVisited} expected=${expectedPageDoneVisited}`,
+      );
+    }
+    if (page.pageDoneTerminal !== expectedPageDoneTerminal) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pageDoneTerminal mismatch: actual=${page.pageDoneTerminal} expected=${expectedPageDoneTerminal}`,
+      );
+    }
+    if (page.pageDoneBreakAfter !== expectedPageDoneBreakAfter) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] pageDoneBreakAfter mismatch: actual=${page.pageDoneBreakAfter} expected=${expectedPageDoneBreakAfter}`,
       );
     }
     if (page.reused !== page.compatWithPrev) {

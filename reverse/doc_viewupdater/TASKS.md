@@ -5,6 +5,45 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the fourteenth source-first runtime translation slice for `pageDone#3` chain state:
+  - `src/doc_viewupdater/types.ts` now exposes explicit page-done scheduler state:
+    - `SchedulerPageTask.pageDoneVisited`
+    - `SchedulerPageTask.pageDoneTerminal`
+    - `SchedulerPageTask.pageDoneBreakAfter`
+    - `SchedulerRecoveryTask.pageDoneTerminalPageIndex`
+    - `SchedulerRecoveryTask.pageDoneRectDirtyPageIndex`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit page-done chain summarization:
+    - `summarizePageDoneChain(...)`
+    - `summarizeUpdatingPageSchedule(...)` no longer stops at active updating-page reuse/remake state
+    - it now materializes:
+      - which scheduled pages are visited by the `pageDone` compatibility walk
+      - which page is terminal in that walk
+      - whether the terminal page breaks before the next page
+      - which next page would become rect-dirty
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds page-done flags on each runtime page task
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the new page-done chain fields
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `pageDoneVisited`
+        - `pageDoneTerminal`
+        - `pageDoneBreakAfter`
+        - `pageDoneTerminalPageIndex`
+        - `pageDoneRectDirtyPageIndex`
+      - against the actual scheduler-page compatibility chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same page-done chain state for live `L07` / `L08`
+  - executable state after landing page-done chain state:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past previous-page / next-page scheduling into source-shaped `pageDone` chain state
+    - scheduler recovery can now distinguish active page, visited compatibility suffix, terminal page, and first dirty next page
+    - wrap-hint debt remains de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the thirteenth source-first runtime translation slice for page adjacency and push scheduling:
   - `src/doc_viewupdater/types.ts` now exposes explicit next-page / push scheduler state:
     - `SchedulerPageTask.compatWithNext`

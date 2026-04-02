@@ -120,6 +120,8 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
     updatingPageIndex: task.updatingPageIndex,
     reusedUpdatingPage: task.reusedUpdatingPage,
     remadeUpdatingPage: task.remadeUpdatingPage,
+    pageDoneTerminalPageIndex: task.pageDoneTerminalPageIndex,
+    pageDoneRectDirtyPageIndex: task.pageDoneRectDirtyPageIndex,
     nextPendingLine: task.nextPendingLine
       ? {
           pageIndex: task.nextPendingLine.pageIndex,
@@ -143,6 +145,9 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       prevSettledPos: page.prevSettledPos,
       compatWithPrev: page.compatWithPrev,
       compatWithNext: page.compatWithNext,
+      pageDoneVisited: page.pageDoneVisited,
+      pageDoneTerminal: page.pageDoneTerminal,
+      pageDoneBreakAfter: page.pageDoneBreakAfter,
       reused: page.reused,
       remade: page.remade,
       coreRectPushed: page.coreRectPushed,
@@ -182,6 +187,46 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
         })),
       })),
     })),
+  };
+}
+
+function summarizeExpectedPageDoneChain(
+  pages: Array<{
+    pageIndex: number;
+    usablePending: boolean;
+    compatWithNext: boolean;
+  }>,
+) {
+  const activeOffset = pages.length
+    ? Math.max(
+        pages.findIndex((page) => page.usablePending),
+        0,
+      )
+    : -1;
+  const visitedOffsets = new Set<number>();
+  let terminalOffset = -1;
+  let rectDirtyPageIndex: number | null = null;
+
+  if (activeOffset >= 0) {
+    for (let index = activeOffset; index < pages.length; index += 1) {
+      visitedOffsets.add(index);
+      terminalOffset = index;
+      const nextPage = pages[index + 1] ?? null;
+      if (!nextPage || !pages[index].compatWithNext) {
+        if (nextPage) {
+          rectDirtyPageIndex = nextPage.pageIndex;
+        }
+        break;
+      }
+    }
+  }
+
+  return {
+    activeOffset,
+    terminalOffset,
+    terminalPageIndex: terminalOffset >= 0 ? pages[terminalOffset]?.pageIndex ?? null : null,
+    rectDirtyPageIndex,
+    visitedOffsets,
   };
 }
 
@@ -297,6 +342,9 @@ async function main() {
       JSON.stringify(expectedPendingLines) === JSON.stringify(actualPendingLines);
     const settledPosExact = settledPos === (expectedPendingLines[0]?.range.begin ?? 0);
     const schedulerTaskSummary = summarizeSchedulerTask(schedulerTask);
+    const expectedPageDone = schedulerTaskSummary
+      ? summarizeExpectedPageDoneChain(schedulerTaskSummary.pages)
+      : null;
     const schedulerPagesConsistent =
       !!schedulerTaskSummary &&
       schedulerTaskSummary.pages.every((page, pageIndex, pages) => {
@@ -320,11 +368,20 @@ async function main() {
             !nextPage.hosts.some((host) => host.conflicting) &&
             page.settledPos === nextPage.pendingPos
           : false;
+        const expectedPageDoneVisited = expectedPageDone?.visitedOffsets.has(pageIndex) ?? false;
+        const expectedPageDoneTerminal = expectedPageDone?.terminalOffset === pageIndex;
+        const expectedPageDoneBreakAfter =
+          expectedPageDone?.terminalOffset === pageIndex &&
+          pageIndex + 1 < pages.length &&
+          !page.compatWithNext;
         return (
           page.prevSettledPos === expectedPrevSettledPos &&
           page.usablePending === expectedUsablePending &&
           page.compatWithPrev === expectedCompatWithPrev &&
           page.compatWithNext === expectedCompatWithNext &&
+          page.pageDoneVisited === expectedPageDoneVisited &&
+          page.pageDoneTerminal === expectedPageDoneTerminal &&
+          page.pageDoneBreakAfter === expectedPageDoneBreakAfter &&
           page.reused === page.compatWithPrev &&
           page.remade === !page.reused
         );
@@ -347,7 +404,11 @@ async function main() {
       schedulerTaskSummary.remadeUpdatingPage ===
         (schedulerTaskSummary.pages[
           Math.max(schedulerTaskSummary.pages.findIndex((page) => page.usablePending), 0)
-        ]?.remade ?? false);
+        ]?.remade ?? false) &&
+      schedulerTaskSummary.pageDoneTerminalPageIndex ===
+        (expectedPageDone?.terminalPageIndex ?? null) &&
+      schedulerTaskSummary.pageDoneRectDirtyPageIndex ===
+        (expectedPageDone?.rectDirtyPageIndex ?? null);
     const schedulerTaskConsistent =
       !!schedulerTaskSummary &&
       schedulerTaskSummary.scheduling === (pendingLines.length > 0) &&

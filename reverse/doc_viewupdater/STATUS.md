@@ -2,6 +2,38 @@
 
 ## Completed This Round
 
+- Landed the fourteenth source-first runtime translation slice for `pageDone#3` chain state:
+  - `src/doc_viewupdater/types.ts` now carries explicit page-done chain state:
+    - `SchedulerPageTask.pageDoneVisited`
+    - `SchedulerPageTask.pageDoneTerminal`
+    - `SchedulerPageTask.pageDoneBreakAfter`
+    - `SchedulerRecoveryTask.pageDoneTerminalPageIndex`
+    - `SchedulerRecoveryTask.pageDoneRectDirtyPageIndex`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit page-done chain summarization:
+    - `summarizePageDoneChain(...)`
+    - `summarizeUpdatingPageSchedule(...)` now materializes:
+      - visited compatibility suffix pages
+      - terminal page
+      - break-after state
+      - first rect-dirty next page
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePage(...)` now seeds page-done flags on page tasks
+  - `src/doc_viewupdater/recovery/scheduler-state.ts` now clones and normalizes the new page-done chain layer
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks page-done per-page flags and top-level terminal/dirty indexes
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports and checks the same page-done chain layer for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved beyond active updating-page reuse/remake into source-shaped `pageDone` compatibility-chain state
+    - scheduler recovery now explicitly distinguishes active page, visited suffix, terminal page, and first dirty next page
+    - wrap-hint debt remains a de-prioritized config-layer compatibility debt and is not blocking source-first work
+
 - Landed the thirteenth source-first runtime translation slice for page adjacency and push scheduling:
   - `src/doc_viewupdater/types.ts` now carries explicit next-page / active-push state:
     - `SchedulerPageTask.compatWithNext`

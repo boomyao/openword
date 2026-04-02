@@ -34,6 +34,8 @@ export interface PageSchedulingSummary {
   updatingPageIndex: number | null;
   reusedUpdatingPage: boolean;
   remadeUpdatingPage: boolean;
+  pageDoneTerminalPageIndex: number | null;
+  pageDoneRectDirtyPageIndex: number | null;
 }
 
 function cloneSchedulerHostTask(host: SchedulerHostTask): SchedulerHostTask {
@@ -211,19 +213,77 @@ export function scheduleUpdatingPages(
   }));
 }
 
+interface PageDoneChainSummary {
+  pages: SchedulerPageTask[];
+  terminalPageIndex: number | null;
+  rectDirtyPageIndex: number | null;
+}
+
+function summarizePageDoneChain(
+  pages: SchedulerPageTask[],
+  updatingOffset: number,
+): PageDoneChainSummary {
+  const normalizedPages = pages.map((page) => ({
+    ...page,
+    pageDoneVisited: false,
+    pageDoneTerminal: false,
+    pageDoneBreakAfter: false,
+  }));
+
+  if (updatingOffset < 0 || updatingOffset >= normalizedPages.length) {
+    return {
+      pages: normalizedPages,
+      terminalPageIndex: null,
+      rectDirtyPageIndex: null,
+    };
+  }
+
+  let terminalOffset = updatingOffset;
+  for (let index = updatingOffset; index < normalizedPages.length; index += 1) {
+    normalizedPages[index] = {
+      ...normalizedPages[index],
+      pageDoneVisited: true,
+    };
+    terminalOffset = index;
+    const nextPage = normalizedPages[index + 1] ?? null;
+    if (!nextPage || !normalizedPages[index].compatWithNext) {
+      break;
+    }
+  }
+
+  const terminalPage = normalizedPages[terminalOffset];
+  const nextAfterTerminal = normalizedPages[terminalOffset + 1] ?? null;
+  const pageDoneBreakAfter = Boolean(nextAfterTerminal && !terminalPage.compatWithNext);
+  normalizedPages[terminalOffset] = {
+    ...terminalPage,
+    pageDoneTerminal: true,
+    pageDoneBreakAfter,
+  };
+
+  return {
+    pages: normalizedPages,
+    terminalPageIndex: normalizedPages[terminalOffset]?.pageIndex ?? null,
+    rectDirtyPageIndex: pageDoneBreakAfter ? nextAfterTerminal?.pageIndex ?? null : null,
+  };
+}
+
 export function summarizeUpdatingPageSchedule(
   pages: SchedulerPageTask[] = [],
 ): PageSchedulingSummary {
   const scheduled = scheduleUpdatingPages(pages);
   const firstUsableIndex = scheduled.findIndex((page) => page.usablePending);
-  const activeIndex = firstUsableIndex >= 0 ? firstUsableIndex : 0;
-  const updatingPage = scheduled.length > 0 ? (scheduled[activeIndex] ?? null) : null;
+  const activeIndex = scheduled.length > 0 ? (firstUsableIndex >= 0 ? firstUsableIndex : 0) : -1;
+  const pageDoneSummary = summarizePageDoneChain(scheduled, activeIndex);
+  const updatingPage =
+    activeIndex >= 0 ? (pageDoneSummary.pages[activeIndex] ?? null) : null;
   return {
-    pages: scheduled,
+    pages: pageDoneSummary.pages,
     dropCount: firstUsableIndex > 0 ? firstUsableIndex : 0,
     updatingPageIndex: updatingPage?.pageIndex ?? null,
     reusedUpdatingPage: updatingPage?.reused ?? false,
     remadeUpdatingPage: updatingPage?.remade ?? false,
+    pageDoneTerminalPageIndex: pageDoneSummary.terminalPageIndex,
+    pageDoneRectDirtyPageIndex: pageDoneSummary.rectDirtyPageIndex,
   };
 }
 
