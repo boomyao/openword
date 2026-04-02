@@ -2,6 +2,35 @@
 
 ## Completed This Round
 
+- Landed the twelfth source-first runtime translation slice for page reuse scheduling:
+  - `src/doc_viewupdater/types.ts` now carries explicit page reuse / remake state:
+    - `SchedulerPageTask.usablePending`
+    - `SchedulerPageTask.prevSettledPos`
+    - `SchedulerPageTask.compatWithPrev`
+    - `SchedulerPageTask.reused`
+    - `SchedulerPageTask.remade`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit scheduling helpers:
+    - `usablePendingPageTask(...)`
+    - `compatWithPrevPageTask(...)`
+    - `reuseUpdatingPageTask(...)`
+    - `scheduleUpdatingPages(...)`
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePages(...)` now emits scheduled page tasks instead of raw per-page updates
+  - executable guards now validate and report that layer:
+    - `run-incremental-layout-regressions.ts`
+      - checks `usablePending` / `prevSettledPos` / `compatWithPrev` / `reused` / `remade`
+      - against the actual scheduler-page chain
+    - `inspect-real-incremental-layout-samples.ts`
+      - now reports the same reuse/remake state for live `L07` / `L08`
+  - stable verification:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - runtime moved past page phases / page anchors into source-shaped page reuse scheduling state
+    - wrap-hint debt remains a config-layer compatibility debt and is not blocking source-first work
+
 - Landed the eleventh source-first runtime translation slice for `updatePage#5` phase execution and page anchors:
   - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit page-phase helpers:
     - `pushDecorativePageTask(...)`

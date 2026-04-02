@@ -79,6 +79,49 @@ export function pushDecorativePageTask(page: SchedulerPageTask): SchedulerPageTa
   };
 }
 
+export function usablePendingPageTask(
+  page: SchedulerPageTask,
+  lastPage: SchedulerPageTask | null,
+): boolean {
+  if (!lastPage) {
+    return true;
+  }
+  return page.pendingPos >= lastPage.settledPos;
+}
+
+export function compatWithPrevPageTask(
+  lastPage: SchedulerPageTask | null,
+  page: SchedulerPageTask,
+): boolean {
+  if (!lastPage) {
+    return page.pendingPos === 0;
+  }
+  return (
+    lastPage.left &&
+    page.entered &&
+    !page.hosts.some((host) => host.conflicting) &&
+    page.pendingPos === lastPage.settledPos
+  );
+}
+
+export function reuseUpdatingPageTask(
+  lastPage: SchedulerPageTask | null,
+  page: SchedulerPageTask,
+): SchedulerPageTask {
+  const prevSettledPos = lastPage?.settledPos ?? null;
+  const usablePending = usablePendingPageTask(page, lastPage);
+  const compatWithPrev = compatWithPrevPageTask(lastPage, page);
+  const reused = compatWithPrev;
+  return {
+    ...page,
+    usablePending,
+    prevSettledPos,
+    compatWithPrev,
+    reused,
+    remade: !reused,
+  };
+}
+
 export function updateDecorativePageTask(page: SchedulerPageTask): SchedulerPageTask {
   return {
     ...page,
@@ -120,6 +163,23 @@ export function cleanSchedulerPageTask(page: SchedulerPageTask): SchedulerPageTa
     ...page,
     cleaned: true,
   };
+}
+
+export function scheduleUpdatingPages(
+  pages: SchedulerPageTask[] = [],
+): SchedulerPageTask[] {
+  const ordered = pages
+    .map((page) => ({
+      ...page,
+      hosts: sortedSchedulerHosts(page.hosts),
+    }))
+    .sort((left, right) => left.pageIndex - right.pageIndex);
+  const scheduled: SchedulerPageTask[] = [];
+  for (const page of ordered) {
+    const lastPage = scheduled.at(-1) ?? null;
+    scheduled.push(reuseUpdatingPageTask(lastPage, page));
+  }
+  return scheduled;
 }
 
 function hasLeadingFieldLabel(text: string): boolean {

@@ -5,6 +5,44 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Landed the twelfth source-first runtime translation slice for page reuse scheduling:
+  - `src/doc_viewupdater/types.ts` now exposes explicit page reuse / remake state:
+    - `SchedulerPageTask.usablePending`
+    - `SchedulerPageTask.prevSettledPos`
+    - `SchedulerPageTask.compatWithPrev`
+    - `SchedulerPageTask.reused`
+    - `SchedulerPageTask.remade`
+  - `src/doc_viewupdater/layout/page-updater.ts` now carries explicit scheduling helpers:
+    - `usablePendingPageTask(...)`
+    - `compatWithPrevPageTask(...)`
+    - `reuseUpdatingPageTask(...)`
+    - `scheduleUpdatingPages(...)`
+  - `src/doc_viewupdater/layout/host-updater.ts:updatePages(...)` no longer returns raw page tasks in discovery order:
+    - it now sorts page tasks
+    - computes previous-page settled anchors
+    - and materializes source-shaped reuse/remake state on each scheduler page
+  - executable guards were tightened again:
+    - `reverse/doc_viewupdater/scripts/run-incremental-layout-regressions.ts`
+      - now validates:
+        - `usablePending`
+        - `prevSettledPos`
+        - `compatWithPrev`
+        - `reused`
+        - `remade`
+      - against the actual scheduler-page chain
+    - `reverse/doc_viewupdater/scripts/inspect-real-incremental-layout-samples.ts`
+      - now reports the same reuse/remake layer for live `L07` / `L08`
+  - executable state after landing page reuse scheduling:
+    - `run-layout-regressions.ts`: `ok: true / sampleCount: 6`
+    - `run-incremental-layout-regressions.ts`: `ok: true / caseCount: 5`
+    - `inspect-real-incremental-layout-samples.ts`: `ok: true / sampleCount: 2`
+    - `run-all-regressions.ts`: `ok: true / sampleCount: 94`
+    - `check-runtime-corpus-leaks.ts`: `ok: true / issues: 0`
+  - interpretation:
+    - page scheduler state no longer stops at page phases plus anchor positions
+    - runtime now carries source-shaped previous-page compatibility and reuse/remake scheduling state
+    - remaining wrap-hint debt is unchanged and still de-prioritized
+
 - Landed the eleventh source-first runtime translation slice for `updatePage#5` phase execution and page anchors:
   - `src/doc_viewupdater/layout/page-updater.ts` now exposes explicit page-phase helpers:
     - `pushDecorativePageTask(...)`

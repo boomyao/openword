@@ -252,6 +252,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       pageIndex: page.pageIndex,
       entered: page.entered,
       hasUpdate: page.hasUpdate,
+      usablePending: page.usablePending,
+      prevSettledPos: page.prevSettledPos,
+      compatWithPrev: page.compatWithPrev,
+      reused: page.reused,
+      remade: page.remade,
       coreRectPushed: page.coreRectPushed,
       decorativeBound: page.decorativeBound,
       firstPackEnsured: page.firstPackEnsured,
@@ -396,6 +401,17 @@ function collectPendingRecoveryConsistencyErrors(
     );
   }
   schedulerTask.pages.forEach((page, pageIndex) => {
+    const previousPage = pageIndex > 0 ? schedulerTask.pages[pageIndex - 1] : null;
+    const expectedPrevSettledPos = previousPage?.settledPos ?? null;
+    const expectedUsablePending = previousPage
+      ? page.pendingPos >= previousPage.settledPos
+      : true;
+    const expectedCompatWithPrev = previousPage
+      ? previousPage.left &&
+        page.entered &&
+        !page.hosts.some((host) => host.conflicting) &&
+        page.pendingPos === previousPage.settledPos
+      : page.pendingPos === 0;
     if (!page.entered || !page.left) {
       errors.push(`scheduler_task.pages[${pageIndex}] page scope is not closed`);
     }
@@ -416,6 +432,27 @@ function collectPendingRecoveryConsistencyErrors(
     }
     if (!page.contentPushed || !page.contentUpdated || !page.cleaned) {
       errors.push(`scheduler_task.pages[${pageIndex}] content update lifecycle is incomplete`);
+    }
+    if (page.prevSettledPos !== expectedPrevSettledPos) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] prevSettledPos mismatch: actual=${page.prevSettledPos} expected=${expectedPrevSettledPos}`,
+      );
+    }
+    if (page.usablePending !== expectedUsablePending) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] usablePending mismatch: actual=${page.usablePending} expected=${expectedUsablePending}`,
+      );
+    }
+    if (page.compatWithPrev !== expectedCompatWithPrev) {
+      errors.push(
+        `scheduler_task.pages[${pageIndex}] compatWithPrev mismatch: actual=${page.compatWithPrev} expected=${expectedCompatWithPrev}`,
+      );
+    }
+    if (page.reused !== page.compatWithPrev) {
+      errors.push(`scheduler_task.pages[${pageIndex}] reused/compatWithPrev mismatch`);
+    }
+    if (page.remade === page.reused) {
+      errors.push(`scheduler_task.pages[${pageIndex}] remade/reused flags are inconsistent`);
     }
     const expectedHostCount = page.hosts.length;
     if (page.hosts.length > 0) {

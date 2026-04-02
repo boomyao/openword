@@ -135,6 +135,11 @@ function summarizeSchedulerTask(task: SchedulerRecoveryTask | null | undefined) 
       pageIndex: page.pageIndex,
       entered: page.entered,
       hasUpdate: page.hasUpdate,
+      usablePending: page.usablePending,
+      prevSettledPos: page.prevSettledPos,
+      compatWithPrev: page.compatWithPrev,
+      reused: page.reused,
+      remade: page.remade,
       coreRectPushed: page.coreRectPushed,
       decorativeBound: page.decorativeBound,
       firstPackEnsured: page.firstPackEnsured,
@@ -287,13 +292,36 @@ async function main() {
       JSON.stringify(expectedPendingLines) === JSON.stringify(actualPendingLines);
     const settledPosExact = settledPos === (expectedPendingLines[0]?.range.begin ?? 0);
     const schedulerTaskSummary = summarizeSchedulerTask(schedulerTask);
+    const schedulerPagesConsistent =
+      !!schedulerTaskSummary &&
+      schedulerTaskSummary.pages.every((page, pageIndex, pages) => {
+        const previousPage = pageIndex > 0 ? pages[pageIndex - 1] : null;
+        const expectedPrevSettledPos = previousPage?.settledPos ?? null;
+        const expectedUsablePending = previousPage
+          ? page.pendingPos >= previousPage.settledPos
+          : true;
+        const expectedCompatWithPrev = previousPage
+          ? previousPage.left &&
+            page.entered &&
+            !page.hosts.some((host) => host.conflicting) &&
+            page.pendingPos === previousPage.settledPos
+          : page.pendingPos === 0;
+        return (
+          page.prevSettledPos === expectedPrevSettledPos &&
+          page.usablePending === expectedUsablePending &&
+          page.compatWithPrev === expectedCompatWithPrev &&
+          page.reused === page.compatWithPrev &&
+          page.remade === !page.reused
+        );
+      });
     const schedulerTaskConsistent =
       !!schedulerTaskSummary &&
       schedulerTaskSummary.scheduling === (pendingLines.length > 0) &&
       schedulerTaskSummary.settledPos === settledPos &&
       JSON.stringify(schedulerTaskSummary.nextPendingLine) === JSON.stringify(expectedPendingLines[0] ?? null) &&
       JSON.stringify(schedulerTaskSummary.pages.map((page) => page.pageIndex)) ===
-        JSON.stringify(Array.from(new Set(expectedPendingLines.map((line) => line.pageIndex))));
+        JSON.stringify(Array.from(new Set(expectedPendingLines.map((line) => line.pageIndex)))) &&
+      schedulerPagesConsistent;
 
     reports.push({
       sampleId: sample.sampleId,

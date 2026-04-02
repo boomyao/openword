@@ -445,6 +445,11 @@ export interface SchedulerPageTask {
   pageIndex: number;
   entered: boolean;
   hasUpdate: boolean;
+  usablePending: boolean;
+  prevSettledPos: number | null;
+  compatWithPrev: boolean;
+  reused: boolean;
+  remade: boolean;
   coreRectPushed: boolean;
   decorativeBound: boolean;
   firstPackEnsured: boolean;
