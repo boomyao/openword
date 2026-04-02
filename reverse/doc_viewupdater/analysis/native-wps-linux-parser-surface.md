@@ -1,0 +1,303 @@
+# Native Linux WPS Parser Surface
+
+This note records the current parser-first evidence from the official Linux
+desktop build of WPS Office.
+
+See also:
+
+- `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+- `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
+- `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
+
+## Summary
+
+The Linux desktop package is a better parser reverse target than the installed
+macOS build.
+
+- it is still a stripped native release build, not source code
+- but `libwpsio.so` preserves a denser parser/import symbol surface than the
+  macOS `wpsio.framework`
+- the desktop module split remains stable across platforms:
+  - XML handlers in `libwpsxmlrw.so`
+  - OOXML part traversal plus importer surface in `libwpsio.so`
+  - write-side part construction in `libwordml12w.so`
+
+The strongest Linux-side parser/import spine visible so far is:
+
+1. `libwpsxmlrw.so`
+   - `KXml*` SAX/handler infrastructure
+2. `libwpsio.so`
+   - `WordMainPart::Read(...)`
+   - `Wml*Part::Read(...)`
+   - `WmlContentCallBack::*`
+   - `KTxDocumentImporter::*`
+   - `KDy*` landing and transform objects
+3. `libwordml12w.so`
+   - `WordMainPart::Add*Part(...)`
+   - write/persist helpers
+
+That makes Linux the best current second desktop target for reconstructing the
+WPS `.docx -> document object` import chain.
+
+## Package Acquisition
+
+The public Linux download page does not expose direct package URLs in HTML, but
+its JS bundle resolves Linux packages through the same parameter service used by
+the website.
+
+- API pattern:
+  - `https://params.wps.com/api/map/web/newwpsapk?pttoken=newlinuxpackages`
+- current package metadata recovered from that API:
+  - version: `11.1.0.11723.XA`
+  - date: `Jul. 29 2024`
+  - packages:
+    - `wps-office_11.1.0.11723.XA_amd64.deb`
+    - `wps-office-11.1.0.11723.XA-1.x86_64.rpm`
+
+The inspected `.deb` installs the office libraries under:
+
+- `/opt/kingsoft/wps-office/office6/`
+
+## Key Linux Libraries
+
+The Linux desktop build ships a broad office library set under
+`/opt/kingsoft/wps-office/office6/`.
+
+The most relevant parser-first libraries found so far are:
+
+- `libwpsio.so`
+- `libwpsxmlrw.so`
+- `libwpsmain.so`
+- `libwordml12w.so`
+- `libdocwriter.so`
+- `libwpswordtool.so`
+- `librtfreader.so`
+- `libwordconvert.so`
+
+All sampled libraries inspected so far are stripped `ELF 64-bit` shared
+objects, but several still retain demangleable type and method names in string
+tables.
+
+## `libwpsxmlrw.so`
+
+`libwpsxmlrw.so` confirms the XML-handler layer already inferred from macOS.
+
+Core SAX/parser entrypoints:
+
+- `_XSAXCreateParser`
+- `_XSAXParseURL`
+- `_XSAXDeleteParser`
+- `_XSAXParse`
+
+WordprocessingML-style handlers:
+
+- `KXmlDocumentHandler`
+- `KXmlDocPropsHandler`
+- `KXmlCustomDocPropsHandler`
+- `KXmlFontsHandler`
+- `KXmlBodyHandler`
+- `KXmlSubSectHandler`
+- `KXmlSectionHandler`
+- `KXmlHdrFtrHandler`
+- `KXmlStylesHandler`
+- `KXmlStyleHandler`
+- `KXmlFootEndNoteHandler`
+- `KXmlRevisionsHandler`
+- `KXmlListsHandler`
+- `KXmlFieldHandler`
+- `KXmlSimpleFieldHandler`
+
+Math handlers are also visible:
+
+- `KXmlMathHandler`
+- `KXmlMathArgHandler`
+- `KXmlMathRunHandler`
+- `KXmlMathCtrlRevisionsHandler`
+- many `KXmlMath*` object types
+
+Interpretation:
+
+- Linux confirms `wpsxmlrw` is still infrastructure, not the owner of the
+  higher-level `WordMainPart` read chain
+- the visible handler set is broad enough to justify using Linux as the main
+  evidence source for future `fields / revisions / math` parser coverage
+
+## `libwpsio.so`
+
+`libwpsio.so` is the strongest Linux parser/import target.
+
+### Main-part and subpart traversal
+
+- `WordMainPart::Read(WmlContentCallBack*)`
+- `WordMainPart::GetStylesPart()`
+- `WordMainPart::GetSettingsPart()`
+- `WordMainPart::GetFontTablePart()`
+- `WordMainPart::GetNumberingPart()`
+- `WordMainPart::GetCommentsPart()`
+- `WordMainPart::GetCommentsExtendedPart()`
+- `WordMainPart::GetFootNotesPart()`
+- `WordMainPart::GetEndNotesPart()`
+- `WordMainPart::GetHeaderFooterPart(WStr const&)`
+- `WordMainPart::GetThemePart()`
+- `WordMainPart::GetCustomizationsPart()`
+- `WordMainPart::GetPeoplePart()`
+- `WordMainPart::GetGolossaryMainPart()`
+- `WordMainPart::GetVbaProjectPart()`
+- `WordMainPart::GetJdeProjectPart()`
+
+Part readers:
+
+- `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+- `WmlCommentsPart::Read(WmlContentCallBack*)`
+- `WmlCommentsExtendedPart::Read(WmlContentCallBack*)`
+- `WmlFootnotesPart::Read(WmlContentCallBack*)`
+- `WmlEndnotesPart::Read(WmlContentCallBack*)`
+- `WmlStylesPart::Read(WmlStyles*)`
+- `WmlSettingsPart::Read(Settings*)`
+- `WmlFontTablePart::Read(FontTable*)`
+- `WmlPeoplePart::Read(WmlPeople*)`
+- `WmlCustomizationsPart::Read(WmlCustomizations*)`
+
+### Callback surface
+
+- `WmlContentCallBack::EnterDocument()`
+- `WmlContentCallBack::LeaveDocument()`
+- `WmlContentCallBack::EnterComments()`
+- `WmlContentCallBack::LeaveComments()`
+- `WmlContentCallBack::EnterComment(...)`
+- `WmlContentCallBack::LeaveComment()`
+- `WmlContentCallBack::EnterFootnote(...)`
+- `WmlContentCallBack::LeaveFootnote()`
+- `WmlContentCallBack::EnterEndnote(...)`
+- `WmlContentCallBack::LeaveEndnote()`
+- `WmlContentCallBack::EnterHeaderFooter()`
+- `WmlContentCallBack::LeaveHeaderFooter()`
+- `WmlContentCallBack::AddCommentRangeStart(...)`
+- `WmlContentCallBack::AddCommentRangeEnd(...)`
+- `WmlContentCallBack::AddMoveFrom(...)`
+- `WmlContentCallBack::AddMoveTo(...)`
+- `WmlContentCallBack::AddLastSectionPr(...)`
+- `WmlContentCallBack::GetLastSectionPr()`
+- `WmlContentCallBack::GetNextParagraph()`
+
+### Importer surface
+
+Unlike the current macOS note, Linux exposes `KTxDocumentImporter` as actual
+class methods rather than only scattered helper names.
+
+- `KTxDocumentImporter::BeginImport()`
+- `KTxDocumentImporter::EndImport()`
+- `KTxDocumentImporter::ImportStyles(KTxStyles*)`
+- `KTxDocumentImporter::ImportFonts(KTxFonts*)`
+- `KTxDocumentImporter::ImportFont(int, TxFontFamilyName*)`
+- `KTxDocumentImporter::ImportParagraph(KTxParagraph*)`
+- `KTxDocumentImporter::ImportSection(KTxSection*)`
+- `KTxDocumentImporter::ImportDocumentDatas(tagFILTERMEDIUM const*)`
+- `KTxDocumentImporter::ImportFootnoteBody(KTxFootEndnote*)`
+- `KTxDocumentImporter::ImportEndnoteBody(KTxFootEndnote*)`
+- `KTxDocumentImporter::ImportProtectedInfo(KTxProtectedInfo const*)`
+- `KTxDocumentImporter::ImportCustomXmlSchema(unsigned short const*)`
+- `KTxDocumentImporter::ImportAssocProperty(...)`
+- `KTxDocumentImporter::ImportSelectionInfo(KTxSelectionInfo*)`
+- `KTxDocumentImporter::ImportCommandBar(KTxCommandBar*)`
+- `KTxDocumentImporter::ImportMacroName(...)`
+- `KTxDocumentImporter::ImportTxbxContent(IWpsTxbxContent*)`
+
+The same library also retains additional importer/helper names that matter for
+future parity work:
+
+- `KTxMathMgr_Import`
+- `KTxAltChunkImporter_Import`
+- `KTxCustomXmlPartImporter_Import`
+
+### Landing / transform layer overlap
+
+`libwpsio.so` also exposes a large `KDy*` surface:
+
+- `KDyDocument`
+- `KDySection`
+- `KDyComments`
+- `KDyHeaderFooter`
+- `KDyFootEndnote`
+- `KDyBookmarks`
+- `KDyDocField`
+- `KDyDrawingCallback`
+- `KDyTxDrawingCallback`
+- `KDyPictureCallback`
+- `KDyParagraphScanner`
+- `KDySentenceScanner`
+- multiple `KDy*SprmsTranslator`
+
+`KDx` names are less dense in the current Linux pass, but visible evidence still
+includes:
+
+- `KDxComments`
+- `_KDxThemeHandler`
+
+Interpretation:
+
+- Linux suggests that the `wpsio` boundary is wider than the first macOS pass
+  implied
+- `wpsio` is not only a thin part-reader layer; it also carries a meaningful
+  share of import and landing logic
+- the clearest next parser-first reverse path is now:
+  - `WordMainPart::Read`
+  - `Wml*Part::Read`
+  - `WmlContentCallBack`
+  - `KTxDocumentImporter`
+  - then the surviving `KDy*` integration layer
+
+## `libwordml12w.so`
+
+`libwordml12w.so` confirms the write-side part construction layer.
+
+- `WordMainPart::AddSettingsPart()`
+- `WordMainPart::AddCommentsPart()`
+- `WordMainPart::AddCommentsExtendedPart()`
+- `WordMainPart::AddFootNotesPart()`
+- `WordMainPart::AddEndNotesPart()`
+- `WordMainPart::AddNumberingPart()`
+- `WordMainPart::AddVbaProjectPart()`
+- `WordMainPart::AddThemePart()`
+- `WordMainPart::AddStylesPart()`
+- `WordMainPart::AddFontTablePart()`
+- `WordMainPart::AddCustomizationsPart()`
+- `WordMainPart::AddPeoplePart()`
+- `WordMainPart::AddGolossaryMainPart()`
+- `WordMainPart::AddJdeProjectPart()`
+- `WordMainPart::AddHeaderPart(WStr*)`
+- `WordMainPart::AddFooterPart(WStr*)`
+- `WordMainPart::PersistBackgroundDrawing(KXmlWriter&, vml::KVmlShape*)`
+- `WmlSettingsPart::PersistShapeLayout(...)`
+- `WmlSettingsPart::PersistShapeDefaults(...)`
+
+Interpretation:
+
+- Linux preserves the same import/write split already suspected on macOS
+- `libwordml12w.so` is useful for object/part shape recovery, but it is not the
+  first parser-first entrypoint
+
+## Implication
+
+For the goal of reproducing as much of the WPS parser implementation as is
+practical, Linux should become a permanent second desktop reverse target.
+
+The current desktop-first reverse stack should now be:
+
+1. macOS WPS
+   - stable local execution target
+   - good for dynamic behavior checks and framework dependency shape
+2. Linux WPS
+   - better symbol/string surface for static parser/import reconstruction
+
+That combination is materially stronger than continuing on macOS alone.
+
+## Next Targets
+
+- keep using `libwpsio.so` as the primary Linux parser target
+- inspect where `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
+  helpers live across the Linux library set
+- inspect whether `libwpsmain.so`, `libdocwriter.so`, or other office6
+  libraries retain additional importer-side method names
+- use the Linux method surface to tighten the TypeScript parser roadmap and the
+  future WPS behavior-diff checklist

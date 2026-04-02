@@ -6,6 +6,7 @@ See also:
 
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
+- `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
 - `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
 
 ## Summary
@@ -15,7 +16,10 @@ The web frontend bundle we reversed under `doc_viewupdater` does not show a raw
 docInfo` payload and builds a frontend `Document` object from that.
 
 The installed macOS WPS client, however, clearly contains a native OOXML/Word
-import stack. The strongest parser-side candidates are:
+import stack. The official Linux desktop build confirms the same stack and
+preserves a denser parser/import symbol surface than macOS.
+
+The strongest parser-side candidates on macOS are:
 
 - `/Applications/wpsoffice.app/Contents/Frameworks/office6/ziparchive.framework/Versions/A/ziparchive`
 - `/Applications/wpsoffice.app/Contents/Frameworks/office6/wpsxmlrw.framework/Versions/A/wpsxmlrw`
@@ -26,6 +30,26 @@ The strongest write-side candidates are:
 
 - `/Applications/wpsoffice.app/Contents/Frameworks/office6/wordml12w.framework/Versions/A/wordml12w`
 - `/Applications/wpsoffice.app/Contents/Frameworks/office6/docwriter.framework/Versions/A/docwriter`
+
+The strongest Linux-side equivalents under `/opt/kingsoft/wps-office/office6/`
+are:
+
+- `libwpsxmlrw.so`
+- `libwpsio.so`
+- `libwpsmain.so`
+- `libwordml12w.so`
+- `libdocwriter.so`
+
+The current desktop-first reverse picture is therefore:
+
+- macOS: good for local runtime validation and framework dependency shape
+- Linux: better for static parser/import reconstruction because `libwpsio.so`
+  exposes:
+  - `WordMainPart::Read(WmlContentCallBack*)`
+  - `Wml*Part::Read(...)`
+  - `WmlContentCallBack::*`
+  - `KTxDocumentImporter::*`
+  - many `KDy*` types
 
 ## Layering
 
@@ -175,6 +199,14 @@ At the concrete reverse-entry level, the best current path is:
    - `KXml*` handlers
 4. `ziparchive`
    - unzip/package access
+
+At the desktop-cross-target level, the most informative static reverse targets
+are now:
+
+1. Linux `libwpsio.so`
+2. macOS `wpsio.framework`
+3. Linux `libwpsxmlrw.so`
+4. Linux `libwordml12w.so`
 
 That path should recover:
 

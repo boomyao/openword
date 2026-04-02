@@ -2,6 +2,82 @@
 
 ## Completed This Round
 
+- Cross-checked the parser-first reverse path against the official Linux
+  desktop WPS package and confirmed Linux is a stronger static parser target
+  than macOS alone:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - recovered the current Linux desktop package metadata through the website
+    parameter service:
+    - version: `11.1.0.11723.XA`
+    - date: `Jul. 29 2024`
+  - confirmed Linux parser-side libraries:
+    - `libwpsio.so`
+    - `libwpsxmlrw.so`
+    - `libwpsmain.so`
+  - confirmed Linux write-side libraries:
+    - `libwordml12w.so`
+    - `libdocwriter.so`
+  - confirmed `libwpsxmlrw.so` retains the XML/SAX handler layer:
+    - `_XSAXCreateParser`
+    - `_XSAXParse`
+    - `KXmlBodyHandler`
+    - `KXmlHdrFtrHandler`
+    - `KXmlStylesHandler`
+    - `KXmlListsHandler`
+    - `KXmlFootEndNoteHandler`
+    - `KXmlRevisionsHandler`
+    - `KXmlFieldHandler`
+    - `KXmlSimpleFieldHandler`
+    - multiple `KXmlMath*` handlers
+  - confirmed `libwpsio.so` retains the strongest current desktop parser/import
+    surface:
+    - `WordMainPart::Read(WmlContentCallBack*)`
+    - `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+    - `WmlCommentsPart::Read(WmlContentCallBack*)`
+    - `WmlFootnotesPart::Read(WmlContentCallBack*)`
+    - `WmlEndnotesPart::Read(WmlContentCallBack*)`
+    - `WmlStylesPart::Read(WmlStyles*)`
+    - `WmlContentCallBack::EnterDocument`
+    - `WmlContentCallBack::EnterComment`
+    - `WmlContentCallBack::EnterFootnote`
+    - `WmlContentCallBack::EnterHeaderFooter`
+    - `KTxDocumentImporter::BeginImport`
+    - `KTxDocumentImporter::EndImport`
+    - `KTxDocumentImporter::ImportStyles`
+    - `KTxDocumentImporter::ImportParagraph`
+    - `KTxDocumentImporter::ImportSection`
+    - `KTxDocumentImporter::ImportFootnoteBody`
+    - `KTxDocumentImporter::ImportEndnoteBody`
+    - `KTxMathMgr_Import`
+    - `KTxAltChunkImporter_Import`
+    - `KTxCustomXmlPartImporter_Import`
+    - `KDyComments`
+    - `KDyHeaderFooter`
+    - `KDyFootEndnote`
+    - `KDyDocField`
+    - `KDyDrawingCallback`
+  - confirmed `libwordml12w.so` retains the matching write-side part builder
+    surface:
+    - `WordMainPart::AddSettingsPart`
+    - `WordMainPart::AddCommentsPart`
+    - `WordMainPart::AddFootNotesPart`
+    - `WordMainPart::AddEndNotesPart`
+    - `WordMainPart::AddNumberingPart`
+    - `WordMainPart::AddThemePart`
+    - `WordMainPart::AddStylesPart`
+    - `WordMainPart::AddHeaderPart`
+    - `WordMainPart::AddFooterPart`
+  - interpretation:
+    - Linux should now be treated as the main second desktop reverse target for
+      parser-first work
+    - the best current static reverse path is:
+      - `libwpsxmlrw.so`
+      - `libwpsio.so`
+      - `libwordml12w.so`
+    - macOS remains necessary for local runtime checks, but Linux is now the
+      stronger parser/import symbol source
+
 - Extended the parser-first OOXML corpus to cover style inheritance and numbering overrides:
   - added fixture cases:
     - `fx-003-style-inheritance-chain`
@@ -2254,6 +2330,14 @@
 
 ## In Progress
 
+- Reframing parser-first reverse work as a desktop-cross-target effort:
+  - macOS remains the local runtime and dependency-shape target
+  - Linux is now the stronger static parser/import target
+- Tightening the next parser-first reverse pass around:
+  - `libwpsxmlrw.so`
+  - `libwpsio.so`
+  - `libwordml12w.so`
+  - then the surviving `KDx* / KDy*` landing helpers
 - Freezing the current annotation-heavy ninety-four-sample tranche as the regression guardrail.
 - Keeping the closed `L01-L08` layout tranche green while the next pass moves from page-group invalidation toward finer line/page invalidation and explicit recovery scheduling.
 - Reorienting the implementation scaffold toward real layout work under `measurement`, `layout`, `recovery`, and `render` instead of continuing to expand review/filter workflow breadth.
@@ -2268,6 +2352,15 @@
 
 ## Next Entry
 
+- Use the new Linux desktop surface to keep tightening the parser-first reverse
+  chain:
+  - `WordMainPart::Read`
+  - `Wml*Part::Read`
+  - `WmlContentCallBack`
+  - `KTxDocumentImporter`
+  - `KDy*`
+- Use the cross-platform desktop evidence to decide which future TS parser
+  semantic slices must track WPS behavior instead of only OOXML structure.
 - Use the ninety-four green review/comment/revision samples plus the green `L01-L08` layout tranche as the non-regression boundary while the next implementation pass tightens line/page invalidation.
 - Build on the new carry-surface narrowing so paragraph-split anchor pages and terminal carry pages can close on narrower line/page boundaries instead of broad trailing-page windows.
 - Build on the new pending-line / settledPos recovery layer so rollback/lookahead construction can stop being a mostly post-hoc normalization step and become part of the updater-owned scheduler path.

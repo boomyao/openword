@@ -5,6 +5,85 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Cross-checked the parser-first reverse path against the official Linux
+  desktop WPS package and confirmed Linux is a stronger static parser target
+  than macOS alone:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - recovered the current Linux desktop package through the website parameter
+    service:
+    - version: `11.1.0.11723.XA`
+    - date: `Jul. 29 2024`
+    - package root: `/opt/kingsoft/wps-office/office6/`
+  - confirmed Linux parser-side libraries:
+    - `libwpsio.so`
+    - `libwpsxmlrw.so`
+    - `libwpsmain.so`
+  - confirmed Linux write-side libraries:
+    - `libwordml12w.so`
+    - `libdocwriter.so`
+  - confirmed `libwpsxmlrw.so` retains the XML/SAX handler layer:
+    - `_XSAXCreateParser`
+    - `_XSAXParse`
+    - `KXmlBodyHandler`
+    - `KXmlHdrFtrHandler`
+    - `KXmlStylesHandler`
+    - `KXmlListsHandler`
+    - `KXmlFootEndNoteHandler`
+    - `KXmlRevisionsHandler`
+    - `KXmlFieldHandler`
+    - `KXmlSimpleFieldHandler`
+    - multiple `KXmlMath*` handlers
+  - confirmed `libwpsio.so` retains a denser parser/import surface than the
+    current macOS build:
+    - `WordMainPart::Read(WmlContentCallBack*)`
+    - `WordMainPart::GetStylesPart`
+    - `WordMainPart::GetSettingsPart`
+    - `WordMainPart::GetNumberingPart`
+    - `WordMainPart::GetCommentsPart`
+    - `WordMainPart::GetFootNotesPart`
+    - `WordMainPart::GetEndNotesPart`
+    - `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+    - `WmlCommentsPart::Read(WmlContentCallBack*)`
+    - `WmlFootnotesPart::Read(WmlContentCallBack*)`
+    - `WmlEndnotesPart::Read(WmlContentCallBack*)`
+    - `WmlStylesPart::Read(WmlStyles*)`
+    - `WmlContentCallBack::EnterDocument`
+    - `WmlContentCallBack::EnterComment`
+    - `WmlContentCallBack::EnterFootnote`
+    - `WmlContentCallBack::EnterHeaderFooter`
+    - `KTxDocumentImporter::BeginImport`
+    - `KTxDocumentImporter::EndImport`
+    - `KTxDocumentImporter::ImportStyles`
+    - `KTxDocumentImporter::ImportParagraph`
+    - `KTxDocumentImporter::ImportSection`
+    - `KTxDocumentImporter::ImportFootnoteBody`
+    - `KTxDocumentImporter::ImportEndnoteBody`
+    - `KTxMathMgr_Import`
+    - `KTxAltChunkImporter_Import`
+    - `KTxCustomXmlPartImporter_Import`
+    - `KDyComments`
+    - `KDyHeaderFooter`
+    - `KDyFootEndnote`
+    - `KDyDocField`
+    - `KDyDrawingCallback`
+  - confirmed `libwordml12w.so` retains the matching write-side part builder
+    surface:
+    - `WordMainPart::AddSettingsPart`
+    - `WordMainPart::AddCommentsPart`
+    - `WordMainPart::AddFootNotesPart`
+    - `WordMainPart::AddEndNotesPart`
+    - `WordMainPart::AddNumberingPart`
+    - `WordMainPart::AddThemePart`
+    - `WordMainPart::AddStylesPart`
+    - `WordMainPart::AddHeaderPart`
+    - `WordMainPart::AddFooterPart`
+  - interpretation:
+    - Linux should now be treated as the main second desktop reverse target for
+      parser-first work
+    - `libwpsio.so` is currently the strongest static surface for reconstructing
+      the WPS `.docx -> document object` import chain
+
 - Extended the parser-first OOXML corpus to cover style inheritance and numbering overrides:
   - added fixture cases:
     - `fx-003-style-inheritance-chain`
@@ -3259,6 +3338,17 @@ Keep it updated as new evidence lands.
 
 ## Active
 
+- Keep the parser-first reverse target grounded in both desktop builds instead
+  of only the local macOS app:
+  - Linux `libwpsio.so` is now the strongest static parser/import surface
+  - macOS remains the best local runtime and framework-dependency validation
+    target
+- Keep tightening the parser-first reverse path around the cross-platform
+  desktop spine:
+  - `wpsxmlrw / libwpsxmlrw.so`
+  - `wpsio / libwpsio.so`
+  - `wordml12w / libwordml12w.so`
+  - then the remaining `KDx* / KDy*` landing helpers
 - Keep the canonical model aligned across static analysis, runtime capture, baseline schema, and the implementation scaffold.
 - Freeze the current ninety-four review/comment/revision samples as the regression guardrail while the main implementation focus shifts to page layout and rendering.
 - Keep the closed layout-first tranche executable and stable:
