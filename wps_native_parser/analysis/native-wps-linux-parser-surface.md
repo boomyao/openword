@@ -524,6 +524,23 @@ That combination is materially stronger than continuing on macOS alone.
     - `0x48b3e3`
     - `0x48b558`
     - `0x48b829`
+- treat numbering as one step more concrete than before:
+  - importer-side wrapper:
+    - `0x4c15d0`
+  - recovered read shape:
+    - `0x48b0d0 -> WordMainPart::GetNumberingPart()`
+    - `WmlNumberingPart::GetNumbering()`
+    - abstract numbering loop:
+      - `AbsNumCount()`
+      - `GetAbstructNum(i)`
+    - concrete numbering loop:
+      - `NumCount()`
+      - `GetNum(i)`
+  - visible downstream landing helpers:
+    - `_GetNumberingImporter()`
+    - `KTxNumbering::AddLevel`
+    - `KTxNumbering::AddLevelOverride`
+    - `SetAutoNumToPropertyBag(...)`
 - treat the hidden driver as having a partially recovered full-document phase
   order, not only isolated wrappers:
   - `0x48b437 -> 0x4dbcd0`
@@ -563,13 +580,17 @@ That combination is materially stronger than continuing on macOS alone.
           `OpenXmlPackage::GetIncBackupData(IStream**)`
       - source `+0x60/+0x38` stream extraction
       - host `+0x430` sink
+      - best current semantic read:
+        - `Set/Load/ApplyIncBackupData(IStream*)`-like host consumer
+        - more compatible with the `KWpsIncBackupDirtyRecorder / KIncBackup*`
+          family than with any remaining ribbon/customization path
   - `0x4ebe40`
     - no longer read as a settings/user batch helper
     - now best explained as `EndImport()`-time deferred
       `KTxDocxSdtRevManager` flush consuming `[this + 0xe0]`
     - descriptor `0xf15f4` is now best read as a shared
-      `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
-      rather than a single exact scheduler class
+      `IOMainThreadProc`-family main-thread/edit service descriptor rather
+      than a generic scheduler class
     - importer field `[this + 0x158]` separately aligns with the
       task/progress helper used by:
       - `SetTaskPartBeging(...)`
@@ -579,6 +600,9 @@ That combination is materially stronger than continuing on macOS alone.
       - `kso::KPropertyBag`
     - the main remaining unknown on this side is now the exact
       service/method name behind the final `+0x48` dispatch
+    - current narrowest safe `+0x48` role:
+      - `ApplyRangePropertyBag(...)`
+      - `SubmitDeferredRevisionProps(...)`
     - current service neighborhood now includes:
       - `IOMainThreadProc`
       - `KMainThreadProc`

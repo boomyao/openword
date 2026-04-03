@@ -216,6 +216,50 @@ Current interpretation:
     - custom-XML collection wrapper at `0x4e9560`
 - the remaining unknown is no longer the source getter:
   - it is the host sink name behind `host80->virt430(stream)`
+- the sink shape is now best read as a void-like inc-backup consumer on the
+  host/core-document object, closer to:
+  - `SetIncBackupData(IStream*)`
+  - `LoadIncBackupData(IStream*)`
+  - `ApplyIncBackupData(IStream*)`
+- current surrounding evidence makes this branch more compatible with the
+  `KWpsIncBackupDirtyRecorder / KIncBackup*` family than with any remaining
+  ribbon/customization importer
+
+### `0x4c15d0` Numbering Wrapper
+
+Observed shape:
+
+- entry:
+  - `0x4c15d0`
+- resolves the current main-part/document through:
+  - `0x48b0d0`
+- acquires and caches the numbering part through:
+  - `WordMainPart::GetNumberingPart()`
+  - cached at wrapper field `[this + 0x10]`
+- materializes and caches the parsed numbering model through:
+  - `WmlNumberingPart::GetNumbering()`
+  - cached at wrapper field `[this + 0x08]`
+- begins two concrete loops over the numbering model:
+  - abstract numbering:
+    - `Numbering::AbsNumCount()`
+    - `Numbering::GetAbstructNum(i)`
+  - concrete numbering instances:
+    - `Numbering::NumCount()`
+    - `Numbering::GetNum(i)`
+
+Current interpretation:
+
+- numbering is no longer only a symbol-surface target
+- Linux now has a concrete importer-side wrapper that reads the parsed
+  numbering model before landing it downstream
+- the downstream landing side already has matching symbol evidence:
+  - `KTxDocumentImporter::_GetNumberingImporter()`
+  - `KTxNumbering::AddLevel(int)`
+  - `KTxNumbering::AddLevelOverride(int)`
+  - `KTxPropertyHelper::SetAutoNumToPropertyBag(...)`
+- this is not yet a fully named numbering vertical slice, but it is now on
+  the same recovery path that styles had before the style wrapper family was
+  closed
 
 ## EndImport Deferred Flush Shape
 
@@ -260,10 +304,27 @@ Observed shape:
   - `KTxMainThreadProc`
   - `ThreadLiteLib::KIOScheduler`
   - `ThreadLiteLib::TaskScheduler`
-- the descriptor blob passed into that query is now better read as a shared
-  main-thread/import-context service descriptor in the
-  `IOMainThreadProc / ThreadLiteLib::KIOScheduler` neighborhood rather than a
-  plain `IOMainThreadProc` string pointer
+- the descriptor blob passed into that query is now narrower than the old
+  scheduler-neighborhood read:
+  - address `0xf15f4` sits in the `typeinfo name for IOMainThreadProc`
+    neighborhood rather than on the `KIOScheduler` string itself
+  - the safer current reading is now:
+    - a shared `IOMainThreadProc`-family main-thread/edit service descriptor
+      reused by:
+      - `BeginImport()`
+      - `EnterDocument(...)`
+      - `EndImport() -> 0x4ebe40`
+- the returned interface also no longer looks scheduler-generic:
+  - sibling callsites on the same queried interface use slots:
+    - `+0x20`
+    - `+0x40`
+    - `+0x48`
+    - `+0x78`
+    - `+0x80`
+  - `EnterDocument(...)` immediately hits returned slot `+0x10` in a
+    `Release`-shaped pattern
+  - so the current best read is:
+    - COM-like main-thread document/edit proc
 - it iterates deferred `KTxDocxSdtRevManager` entries, resolves author ids
   through:
   - `KTxDocumentImporter::ImportUser(...)`
@@ -272,15 +333,18 @@ Observed shape:
   - `kso::KPropertyBag`
 - then posts a compact refcounted payload through the returned interface:
   - slot `+0x48`
+  - current narrowest safe role:
+    - `ApplyRangePropertyBag(...)`
+    - `SubmitDeferredRevisionProps(...)`
 
 Current interpretation:
 
 - the old "settings-owned ImportUser batch" reading was wrong
 - this helper is now best understood as an `EndImport()`-time deferred
   `KTxDocxSdtRevManager` flush routed through a shared
-  main-thread/import-context service
+  `IOMainThreadProc`-family main-thread/edit service
 - the remaining unknown is now:
-  - the exact service/interface identity behind descriptor `0xf15f4`
+  - the exact concrete service/interface identity behind descriptor `0xf15f4`
   - the exact method name behind the returned interface slot `+0x48`
   - the exact deferred-record type name carried through
     `GCPRange + kso::KPropertyBag`
@@ -1090,11 +1154,14 @@ Important points:
 - so `EndImport() -> 0x4ebe40` is now better read as a deferred
   `SdtRev`-style flush:
   - it consumes `[this + 0xe0]`
-  - queries a scheduler/service near the
-    `IOMainThreadProc / ThreadLiteLib::KIOScheduler` RTTI neighborhood
+  - queries an `IOMainThreadProc`-family main-thread/edit service
   - iterates manager entries
   - uses `ImportUser(...)` to materialize author ids
-  - packages each result into a small refcounted payload before posting it
+  - packages each result into a compact `GCPRange + KPropertyBag` payload
+    before posting it
+  - the final returned-iface `+0x48` sink now looks more like
+    `ApplyRangePropertyBag(...)` / `SubmitDeferredRevisionProps(...)` than a
+    generic scheduler method
 - `0x4ea700` is still the largest unnamed side-channel on the full branch
 - but its shape is now tighter:
   - single current callsite:
@@ -1107,10 +1174,20 @@ Important points:
   - final host sink call:
     - `host80->virt430(stream)`
   - current strongest family candidate is now:
-    - customizations/add-in-adjacent payload
+    - inc-backup stream handoff
+    - likely feeding the `KWpsIncBackupDirtyRecorder / KIncBackup*` family
     - not ribbon XML/image itself
     - not JDE
     - not VBA
+- numbering now also has a concrete importer-side entry wrapper:
+  - `0x4c15d0`
+  - `0x48b0d0 -> GetNumberingPart() -> GetNumbering()`
+  - abstract loop:
+    - `AbsNumCount()`
+    - `GetAbstructNum(i)`
+  - instance loop:
+    - `NumCount()`
+    - `GetNum(i)`
 - the hidden driver is now best read as a real staged importer, not just a bag
   of adjacent wrappers
 
@@ -1141,6 +1218,8 @@ The next useful work is:
    - `KDxFootEndnote`
    - `_KDxBody`
 4. finish naming the remaining hidden-driver side channels:
-   - the exact scheduler/service + payload names behind the recovered
-     `EndImport() -> 0x4ebe40` `SdtRev` flush
-   - opaque `0x4ea700`
+   - the exact concrete `IOMainThreadProc`-family class/interface and payload
+     names behind the recovered `EndImport() -> 0x4ebe40` `SdtRev` flush
+   - exact host sink behind the now narrowed `0x4ea700` inc-backup handoff
+5. close the numbering vertical slice beyond the now-concrete wrapper at
+   `0x4c15d0`

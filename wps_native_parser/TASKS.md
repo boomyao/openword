@@ -64,6 +64,21 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
     - `+0x160`
     - `+0x170`
     - `+0x190`
+- Recovered a concrete importer-side numbering wrapper:
+  - `0x4c15d0`
+  - `0x48b0d0 -> WordMainPart::GetNumberingPart()`
+  - `WmlNumberingPart::GetNumbering()`
+  - abstract numbering loop:
+    - `AbsNumCount()`
+    - `GetAbstructNum(i)`
+  - concrete numbering loop:
+    - `NumCount()`
+    - `GetNum(i)`
+  - visible downstream helpers:
+    - `_GetNumberingImporter()`
+    - `KTxNumbering::AddLevel(int)`
+    - `KTxNumbering::AddLevelOverride(int)`
+    - `KTxPropertyHelper::SetAutoNumToPropertyBag(...)`
 - Closed the settings landing helper to the concrete branches:
   - `ImportCustomXmlSchema(...)`
   - `ImportWriteProtectedInfo(...)`
@@ -79,6 +94,9 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    incremental-backup stream handoff
    - resolved-doc slot `+0xf0` now best aligns with
      `OpenXmlPackage::GetIncBackupData(IStream**)`.
+   - current best semantic read is a `Set/Load/ApplyIncBackupData(IStream*)`
+     style host consumer, likely in the
+     `KWpsIncBackupDirtyRecorder / KIncBackup*` family.
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
    final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
    that:
@@ -86,8 +104,12 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    - the stack-side descriptors line up with `GCPRange + kso::KPropertyBag`
    - `[this + 0x158]` separately aligns with the task/progress helper used by
      `SetTaskPartBeging(...)` and `SetTaskCompleted(...)`
-3. Recover the numbering vertical slice with the same level of confidence now
-   reached for `styles`.
+   - `0xf15f4` now best reads as an `IOMainThreadProc`-family main-thread/edit
+     service descriptor
+   - returned-iface slot `+0x48` now best reads like
+     `ApplyRangePropertyBag(...)` / `SubmitDeferredRevisionProps(...)`
+3. Close the numbering vertical slice beyond the now-concrete wrapper at
+   `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
 4. Recover fields / revisions vertical slices.
 5. Recover drawings / math / richer side-part import slices.
 6. Continue turning recovered wrappers into function-level pseudocode notes.

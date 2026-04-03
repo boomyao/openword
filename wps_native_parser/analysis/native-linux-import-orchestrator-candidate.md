@@ -564,6 +564,15 @@ Interpretation:
 - but that is no longer the strongest primary identity for the source payload
 - the remaining unknown on this branch is now:
   - the exact host sink name behind `host +0x430`
+- the best current semantic read of that sink is no longer "another add-in
+  branch", but a void-like inc-backup consumer on the host/core-document
+  object:
+  - `SetIncBackupData(IStream*)`
+  - `LoadIncBackupData(IStream*)`
+  - `ApplyIncBackupData(IStream*)`
+- the current family-level evidence also fits better with
+  `KWpsIncBackupDirtyRecorder / KIncBackup*` than with ribbon/customization
+  landing code
 
 ## EndImport Deferred Flush Correction
 
@@ -624,13 +633,15 @@ Observed `0x4ebe40` shape:
     - `KTxMainThreadProc`
     - `ThreadLiteLib::KIOScheduler`
     - `ThreadLiteLib::TaskScheduler`
-- the descriptor blob itself no longer looks like a plain type-name pointer:
-  - it contains a 16-byte binary id immediately before the mangled
-    `ThreadLiteLib::KIOScheduler` string
-  - but because that same descriptor is reused outside `EndImport()`, the
-    safer current reading is:
-    - "query host for a shared main-thread/import-context service in the
-      `IOMainThreadProc / ThreadLiteLib::KIOScheduler` neighborhood"
+- the descriptor blob itself is now narrower than the old
+  `KIOScheduler`-neighborhood read:
+  - `0xf15f4` sits in the `typeinfo name for IOMainThreadProc` region rather
+    than on the `KIOScheduler` string itself
+  - it still contains binary-id data rather than only a plain RTTI string
+  - but because the same descriptor is reused outside `EndImport()`, the
+    safer current reading is now:
+    - "query host for a shared `IOMainThreadProc`-family main-thread/edit
+      service"
 - iterates manager-owned entries from the `%rdx` object
 - the `%rdx` object is no longer just "SdtRev-family-like":
   - at the current evidence level it is the deferred-record store owned by
@@ -645,8 +656,21 @@ Observed `0x4ebe40` shape:
   - `GCPRange`
   - `kso::KPropertyBag`
 - posts that payload through the recovered scheduler/service sink
+  - the returned interface is now also less scheduler-like:
+    - sibling callsites on the same queried interface use:
+      - `+0x20`
+      - `+0x40`
+      - `+0x48`
+      - `+0x78`
+      - `+0x80`
+    - `EnterDocument(...)` immediately uses returned slot `+0x10` in a
+      `Release`-shaped pattern
+    - so the current best read is a COM-like main-thread document/edit proc
   - final dispatch currently looks like:
     - `returned_iface->vtable[+0x48](returned_iface, &desc, 1, payloadBag, 3)`
+  - the current narrowest safe method-role read is:
+    - `ApplyRangePropertyBag(...)`
+    - `SubmitDeferredRevisionProps(...)`
 
 Interpretation:
 
@@ -654,7 +678,7 @@ Interpretation:
 - they are currently best explained as part of an
   `EndImport()`-time deferred flush over `KTxDocxSdtRevManager` records
 - the remaining gap on this side is now:
-  - the exact service/interface identity behind descriptor `0xf15f4`
+  - the exact concrete class/interface identity behind descriptor `0xf15f4`
   - the exact method name behind the returned interface slot `+0x48`
   - the exact per-entry record/payload name, not the ownership of
     `ImportUser(...)`
@@ -762,5 +786,7 @@ So the next gate should be phrased as:
    - `ImportProtectedInfo(...)`
    - settings-owned docvar landing through the `ImportDocVar(...)` sink
 3. attribute the `host +0x430` sink behind `0x4ea700` to a named
-   importer-side host method
+   importer-side host method inside the now narrowed inc-backup family
 4. finish naming the `EndImport() -> 0x4ebe40` deferred `SdtRev` flush path
+5. close the numbering vertical slice beyond its newly recovered concrete
+   wrapper at `0x4c15d0`

@@ -34,8 +34,28 @@
   third raw add-in/UI branch:
   - resolved-doc slot `+0xf0` now best aligns with
     `OpenXmlPackage::GetIncBackupData(IStream**)`
+  - the remaining unknown is no longer the source getter family, but the exact
+    host-side consumer name behind `+0x430`
+  - the current best semantic read is a void-like
+    `Set/Load/ApplyIncBackupData(IStream*)` consumer, likely feeding the
+    `KWpsIncBackupDirtyRecorder / KIncBackup*` family
   - the remaining unknown on that branch is the host sink name behind
     `host +0x430`
+- Numbering is now one step more concrete than the old symbol-only read:
+  - importer-side wrapper `0x4c15d0` now recovers:
+    - `0x48b0d0 -> WordMainPart::GetNumberingPart()`
+    - `WmlNumberingPart::GetNumbering()`
+    - abstract numbering loop:
+      - `AbsNumCount()`
+      - `GetAbstructNum(i)`
+    - concrete numbering loop:
+      - `NumCount()`
+      - `GetNum(i)`
+  - downstream landing symbols already visible:
+    - `_GetNumberingImporter()`
+    - `KTxNumbering::AddLevel(int)`
+    - `KTxNumbering::AddLevelOverride(int)`
+    - `KTxPropertyHelper::SetAutoNumToPropertyBag(...)`
 - The former settings-owned `ImportUser(...)` reading has been corrected:
   - `0x4ec001 / 0x4ec040` are inside `0x4ebe40`, not inside the settings
     helper
@@ -57,12 +77,17 @@
     - `KTxMainThreadProc`
     - `ThreadLiteLib::KIOScheduler`
     - `ThreadLiteLib::TaskScheduler`
-  - the current best service read is now tighter than that neighborhood, but
-    not yet exact:
+  - the current best service read is now tighter than that old neighborhood:
     - descriptor `0xf15f4` is reused by `BeginImport()` and
       `EnterDocument(...)`
-    - the safer current reading is a shared
-      `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
+    - it now sits in the `typeinfo name for IOMainThreadProc` region rather
+      than on the `KIOScheduler` string
+    - the safer current reading is now a shared
+      `IOMainThreadProc`-family main-thread/edit service
+    - the returned interface looks COM-like rather than scheduler-generic
+    - the final `+0x48` sink is currently best read as:
+      - `ApplyRangePropertyBag(...)`
+      - `SubmitDeferredRevisionProps(...)`
   - `[this + 0x158]` now separately aligns with the task/progress helper used
     by:
     - `SetTaskPartBeging(...)`
@@ -95,9 +120,15 @@
 - `EndImport() -> 0x4ebe40` still lacks final service/interface and payload
   names, even though the helper is now concretely a deferred
   `KTxDocxSdtRevManager` flush rather than a settings-owned user batch.
-- `numbering`, `fields`, `revisions`, `drawings`, and `math` are not yet closed
-  at the same confidence level as `styles` and the basic body/comment/note
-  slices.
+- the service family gap on that side has narrowed:
+  - `0xf15f4` now looks `IOMainThreadProc`-family, not just
+    `KIOScheduler`-adjacent
+  - the remaining unknown is the exact concrete class/interface name and the
+    exact `+0x48` method name
+- `numbering` now has a concrete importer-side wrapper, but its full vertical
+  slice is still not closed at the same confidence level as `styles`.
+- `fields`, `revisions`, `drawings`, and `math` are still not closed at that
+  same confidence level.
 
 ## Parser-First Support Assets
 

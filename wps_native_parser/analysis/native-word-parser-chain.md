@@ -418,6 +418,10 @@ One more important negative result from the same pass:
     - now best aligns with `OpenXmlPackage::GetIncBackupData(IStream**)`
 - the remaining unknown on that branch is now:
   - the host sink name behind `host80->virt430(stream)`
+- the best current semantic read of that sink is now:
+  - a void-like inc-backup stream consumer on the host/core-document object
+  - closer to `Set/Load/ApplyIncBackupData(IStream*)`
+  - likely feeding the `KWpsIncBackupDirtyRecorder / KIncBackup*` family
 
 So the ownership picture is now:
 
@@ -439,16 +443,25 @@ So the ownership picture is now:
       - `SetTaskCompleted(...)`
   - first queries a host-side service through slot `+0xa8`
   - the descriptor blob now best lines up with a shared
-    `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
-    reused by:
+    `IOMainThreadProc`-family main-thread/edit service reused by:
     - `BeginImport()`
     - `EnterDocument(...)`
   - then posts a compact payload through the returned interface slot `+0x48`
   - the stack-side descriptor objects now align with:
     - `GCPRange`
     - `kso::KPropertyBag`
-  - the remaining unknown here is the final service/method name, not the owner
-    object anymore
+  - the returned interface now looks COM-like rather than scheduler-generic:
+    - sibling slots observed:
+      - `+0x20`
+      - `+0x40`
+      - `+0x48`
+      - `+0x78`
+      - `+0x80`
+  - the `+0x48` dispatch is now best read as:
+    - `ApplyRangePropertyBag(...)`
+    - `SubmitDeferredRevisionProps(...)`
+  - the remaining unknown here is the exact concrete service/method name, not
+    the owner object anymore
   - surrounding RTTI/service neighborhood now includes:
     - `IOMainThreadProc`
     - `KMainThreadProc`
@@ -467,6 +480,27 @@ So the ownership picture is now:
     - host `+0x430`
   - current remaining gap:
     - exact host sink name
+  - current strongest semantic family:
+    - inc-backup stream handoff
+    - not another ribbon/customization importer
+- separate partially recovered landing slice:
+  - numbering
+  - concrete importer-side wrapper:
+    - `0x4c15d0`
+  - read shape:
+    - `0x48b0d0 -> WordMainPart::GetNumberingPart()`
+    - `WmlNumberingPart::GetNumbering()`
+    - abstract numbering loop:
+      - `AbsNumCount()`
+      - `GetAbstructNum(i)`
+    - concrete numbering loop:
+      - `NumCount()`
+      - `GetNum(i)`
+  - visible downstream landing helpers:
+    - `_GetNumberingImporter()`
+    - `KTxNumbering::AddLevel(int)`
+    - `KTxNumbering::AddLevelOverride(int)`
+    - `KTxPropertyHelper::SetAutoNumToPropertyBag(...)`
 
 That path should recover:
 
