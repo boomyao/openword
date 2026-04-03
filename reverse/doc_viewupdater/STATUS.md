@@ -2,6 +2,55 @@
 
 ## Completed This Round
 
+- Recovered concrete Linux callback-consumer read callpaths above the
+  `libkso.so` readers:
+  - confirmed a shared owner-side `WordMainPart*` resolver helper in
+    `libwpsio.so`:
+    - `0x48b0d0`
+    - recursive path:
+      - follows `[this + 0x2a8]`
+      - then uses `WordMainPart::GetGolossaryMainPart()`
+    - fallback path:
+      - uses `[this + 0x268]`
+      - then `WordProcessDocument::GetWordProcessPart()`
+  - confirmed `KDxComments` is a concrete read wrapper, not only RTTI:
+    - ctor-ish vtable write at `0x4b5fb0`
+    - read wrapper at `0x4b6290`
+    - observed traversal:
+      - `GetCommentsExtendedPart()->Read(this)`
+      - `GetCommentsPart()->Read(this)`
+  - confirmed `KDxFootEndnote` is a cached concrete read wrapper:
+    - ctor-ish vtable write at `0x4cf990`
+    - lazy allocation/cache wrapper at `0x48b130`
+    - concrete read bodies:
+      - `0x4cfb90`
+      - `0x4d05c0`
+    - observed traversal:
+      - `GetFootNotesPart()->Read(this)`
+      - `GetEndNotesPart()->Read(this)`
+  - confirmed `_KDxHeaderFooter` is the stack-built header/footer callback
+    consumer:
+    - stack-wrapper constructor at `0x4d6b60`
+    - read body at `0x4d69e0`
+    - observed flow:
+      - `KTxDocumentImporter::EnterDocument(subdoc=2, -1)`
+      - `GetHeaderFooterPart(relId)->Read(this)`
+      - `KTxDocumentImporter::LeaveDocument(...)`
+  - confirmed `_KDxBody` is the concrete body wrapper immediately above
+    `WordMainPart::Read(...)`:
+    - stack-wrapper constructor at `0x4da8b0`
+    - observed flow:
+      - owner push/pop bookkeeping
+      - `WordMainPart` virtual call at `+0xc0`
+      - optional observer notify
+      - `WordMainPart::Read(&stackCallback)`
+      - post-read finalize helper at `0x4d9af0`
+  - interpretation:
+    - the reverse effort now has caller-level evidence above the `libkso.so`
+      reader layer
+    - the next missing layer is the orchestrator above the recovered wrapper
+      set
+
 - Recovered the Linux callback slot map and narrowed the concrete
   importer-side callback consumers:
   - added:

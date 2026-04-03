@@ -12,7 +12,7 @@ See also:
 
 ## Summary
 
-Three things are now materially clearer.
+Four things are now materially clearer.
 
 1. `libkso.so` handler code exposes a concrete callback slot map for:
    - comments
@@ -30,6 +30,20 @@ Three things are now materially clearer.
    reader for:
    - the main document root token `0x380264`
    - a glossary/docpart token `0x380265`
+4. the importer side is no longer only an RTTI guess:
+   - concrete `libwpsio.so` wrapper methods now show:
+     - `KDxComments` calling:
+       - `GetCommentsExtendedPart()->Read(this)`
+       - `GetCommentsPart()->Read(this)`
+     - `KDxFootEndnote` calling:
+       - `GetFootNotesPart()->Read(this)`
+       - `GetEndNotesPart()->Read(this)`
+     - `_KDxHeaderFooter` calling:
+       - `KTxDocumentImporter::EnterDocument(...)`
+       - `GetHeaderFooterPart(relId)->Read(this)`
+       - `KTxDocumentImporter::LeaveDocument(...)`
+     - `_KDxBody` stack-wrapper code calling:
+       - `WordMainPart::Read(&stackCallback)`
 
 That last point matters because it weakens the older working assumption that
 `WordMainPart::Read(...)` itself is the whole subpart orchestration loop.
@@ -181,6 +195,171 @@ Interpretation:
   lineage:
   - `_KDxBody -> KDxCommonContent -> WmlContentCallBack`
 
+## Concrete Callback Read Callpaths
+
+The current Linux pass now has more than inheritance evidence. Several local
+`libwpsio.so` text bodies directly construct callback consumers and feed them
+into the `libkso.so` read-side functions.
+
+### Owner-Side `WordMainPart*` Resolver
+
+An important shared helper exists at:
+
+- `0x48b0d0` in `libwpsio.so`
+
+Observed shape:
+
+- checks `[this + 0x2a8]`
+- when non-null:
+  - recursively resolves a parent-like owner
+  - if that succeeds, calls:
+    - `WordMainPart::GetGolossaryMainPart()`
+- otherwise falls back to:
+  - `[this + 0x268]`
+  - then `WordProcessDocument::GetWordProcessPart()`
+
+Interpretation:
+
+- this helper currently looks like the importer-side resolver for the effective
+  `WordMainPart*`
+- it is shared across:
+  - body read
+  - comments read
+  - footnote/endnote read
+  - header/footer read
+  - VBA/JDE side-part handling
+
+### `KDxComments`
+
+Concrete evidence:
+
+- constructor-ish write:
+  - `0x4b5fb0`
+  - stores vtable `0x5e60e0 + 0x10`
+  - stores owner at `[this + 0x8]`
+- matching reset/dtor-ish write:
+  - `0x4b6050`
+- read wrapper:
+  - `0x4b6290`
+
+Observed shape at `0x4b6290`:
+
+- gets owner from `[this + 0x8]`
+- resolves effective main part through helper `0x48b0d0`
+- calls:
+  - `WordMainPart::GetCommentsExtendedPart()`
+  - then, when present, `WmlCommentsExtendedPart::Read(this)`
+- then calls:
+  - `WordMainPart::GetCommentsPart()`
+  - then, when present, `WmlCommentsPart::Read(this)`
+
+Interpretation:
+
+- `KDxComments` is a concrete importer-side callback consumer, not only an RTTI
+  artifact
+- comments-extended and comments traversal are orchestrated by a `KDxComments`
+  method in `libwpsio.so`, not by `WordMainPart::Read(...)`
+
+### `KDxFootEndnote`
+
+Concrete evidence:
+
+- constructor-ish write:
+  - `0x4cf990`
+  - stores vtable `0x5e60d0 + 0x10`
+  - stores owner at `[this + 0x8]`
+- matching reset/dtor-ish write:
+  - `0x4cf9e0`
+- lazy allocation/cache wrapper:
+  - `0x48b130`
+  - reuses slot `[owner + 0x220]`
+- note read bodies:
+  - `0x4cfb90`
+  - `0x4d05c0`
+
+Observed shape:
+
+- one path resolves the effective main part through helper `0x48b0d0`, then:
+  - `WordMainPart::GetFootNotesPart()`
+  - `WmlFootnotesPart::Read(this)`
+  - sets `[this + 0x18] = 1`
+- the other path resolves the same main part, then:
+  - `WordMainPart::GetEndNotesPart()`
+  - `WmlEndnotesPart::Read(this)`
+  - sets `[this + 0x1c] = 1`
+
+Interpretation:
+
+- note import now has a concrete read wrapper in `libwpsio.so`
+- the callback consumer is cached and reused instead of being reconstructed for
+  every note-part traversal
+
+### `_KDxHeaderFooter`
+
+Concrete evidence:
+
+- stack-wrapper construction:
+  - `0x4d6b60`
+  - stores vtable `0x5e62b0 + 0x10`
+- main body:
+  - `0x4d69e0`
+
+Observed shape at `0x4d69e0`:
+
+- calls:
+  - `KTxDocumentImporter::EnterDocument(TxSubdocType = 2, -1)`
+- gets owner from `[this + 0x8]`
+- resolves effective main part through helper `0x48b0d0`
+- calls:
+  - `WordMainPart::GetHeaderFooterPart(WStr const&)`
+  - then, when present, `WmlHdrFtrPart::Read(this)`
+- releases the acquired part object
+- calls:
+  - `KTxDocumentImporter::LeaveDocument(...)`
+
+Interpretation:
+
+- header/footer traversal is wrapped as a true importer-side subdocument enter /
+  leave cycle
+- the header/footer callback consumer is no longer speculative; it is the
+  stack-built `_KDxHeaderFooter`
+
+### `_KDxBody`
+
+Concrete evidence:
+
+- stack-wrapper construction:
+  - `0x4da8b0`
+  - stores vtable `0x5e62b8 + 0x10`
+- stack layout:
+  - `[rsp + 0x0] = vtable`
+  - `[rsp + 0x8] = owner`
+  - `[rsp + 0x10] = 0`
+
+Observed shape:
+
+- resolves effective main part through helper `0x48b0d0`
+- performs owner-managed push/pop bookkeeping using fields around:
+  - `+0x1b0`
+  - `+0x1b8`
+  - `+0x1c8`
+  - `+0x1d0`
+- calls a `WordMainPart` virtual at vtable offset:
+  - `+0xc0`
+- optionally notifies object `[owner + 0x158]`
+- calls:
+  - `WordMainPart::Read(&stackCallback)`
+- if the stack callback flag remains unset, calls helper:
+  - `0x4d9af0`
+- destroys the stack callback through `WmlContentCallBack` dtor
+
+Interpretation:
+
+- main body import now has a concrete `libwpsio.so` wrapper that constructs the
+  callback object and feeds it into the read-side definition in `libkso.so`
+- this is the first direct body-read caller recovered above
+  `WordMainPart::Read(...)`
+
 ## Importer Helper Construction
 
 The importer-side helper constructors are now clearer than before even though
@@ -257,10 +436,18 @@ The next implementation-reconstruction target should no longer be phrased as
 
 The tighter target is:
 
-1. find the caller that constructs the concrete callback object
-2. find the caller above `WordMainPart::Read(...)` that orchestrates side-part
-   reads
-3. connect those callers to the importer-side landing classes:
+1. keep following the already recovered concrete callback wrappers:
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxHeaderFooter`
+   - `_KDxBody`
+2. find the caller above those wrappers that decides when to traverse:
+   - styles
+   - comments
+   - notes
+   - header/footer parts
+   - people/customizations/settings/font table
+3. connect that orchestration layer to the importer-side landing classes:
    - `KDxCommonContent`
    - `KDxComments`
    - `KDxFootEndnote`

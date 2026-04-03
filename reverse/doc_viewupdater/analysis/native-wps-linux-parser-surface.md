@@ -75,6 +75,24 @@ Update after the callback-slot / RTTI pass:
   - or a glossary/docpart reader for token `0x380265`
   rather than the whole subpart orchestration loop
 
+Update after the concrete wrapper-callpath pass:
+
+- `libwpsio.so` now shows actual local wrapper methods above the read side:
+  - `KDxComments`
+    - `GetCommentsExtendedPart()->Read(this)`
+    - `GetCommentsPart()->Read(this)`
+  - `KDxFootEndnote`
+    - `GetFootNotesPart()->Read(this)`
+    - `GetEndNotesPart()->Read(this)`
+  - `_KDxHeaderFooter`
+    - `EnterDocument(subdoc=2)`
+    - `GetHeaderFooterPart(relId)->Read(this)`
+    - `LeaveDocument(...)`
+  - `_KDxBody`
+    - `WordMainPart::Read(&stackCallback)`
+- a shared helper at `0x48b0d0` currently looks like the importer-side
+  `WordMainPart*` resolver used by those wrappers
+
 ## Package Acquisition
 
 The public Linux download page does not expose direct package URLs in HTML, but
@@ -256,6 +274,71 @@ Interpretation:
 - the concrete event sinks are now narrowed to `KDx*` landing classes in
   `libwpsio.so`
 
+### Concrete read wrappers
+
+The current Linux pass now has direct callpath evidence for several callback
+consumers.
+
+Shared helper:
+
+- `0x48b0d0`
+  - currently looks like the owner-side resolver for the effective
+    `WordMainPart*`
+  - recursive branch follows `[this + 0x2a8]` and then uses:
+    - `WordMainPart::GetGolossaryMainPart()`
+  - fallback branch uses:
+    - `[this + 0x268]`
+    - `WordProcessDocument::GetWordProcessPart()`
+
+Concrete wrappers:
+
+- `KDxComments`
+  - ctor-ish vtable write:
+    - `0x4b5fb0`
+  - read wrapper:
+    - `0x4b6290`
+  - observed read order:
+    - `GetCommentsExtendedPart()->Read(this)`
+    - `GetCommentsPart()->Read(this)`
+- `KDxFootEndnote`
+  - ctor-ish vtable write:
+    - `0x4cf990`
+  - cached callback wrapper:
+    - `0x48b130`
+    - reuses `[owner + 0x220]`
+  - concrete read bodies:
+    - `0x4cfb90`
+    - `0x4d05c0`
+  - observed read order:
+    - `GetFootNotesPart()->Read(this)`
+    - `GetEndNotesPart()->Read(this)`
+- `_KDxHeaderFooter`
+  - stack-wrapper constructor site:
+    - `0x4d6b60`
+  - read body:
+    - `0x4d69e0`
+  - observed flow:
+    - `KTxDocumentImporter::EnterDocument(subdoc=2, -1)`
+    - `GetHeaderFooterPart(relId)->Read(this)`
+    - `KTxDocumentImporter::LeaveDocument(...)`
+- `_KDxBody`
+  - stack-wrapper constructor site:
+    - `0x4da8b0`
+  - observed flow:
+    - owner push/pop bookkeeping
+    - `WordMainPart` virtual call at `+0xc0`
+    - optional observer notify via `[owner + 0x158]`
+    - `WordMainPart::Read(&stackCallback)`
+    - post-read finalize helper at `0x4d9af0` when callback flag is still
+      unset
+
+Interpretation:
+
+- Linux is now yielding true caller-level evidence above the `libkso.so`
+  reader layer
+- the remaining missing layer is the orchestrator above these wrappers, not the
+  existence of the wrappers themselves
+
 ### Importer surface
 
 Unlike the current macOS note, Linux exposes `KTxDocumentImporter` as actual
@@ -324,7 +407,11 @@ Interpretation:
 - `wpsio` is not only a thin part-reader layer; it also carries a meaningful
   share of import and landing logic
 - the clearest next parser-first reverse path is now:
-  - caller above `WordMainPart::Read`
+  - caller above the recovered wrapper set:
+    - `_KDxBody`
+    - `KDxComments`
+    - `KDxFootEndnote`
+    - `_KDxHeaderFooter`
   - `WordMainPart::Read`
   - `Wml*Part::Read`
   - `WmlContentCallBack`
@@ -381,12 +468,15 @@ That combination is materially stronger than continuing on macOS alone.
 
 - keep using `libkso.so` as the primary Linux read-side target
 - keep using `libwpsio.so` as the primary Linux importer/landing target
-- find the caller above `WordMainPart::Read(...)` that actually orchestrates:
+- find the caller above the recovered wrapper set that actually orchestrates:
   - styles
   - comments
   - notes
   - header/footer parts
-- find where concrete callback objects of the `KDx*` landing classes are
-  constructed and passed into that read chain
+- identify the same wrapper pattern for:
+  - styles
+  - settings
+  - font table
+  - people/customizations
 - keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
   helpers across the Linux library set

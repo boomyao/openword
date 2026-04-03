@@ -66,6 +66,11 @@ The current Linux role split is now:
   - `WmlContentCallBack::*`
 - `libwpsio.so`
   - `KTxDocumentImporter::*`
+  - concrete callback read wrappers:
+    - `KDxComments`
+    - `KDxFootEndnote`
+    - `_KDxHeaderFooter`
+    - `_KDxBody`
   - `KTx*Importer` helper construction
   - `KDx* / KDy*` landing and transform types
 
@@ -211,9 +216,11 @@ At the concrete reverse-entry level, the best current path is:
    - `KTxDocumentImporter`
    - `KTxSectionImporter`
    - `KTxFootEndnoteImporter` / `KTxDocxFootEndnoteImporter`
+   - owner-side `WordMainPart*` resolver helper
    - `KDxCommonContent`
    - `KDxComments`
    - `KDxFootEndnote`
+   - `_KDxHeaderFooter`
    - `_KDxBody`
 3. `wpscore`
    - `KDx*` / `KDy*` helpers
@@ -240,6 +247,32 @@ One important role correction from the current Linux pass:
   part reader keyed by tokens `0x380264` and `0x380265`
 - it is not yet proven to be the whole side-part orchestration loop for
   styles/comments/notes/header-footer traversal
+
+One equally important positive result from the same pass:
+
+- `libwpsio.so` now shows concrete wrapper code above the `libkso.so` readers
+- current recovered callpaths include:
+  - `KDxComments`
+    - `GetCommentsExtendedPart()->Read(this)`
+    - `GetCommentsPart()->Read(this)`
+  - `KDxFootEndnote`
+    - `GetFootNotesPart()->Read(this)`
+    - `GetEndNotesPart()->Read(this)`
+  - `_KDxHeaderFooter`
+    - `EnterDocument(subdoc=2)`
+    - `GetHeaderFooterPart(relId)->Read(this)`
+    - `LeaveDocument(...)`
+  - `_KDxBody`
+    - `WordMainPart::Read(&stackCallback)`
+
+So the immediate missing layer is no longer:
+
+- "who calls `WordMainPart::Read(...)` at all?"
+
+It is now:
+
+- "who decides when to run the already recovered body/comments/notes/header-
+  footer wrappers, and how does that orchestration connect to importer state?"
 
 That path should recover:
 

@@ -39,6 +39,16 @@ So the current reconstruction target is no longer hypothetical:
 - `libkso.so`: part-reader side
 - `libwpsio.so`: importer/landing side
 
+Update after the next Linux pass:
+
+- `libwpsio.so` also contains concrete wrapper methods that construct callback
+  consumers and call into the `libkso.so` read side
+- that makes the current vertical slice stronger than:
+  - "part reader exists"
+  - "callback consumer RTTI exists"
+  because several read paths are now visible end-to-end across library
+  boundaries
+
 ## Upstream Read-Side Evidence
 
 Confirmed in `libkso.so`:
@@ -172,6 +182,208 @@ Interpretation:
   - structured document tags
 - the real landing behavior should now be sought in importer-side `KDx*`
   subclasses rather than in the base callback itself
+
+## Concrete Wrapper Callpaths
+
+The current Linux tranche now includes several importer-side wrapper bodies that
+sit above the `libkso.so` read-side definitions.
+
+### Owner-Side `WordMainPart*` Resolver
+
+Address:
+
+- `0x48b0d0` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+WordMainPart* ResolveWordMainPart(UnknownOwner* owner) {
+  if (owner->parent2a8) {
+    auto parentMain = ResolveWordMainPart(owner->parent2a8);
+    if (parentMain) {
+      return parentMain->GetGolossaryMainPart();
+    }
+  }
+
+  auto wordDoc = owner->wordProcessDocument268;
+  if (!wordDoc) {
+    return nullptr;
+  }
+
+  return wordDoc->GetWordProcessPart();
+}
+```
+
+Important points:
+
+- the same resolver is reused across:
+  - body traversal
+  - comments traversal
+  - footnotes/endnotes traversal
+  - header/footer traversal
+- it already implies a parent/glossary-aware subdocument model in the importer
+
+### `KDxComments` Read Wrapper
+
+Addresses:
+
+- ctor-ish:
+  - `0x4b5fb0`
+- read wrapper:
+  - `0x4b6290`
+
+Pseudo-source, first pass:
+
+```cpp
+void UnknownKDxCommentsRead(UnknownKDxComments* callback) {
+  auto owner = callback->owner08;
+  auto mainPart = ResolveWordMainPart(owner);
+  if (!mainPart) {
+    return;
+  }
+
+  if (auto commentsEx = mainPart->GetCommentsExtendedPart()) {
+    commentsEx->Read(callback);
+  }
+
+  if (auto comments = mainPart->GetCommentsPart()) {
+    comments->Read(callback);
+  }
+}
+```
+
+Important points:
+
+- comments import is not routed through `WordMainPart::Read(...)`
+- the comments-extended part currently appears ahead of the normal comments part
+
+### `KDxFootEndnote` Read Wrappers
+
+Addresses:
+
+- lazy allocation/cache wrapper:
+  - `0x48b130`
+- footnote path:
+  - `0x4cfb90`
+- endnote path:
+  - `0x4d05c0`
+
+Pseudo-source, first pass:
+
+```cpp
+UnknownKDxFootEndnote* GetOrCreateFootEndnoteCallback(UnknownOwner* owner) {
+  if (!owner->cachedCallback220) {
+    owner->cachedCallback220 = new UnknownKDxFootEndnote(owner);
+  }
+  return owner->cachedCallback220;
+}
+
+void UnknownReadFootnotes(UnknownKDxFootEndnote* callback) {
+  auto mainPart = ResolveWordMainPart(callback->owner08);
+  if (!mainPart) {
+    return;
+  }
+
+  if (auto part = mainPart->GetFootNotesPart()) {
+    part->Read(callback);
+    callback->footnotesImported18 = 1;
+  }
+}
+
+void UnknownReadEndnotes(UnknownKDxFootEndnote* callback) {
+  auto mainPart = ResolveWordMainPart(callback->owner08);
+  if (!mainPart) {
+    return;
+  }
+
+  if (auto part = mainPart->GetEndNotesPart()) {
+    part->Read(callback);
+    callback->endnotesImported1c = 1;
+  }
+}
+```
+
+Important points:
+
+- note traversal is routed through a cached callback object, not a fresh stack
+  callback every time
+- the callback tracks footnote and endnote completion with distinct flags
+
+### `_KDxHeaderFooter` Read Wrapper
+
+Addresses:
+
+- stack-wrapper constructor site:
+  - `0x4d6b60`
+- main body:
+  - `0x4d69e0`
+
+Pseudo-source, first pass:
+
+```cpp
+void UnknownReadHeaderFooter(UnknownHeaderFooterCallback* callback,
+                             WStr const& relId) {
+  callback->importer->EnterDocument(/*TxSubdocType*/ 2, -1);
+
+  auto mainPart = ResolveWordMainPart(callback->owner08);
+  if (mainPart) {
+    if (auto part = mainPart->GetHeaderFooterPart(relId)) {
+      part->Read(callback);
+      Release(part);
+    }
+  }
+
+  callback->importer->LeaveDocument();
+}
+```
+
+Important points:
+
+- header/footer traversal is wrapped as a subdocument enter/leave pair on the
+  importer side
+- this is concrete evidence that callback construction and importer state
+  transitions sit in `libwpsio.so`, not only in the `libkso.so` reader layer
+
+### `_KDxBody` Read Wrapper
+
+Address:
+
+- `0x4da8b0`
+
+Pseudo-source, first pass:
+
+```cpp
+void UnknownReadBody(UnknownOwner* owner) {
+  UnknownBodyCallback callback(owner);
+  auto mainPart = ResolveWordMainPart(owner);
+  if (!mainPart) {
+    return;
+  }
+
+  pushOwnerReadFrame(owner);
+  mainPart->virtC0();
+
+  if (owner->observer158) {
+    owner->observer158->Notify(...);
+  }
+
+  mainPart->Read(&callback);
+
+  if (!callback.completed10) {
+    finalizeBodyRead(owner, &callback);
+  }
+
+  popOwnerReadFrame(owner);
+}
+```
+
+Important points:
+
+- the caller immediately above `WordMainPart::Read(...)` is now visible
+- it lives in `libwpsio.so` and constructs the concrete `_KDxBody` callback on
+  the stack
+- the remaining missing layer is now above this wrapper, not above
+  `WordMainPart::Read(...)` directly
 
 ## Role Correction For `WordMainPart::Read(...)`
 
@@ -485,22 +697,23 @@ This tranche is enough to justify a second pseudo-source pass.
 
 The next useful work is:
 
-1. recover the section/paragraph helper callees reached from:
+1. recover the orchestration layer above the newly recovered wrappers that
+   decides when to run:
+   - `_KDxBody`
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxHeaderFooter`
+2. recover the section/paragraph helper callees reached from:
    - `ImportParagraph`
    - `ImportSection`
-2. recover the handler-side event sinks for:
-   - `CommentHandler`
-   - `FootnoteHandler`
-   - `EndnoteHandler`
-   - `HdrFtrHandler`
-3. find the caller above `WordMainPart::Read(...)` that decides when to read:
-   - styles
-   - comments
-   - notes
-   - header/footer parts
-4. connect that caller to the concrete callback consumers now visible in
-   `libwpsio.so`:
+3. connect the read wrappers and importer-side helpers to the concrete callback
+   consumers now visible in `libwpsio.so`:
    - `KDxCommonContent`
    - `KDxComments`
    - `KDxFootEndnote`
    - `_KDxBody`
+4. identify the same wrapper pattern for:
+   - styles
+   - settings
+   - font table
+   - people/customizations
