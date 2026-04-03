@@ -334,16 +334,39 @@ Recovered method-family shape:
           - `libwpsmain.so`
           - `libwpsuofrw.so`
           - `libwpsxmlrw.so`
-      - current recovered method family on that second-stage interface:
-        - `+0x20(guid, outIface)` / `+0x20(hostLike, outIface)`
-          - used as the entry query/materialization step
-        - `+0x70(outObj)`
-          - seen in `libwordml12w.so` / `libwpsuofrw.so`
-          - returns a first derived object off the stage-2 interface
-        - `+0x28(outObj)`
-          - seen in `libwordml12w.so` / `libwpsuofrw.so`
-          - returns a second derived object that gets cached into the wrapper
-            host
+      - the second-stage surface is now broader than the first recovered
+        `+0x20 -> +0x70 -> +0x28` chain:
+        - current raw byte-pattern hits for the same GUID now include:
+          - `libwpsmain.so`
+            - 49 hits
+          - `libwordml12w.so`
+            - 2 hits
+        - current observed stage-2 family:
+          - entry query/materialization step:
+            - `+0x20(guid, outIface)` / `+0x20(hostLike, outIface)`
+          - direct stage-2 base consumers:
+            - `+0x48(indexLike, outObj)`
+              - `libwordml12w.so`
+              - a second inspected drawing-side path caches the stage-2 base
+                interface at `host +0x168` and then calls `+0x48`
+            - `+0x70(outObj)`
+              - `libwordml12w.so`
+              - `libwpsuofrw.so`
+              - `libwpsmain.so`
+              - returns a first derived object off the stage-2 base interface
+            - `+0xb8()`
+              - `libwpsmain.so`
+              - seen in an official-document dialog path
+          - on the object returned by `+0x70`, downstream consumers now use:
+            - `+0x28(outObj)`
+              - `libwordml12w.so`
+              - `libwpsuofrw.so`
+              - returns a second derived object that gets cached into the
+                wrapper host
+            - `+0x30(outObj)`
+              - `libwpsmain.so`
+              - returns another derived object used by document-side UI/data
+                paths
       - the wrapper then caches several projection-derived fields and a
         projection-owned object before continuing the write-side flow
       - strongest current read:
@@ -351,6 +374,10 @@ Recovered method-family shape:
     - `libwpsuofrw.so` now gives one stronger downstream clue:
       - the materialized projection is fed through a small bridge sequence
         ending at `UofTextDocument::AddCommentsPart(bool)`
+      - `libwpsuofrw.so` also now exposes a lazy getter at `0x138a10`:
+        - if `host +0xb8` is empty, it replays:
+          `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+        - the returned object is then cached back into `host +0xb8`
       - strongest current read:
         a host-bound part/provider projection, with at least one comments-side
         UOF bridge consumer

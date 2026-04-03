@@ -150,8 +150,18 @@ Update after the first orchestration pass:
           `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
           visible across
           `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
-          with a current method family:
-          `+0x20(...) -> +0x70(outObj) -> +0x28(outObj)`
+          with a current observed family:
+          - stage-2 query/materialization:
+            `+0x20(...)`
+          - direct stage-2 base consumers:
+            `+0x48(indexLike, outObj)` in `libwordml12w.so`,
+            `+0x70(outObj)`,
+            and `+0xb8()` in `libwpsmain.so`
+          - on the object returned by `+0x70`:
+            `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`
+            and `+0x30(outObj)` in `libwpsmain.so`
+          - `libwpsmain.so` alone now contributes 49 raw hits for this
+            second-stage GUID
       - `+0x7d0`
         UTF-16 text extraction
       - `+0x7f0`

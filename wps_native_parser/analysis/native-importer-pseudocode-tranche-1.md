@@ -1256,17 +1256,33 @@ Important points:
       `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
       which is also seen in:
       `libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
-      with a currently recovered second-stage method family:
-      - `+0x20(...)`
-        entry query/materialization
-      - `+0x70(outObj)`
-        first derived object
-      - `+0x28(outObj)`
-        second derived object, cached by the wrapper host
+      with a now broader observed second-stage family:
+      - entry query/materialization step:
+        `+0x20(...)`
+      - direct stage-2 base consumers:
+        - `+0x48(indexLike, outObj)`
+          in a second `libwordml12w.so` drawing/font-origin path
+        - `+0x70(outObj)`
+        - `+0xb8()`
+          in a `libwpsmain.so` official-document dialog path
+      - on the object returned by `+0x70`, downstream consumers now use:
+        - `+0x28(outObj)`
+          in `libwordml12w.so` / `libwpsuofrw.so`
+        - `+0x30(outObj)`
+          in `libwpsmain.so`
+      - current raw second-stage GUID hits now include:
+        - `libwpsmain.so`
+          49 hits
+        - `libwordml12w.so`
+          2 hits
       so the strongest current read is:
       a writer-side projection/provider
       in `libwpsuofrw.so` the projection is then bridged into a comments-side
       UOF path ending at `UofTextDocument::AddCommentsPart(bool)`
+      and `libwpsuofrw.so` now also exposes a lazy getter at `0x138a10`
+      that replays:
+      `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+      before caching the result into `host +0xb8`
     - `+0x7d0(outUtf16)`
       in `libwpshtmlrw.so`
       concretely feeds UTF-16 text into `WStr`

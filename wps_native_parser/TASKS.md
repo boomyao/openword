@@ -148,8 +148,19 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
        - a comments-side UOF bridge consumer
        - and a second-stage shared GUID-like query
          `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
-         with current method family
-         `+0x20(...) -> +0x70(outObj) -> +0x28(outObj)`
+         with a now broader observed family:
+         - stage-2 query/materialization:
+           `+0x20(...)`
+         - direct stage-2 base consumers:
+           `+0x48(indexLike, outObj)` in a second `libwordml12w.so`
+           drawing-side path,
+           `+0x70(outObj)`,
+           and `+0xb8()` in `libwpsmain.so`
+         - on the object returned by `+0x70`:
+           `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`
+           and `+0x30(outObj)` in `libwpsmain.so`
+         - `libwpsmain.so` now contributes 49 raw hits for the same
+           second-stage GUID
      - queried-object `+0x7d0`
        UTF-16 text extraction
      - queried-object `+0x7f0`
@@ -160,7 +171,19 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      more like a named extension/provider collection than a pure probe object
    - strongest current glossary-side concrete clue:
      `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
-2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
+2. Name the exact second-stage shared interface and its derived object families,
+   now that:
+   - `libwordml12w.so` has a second inspected stage-2 site at `0x1b64a8`
+     where the stage-2 base interface is cached at `host +0x168` and used
+     through `+0x48(fontId, outObj)`
+   - `libwpsuofrw.so` exposes a lazy getter at `0x138a10` that replays
+     `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+     before caching the result into `host +0xb8`
+   - `libwpsmain.so` now contributes 49 raw hits for the same second-stage
+     GUID, with inspected document-side consumers using:
+     - `+0x70 -> derived +0x30`
+     - direct stage-2 base `+0xb8()`
+3. Name the exact shared service/interface behind descriptor `0xf15f4` and the
    final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
    that:
    - `[this + 0xe0]` is concretely `KTxDocxSdtRevManager`
@@ -173,12 +196,12 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `ApplyRangePropertyBag(...)` / `SubmitDeferredRevisionProps(...)`
    - returned-iface slot `+0x40` now looks like a companion range-property
      getter in `KTxPropertyHelper::DifRowPropFromHistory(...)`
-3. Close the numbering vertical slice beyond the now-concrete wrapper at
+4. Close the numbering vertical slice beyond the now-concrete wrapper at
    `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
-4. Recover fields / revisions vertical slices.
-5. Recover drawings / math / richer side-part import slices.
-6. Continue turning recovered wrappers into function-level pseudocode notes.
-7. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
+5. Recover fields / revisions vertical slices.
+6. Recover drawings / math / richer side-part import slices.
+7. Continue turning recovered wrappers into function-level pseudocode notes.
+8. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
    fixture corpus to match the recovered behavior.
 
 ## Key References

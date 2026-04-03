@@ -124,8 +124,19 @@
         - a comments-side UOF bridge consumer
         - and a second-stage shared GUID-like query
           `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
-          with current method family
-          `+0x20(...) -> +0x70(outObj) -> +0x28(outObj)`
+          with a now broader observed family:
+          - stage-2 query/materialization:
+            `+0x20(...)`
+          - direct stage-2 base consumers:
+            `+0x48(indexLike, outObj)` in a second `libwordml12w.so`
+            drawing-side path,
+            `+0x70(outObj)`,
+            and `+0xb8()` in `libwpsmain.so`
+          - on the object returned by `+0x70`:
+            `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`
+            and `+0x30(outObj)` in `libwpsmain.so`
+          - `libwpsmain.so` now contributes 49 raw hits for the same
+            second-stage GUID
       - queried-object `+0x7d0`
         UTF-16 text extraction
       - queried-object `+0x7f0`
