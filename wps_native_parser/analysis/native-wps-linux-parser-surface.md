@@ -109,6 +109,27 @@ Update after the first orchestration pass:
   - `EndImport()`
 - it also contains a nested glossary-like branch with its own
   `BeginImport -> settings -> font-table -> body -> EndImport` sequence
+- the neighboring ribbon helper is now materially closed to two sibling
+  relationship families:
+  - `userCustomization`
+  - `extensibility`
+- the remaining opaque stream helper is now narrowed to:
+  - `0x4ea700 -> host +0x430`
+- that helper also now sits immediately beside the resolved-doc getter family:
+  - `+0x100`
+    - already aligned with the custom-XML collection wrapper
+  - `+0xf0`
+    - now best aligned with `OpenXmlPackage::GetIncBackupData(IStream**)`
+- the `EndImport() -> 0x4ebe40` helper is now best read as a main-thread /
+  scheduler-mediated deferred `SdtRev` flush, not as a settings-owned user
+  import batch
+- the shared service query behind that flush has also tightened:
+  - descriptor `0xf15f4` is reused by `BeginImport()` and `EnterDocument(...)`
+  - the best current reading is a shared
+    `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
+  - importer field `[this + 0x158]` now separately aligns with the
+    task/progress interface used by `SetTaskPartBeging(...)` and
+    `SetTaskCompleted(...)`
 
 ## Package Acquisition
 
@@ -501,7 +522,7 @@ That combination is materially stronger than continuing on macOS alone.
     - now known to own:
       - `ImportCustomXmlSchema(...)`
       - `ImportWriteProtectedInfo(...)`
-      - settings-owned `ImportUser(...)`
+      - `ImportProtectedInfo(...)`
       - settings-owned docvar landing through the `ImportDocVar(...)` sink
   - `0x48b4ff -> 0x4e6340`
     - theme
@@ -517,11 +538,42 @@ That combination is materially stronger than continuing on macOS alone.
 - keep naming the remaining hidden-driver helpers:
   - `0x4ea3b0`
     - now strongest current custom-ribbon part/image helper
+    - now closed to two sibling relationship families:
+      - `http://schemas.microsoft.com/office/2006/relationships/ui/userCustomization`
+      - `http://schemas.microsoft.com/office/2007/relationships/ui/extensibility`
+    - host slot family now aligns with:
+      - `+0x160`
+      - `+0x170`
+      - `+0x190`
   - `0x4ea700`
-    - still unnamed, but now known as a single-callsite stream handoff:
+    - still missing its host sink name, but now known as a single-callsite
+      stream handoff:
       - `0x48b6a5 -> 0x4ea700`
-      - resolved-doc `+0xf0` source getter
+      - resolved-doc `+0xf0`
+        - now best aligned with
+          `OpenXmlPackage::GetIncBackupData(IStream**)`
       - source `+0x60/+0x38` stream extraction
       - host `+0x430` sink
+  - `0x4ebe40`
+    - no longer read as a settings/user batch helper
+    - now best explained as `EndImport()`-time deferred `SdtRev` flush
+      consuming `[this + 0xe0]`
+    - descriptor `0xf15f4` is now best read as a shared
+      `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
+      rather than a single exact scheduler class
+    - importer field `[this + 0x158]` separately aligns with the
+      task/progress helper used by:
+      - `SetTaskPartBeging(...)`
+      - `SetTaskCompleted(...)`
+    - stack-side descriptors align with:
+      - `GCPRange`
+      - `kso::KPropertyBag`
+    - current service neighborhood now includes:
+      - `IOMainThreadProc`
+      - `KMainThreadProc`
+      - `KDocMainThreadProc`
+      - `KTxMainThreadProc`
+      - `ThreadLiteLib::KIOScheduler`
+      - `ThreadLiteLib::TaskScheduler`
 - keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
   helpers across the Linux library set

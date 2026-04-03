@@ -44,7 +44,11 @@ current gap is now:
 
 - exact symbol/name recovery for that hidden control path
 - tighter phase-order recovery inside that control path
-- final attribution for the remaining opaque stream helper at `0x4ea700`
+- final naming of the host sink behind the now-identified
+  `0x4ea700` incremental-backup stream handoff
+- final naming of the `EndImport() -> 0x4ebe40` main-thread/scheduler flush
+  path that now appears to consume a deferred `SdtRev` manager rather than any
+  settings-owned user batch
 
 ## Hidden Driver Candidate
 
@@ -105,9 +109,10 @@ Current directly observed calls from the `0x48b2d0` region include:
 - `0x48b68e -> 0x4e9820`
   - parsed customizations / command-bar wrapper
 - `0x48b69d -> 0x4ea3b0`
-  - custom-ribbon part/image helper
+  - custom-ribbon part/image helper for two sibling ribbon UI families
 - `0x48b6a5 -> 0x4ea700`
-  - opaque stream-to-host helper, now known to be distinct from JDE import
+  - opaque stream-to-host helper, now known to be distinct from both JDE import
+    and the raw custom-ribbon helper
 
 Interpretation:
 
@@ -124,6 +129,13 @@ Interpretation:
   - people
   - custom XML
   - customizations
+- the ribbon side branch is now materially closed to:
+  - `userCustomization`
+  - `extensibility`
+- so the remaining question on that flank is no longer "is `0x4ea3b0`
+  ribbon-related?" but:
+  - "what exact host sink consumes the `0x4ea700` stream handoff now that its
+    document-side getter aligns with incremental-backup data?"
 
 ## Nested Glossary-Like Import Branch
 
@@ -269,17 +281,9 @@ Visible landing work inside `0x4dbe50` includes:
       - `0x4f36d0`
     - shared sink/helper:
       - `0x5341f0`
-- later in the same helper, directly calling:
-  - `KTxDocumentImporter::ImportUser(...)`
-    - visible at:
-      - `0x4ec001`
-      - `0x4ec040`
-  - both current callsites pass:
-    - one `WStr`-derived string
-    - null secondary string
-    - mode/value `1`
-  - and are fed from an as-yet unnamed settings-owned record that also carries
-    optional date-like fields
+- reading document-protection info and calling:
+  - `Settings::GetDocProtInfo()`
+  - `KTxDocumentImporter::ImportProtectedInfo(...)`
 - extracting `WmlShapeDefaults` / layout data and forwarding them into a host
   object reachable from `[this + 0x150]`
 
@@ -287,11 +291,14 @@ Interpretation:
 
 - settings import is a real semantic phase, not just a parse-only side effect
 - the settings path already exposes several concrete downstream importer hooks
-- the hidden-driver ownership question for:
-  - `ImportUser(...)`
-  - `ImportDocVar(...)`
-  is now materially closed to the settings landing helper, not the metadata
-  wrapper
+- the settings landing helper now materially owns:
+  - `ImportCustomXmlSchema(...)`
+  - `ImportWriteProtectedInfo(...)`
+  - `ImportProtectedInfo(...)`
+  - settings-owned docvar landing through the `ImportDocVar(...)` sink
+- there is currently no direct evidence left that settings owns the previously
+  reported `ImportUser(...)` callsites; those callsites were later recovered
+  inside `0x4ebe40`, not inside `0x4dbe50`
 
 ### Custom XML / Props Traversal Wrapper
 
@@ -407,6 +414,12 @@ Interpretation:
   symbol map
 - this wrapper is now better understood as the parsed
   `WmlCustomizations -> KTxCommandBar` path
+- the `WmlAcds` side of that payload now looks especially relevant because the
+  surrounding Linux surface also exposes:
+  - `IID_COMAddIn`
+  - `IID_COMAddIns`
+  - `IID_VBEAddIn`
+  - `IID_VBEAddIns`
 - it is adjacent to, but distinct from, the raw custom-ribbon XML/image path
 
 ### Custom-Ribbon Helper
@@ -424,11 +437,30 @@ Observed shape:
 - if a part is found, forwards a stream-like payload into the host sink through
   virtual slots that line up with:
   - `KTxDocumentImporter::ImportCustomRibbonPart(IStream*, int)`
+  - host slot `+0x160`
+    - first family
+  - host slot `+0x170`
+    - second family
 - later resolves image subparts through:
   - `CustomRibbonUiPart::GetImgPart(WStr const&)`
 - and forwards those image streams into the same host sink through the slot
   shape used by:
   - `KTxDocumentImporter::ImportCustomRibbonImage(WStr const&, IStream*)`
+  - host slot `+0x190`
+
+Cross-library confirmation from `libkso.so`:
+
+- `OpenXmlPackage::GetCustomUiPart()`
+- `OpenXmlPackage::AddCustomUiPart()`
+- `OpenXmlPackage::GetCustomUiExtendPart()`
+- `OpenXmlPackage::AddCustomUiExtendPart()`
+- `WordProcessDocument::AddCustomRibbonUiPart()`
+- `WordProcessDocument::AddCustomExtendRibbonUiPart()`
+
+Recovered relationship-type payloads from the builder-side rodata:
+
+- `http://schemas.microsoft.com/office/2006/relationships/ui/userCustomization`
+- `http://schemas.microsoft.com/office/2007/relationships/ui/extensibility`
 
 Interpretation:
 
@@ -436,6 +468,9 @@ Interpretation:
 - it now looks like the hidden-driver inline orchestration for:
   - raw custom-ribbon XML
   - custom-ribbon image payloads
+  - two sibling custom-ribbon relationship families:
+    - `userCustomization`
+    - `extensibility`
 
 ### Opaque Stream Helper
 
@@ -459,6 +494,47 @@ Observed shape:
 - then forwards the resulting stream into the host sink through virtual slot
   `+0x430`
 
+Cross-check that materially tightened the source side:
+
+- the hidden driver stores a `WordProcessDocument`-family resolved document at
+  `[this + 0x268]`
+- the same resolved-document vtable family already lines up with:
+  - `+0x58`
+    - `OpenXmlPackage::GetCustomUiPart()`
+  - `+0x60`
+    - `OpenXmlPackage::GetCustomUiExtendPart()`
+- with that address-point alignment in place, the sibling getter consumed by
+  `0x4ea700` now best matches:
+  - `+0xf0`
+    - `OpenXmlPackage::GetIncBackupData(IStream**)`
+
+Additional negative result:
+
+- named importer wrappers for custom-ribbon XML/image only reach host slots:
+  - `+0x160`
+  - `+0x170`
+  - `+0x190`
+- so host slot `+0x430` is not another spelling of the already recovered raw
+  custom-ribbon XML/image importer
+
+Add-in-adjacent evidence:
+
+- `KTxDocumentImporter::SetAddInData(unsigned short const*, unsigned int)`
+  remains live and lazily populates importer field `[this + 0xc0]`
+- the surrounding symbol surface still exposes:
+  - `IID_COMAddIn`
+  - `IID_COMAddIns`
+  - `IID_VBEAddIn`
+  - `IID_VBEAddIns`
+- the neighboring parsed customizations wrapper already owns:
+  - `GetAcds()`
+  - `GetKeyMaps()`
+  - `GetKeyMapsBad()`
+  - `GetToolBars()`
+  - `GetCommandBarPart(...)`
+  so `0x4ea700` now looks even less like "just another path into parsed
+  command bars" and more like a separate raw add-in/UI payload handoff
+
 Important negative result:
 
 - this path is distinct from the separately recovered JDE wrapper:
@@ -472,7 +548,100 @@ Interpretation:
   - JDE import
   - the parsed `WmlCustomizations` wrapper
   - the raw custom-ribbon XML/image helper
-- and it still does not line up with a named importer method
+- and the source getter shape now tightened one step further:
+  - `resolved-doc +0x100`
+    - already aligns with the separately recovered custom-XML collection path
+  - `resolved-doc +0xf0`
+    - now best aligns with `OpenXmlPackage::GetIncBackupData(IStream**)`
+- the surrounding symbol surface still makes this branch
+  customizations/add-in adjacent:
+  - `WmlCustomizations::GetAcds()`
+  - `SetAddInData(...)`
+  - `IID_COMAddIn`
+  - `IID_COMAddIns`
+  - `IID_VBEAddIn`
+  - `IID_VBEAddIns`
+- but that is no longer the strongest primary identity for the source payload
+- the remaining unknown on this branch is now:
+  - the exact host sink name behind `host +0x430`
+
+## EndImport Deferred Flush Correction
+
+One ownership assumption from the previous pass needs to be corrected.
+
+Current concrete evidence:
+
+- `KTxDocumentImporter::EndImport()` calls:
+  - `0x4f089b: movq 0xe0(%r15), %rdx`
+  - `0x4f08a5: callq 0x4ebe40`
+- importer field `[this + 0xe0]` is also the cache used by:
+  - `KTxDocumentImporter::_GetSdtRevManager()`
+  - `KTxDocumentImporter::AddSdtRevStart(...)`
+  - `KTxDocumentImporter::AddSdtRevEnd(...)`
+  - `KTxDocumentImporter::SetSdtRevValid(...)`
+  - `KTxDocumentImporter::NewSdtRevStart()`
+  - `KTxDocumentImporter::NewSdtRevEnd()`
+  - `KTxDocumentImporter::DelSdtRevStart(...)`
+  - `KTxDocumentImporter::DelSdtRevEnd(...)`
+- `libwpsio.so` additionally exposes:
+  - `IKSdtRevManager`
+  - `KTxDocxSdtRevManager`
+
+Observed `0x4ebe40` shape:
+
+- first probes importer field `[this + 0x158]` before posting any deferred
+  payload
+  - that same field now lines up with the task/progress interface used by:
+    - `KTxDocumentImporter::SetTaskPartBeging(unsigned int)`
+      - vtable slot `+0x60`
+    - `KTxDocumentImporter::SetTaskCompleted(unsigned int)`
+      - vtable slot `+0x68`
+  - so the leading guard is no longer opaque:
+    - it consults the existing task/progress helper through slot `+0x18`
+- then queries a host-side main-thread/import-context service from the object
+  passed in `%rsi`
+  - the initial query is a host virtual call at slot `+0xa8`
+  - the descriptor blob at `0xf15f4` is the same one reused by:
+    - `KTxDocumentImporter::BeginImport()`
+    - `KTxDocumentImporter::EnterDocument(...)`
+    - several other import-side helpers
+  - the RTTI neighborhood now lines up with:
+    - `IOMainThreadProc`
+    - `KMainThreadProc`
+    - `KDocMainThreadProc`
+    - `KTxMainThreadProc`
+    - `ThreadLiteLib::KIOScheduler`
+    - `ThreadLiteLib::TaskScheduler`
+- the descriptor blob itself no longer looks like a plain type-name pointer:
+  - it contains a 16-byte binary id immediately before the mangled
+    `ThreadLiteLib::KIOScheduler` string
+  - but because that same descriptor is reused outside `EndImport()`, the
+    safer current reading is:
+    - "query host for a shared main-thread/import-context service in the
+      `IOMainThreadProc / ThreadLiteLib::KIOScheduler` neighborhood"
+- iterates manager-owned entries from the `%rdx` object
+- for each entry, conditionally converts up to two date/user slots
+- calls:
+  - `KTxDocumentImporter::ImportUser(...)`
+    - `0x4ec001`
+    - `0x4ec040`
+- packages the resulting ids/dates into a small refcounted payload
+- the stack-side descriptor objects now line up with:
+  - `GCPRange`
+  - `kso::KPropertyBag`
+- posts that payload through the recovered scheduler/service sink
+  - final dispatch currently looks like:
+    - `returned_iface->vtable[+0x48](returned_iface, &desc, 1, payloadBag, 3)`
+
+Interpretation:
+
+- the two recovered `ImportUser(...)` callsites are not settings-owned
+- they are currently best explained as part of an
+  `EndImport()`-time `SdtRev`/revision-like deferred flush
+- the remaining gap on this side is now:
+  - the exact service/interface identity behind descriptor `0xf15f4`
+  - the exact method name behind the returned interface slot `+0x48`
+  - the exact per-entry payload name, not the ownership of `ImportUser(...)`
 
 ## Styles Status
 
@@ -563,8 +732,10 @@ What is now concrete:
 What is still missing:
 
 - exact symbol/name for the hidden driver
-- final attribution for the opaque `0x4ea700` stream helper
-- exact sub-record semantics for the settings-owned `ImportUser(...)` inputs
+- final naming of the host sink behind the now-identified `0x4ea700`
+  incremental-backup stream handoff
+- exact scheduler/service and payload naming for the recovered
+  `EndImport() -> 0x4ebe40` `SdtRev`-like flush
 
 So the next gate should be phrased as:
 
@@ -572,6 +743,8 @@ So the next gate should be phrased as:
 2. keep refining the now-concrete settings landing helper beyond:
    - `ImportCustomXmlSchema(...)`
    - `ImportWriteProtectedInfo(...)`
-   - settings-owned `ImportUser(...)`
+   - `ImportProtectedInfo(...)`
    - settings-owned docvar landing through the `ImportDocVar(...)` sink
-3. attribute `0x4ea700` to a named importer-side host sink or source part
+3. attribute the `host +0x430` sink behind `0x4ea700` to a named
+   importer-side host method
+4. finish naming the `EndImport() -> 0x4ebe40` deferred `SdtRev` flush path

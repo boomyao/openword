@@ -41,20 +41,41 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - `settings -> theme -> metadata -> font -> styles -> body`
 - Closed the metadata wrapper to a concrete landing edge:
   - `0x48b52b -> 0x4e7760 -> 0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
-- Closed the broad ownership question for:
-  - `ImportUser(...)`
-  - `ImportDocVar(...)`
-  to the settings landing helper behind:
-  - `0x48b437 -> 0x4dbcd0 -> 0x4dbe50`
+- Corrected the earlier ownership mistake around `ImportUser(...)`:
+  - the old `settings-owned ImportUser(...)` reading was wrong
+  - `0x4ec001 / 0x4ec040` actually belong to
+    `EndImport() -> 0x4ebe40`, which now looks like a deferred
+    `SdtRev`-style flush
+- Closed the neighboring `0x4ea3b0` branch to concrete raw custom-ribbon
+  families:
+  - `userCustomization`
+  - `extensibility`
+  - host slot family:
+    - `+0x160`
+    - `+0x170`
+    - `+0x190`
+- Closed the settings landing helper to the concrete branches:
+  - `ImportCustomXmlSchema(...)`
+  - `ImportWriteProtectedInfo(...)`
+  - `ImportProtectedInfo(...)`
+  - `ImportDocVar(...)` sink ownership
 - Built the parser-first TypeScript scaffold under `src/ooxml/` and the
   text-form OPC fixture corpus under
   `wps_native_parser/baseline/ooxml-fixtures/`.
 
 ## Next
 
-1. Name the `0x4ea700` side-channel sink and the source part it consumes.
-2. Name the settings-owned record behind the two recovered `ImportUser(...)`
-   callsites and explain its semantics.
+1. Name the `host +0x430` sink behind the now-identified `0x4ea700`
+   incremental-backup stream handoff
+   - resolved-doc slot `+0xf0` now best aligns with
+     `OpenXmlPackage::GetIncBackupData(IStream**)`.
+2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
+   final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
+   that:
+   - `[this + 0xe0]` aligns with the `SdtRev` manager family
+   - the stack-side descriptors line up with `GCPRange + kso::KPropertyBag`
+   - `[this + 0x158]` separately aligns with the task/progress helper used by
+     `SetTaskPartBeging(...)` and `SetTaskCompleted(...)`
 3. Recover the numbering vertical slice with the same level of confidence now
    reached for `styles`.
 4. Recover fields / revisions vertical slices.

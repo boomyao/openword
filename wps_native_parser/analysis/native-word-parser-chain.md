@@ -344,9 +344,7 @@ One more refinement from the same pass:
 - the large settings landing helper behind:
   - `0x48b437 -> 0x4dbcd0 -> 0x4dbe50`
   now also materially owns:
-  - settings-owned `ImportUser(...)`
-    - `0x4ec001`
-    - `0x4ec040`
+  - `ImportProtectedInfo(...)`
   - docvar landing through the same sink used by
     `KTxDocumentImporter::ImportDocVar(...)`
     - `Settings::MakeDocVariables()`
@@ -354,6 +352,24 @@ One more refinement from the same pass:
     - `DocVariables::GetDocVarByIndex(...)`
     - sink/helper:
       - `0x5341f0`
+- the previously reported `settings-owned ImportUser(...)` calls were later
+  corrected:
+  - `0x4ec001`
+  - `0x4ec040`
+  sit inside `0x4ebe40`, not inside `0x4dbe50`
+- importer field `[this + 0xe0]` now lines up with the `SdtRev` manager family
+  instead:
+  - `_GetSdtRevManager()`
+  - `AddSdtRevStart(...)`
+  - `AddSdtRevEnd(...)`
+  - `SetSdtRevValid(...)`
+  - `NewSdtRevStart()`
+  - `NewSdtRevEnd()`
+  - `DelSdtRevStart(...)`
+  - `DelSdtRevEnd(...)`
+- and `EndImport()` now appears to flush that deferred manager through:
+  - `0x4f089b -> [this + 0xe0]`
+  - `0x4f08a5 -> 0x4ebe40`
 - that pushes the main-document import order closer to:
   - settings
   - theme
@@ -375,18 +391,71 @@ One more important negative result from the same pass:
   - final host sink:
     - `host80->virt430(stream)`
 - it still does not line up with a named importer method
+- meanwhile the neighboring `0x4ea3b0` branch is no longer ambiguous:
+  - it now lines up with:
+    - `KTxDocumentImporter::ImportCustomRibbonPart(IStream*, int)`
+    - `KTxDocumentImporter::ImportCustomRibbonImage(WStr const&, IStream*)`
+  - the two part families correspond to `libkso.so` builder-side relationship
+    types:
+    - `http://schemas.microsoft.com/office/2006/relationships/ui/userCustomization`
+    - `http://schemas.microsoft.com/office/2007/relationships/ui/extensibility`
+  - so `0x4ea700` is no longer best read as a third raw ribbon/add-in branch
+    beside `0x4ea3b0`
+- and `0x4ea700` now also sits more clearly beside the resolved-doc
+  document-level getter family:
+  - `+0x100`
+    - separately recovered custom-XML collection path
+  - `+0xf0`
+    - now best aligns with `OpenXmlPackage::GetIncBackupData(IStream**)`
+- the remaining unknown on that branch is now:
+  - the host sink name behind `host80->virt430(stream)`
 
 So the ownership picture is now:
 
 - settings branch:
   - `ImportCustomXmlSchema(...)`
   - `ImportWriteProtectedInfo(...)`
-  - settings-owned `ImportUser(...)`
+  - `ImportProtectedInfo(...)`
   - settings-owned docvar landing via the `ImportDocVar(...)` sink
 - metadata branch:
   - `ImportMeta(...)`
+- deferred end-of-import side channel:
+  - `EndImport() -> 0x4ebe40`
+  - consumes `[this + 0xe0]`
+  - currently best read as an `SdtRev`/revision-like flush that uses
+    `ImportUser(...)` for author ids
+  - first probes importer field `[this + 0x158]`
+    - that field now lines up with the task/progress helper used by:
+      - `SetTaskPartBeging(...)`
+      - `SetTaskCompleted(...)`
+  - first queries a host-side service through slot `+0xa8`
+  - the descriptor blob now best lines up with a shared
+    `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
+    reused by:
+    - `BeginImport()`
+    - `EnterDocument(...)`
+  - then posts a compact payload through the returned interface slot `+0x48`
+  - the stack-side descriptor objects now align with:
+    - `GCPRange`
+    - `kso::KPropertyBag`
+  - surrounding RTTI/service neighborhood now includes:
+    - `IOMainThreadProc`
+    - `KMainThreadProc`
+    - `KDocMainThreadProc`
+    - `KTxMainThreadProc`
+    - `ThreadLiteLib::KIOScheduler`
+    - `ThreadLiteLib::TaskScheduler`
 - separate side-channel:
   - `0x4ea700`
+  - single callsite:
+    - `0x48b6a5 -> 0x4ea700`
+  - resolved-doc `+0xf0`
+    - now best aligns with `OpenXmlPackage::GetIncBackupData(IStream**)`
+  - source `+0x60/+0x38` fast-stream materialization
+  - final sink:
+    - host `+0x430`
+  - current remaining gap:
+    - exact host sink name
 
 That path should recover:
 
