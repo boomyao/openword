@@ -98,6 +98,11 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `IKWpsCoreDocument`
    - supporting bridge clue in `libwpsmain.so`:
      `KTxGetCoreDocumentEvent`
+   - current negative owner evidence:
+     visible `KWpsDocumentLayer` sub-vtables are already explained by
+     inherited `AbstractLayer(-0x50)` and `IDrawingUilHostLayer(-0x120)`,
+     so this sink should be chased through some other `IKWpsCoreDocument`
+     implementer or aggregation path
    - resolved-doc slot `+0xf0` now best aligns with
      `OpenXmlPackage::GetIncBackupData(IStream**)`.
    - current best semantic read is a `Set/Load/ApplyIncBackupData(IStream*)`

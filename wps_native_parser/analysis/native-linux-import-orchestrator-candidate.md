@@ -603,6 +603,27 @@ Interpretation:
     `AbstractLayer`-side view-data teardown, not on any inc-backup sink
   - so the host object behind `0x4ea700` should still be treated as unresolved
     rather than prematurely attributed to `KWpsDocumentLayer`
+- the stronger secondary-interface variant of that shortcut now also has a
+  concrete negative result:
+  - `libwpsmain.so` `typeinfo for KWpsDocumentLayer` at `0x56d0a10` now decodes
+    to two direct public bases:
+    - `AbstractRootModel @ +0x0`
+    - `drawing::IDrawingUilHostLayer @ +0x120`
+  - `libkso.so` `typeinfo for AbstractRootModel` at `0x54c2f80` decodes to:
+    - `AbstractModel @ +0x0`
+    - `AbstractLayer @ +0x50`
+  - that layout exactly explains the currently visible
+    `KWpsDocumentLayer` vtable-group address points:
+    - primary address point at `0x56d0480`
+    - inherited `AbstractLayer` secondary address point at `0x56d06d8`
+      with offset-to-top `-0x50`
+    - inherited `IDrawingUilHostLayer` secondary address point at
+      `0x56d08e0` with offset-to-top `-0x120`
+  - so the visible `KWpsDocumentLayer` C++ multiple-inheritance layout is now
+    already accounted for without introducing `IKWpsCoreDocument`
+  - `GetCoreDocument()` may still land on some other concrete implementer or
+    aggregation path, but it should no longer be explained as a visible
+    `KWpsDocumentLayer` secondary interface without new evidence
 
 ## EndImport Deferred Flush Correction
 

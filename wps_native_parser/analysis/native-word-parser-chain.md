@@ -441,6 +441,22 @@ One more important negative result from the same pass:
     preserve the previously recovered neighboring slot semantics
   - so `host +0x430` still should not be named as a `KWpsDocumentLayer`
     method without stronger evidence
+- the more refined secondary-interface variant now also has a concrete
+  negative result:
+  - `KWpsDocumentLayer` direct bases decode as:
+    - `AbstractRootModel @ +0x0`
+    - `drawing::IDrawingUilHostLayer @ +0x120`
+  - `AbstractRootModel` direct bases decode as:
+    - `AbstractModel @ +0x0`
+    - `AbstractLayer @ +0x50`
+  - those layouts exactly explain the visible `KWpsDocumentLayer`
+    sub-vtables:
+    - `-0x50`
+      inherited `AbstractLayer`
+    - `-0x120`
+      inherited `IDrawingUilHostLayer`
+  - so the visible `KWpsDocumentLayer` C++ multiple-inheritance layout still
+    does not provide a clean `IKWpsCoreDocument` landing point
 
 So the ownership picture is now:
 

@@ -58,6 +58,16 @@
   - a direct projection onto the primary `KWpsDocumentLayer` vtable now has a
     concrete negative result, so the host still should not be attributed to
     `KWpsDocumentLayer` without stronger evidence
+  - the refined `KWpsDocumentLayer` secondary-interface hypothesis also now has
+    a concrete negative result:
+    - `KWpsDocumentLayer` direct bases decode as
+      `AbstractRootModel(+0x0)` and `drawing::IDrawingUilHostLayer(+0x120)`
+    - `AbstractRootModel` direct bases decode as
+      `AbstractModel(+0x0)` and `AbstractLayer(+0x50)`
+    - those layouts fully explain the visible `KWpsDocumentLayer`
+      sub-vtables at `-0x50` and `-0x120`
+    - so `IKWpsCoreDocument` should now be pursued as some other implementer or
+      aggregation path, not as the visible `KWpsDocumentLayer` C++ MI layout
 - Numbering is now one step more concrete than the old symbol-only read:
   - importer-side wrapper `0x4c15d0` now recovers:
     - `0x48b0d0 -> WordMainPart::GetNumberingPart()`

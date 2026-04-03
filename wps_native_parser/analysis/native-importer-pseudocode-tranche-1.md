@@ -216,6 +216,26 @@ Observed shape:
       - `KWpsMathMgr`
     - that cluster fits the already recovered
       `GetThemeAgent() / GetChartHost() / _GetCoreMathMgr()` wrapper family
+- one previously open alternative has now weakened sharply:
+  - `KWpsDocumentLayer` no longer looks like a good visible
+    `IKWpsCoreDocument` secondary-interface candidate
+  - `libwpsmain.so` `typeinfo for KWpsDocumentLayer` at `0x56d0a10` decodes to
+    two direct public bases:
+    - `AbstractRootModel @ +0x0`
+    - `drawing::IDrawingUilHostLayer @ +0x120`
+  - `libkso.so` `typeinfo for AbstractRootModel` at `0x54c2f80` decodes to:
+    - `AbstractModel @ +0x0`
+    - `AbstractLayer @ +0x50`
+  - those two typeinfo layouts exactly account for the visible
+    `KWpsDocumentLayer` vtable-group address points:
+    - primary at `0x56d0480`
+    - inherited `AbstractLayer` secondary at `0x56d06d8` with
+      offset-to-top `-0x50`
+    - inherited `IDrawingUilHostLayer` secondary at `0x56d08e0` with
+      offset-to-top `-0x120`
+  - so the currently visible `KWpsDocumentLayer` C++ multiple-inheritance
+    layout does not leave an extra sub-vtable that naturally explains
+    `IKWpsCoreDocument`
 - the resolved-document vtable family around that getter now cross-checks with:
   - `+0x58`
     - `OpenXmlPackage::GetCustomUiPart()`

@@ -579,6 +579,12 @@ That combination is materially stronger than continuing on macOS alone.
         - now concretely matches `KTxDocumentImporter::GetCoreDocument()`
         - strongest current interface-family candidate:
           - `IKWpsCoreDocument`
+        - stronger negative owner evidence:
+          - the visible `KWpsDocumentLayer` vtable group is now fully
+            explained by inherited `AbstractLayer(-0x50)` and
+            `IDrawingUilHostLayer(-0x120)` sub-vtables
+          - so the current `IKWpsCoreDocument` read should not be collapsed
+            into a visible `KWpsDocumentLayer` secondary interface yet
       - resolved-doc `+0xf0`
         - now best aligned with
           `OpenXmlPackage::GetIncBackupData(IStream**)`
