@@ -118,10 +118,11 @@
         int-like entry-count/support value
       - queried-object `+0x7a8`
         host-bound projection materialization
+        with at least one comments-side UOF bridge consumer
       - queried-object `+0x7d0`
         UTF-16 text extraction
       - queried-object `+0x7f0`
-        document-side command/feature materialization
+        document-side routine/feature-state materialization
     - strongest helper-shape clue:
       `libwpsmain.so::_TxCreateApproximateFontCalculator(...)`
       scans helper entries by case-insensitive name, so this helper now looks

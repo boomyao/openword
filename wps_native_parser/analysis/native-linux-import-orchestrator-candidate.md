@@ -266,7 +266,11 @@ Token-level tightening:
     paths:
     - `KTriggerRoutinesInfoSender::sendRoutinesInfo(...)`
       - document/core-app object `Query(token) -> +0x7f0()`
-      - the returned object is then treated like a command/feature surface
+      - the returned object is then queried for a boolean-like state through
+        `+0x60`, which is used to gate an existing `KCommand`
+      - strongest current read:
+        a routine/feature-state provider surface, not a concrete command
+        instance
     - `_TxCreateApproximateFontCalculator(...)`
       - `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
       - the returned integer is used as a count while iterating helper-owned
@@ -313,6 +317,12 @@ Recovered method-family shape:
       - `libwpsuofrw.so`
     - best current read:
       materialize a host-bound projection object from caller-supplied context
+    - `libwpsuofrw.so` now gives one stronger downstream clue:
+      - the materialized projection is fed through a small bridge sequence
+        ending at `UofTextDocument::AddCommentsPart(bool)`
+      - strongest current read:
+        a host-bound part/provider projection, with at least one comments-side
+        UOF bridge consumer
   - `+0x7d0(outUtf16)`
     - seen in:
       - `libwpshtmlrw.so`
@@ -321,14 +331,16 @@ Recovered method-family shape:
     - seen in:
       - `libwpsmain.so`
     - current best read:
-      materialize a document-side command/feature surface out of the same IID
+      materialize a document-side routine/feature-state provider out of the
+      same IID
   - the preferred IID looks like a shared document-extension / projection
     interface with:
       - helper/named-extension-collection creation
       - host-bound projection materialization
       - glossary-import materialization on at least one implementation
       - text extraction on another implementation
-      - document-side command/feature materialization on another implementation
+      - document-side routine/feature-state materialization on another
+        implementation
 
 Current interpretation:
 

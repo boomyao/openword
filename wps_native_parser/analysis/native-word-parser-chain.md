@@ -471,10 +471,11 @@ One more important negative result from the same pass:
       `libwordml12w.so` / `libwpsuofrw.so` / `libwpsmain.so`
     - queried object `+0x7a8`
       host-bound projection materialization
+      with at least one comments-side UOF bridge consumer
     - queried object `+0x7d0`
       UTF-16 text extraction in `libwpshtmlrw.so`
     - queried object `+0x7f0`
-      document-side command/feature materialization in `libwpsmain.so`
+      document-side routine/feature-state materialization in `libwpsmain.so`
   - strongest current helper-shape read:
     - a named extension/provider collection
     - `libwpsmain.so::_TxCreateApproximateFontCalculator(...)` scans helper

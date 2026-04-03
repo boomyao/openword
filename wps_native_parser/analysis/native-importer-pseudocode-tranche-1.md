@@ -1222,6 +1222,7 @@ Important points:
     - `libwpsmain.so`
       - `KTriggerRoutinesInfoSender::sendRoutinesInfo(...)`
         uses `Query(token) -> +0x7f0()`
+        and then calls `returned +0x60` to gate an existing `KCommand`
       - `_TxCreateApproximateFontCalculator(...)`
         uses `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
         with the return value consumed as a loop bound over helper-owned
@@ -1246,12 +1247,14 @@ Important points:
     - `+0x7a8(hostArg, outProjection)`
       in `libwordml12w.so` / `libwpsuofrw.so`
       looks like host-bound projection materialization
+      in `libwpsuofrw.so` the projection is then bridged into a comments-side
+      UOF path ending at `UofTextDocument::AddCommentsPart(bool)`
     - `+0x7d0(outUtf16)`
       in `libwpshtmlrw.so`
       concretely feeds UTF-16 text into `WStr`
     - `+0x7f0()`
       in `libwpsmain.so`
-      materializes a document-side command/feature surface
+      materializes a document-side routine/feature-state provider surface
   - `libwpsmain.so` now also contributes a concrete glossary-side object family:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`
