@@ -457,6 +457,17 @@ One more important negative result from the same pass:
       inherited `IDrawingUilHostLayer`
   - so the visible `KWpsDocumentLayer` C++ multiple-inheritance layout still
     does not provide a clean `IKWpsCoreDocument` landing point
+- `KTxGetCoreDocumentEvent` also no longer widens that path:
+  - its RTTI currently decodes through `IFilterEventNotify`, not through
+    `IKWpsCoreDocument`
+  - so it should be treated as a bridge/notification clue around
+    `GetCoreDocument()`, not as the implementer
+- meanwhile the current exported relocation surface in `libwpsmain.so` still
+  does not show an exported class/typeinfo directly referencing
+  `_ZTI16IKWpsCoreDocument`
+  - so the concrete `IKWpsCoreDocument` implementer currently looks more like a
+    hidden/non-exported object or an aggregation path than a visible exported
+    RTTI chain
 
 So the ownership picture is now:
 

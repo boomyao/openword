@@ -585,6 +585,12 @@ That combination is materially stronger than continuing on macOS alone.
             `IDrawingUilHostLayer(-0x120)` sub-vtables
           - so the current `IKWpsCoreDocument` read should not be collapsed
             into a visible `KWpsDocumentLayer` secondary interface yet
+        - nearby bridge clue refined:
+          - `KTxGetCoreDocumentEvent` currently decodes through
+            `IFilterEventNotify`, not `IKWpsCoreDocument`
+          - exported RTTI/relocation surface in `libwpsmain.so` still does not
+            show an obvious exported class directly inheriting
+            `IKWpsCoreDocument`
       - resolved-doc `+0xf0`
         - now best aligned with
           `OpenXmlPackage::GetIncBackupData(IStream**)`

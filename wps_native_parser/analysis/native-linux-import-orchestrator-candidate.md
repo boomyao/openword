@@ -624,6 +624,23 @@ Interpretation:
   - `GetCoreDocument()` may still land on some other concrete implementer or
     aggregation path, but it should no longer be explained as a visible
     `KWpsDocumentLayer` secondary interface without new evidence
+- one more nearby bridge clue also now looks narrower than before:
+  - `KTxGetCoreDocumentEvent` is still useful as a naming breadcrumb, but its
+    own RTTI no longer points at `IKWpsCoreDocument`
+  - `libwpsmain.so` relocation surface around `0x574cc10` shows
+    `typeinfo for KTxGetCoreDocumentEvent` using
+    `__si_class_type_info -> IFilterEventNotify`
+  - so that event object now reads as a notification-side bridge around
+    core-document lookup, not as the core-document implementer itself
+- the exported RTTI surface in `libwpsmain.so` is also now more constrained:
+  - the binary still exports `typeinfo name for IKWpsCoreDocument` and
+    `typeinfo for IKWpsCoreDocument`
+  - but the current exported relocation scan does not yet show any other
+    exported class/typeinfo directly referencing `_ZTI16IKWpsCoreDocument`
+  - so the current best read is:
+    - `IKWpsCoreDocument` remains a real interface-family clue
+    - but its concrete implementer is likely hidden, non-exported, or reached
+      through aggregation rather than through an obvious exported RTTI chain
 
 ## EndImport Deferred Flush Correction
 

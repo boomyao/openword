@@ -68,6 +68,16 @@
       sub-vtables at `-0x50` and `-0x120`
     - so `IKWpsCoreDocument` should now be pursued as some other implementer or
       aggregation path, not as the visible `KWpsDocumentLayer` C++ MI layout
+  - `KTxGetCoreDocumentEvent` has also narrowed:
+    - its RTTI currently decodes through `IFilterEventNotify`
+    - so it now reads as a bridge/notification clue around core-document
+      lookup, not as the `IKWpsCoreDocument` implementer
+  - `libwpsmain.so` still exposes `typeinfo for IKWpsCoreDocument`, but the
+    current exported relocation surface does not yet show any other exported
+    class/typeinfo directly referencing that interface
+    - current implication:
+      the concrete implementer is more likely hidden/non-exported or reached
+      through aggregation
 - Numbering is now one step more concrete than the old symbol-only read:
   - importer-side wrapper `0x4c15d0` now recovers:
     - `0x48b0d0 -> WordMainPart::GetNumberingPart()`

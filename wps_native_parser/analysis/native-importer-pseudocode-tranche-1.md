@@ -236,6 +236,17 @@ Observed shape:
   - so the currently visible `KWpsDocumentLayer` C++ multiple-inheritance
     layout does not leave an extra sub-vtable that naturally explains
     `IKWpsCoreDocument`
+- the nearby `KTxGetCoreDocumentEvent` clue is now narrower too:
+  - its RTTI decodes through `__si_class_type_info -> IFilterEventNotify`
+  - so it now reads as a notification/event bridge around core-document
+    retrieval, not as the `IKWpsCoreDocument` implementer itself
+- at the same time, the current exported relocation surface in
+  `libwpsmain.so` still does not show any exported class/typeinfo directly
+  referencing `_ZTI16IKWpsCoreDocument`
+  - so the concrete `IKWpsCoreDocument` implementer is now better framed as:
+    - hidden or non-exported
+    - or reached through aggregation/composition rather than a visible RTTI
+      inheritance chain
 - the resolved-document vtable family around that getter now cross-checks with:
   - `+0x58`
     - `OpenXmlPackage::GetCustomUiPart()`
