@@ -2,6 +2,59 @@
 
 ## Completed This Round
 
+- Recovered the first hidden Linux import-orchestrator candidate above the
+  previously recovered callback wrappers:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+  - confirmed a hidden `libwpsio.so` control path in the `0x48b2d0..0x48b95e`
+    region now looks like the main orchestration candidate
+  - key evidence:
+    - wraps `KTxDocumentImporter::BeginImport()` / `EndImport()`
+    - directly calls side-part wrappers:
+      - settings:
+        - `0x48b437 -> 0x4dbcd0`
+      - font table:
+        - `0x48b3db -> 0x4d91a0`
+        - `0x48b550 -> 0x4d91a0`
+      - people:
+        - `0x48b61b -> 0x4d8d90`
+      - custom XML / props traversal:
+        - `0x48b62a -> 0x4e9560`
+      - body:
+        - `0x48b3eb -> 0x4da8b0`
+        - `0x48b632 -> 0x4da8b0`
+      - customizations:
+        - `0x48b68e -> 0x4e9820`
+    - also calls command-bar / custom-ribbon-adjacent helpers:
+      - `0x48b69d -> 0x4ea3b0`
+      - `0x48b6a5 -> 0x4ea700`
+    - contains a nested glossary-like branch:
+      - `BeginImport -> settings -> font table -> body -> EndImport`
+  - concrete side-part wrapper results:
+    - people wrapper `0x4d8d90`
+      - `GetPeoplePart() -> WmlPeoplePart::Read(...) -> CachePerson(...)`
+    - font-table wrapper `0x4d91a0`
+      - `GetFontTablePart() -> WmlFontTablePart::Read(...)`
+      - then loops `FontTable::Count / GetFontByIdex`
+      - then lands through `KTxFonts` plus embedded-font import
+    - settings wrapper `0x4dbcd0`
+      - `GetSettingsPart() -> WmlSettingsPart::Read(...)`
+      - then helper `0x4dbe50` drives:
+        - `ImportCustomXmlSchema(...)`
+        - `ImportWriteProtectedInfo(...)`
+        - shape-default/layout handling
+    - customizations wrapper `0x4e9820`
+      - `GetCustomizationsPart() -> WmlCustomizationsPart::Read(...)`
+      - then iterates ACD/custom-ribbon payloads
+  - important negative result:
+    - exported `KTxDocumentImporter::ImportDocumentDatas(...)` at `0x4f1ae0`
+      is only a stub returning `0x80000001`
+    - the real desktop docx import entry therefore still looks hidden
+  - interpretation:
+    - the "caller above wrappers" gate is now materially passed
+    - the next missing layer is exact naming and phase-order recovery inside the
+      hidden driver, especially the styles branch
+
 - Recovered concrete Linux callback-consumer read callpaths above the
   `libkso.so` readers:
   - confirmed a shared owner-side `WordMainPart*` resolver helper in

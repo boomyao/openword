@@ -5,6 +5,7 @@ desktop build of WPS Office.
 
 See also:
 
+- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
 - `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
 - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
@@ -92,6 +93,22 @@ Update after the concrete wrapper-callpath pass:
     - `WordMainPart::Read(&stackCallback)`
 - a shared helper at `0x48b0d0` currently looks like the importer-side
   `WordMainPart*` resolver used by those wrappers
+
+Update after the first orchestration pass:
+
+- `libwpsio.so` now also exposes a hidden control path in the `0x48b2d0`
+  region that is stronger than any previous "caller above wrappers" candidate
+- that region directly calls:
+  - `BeginImport()`
+  - settings wrapper
+  - font-table wrapper
+  - people wrapper
+  - custom XML wrapper
+  - `_KDxBody`
+  - customizations wrapper
+  - `EndImport()`
+- it also contains a nested glossary-like branch with its own
+  `BeginImport -> settings -> font-table -> body -> EndImport` sequence
 
 ## Package Acquisition
 
@@ -407,7 +424,8 @@ Interpretation:
 - `wpsio` is not only a thin part-reader layer; it also carries a meaningful
   share of import and landing logic
 - the clearest next parser-first reverse path is now:
-  - caller above the recovered wrapper set:
+  - hidden orchestration candidate in the `0x48b2d0` region
+  - then the recovered wrapper set:
     - `_KDxBody`
     - `KDxComments`
     - `KDxFootEndnote`
@@ -468,15 +486,11 @@ That combination is materially stronger than continuing on macOS alone.
 
 - keep using `libkso.so` as the primary Linux read-side target
 - keep using `libwpsio.so` as the primary Linux importer/landing target
-- find the caller above the recovered wrapper set that actually orchestrates:
-  - styles
-  - comments
-  - notes
-  - header/footer parts
+- keep refining the hidden orchestration candidate in the `0x48b2d0` region
+- isolate the exact styles branch inside that orchestration layer
 - identify the same wrapper pattern for:
-  - styles
-  - settings
-  - font table
-  - people/customizations
+  - command-bar / custom-ribbon helpers around:
+    - `0x4ea3b0`
+    - `0x4ea700`
 - keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
   helpers across the Linux library set

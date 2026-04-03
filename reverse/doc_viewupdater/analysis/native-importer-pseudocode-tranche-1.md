@@ -17,6 +17,7 @@ get lost in later exploration.
 See also:
 
 - `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
+- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
 
 ## High-Level Result
 
@@ -48,6 +49,8 @@ Update after the next Linux pass:
   - "callback consumer RTTI exists"
   because several read paths are now visible end-to-end across library
   boundaries
+- a hidden control path in the `0x48b2d0` region of `libwpsio.so` now looks
+  like the first real orchestration candidate above those wrappers
 
 ## Upstream Read-Side Evidence
 
@@ -697,12 +700,14 @@ This tranche is enough to justify a second pseudo-source pass.
 
 The next useful work is:
 
-1. recover the orchestration layer above the newly recovered wrappers that
-   decides when to run:
+1. keep refining the now-visible orchestration candidate in the `0x48b2d0`
+   region that already calls:
+   - settings
+   - font table
+   - people
+   - custom XML
+   - customizations
    - `_KDxBody`
-   - `KDxComments`
-   - `KDxFootEndnote`
-   - `_KDxHeaderFooter`
 2. recover the section/paragraph helper callees reached from:
    - `ImportParagraph`
    - `ImportSection`
@@ -714,6 +719,4 @@ The next useful work is:
    - `_KDxBody`
 4. identify the same wrapper pattern for:
    - styles
-   - settings
-   - font table
-   - people/customizations
+   - command-bar / custom-ribbon side parts

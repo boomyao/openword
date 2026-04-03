@@ -4,6 +4,7 @@ This note records the current evidence for where WPS' Word file parsing lives.
 
 See also:
 
+- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
 - `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
@@ -273,6 +274,30 @@ It is now:
 
 - "who decides when to run the already recovered body/comments/notes/header-
   footer wrappers, and how does that orchestration connect to importer state?"
+
+The current Linux answer to that question is now:
+
+- a hidden `libwpsio.so` control path in the `0x48b2d0..0x48b95e` region is the
+  strongest orchestration candidate so far
+- that region directly wraps:
+  - `BeginImport()`
+  - side-part wrapper calls for:
+    - settings
+    - font table
+    - people
+    - custom XML
+    - customizations
+    - body
+  - `EndImport()`
+- it also contains a nested glossary-like branch with its own:
+  - `BeginImport()`
+  - settings
+  - font table
+  - body
+  - `EndImport()`
+
+So the missing layer is no longer abstract. It is now a concrete hidden
+orchestration candidate whose exact symbol identity still needs to be recovered.
 
 That path should recover:
 
