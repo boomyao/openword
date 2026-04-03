@@ -551,6 +551,88 @@ Important points:
 - there is a concrete importer-owned styles landing object
 - imported styles are then applied through a downstream helper call
 
+## Styles Wrapper Family (`0x495235 -> 0x4938b0 -> 0x4952d0`)
+
+Addresses:
+
+- owner-side cached entry:
+  - `0x495235`
+- wrapper body:
+  - `0x4938b0`
+- per-style field import helper:
+  - `0x4952d0`
+
+Pseudo-source, first pass:
+
+```cpp
+void Owner::RunStylesWrapper() {
+  auto wrapper = this->stylesWrapper1f0;
+
+  if (!wrapper) {
+    wrapper = new StylesWrapper();
+    wrapper->owner = this;
+    wrapper->stylesPart = resolveWordMainPart(this)->GetStylesPart();
+    wrapper->styles = nullptr;
+    this->stylesWrapper1f0 = wrapper;
+  }
+
+  wrapper->Run();
+}
+
+void StylesWrapper::Run() {
+  if (!this->stylesPart) {
+    return;
+  }
+
+  ownerPushObservedSidePart(this->owner, this->stylesPart);
+
+  if (!this->styles) {
+    this->styles = new WmlStyles();
+    this->stylesPart->Read(this->styles);
+  }
+
+  importDefaultRunPr(this->styles->GetDefRunPr());
+  importDefaultParagraphPr(this->styles->GetDefParagraphPr());
+  importLatentStyles(this->styles->GetLatenStyles());
+
+  auto count = this->styles->Count();
+  for (u32 i = 0; i < count; ++i) {
+    auto src = this->styles->GetByIndex(i);
+    UnknownDstStyle* dst = nullptr;
+
+    switch (src->kind34) {
+      case 0:
+        dst = this->scratchStyles.AddParaStyle();
+        break;
+      case 1:
+        dst = this->scratchStyles.AddRunStyle();
+        break;
+      case 2:
+        dst = this->scratchStyles.AddTableStyle();
+        break;
+      default:
+        continue;
+    }
+
+    copyStyleFields_4952d0(src, dst);
+  }
+
+  finalizeScratchStyles(this->owner, this->scratchStyles);
+}
+```
+
+Important points:
+
+- the styles path is now a concrete read-side wrapper family, not just a
+  landing object plus a symbol name
+- `WmlStylesPart::Read(...)`, `WmlStyles::Count()`, and
+  `WmlStyles::GetByIndex(...)` are now all directly visible in the same wrapper
+- style kind dispatch is currently recoverable as:
+  - `0 -> para style`
+  - `1 -> run style`
+  - `2 -> table style`
+- the remaining gap is the exact hidden-driver callsite above `0x495235`
+
 ## `KTxDocumentImporter::ImportParagraph(KTxParagraph*)`
 
 Address:
@@ -693,6 +775,63 @@ Important points:
 - foot/endnote import is delegated to a cached helper object
 - helper selection is mode-dependent
 - both variants reuse a shared importer-owned note state object at `[this + 0xe8]`
+
+## Custom-Ribbon Helper (`0x4ea3b0`)
+
+Address:
+
+- `0x4ea3b0` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+void HiddenDriver::ImportCustomRibbonFamily() {
+  if (blockedByImportFlags(this->state140)) {
+    return;
+  }
+
+  auto source = resolveRibbonSource58(this->resolvedDoc268);
+  int ribbonKind = 0;
+
+  if (!source) {
+    source = resolveRibbonSource60(this->resolvedDoc268);
+    ribbonKind = 1;
+  }
+
+  if (!source) {
+    return;
+  }
+
+  auto xmlStream = source->GetPrimaryStream();
+  if (ribbonKind != 0) {
+    this->host80->virt170(xmlStream);
+  } else {
+    this->host80->virt160(xmlStream);
+  }
+
+  auto ribbonTree = source->GetRibbonTree(/* constant WStr */);
+  for (auto node : ribbonTree) {
+    if (cancelRequested(this->observer158)) {
+      break;
+    }
+
+    auto imgPart = ribbonTree->GetImgPart(node->name);
+    auto imgStream = imgPart ? imgPart->OpenPrimaryStream() : nullptr;
+    this->host80->virt190(node->name.c_str(), imgStream);
+    release(imgStream);
+    release(imgPart);
+  }
+}
+```
+
+Important points:
+
+- this helper is now the strongest current candidate for the hidden-driver
+  inline path that corresponds to:
+  - `KTxDocumentImporter::ImportCustomRibbonPart(IStream*, int)`
+  - `KTxDocumentImporter::ImportCustomRibbonImage(WStr const&, IStream*)`
+- it is distinct from the parsed `WmlCustomizations -> KTxCommandBar` wrapper
+- it is also distinct from the JDE path
 
 ## Immediate Implications
 

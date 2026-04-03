@@ -44,7 +44,7 @@ current gap is now:
 
 - exact symbol/name recovery for that hidden control path
 - tighter phase-order recovery inside that control path
-- a clearer styles branch
+- final attribution for the remaining opaque stream helper at `0x4ea700`
 
 ## Hidden Driver Candidate
 
@@ -95,11 +95,11 @@ Current directly observed calls from the `0x48b2d0` region include:
 - `0x48b632 -> 0x4da8b0`
   - `_KDxBody` wrapper
 - `0x48b68e -> 0x4e9820`
-  - customizations wrapper
+  - parsed customizations / command-bar wrapper
 - `0x48b69d -> 0x4ea3b0`
-  - custom-ribbon / command-bar-adjacent helper
+  - custom-ribbon part/image helper
 - `0x48b6a5 -> 0x4ea700`
-  - stream-to-host side-part helper
+  - opaque stream-to-host helper, now known to be distinct from JDE import
 
 Interpretation:
 
@@ -271,48 +271,122 @@ Observed shape:
 - calls:
   - `WordMainPart::GetCustomizationsPart()`
   - `WmlCustomizationsPart::Read(WmlCustomizations*)`
-- then iterates customization payloads through:
+- then iterates parsed customization payloads through:
   - `WmlCustomizations::GetAcds()`
   - `WmlAcds::GetAcdByIndex(...)`
-- later branches resolve image parts through:
-  - `CustomRibbonUiPart::GetImgPart(...)`
-- and forward payloads into the host/import side
+- later branches build/import command-bar payloads through:
+  - `KTxCommandBar::AddKeyBinding(...)`
+  - importer-side command-bar landing helpers
 
 Interpretation:
 
 - customizations are now on the concrete orchestration map, not only on the
   symbol map
-- this is the clearest current hint that ribbon/command-bar style payloads are
-  already inside the same importer driver
+- this wrapper is now better understood as the parsed
+  `WmlCustomizations -> KTxCommandBar` path
+- it is adjacent to, but distinct from, the raw custom-ribbon XML/image path
+
+### Custom-Ribbon Helper
+
+Address:
+
+- `0x4ea3b0`
+
+Observed shape:
+
+- starts from the same hidden-driver-owned resolved document chain used by the
+  other side-part helpers
+- probes two sibling ribbon-like payload getters through virtual slots at
+  `+0x58` and `+0x60`
+- if a part is found, forwards a stream-like payload into the host sink through
+  virtual slots that line up with:
+  - `KTxDocumentImporter::ImportCustomRibbonPart(IStream*, int)`
+- later resolves image subparts through:
+  - `CustomRibbonUiPart::GetImgPart(WStr const&)`
+- and forwards those image streams into the same host sink through the slot
+  shape used by:
+  - `KTxDocumentImporter::ImportCustomRibbonImage(WStr const&, IStream*)`
+
+Interpretation:
+
+- `0x4ea3b0` is no longer just "command-bar-adjacent"
+- it now looks like the hidden-driver inline orchestration for:
+  - raw custom-ribbon XML
+  - custom-ribbon image payloads
+
+### Opaque Stream Helper
+
+Address:
+
+- `0x4ea700`
+
+Observed shape:
+
+- runs immediately after `0x4ea3b0` in the hidden driver
+- builds a fast in-memory stream
+- copies a payload into that stream through one resolved part object's virtual
+  methods
+- then forwards the resulting stream into the host sink through virtual slot
+  `+0x430`
+
+Important negative result:
+
+- this path is distinct from the separately recovered JDE wrapper:
+  - `0x4e94fa -> WordMainPart::GetJdeProjectPart()`
+  - `0x4e9526 -> KTxDocumentImporter::ImportJdeData(IStream*)`
+
+Interpretation:
+
+- `0x4ea700` is still a hidden driver side channel
+- but it should no longer be conflated with:
+  - JDE import
+  - the parsed `WmlCustomizations` wrapper
+  - the raw custom-ribbon XML/image helper
 
 ## Styles Status
 
-The styles branch is now better bounded, but still weaker than the side-part
-wrappers above.
+The styles branch is now materially stronger than in the previous pass.
 
 Current evidence:
 
-- helper `0x48baa0`
-  - lazily caches a small owner-bound object at `[this + 0x1f0]`
+- wrapper cache entry `0x495235`
+  - lazily caches a small owner-bound wrapper at `[this + 0x1f0]`
   - resolves:
     - `WordMainPart::GetStylesPart()`
-- top-level control path at `0x48b8d2`
-  - lazily allocates/caches a `KTxStyles`-shaped landing object at
-    `[this + 0x108]`
-  - calls helper:
-    - `0x50de20`
-- exported importer method:
+  - then jumps into:
+    - `0x4938b0`
+- wrapper body `0x4938b0`
+  - owner-push bookkeeping for the styles part
+  - lazy `WmlStyles` allocation
+  - `WmlStylesPart::Read(WmlStyles*)`
+  - default-style import through:
+    - `WmlStyles::GetDefRunPr()`
+    - `WmlStyles::GetDefParagraphPr()`
+    - `WmlStyles::GetLatenStyles()`
+  - style loop through:
+    - `WmlStyles::Count()`
+    - `WmlStyles::GetByIndex(...)`
+  - kind dispatch:
+    - `0 -> KTxStyles::AddParaStyle()`
+    - `1 -> KTxStyles::AddRunStyle()`
+    - `2 -> KTxStyles::AddTableStyle()`
+  - per-style field copy helper:
+    - `0x4952d0`
+- importer landing method:
   - `KTxDocumentImporter::ImportStyles(KTxStyles*)`
-  - remains locally defined at `0x4f2550`
+  - locally defined at `0x4f2550`
 
 Current interpretation:
 
-- the styles landing object and styles-part locator are both now visible
-- but the exact wrapper that joins:
+- the styles path is no longer only "better bounded"
+- there is now a concrete wrapper family joining:
   - `GetStylesPart()`
   - `WmlStylesPart::Read(...)`
-  - `KTxDocumentImporter::ImportStyles(...)`
-  is still not fully isolated
+  - `WmlStyles::Count / GetByIndex`
+  - `KTxStyles::Add*Style`
+  - the downstream importer-owned styles landing object
+- the remaining gap is the exact top-level hidden-driver callsite that invokes
+  this already recovered wrapper family
 
 ## Gate Impact
 
@@ -328,16 +402,18 @@ What is now concrete:
   - settings
   - custom XML
   - customizations
+- styles
+- raw custom-ribbon part/image import
 
 What is still missing:
 
 - exact symbol/name for the hidden driver
-- exact styles wrapper
 - cleaner phase ordering inside the top-level driver
+- final attribution for the opaque `0x4ea700` stream helper
 
 So the next gate should be phrased as:
 
 1. keep treating the `0x48b2d0` region as the main orchestration candidate
-2. isolate the styles wrapper that connects part-read to `ImportStyles(...)`
-3. decide whether `4ea3b0 / 4ea700` are command-bar/custom-ribbon helpers or a
-   different side channel
+2. isolate the exact hidden-driver callsite that invokes the already recovered
+   styles wrapper family
+3. attribute `0x4ea700` to a named importer-side host sink

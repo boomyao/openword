@@ -2,6 +2,37 @@
 
 ## Completed This Round
 
+- Refined the hidden Linux import-orchestrator candidate with concrete
+  `styles`, `customizations`, and `custom-ribbon` subpaths:
+  - updated:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+    - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - confirmed the styles wrapper family is now concrete:
+    - `0x495235 -> 0x4938b0 -> 0x4952d0`
+    - `GetStylesPart() -> WmlStylesPart::Read(...)`
+    - then `WmlStyles::Count / GetByIndex`
+    - then `KTxStyles::AddParaStyle / AddRunStyle / AddTableStyle`
+  - split the customization-side helpers into separate buckets:
+    - `0x4e9820`
+      - parsed `WmlCustomizations -> KTxCommandBar` wrapper
+      - lands through `KTxCommandBar` accumulation plus importer-side
+        command-bar helpers
+    - `0x4ea3b0`
+      - strongest current raw custom-ribbon XML/image helper
+      - lines up with `ImportCustomRibbonPart(...)` and
+        `ImportCustomRibbonImage(...)`
+    - `0x4ea700`
+      - still an opaque stream handoff
+      - but now explicitly distinct from JDE import
+  - corrected the JDE route:
+    - `0x4e94fa -> WordMainPart::GetJdeProjectPart()`
+    - `0x4e9526 -> KTxDocumentImporter::ImportJdeData(IStream*)`
+  - interpretation:
+    - the next gate is now the hidden-driver callsite above the styles family
+      plus final attribution for `0x4ea700`
+
 - Recovered the first hidden Linux import-orchestrator candidate above the
   previously recovered callback wrappers:
   - added:

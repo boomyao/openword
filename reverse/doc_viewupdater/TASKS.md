@@ -5,6 +5,43 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Refined the hidden Linux import-orchestrator candidate with concrete
+  `styles`, `customizations`, and `custom-ribbon` subpaths:
+  - updated:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+    - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - confirmed the styles wrapper family is no longer hypothetical:
+    - `0x495235 -> 0x4938b0 -> 0x4952d0`
+    - concrete read path:
+      - `WordMainPart::GetStylesPart()`
+      - `WmlStylesPart::Read(WmlStyles*)`
+      - `WmlStyles::Count() / GetByIndex(...)`
+      - `KTxStyles::AddParaStyle / AddRunStyle / AddTableStyle`
+  - tightened the customization-side split inside the hidden driver:
+    - `0x4e9820`
+      - parsed `WmlCustomizations -> KTxCommandBar` wrapper
+      - includes `GetCustomizationsPart() -> WmlCustomizationsPart::Read(...)`
+      - then lands command-bar data through `KTxCommandBar` accumulation plus
+        importer-side command-bar helpers
+    - `0x4ea3b0`
+      - strongest current helper for raw custom-ribbon XML/image import
+      - now aligns with:
+        - `ImportCustomRibbonPart(IStream*, int)`
+        - `ImportCustomRibbonImage(WStr const&, IStream*)`
+    - `0x4ea700`
+      - separate opaque stream handoff
+      - explicitly not the JDE path
+  - corrected the JDE route:
+    - `0x4e94fa -> WordMainPart::GetJdeProjectPart()`
+    - `0x4e9526 -> KTxDocumentImporter::ImportJdeData(IStream*)`
+  - interpretation:
+    - the next reverse gate is no longer "find the styles wrapper"
+    - it is now:
+      - isolate the hidden-driver callsite above the recovered styles family
+      - name the host sink behind `0x4ea700`
+
 - Recovered the first hidden Linux import-orchestrator candidate above the
   previously recovered callback wrappers:
   - added:

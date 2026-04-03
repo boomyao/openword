@@ -286,7 +286,8 @@ The current Linux answer to that question is now:
     - font table
     - people
     - custom XML
-    - customizations
+    - parsed customizations / command bars
+    - raw custom-ribbon part/image import
     - body
   - `EndImport()`
 - it also contains a nested glossary-like branch with its own:
@@ -298,6 +299,19 @@ The current Linux answer to that question is now:
 
 So the missing layer is no longer abstract. It is now a concrete hidden
 orchestration candidate whose exact symbol identity still needs to be recovered.
+
+One more important correction from the same pass:
+
+- the styles path is no longer only a symbol-level guess
+- Linux `libwpsio.so` now exposes a concrete wrapper family:
+  - `0x495235`
+  - `0x4938b0`
+  - `0x4952d0`
+- that family already shows:
+  - `WordMainPart::GetStylesPart()`
+  - `WmlStylesPart::Read(WmlStyles*)`
+  - `WmlStyles::Count() / GetByIndex(...)`
+  - `KTxStyles::AddParaStyle / AddRunStyle / AddTableStyle`
 
 That path should recover:
 

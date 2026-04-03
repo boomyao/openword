@@ -487,10 +487,13 @@ That combination is materially stronger than continuing on macOS alone.
 - keep using `libkso.so` as the primary Linux read-side target
 - keep using `libwpsio.so` as the primary Linux importer/landing target
 - keep refining the hidden orchestration candidate in the `0x48b2d0` region
-- isolate the exact styles branch inside that orchestration layer
-- identify the same wrapper pattern for:
-  - command-bar / custom-ribbon helpers around:
-    - `0x4ea3b0`
-    - `0x4ea700`
+- treat the styles branch as partially recovered rather than missing:
+  - `0x495235 -> 0x4938b0 -> 0x4952d0`
+  - `GetStylesPart -> WmlStylesPart::Read -> Count/GetByIndex -> Add*Style`
+- keep naming the remaining hidden-driver helpers:
+  - `0x4ea3b0`
+    - now strongest current custom-ribbon part/image helper
+  - `0x4ea700`
+    - opaque stream handoff still waiting for a named sink
 - keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
   helpers across the Linux library set
