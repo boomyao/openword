@@ -340,13 +340,28 @@ One more refinement from the same pass:
     - `AppPart::GetAppPr()`
     - `CorePart::GetCorePr()`
     - `CustomPart::GetCustomPrs()`
+    - `0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
 - that pushes the main-document import order closer to:
   - settings
   - theme
-  - metadata/app-core/custom-props
+  - metadata pack/import
   - font table
   - styles
   - body
+
+One more important negative result from the same pass:
+
+- the remaining opaque helper `0x4ea700` is still single-callsite:
+  - `0x48b6a5 -> 0x4ea700`
+- but its internal shape is now concrete:
+  - resolved-doc virtual getter:
+    - `+0xf0`
+  - stream extraction virtuals on the returned source:
+    - `+0x60`
+    - `+0x38`
+  - final host sink:
+    - `host80->virt430(stream)`
+- it still does not line up with a named importer method
 
 That path should recover:
 

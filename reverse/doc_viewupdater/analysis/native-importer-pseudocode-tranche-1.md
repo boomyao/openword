@@ -901,9 +901,21 @@ Important points:
   - `0x48b829`
     - nested glossary/docpart branch
 - `0x4e7760` is no longer just an unnamed neighbor:
-  - it now looks like the metadata/app-core/custom-props phase between
-    `settings/theme` and `font/styles`
+  - it now looks like the metadata/app-core/custom-props pack-and-import phase
+    between `settings/theme` and `font/styles`
+  - it ends with a direct:
+    - `ImportMeta(builtinAttrs, customAttrs)`
 - `0x4ea700` is still the largest unnamed side-channel on the full branch
+- but its shape is now tighter:
+  - single current callsite:
+    - `0x48b6a5 -> 0x4ea700`
+  - source acquisition through resolved-doc virtual slot:
+    - `+0xf0`
+  - stream materialization through source virtual slots:
+    - `+0x60`
+    - `+0x38`
+  - final host sink call:
+    - `host80->virt430(stream)`
 - the hidden driver is now best read as a real staged importer, not just a bag
   of adjacent wrappers
 
@@ -934,5 +946,6 @@ The next useful work is:
    - `KDxFootEndnote`
    - `_KDxBody`
 4. finish naming the remaining hidden-driver side channels:
-   - metadata/app-core/custom-props landing
+   - metadata path beyond `ImportMeta(...)`
+   - especially `ImportUser(...)` / `ImportDocVar(...)`
    - opaque `0x4ea700`

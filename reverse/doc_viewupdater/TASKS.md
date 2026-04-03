@@ -5,6 +5,33 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Closed the Linux metadata wrapper to a concrete importer landing edge:
+  - updated:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+    - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - confirmed `0x4e7760` is not merely metadata-adjacent:
+    - it gathers:
+      - `AppPart::GetAppPr()`
+      - `CorePart::GetCorePr()`
+      - `CustomPart::GetCustomPrs()`
+    - then lands them through:
+      - `0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
+  - tightened `0x4ea700` from “opaque helper” to a single-callsite stream
+    side-channel:
+    - `0x48b6a5 -> 0x4ea700`
+    - resolved-doc source getter via virtual slot `+0xf0`
+    - source stream extraction via virtual slots `+0x60` and `+0x38`
+    - final host sink via virtual slot `+0x430`
+  - interpretation:
+    - the metadata/app-core/custom-props segment is now materially closed to
+      `ImportMeta(...)`
+    - the next gap is no longer metadata landing identity
+    - it is:
+      - `ImportUser(...)` / `ImportDocVar(...)` ownership
+      - final naming for `0x4ea700`
+
 - Refined the hidden Linux import-driver phase order above the recovered
   `styles` family:
   - updated:

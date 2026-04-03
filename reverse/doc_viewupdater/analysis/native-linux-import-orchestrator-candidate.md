@@ -331,25 +331,41 @@ Observed shape:
   - `CustomPart::GetCustomPrs()`
 - then builds a long sequence of typed variant/property records from the
   returned app/core/custom property payloads
+- finally calls:
+  - `KTxDocumentImporter::ImportMeta(KAttributes*, KAttributes*)`
+  - directly visible at:
+    - `0x4e8c72 -> ImportMeta@plt`
+
+Direct downstream evidence from `ImportMeta(...)`:
+
+- loads builtin document properties through:
+  - `_kso_LoadBuildinDocumentproperties(...)`
+- then loads custom document properties through:
+  - `_kso_LoadCustomDocumentproperties(...)`
 
 Important current limit:
 
 - this wrapper still has not been tied to a direct callsite for:
-  - `KTxDocumentImporter::ImportMeta(...)`
   - `KTxDocumentImporter::ImportUser(...)`
   - `KTxDocumentImporter::ImportDocVar(...)`
 - so it should still be treated as:
-  - a concrete metadata/app-core/custom-props phase
-  - but not yet a fully named landing chain
+  - a concrete metadata/app-core/custom-props phase whose
+    `ImportMeta(...)` landing is now known
+  - but not yet the full owner of:
+    - user import
+    - docvar import
 
 Interpretation:
 
 - `0x4e7760` is no longer just an unnamed neighbor between settings and font
   table
-- it is now best understood as the hidden-driver metadata phase that harvests:
+- it is now best understood as the hidden-driver metadata pack-and-import
+  phase that harvests:
   - app properties
   - core properties
   - custom properties
+- and then lands them through:
+  - `KTxDocumentImporter::ImportMeta(...)`
 
 ### Customizations Wrapper
 
@@ -415,9 +431,16 @@ Address:
 Observed shape:
 
 - runs immediately after `0x4ea3b0` in the hidden driver
+- current direct callsite is still unique:
+  - `0x48b6a5 -> 0x4ea700`
 - builds a fast in-memory stream
-- copies a payload into that stream through one resolved part object's virtual
-  methods
+- asks the hidden-driver-owned resolved document object for an additional side
+  source through virtual slot:
+  - `+0xf0`
+- then copies a payload from that side source into the fast stream through the
+  source object's virtual methods:
+  - `+0x60`
+  - `+0x38`
 - then forwards the resulting stream into the host sink through virtual slot
   `+0x430`
 
@@ -434,6 +457,7 @@ Interpretation:
   - JDE import
   - the parsed `WmlCustomizations` wrapper
   - the raw custom-ribbon XML/image helper
+- and it still does not line up with a named importer method
 
 ## Styles Status
 
@@ -524,12 +548,13 @@ What is now concrete:
 What is still missing:
 
 - exact symbol/name for the hidden driver
-- fully named landing chain for the metadata/app-core/custom-props wrapper
 - final attribution for the opaque `0x4ea700` stream helper
 
 So the next gate should be phrased as:
 
 1. keep treating the `0x48b2d0` region as the main orchestration candidate
-2. keep refining phase order inside the main-document path, especially the
-   metadata/app-core/custom-props segment
-3. attribute `0x4ea700` to a named importer-side host sink
+2. keep expanding the now-concrete metadata chain beyond `ImportMeta(...)`,
+   especially toward:
+   - `ImportUser(...)`
+   - `ImportDocVar(...)`
+3. attribute `0x4ea700` to a named importer-side host sink or source part

@@ -502,6 +502,7 @@ That combination is materially stronger than continuing on macOS alone.
     - theme
   - `0x48b52b -> 0x4e7760`
     - metadata / app-core/custom-props
+    - now known to end at `ImportMeta(...)`
   - `0x48b550 -> 0x4d91a0`
     - font table
   - `0x48b558 -> 0x495210`
@@ -512,6 +513,10 @@ That combination is materially stronger than continuing on macOS alone.
   - `0x4ea3b0`
     - now strongest current custom-ribbon part/image helper
   - `0x4ea700`
-    - opaque stream handoff still waiting for a named sink
+    - still unnamed, but now known as a single-callsite stream handoff:
+      - `0x48b6a5 -> 0x4ea700`
+      - resolved-doc `+0xf0` source getter
+      - source `+0x60/+0x38` stream extraction
+      - host `+0x430` sink
 - keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
   helpers across the Linux library set
