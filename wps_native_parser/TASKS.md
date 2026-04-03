@@ -46,6 +46,16 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - `0x4ec001 / 0x4ec040` actually belong to
     `EndImport() -> 0x4ebe40`, which now looks like a deferred
     `SdtRev`-style flush
+- Closed the deferred owner object on that same branch from family-level to a
+  concrete importer object:
+  - `[this + 0xe0] -> KTxDocxSdtRevManager`
+  - recovered slot map:
+    - `+0x10 NewSdtRevStart`
+    - `+0x18 NewSdtRevEnd`
+    - `+0x20 DelSdtRevStart`
+    - `+0x30 AddSdtRevStart`
+    - `+0x38 AddSdtRevEnd`
+    - `+0x48 SetSdtRevValid`
 - Closed the neighboring `0x4ea3b0` branch to concrete raw custom-ribbon
   families:
   - `userCustomization`
@@ -72,7 +82,7 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
    final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
    that:
-   - `[this + 0xe0]` aligns with the `SdtRev` manager family
+   - `[this + 0xe0]` is concretely `KTxDocxSdtRevManager`
    - the stack-side descriptors line up with `GCPRange + kso::KPropertyBag`
    - `[this + 0x158]` separately aligns with the task/progress helper used by
      `SetTaskPartBeging(...)` and `SetTaskCompleted(...)`

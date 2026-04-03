@@ -586,6 +586,18 @@ Current concrete evidence:
 - `libwpsio.so` additionally exposes:
   - `IKSdtRevManager`
   - `KTxDocxSdtRevManager`
+- `_GetSdtRevManager()` / `AddSdtRev*()` / `SetSdtRevValid()` now show the
+  cache object being concretely allocated from vtable `0x5e6230 + 0x10`
+  as a `0x90`-byte manager with owner back-pointers at:
+  - `+0x80 -> importer`
+  - `+0x88 -> core document`
+- that manager's importer-side slot usage is now concrete:
+  - `vtable +0x10 -> NewSdtRevStart()`
+  - `vtable +0x18 -> NewSdtRevEnd()`
+  - `vtable +0x20 -> DelSdtRevStart(...)`
+  - `vtable +0x30 -> AddSdtRevStart(...)`
+  - `vtable +0x38 -> AddSdtRevEnd(...)`
+  - `vtable +0x48 -> SetSdtRevValid(...)`
 
 Observed `0x4ebe40` shape:
 
@@ -620,6 +632,9 @@ Observed `0x4ebe40` shape:
     - "query host for a shared main-thread/import-context service in the
       `IOMainThreadProc / ThreadLiteLib::KIOScheduler` neighborhood"
 - iterates manager-owned entries from the `%rdx` object
+- the `%rdx` object is no longer just "SdtRev-family-like":
+  - at the current evidence level it is the deferred-record store owned by
+    `KTxDocxSdtRevManager`
 - for each entry, conditionally converts up to two date/user slots
 - calls:
   - `KTxDocumentImporter::ImportUser(...)`
@@ -637,11 +652,12 @@ Interpretation:
 
 - the two recovered `ImportUser(...)` callsites are not settings-owned
 - they are currently best explained as part of an
-  `EndImport()`-time `SdtRev`/revision-like deferred flush
+  `EndImport()`-time deferred flush over `KTxDocxSdtRevManager` records
 - the remaining gap on this side is now:
   - the exact service/interface identity behind descriptor `0xf15f4`
   - the exact method name behind the returned interface slot `+0x48`
-  - the exact per-entry payload name, not the ownership of `ImportUser(...)`
+  - the exact per-entry record/payload name, not the ownership of
+    `ImportUser(...)`
 
 ## Styles Status
 

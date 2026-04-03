@@ -233,6 +233,16 @@ Observed shape:
   - `NewSdtRevEnd()`
   - `DelSdtRevStart(...)`
   - `DelSdtRevEnd(...)`
+- the cached object is no longer only family-level:
+  - importer-side allocation now matches a concrete `KTxDocxSdtRevManager`
+    instance rooted at vtable `0x5e6230 + 0x10`
+  - recovered manager-slot usage is:
+    - `+0x10 -> NewSdtRevStart()`
+    - `+0x18 -> NewSdtRevEnd()`
+    - `+0x20 -> DelSdtRevStart(...)`
+    - `+0x30 -> AddSdtRevStart(...)`
+    - `+0x38 -> AddSdtRevEnd(...)`
+    - `+0x48 -> SetSdtRevValid(...)`
 - `0x4ebe40` first probes importer field `[this + 0x158]`
   - that field now lines up with the task/progress helper used by:
     - `SetTaskPartBeging(...)`
@@ -254,7 +264,8 @@ Observed shape:
   main-thread/import-context service descriptor in the
   `IOMainThreadProc / ThreadLiteLib::KIOScheduler` neighborhood rather than a
   plain `IOMainThreadProc` string pointer
-- it iterates manager entries, resolves author ids through:
+- it iterates deferred `KTxDocxSdtRevManager` entries, resolves author ids
+  through:
   - `KTxDocumentImporter::ImportUser(...)`
 - the stack-side descriptor objects now align with:
   - `GCPRange`
@@ -266,10 +277,13 @@ Current interpretation:
 
 - the old "settings-owned ImportUser batch" reading was wrong
 - this helper is now best understood as an `EndImport()`-time deferred
-  `SdtRev` flush routed through a shared main-thread/import-context service
+  `KTxDocxSdtRevManager` flush routed through a shared
+  main-thread/import-context service
 - the remaining unknown is now:
   - the exact service/interface identity behind descriptor `0xf15f4`
   - the exact method name behind the returned interface slot `+0x48`
+  - the exact deferred-record type name carried through
+    `GCPRange + kso::KPropertyBag`
 
 ## Callback Surface
 

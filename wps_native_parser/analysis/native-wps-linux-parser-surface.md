@@ -123,6 +123,15 @@ Update after the first orchestration pass:
 - the `EndImport() -> 0x4ebe40` helper is now best read as a main-thread /
   scheduler-mediated deferred `SdtRev` flush, not as a settings-owned user
   import batch
+- the deferred owner object on that branch is now concrete:
+  - importer field `[this + 0xe0]` materializes as `KTxDocxSdtRevManager`
+  - recovered importer-side slot usage:
+    - `+0x10 NewSdtRevStart`
+    - `+0x18 NewSdtRevEnd`
+    - `+0x20 DelSdtRevStart`
+    - `+0x30 AddSdtRevStart`
+    - `+0x38 AddSdtRevEnd`
+    - `+0x48 SetSdtRevValid`
 - the shared service query behind that flush has also tightened:
   - descriptor `0xf15f4` is reused by `BeginImport()` and `EnterDocument(...)`
   - the best current reading is a shared
@@ -556,8 +565,8 @@ That combination is materially stronger than continuing on macOS alone.
       - host `+0x430` sink
   - `0x4ebe40`
     - no longer read as a settings/user batch helper
-    - now best explained as `EndImport()`-time deferred `SdtRev` flush
-      consuming `[this + 0xe0]`
+    - now best explained as `EndImport()`-time deferred
+      `KTxDocxSdtRevManager` flush consuming `[this + 0xe0]`
     - descriptor `0xf15f4` is now best read as a shared
       `IOMainThreadProc / ThreadLiteLib::KIOScheduler`-neighborhood service
       rather than a single exact scheduler class
@@ -568,6 +577,8 @@ That combination is materially stronger than continuing on macOS alone.
     - stack-side descriptors align with:
       - `GCPRange`
       - `kso::KPropertyBag`
+    - the main remaining unknown on this side is now the exact
+      service/method name behind the final `+0x48` dispatch
     - current service neighborhood now includes:
       - `IOMainThreadProc`
       - `KMainThreadProc`

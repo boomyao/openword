@@ -40,6 +40,15 @@
   - `0x4ec001 / 0x4ec040` are inside `0x4ebe40`, not inside the settings
     helper
   - `[this + 0xe0]` now aligns with the `SdtRev` manager family instead
+  - that owner object is now concrete on the importer side:
+    - `KTxDocxSdtRevManager`
+    - recovered slot map:
+      - `+0x10 NewSdtRevStart`
+      - `+0x18 NewSdtRevEnd`
+      - `+0x20 DelSdtRevStart`
+      - `+0x30 AddSdtRevStart`
+      - `+0x38 AddSdtRevEnd`
+      - `+0x48 SetSdtRevValid`
   - the flush now looks routed through a main-thread/scheduler-like service
     neighborhood:
     - `IOMainThreadProc`
@@ -84,8 +93,8 @@
     `OpenXmlPackage::GetIncBackupData(IStream**)`
   - `+0x100` remains the separately recovered custom-XML collection wrapper
 - `EndImport() -> 0x4ebe40` still lacks final service/interface and payload
-  names, even though the helper clearly looks like a deferred `SdtRev`-style
-  flush rather than a settings-owned user batch.
+  names, even though the helper is now concretely a deferred
+  `KTxDocxSdtRevManager` flush rather than a settings-owned user batch.
 - `numbering`, `fields`, `revisions`, `drawings`, and `math` are not yet closed
   at the same confidence level as `styles` and the basic body/comment/note
   slices.

@@ -367,6 +367,15 @@ One more refinement from the same pass:
   - `NewSdtRevEnd()`
   - `DelSdtRevStart(...)`
   - `DelSdtRevEnd(...)`
+- that field is no longer only family-level:
+  - importer-side allocation now concretely matches `KTxDocxSdtRevManager`
+  - recovered slot usage:
+    - `+0x10 -> NewSdtRevStart()`
+    - `+0x18 -> NewSdtRevEnd()`
+    - `+0x20 -> DelSdtRevStart(...)`
+    - `+0x30 -> AddSdtRevStart(...)`
+    - `+0x38 -> AddSdtRevEnd(...)`
+    - `+0x48 -> SetSdtRevValid(...)`
 - and `EndImport()` now appears to flush that deferred manager through:
   - `0x4f089b -> [this + 0xe0]`
   - `0x4f08a5 -> 0x4ebe40`
@@ -422,7 +431,7 @@ So the ownership picture is now:
 - deferred end-of-import side channel:
   - `EndImport() -> 0x4ebe40`
   - consumes `[this + 0xe0]`
-  - currently best read as an `SdtRev`/revision-like flush that uses
+  - currently best read as a deferred `KTxDocxSdtRevManager` flush that uses
     `ImportUser(...)` for author ids
   - first probes importer field `[this + 0x158]`
     - that field now lines up with the task/progress helper used by:
@@ -438,6 +447,8 @@ So the ownership picture is now:
   - the stack-side descriptor objects now align with:
     - `GCPRange`
     - `kso::KPropertyBag`
+  - the remaining unknown here is the final service/method name, not the owner
+    object anymore
   - surrounding RTTI/service neighborhood now includes:
     - `IOMainThreadProc`
     - `KMainThreadProc`
