@@ -580,6 +580,18 @@ Interpretation:
     - `GetThemeAgent() -> slot +0x1d8`
     - `GetChartHost() -> slot +0x690`
     - `_GetCoreMathMgr() -> slot +0x710`
+  - the current strongest interface-family candidate for that owner is now:
+    - `IKWpsCoreDocument`
+  - current evidence for that read:
+    - `libwpsmain.so` exports RTTI for `IKWpsCoreDocument`
+    - the same binary also exports RTTI/vtable for:
+      - `KTxGetCoreDocumentEvent`
+    - the same binary also exports:
+      - `KWpsThemeAgent`
+      - `KWpsChartHost`
+      - `KWpsMathMgr`
+    - those concrete classes match the neighboring importer wrappers already
+      recovered on the same owner object
 - the current family-level evidence also fits better with
   `KWpsIncBackupDirtyRecorder / KIncBackup*` than with ribbon/customization
   landing code

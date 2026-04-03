@@ -577,6 +577,8 @@ That combination is materially stronger than continuing on macOS alone.
       - `0x48b6a5 -> 0x4ea700`
       - importer field `[this + 0x80]`
         - now concretely matches `KTxDocumentImporter::GetCoreDocument()`
+        - strongest current interface-family candidate:
+          - `IKWpsCoreDocument`
       - resolved-doc `+0xf0`
         - now best aligned with
           `OpenXmlPackage::GetIncBackupData(IStream**)`

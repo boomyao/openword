@@ -45,6 +45,14 @@
     - `GetThemeAgent() -> +0x1d8`
     - `GetChartHost() -> +0x690`
     - `_GetCoreMathMgr() -> +0x710`
+  - strongest current interface-family candidate for that owner:
+    - `IKWpsCoreDocument`
+  - bridge clue in `libwpsmain.so`:
+    - `KTxGetCoreDocumentEvent`
+  - nearby concrete classes visible in `libwpsmain.so`:
+    - `KWpsThemeAgent`
+    - `KWpsChartHost`
+    - `KWpsMathMgr`
   - the remaining unknown on that branch is the exact sink name behind
     `GetCoreDocument() +0x430`
   - a direct projection onto the primary `KWpsDocumentLayer` vtable now has a

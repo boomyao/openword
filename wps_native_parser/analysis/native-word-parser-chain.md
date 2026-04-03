@@ -430,6 +430,12 @@ One more important negative result from the same pass:
     - `GetThemeAgent() -> +0x1d8`
     - `GetChartHost() -> +0x690`
     - `_GetCoreMathMgr() -> +0x710`
+  - strongest current interface-family candidate:
+    - `IKWpsCoreDocument`
+  - concrete neighbor classes visible in `libwpsmain.so`:
+    - `KWpsThemeAgent`
+    - `KWpsChartHost`
+    - `KWpsMathMgr`
 - but one direct host-owner shortcut now has a concrete negative result:
   - a naive projection onto the primary `KWpsDocumentLayer` vtable does not
     preserve the previously recovered neighboring slot semantics
@@ -499,7 +505,7 @@ So the ownership picture is now:
   - final sink:
     - `GetCoreDocument()` slot `+0x430`
   - current remaining gap:
-    - exact host sink name
+    - exact `IKWpsCoreDocument`-side sink name
   - current strongest semantic family:
     - inc-backup stream handoff
     - not another ribbon/customization importer

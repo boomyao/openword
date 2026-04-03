@@ -204,6 +204,18 @@ Observed shape:
     - `GetThemeAgent() -> coreDoc slot +0x1d8`
     - `GetChartHost() -> coreDoc slot +0x690`
     - `_GetCoreMathMgr() -> coreDoc slot +0x710`
+- the current strongest interface-family candidate for that core-document
+  object is now:
+  - `IKWpsCoreDocument`
+  - evidence:
+    - `libwpsmain.so` exposes concrete RTTI for `IKWpsCoreDocument`
+    - the same binary also exposes concrete concrete result classes for the
+      neighboring recovered wrappers:
+      - `KWpsThemeAgent`
+      - `KWpsChartHost`
+      - `KWpsMathMgr`
+    - that cluster fits the already recovered
+      `GetThemeAgent() / GetChartHost() / _GetCoreMathMgr()` wrapper family
 - the resolved-document vtable family around that getter now cross-checks with:
   - `+0x58`
     - `OpenXmlPackage::GetCustomUiPart()`

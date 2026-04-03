@@ -94,6 +94,10 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    incremental-backup stream handoff
    - importer field `[this + 0x80]` now concretely matches
      `KTxDocumentImporter::GetCoreDocument()`
+   - strongest current interface-family candidate for that owner:
+     `IKWpsCoreDocument`
+   - supporting bridge clue in `libwpsmain.so`:
+     `KTxGetCoreDocumentEvent`
    - resolved-doc slot `+0xf0` now best aligns with
      `OpenXmlPackage::GetIncBackupData(IStream**)`.
    - current best semantic read is a `Set/Load/ApplyIncBackupData(IStream*)`
