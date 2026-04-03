@@ -1,0 +1,267 @@
+# Native Callback Slot Map
+
+This note freezes the current Linux-side understanding of the
+`WmlContentCallBack` event surface and the importer-side classes that appear to
+consume it.
+
+See also:
+
+- `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+- `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+- `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+
+## Summary
+
+Three things are now materially clearer.
+
+1. `libkso.so` handler code exposes a concrete callback slot map for:
+   - comments
+   - footnotes
+   - endnotes
+   - header/footer parts
+   - the main document root
+2. `libwpsio.so` RTTI shows that concrete callback consumers exist on the
+   importer/landing side and cluster around:
+   - `KDxCommonContent`
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxBody`
+3. `WordMainPart::Read(WmlContentCallBack*)` currently looks like a main-part
+   reader for:
+   - the main document root token `0x380264`
+   - a glossary/docpart token `0x380265`
+
+That last point matters because it weakens the older working assumption that
+`WordMainPart::Read(...)` itself is the whole subpart orchestration loop.
+
+## Handler-Side Slot Map
+
+All offsets below are measured from the callback vtable slot usage observed in
+`libkso.so` handler code.
+
+### `CommentHandler`
+
+- root token `0x38024b`
+  - `StartElement(...)` calls callback slot `+0xe0`
+  - current interpretation: `EnterComments()`
+- comment token `0x38024a`
+  - `StartElement(...)` calls callback slot `+0xc8`
+  - current interpretation: `EnterComment(...)`
+- comment token `0x38024a`
+  - `EndElement(...)` calls callback slot `+0xd0`
+  - current interpretation: `LeaveComment()`
+- handler teardown/finalize path
+  - calls callback slot `+0xe8`
+  - current interpretation: `LeaveComments()`
+
+### `FootnoteHandler`
+
+- footnote token `0x38012c`
+  - `StartElement(...)` calls callback slot `+0xf0`
+  - current interpretation: `EnterFootnote(...)`
+- footnote token `0x38012c`
+  - `EndElement(...)` calls callback slot `+0x100`
+  - current interpretation: `LeaveFootnote()`
+
+### `EndnoteHandler`
+
+- endnote token `0x38012d`
+  - `StartElement(...)` calls callback slot `+0xf8`
+  - current interpretation: `EnterEndnote(...)`
+- endnote token `0x38012d`
+  - `EndElement(...)` calls callback slot `+0x108`
+  - current interpretation: `LeaveEndnote()`
+
+### `HdrFtrHandler`
+
+- start path normalizes token `0x38024e / 0x38024f`
+  - `StartElement(...)` calls callback slot `+0x110`
+  - current interpretation: `EnterHeaderFooter()`
+- matching end path for `0x38024e / 0x38024f`
+  - `EndElement(...)` calls callback slot `+0x118`
+  - current interpretation: `LeaveHeaderFooter()`
+
+### `DocumentHandler`
+
+- document root token `0x380264`
+  - start path first inspects attribute token `0x510002`
+  - it stores the result into a handler-private flag at `handler + 0x108`
+  - then calls callback slot `+0x120`
+  - current interpretation: `EnterDocument()`
+- document root token `0x380264`
+  - `EndElement(...)` calls callback slot `+0x128`
+  - current interpretation: `LeaveDocument()`
+
+## Base Symbol-Order Check
+
+The `libkso.so` exported base `WmlContentCallBack::*` order around
+`0x4e2e000..0x4e2e260` is consistent with the handler-side interpretation above.
+
+Relevant suffix of the exported order:
+
+- `EnterComment`
+- `LeaveComment`
+- `AddCommentEx`
+- `EnterComments`
+- `LeaveComments`
+- `EnterFootnote`
+- `EnterEndnote`
+- `LeaveFootnote`
+- `LeaveEndnote`
+- `EnterHeaderFooter`
+- `LeaveHeaderFooter`
+- `EnterDocument`
+- `LeaveDocument`
+- `AddDocpart`
+
+This gives a stable semantic naming surface for the slot offsets already seen
+in handler disassembly.
+
+## Importer-Side Callback Consumers
+
+`libwpsio.so` now gives enough RTTI to pin several callback-side landing classes
+to the importer side.
+
+### `KDxCommonContent`
+
+- vtable:
+  - `0x5e0028`
+- typeinfo:
+  - `0x5e0170`
+- base RTTI pointer:
+  - `0x5e0180 -> typeinfo for WmlContentCallBack`
+
+Interpretation:
+
+- `KDxCommonContent` derives directly from `WmlContentCallBack`
+- it is currently the clearest shared callback-consumer base on the importer
+  side
+
+### `KDxComments`
+
+- vtable:
+  - `0x5dfec8`
+- typeinfo:
+  - `0x5e0010`
+- base RTTI pointer:
+  - `0x5e0020 -> typeinfo for KDxCommonContent`
+
+Interpretation:
+
+- `KDxComments` is not a free-floating helper
+- it sits directly on the callback/landing inheritance chain:
+  - `KDxComments -> KDxCommonContent -> WmlContentCallBack`
+
+### `KDxFootEndnote`
+
+- vtable:
+  - `0x5e0368`
+- typeinfo:
+  - `0x5e04b0`
+- base RTTI pointer:
+  - `0x5e04c0 -> typeinfo for WmlContentCallBack`
+
+Interpretation:
+
+- note import has its own direct callback consumer instead of only inheriting
+  through `KDxCommonContent`
+
+### `_KDxBody`
+
+- vtable:
+  - `0x5e1220`
+- typeinfo:
+  - `0x5e1368`
+- base RTTI pointer:
+  - `0x5e1378 -> typeinfo for KDxCommonContent`
+
+Interpretation:
+
+- body/document-content import also appears to land through the same callback
+  lineage:
+  - `_KDxBody -> KDxCommonContent -> WmlContentCallBack`
+
+## Importer Helper Construction
+
+The importer-side helper constructors are now clearer than before even though
+they are not themselves the callback subclasses.
+
+### `_GetSectionImporter()`
+
+At `0x4f2840` in `libwpsio.so`:
+
+- lazily allocates a `0x20`-byte helper
+- writes a primary vtable from GOT slot:
+  - `0x5e6350 -> vtable for KTxSectionImporter`
+- caches it in:
+  - `[this + 0x180]`
+
+Interpretation:
+
+- normal section import is delegated to a concrete section-import helper rather
+  than handled inline
+
+### `_GetFootEndnoteImporter()`
+
+At `0x4f3d90` in `libwpsio.so`:
+
+- allocates a `0x50`-byte helper when `[this + 0x128]` is empty
+- initially writes a base vtable from:
+  - `0x5e6360 -> vtable for KTxFootEndnoteImporter`
+- then overwrites the primary vtable according to `[this + 0x8]`:
+  - `0x5e6368 -> vtable for KTxUofFootEndnoteImporter` when mode
+    `== 0x3010002b`
+  - `0x5e6370 -> vtable for KTxDocxFootEndnoteImporter` otherwise
+- reuses or creates shared note state at:
+  - `[this + 0xe8]`
+
+Interpretation:
+
+- foot/endnote handling is a true helper hierarchy, not a single flat helper
+- mode switching between UOF and Docx note import is explicit in constructor
+  shape
+
+## Role Correction For `WordMainPart::Read(...)`
+
+`WordMainPart::Read(WmlContentCallBack*)` in `libkso.so` currently looks like a
+single main-part reader, not yet the full part-orchestration loop.
+
+Current evidence:
+
+- main document path goes through token:
+  - `0x380264`
+- glossary/docpart path goes through token:
+  - `0x380265`
+- the glossary branch first calls:
+  - `WordProcessDocument::GetGlossaryPartUrlWithIndex(WStr const&)`
+- the normal branch builds a `DocumentHandler`-style object and then calls
+  `OpenXmlPart::Read(...)`
+
+Current interpretation:
+
+- `WordMainPart::Read(...)` is probably responsible for reading one main part:
+  - document body
+  - or glossary/docpart body
+- the orchestration layer that decides when to traverse:
+  - styles
+  - comments
+  - notes
+  - header/footer parts
+  - people/customizations/settings/font table
+  likely lives above this function
+
+## Immediate Reverse Implication
+
+The next implementation-reconstruction target should no longer be phrased as
+"make `WordMainPart::Read(...)` produce a whole subpart-read order."
+
+The tighter target is:
+
+1. find the caller that constructs the concrete callback object
+2. find the caller above `WordMainPart::Read(...)` that orchestrates side-part
+   reads
+3. connect those callers to the importer-side landing classes:
+   - `KDxCommonContent`
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxBody`

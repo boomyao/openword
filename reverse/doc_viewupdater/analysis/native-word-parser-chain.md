@@ -4,6 +4,7 @@ This note records the current evidence for where WPS' Word file parsing lives.
 
 See also:
 
+- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
 - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
@@ -34,6 +35,7 @@ The strongest write-side candidates are:
 The strongest Linux-side equivalents under `/opt/kingsoft/wps-office/office6/`
 are:
 
+- `libkso.so`
 - `libwpsxmlrw.so`
 - `libwpsio.so`
 - `libwpsmain.so`
@@ -43,13 +45,29 @@ are:
 The current desktop-first reverse picture is therefore:
 
 - macOS: good for local runtime validation and framework dependency shape
-- Linux: better for static parser/import reconstruction because `libwpsio.so`
-  exposes:
+- Linux: better for static parser/import reconstruction because the combined
+  `libkso.so + libwpsio.so` surface exposes:
   - `WordMainPart::Read(WmlContentCallBack*)`
   - `Wml*Part::Read(...)`
   - `WmlContentCallBack::*`
   - `KTxDocumentImporter::*`
+  - concrete callback-consumer RTTI for:
+    - `KDxCommonContent`
+    - `KDxComments`
+    - `KDxFootEndnote`
+    - `_KDxBody`
   - many `KDy*` types
+
+The current Linux role split is now:
+
+- `libkso.so`
+  - `WordMainPart::Read(WmlContentCallBack*)`
+  - `Wml*Part::Read(...)`
+  - `WmlContentCallBack::*`
+- `libwpsio.so`
+  - `KTxDocumentImporter::*`
+  - `KTx*Importer` helper construction
+  - `KDx* / KDy*` landing and transform types
 
 ## Layering
 
@@ -185,28 +203,43 @@ At the framework capability level, the important native modules are still:
 
 At the concrete reverse-entry level, the best current path is:
 
-1. `wpsio`
-   - `KTxDocumentImporter`
+1. Linux `libkso.so`
    - `WordMainPart::Read(...)`
    - `Wml*Part::Read(...)`
    - `WmlContentCallBack::*`
-2. `wpscore`
+2. Linux `libwpsio.so`
+   - `KTxDocumentImporter`
+   - `KTxSectionImporter`
+   - `KTxFootEndnoteImporter` / `KTxDocxFootEndnoteImporter`
+   - `KDxCommonContent`
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxBody`
+3. `wpscore`
    - `KDx*` / `KDy*` helpers
    - `KTxImportDocumet`
    - `KWpsDocumentFactory`
    - `KWpsTextStreamLayerImpl`
-3. `wpsxmlrw`
+4. `wpsxmlrw`
    - `KXml*` handlers
-4. `ziparchive`
+5. `ziparchive`
    - unzip/package access
 
 At the desktop-cross-target level, the most informative static reverse targets
 are now:
 
-1. Linux `libwpsio.so`
-2. macOS `wpsio.framework`
-3. Linux `libwpsxmlrw.so`
-4. Linux `libwordml12w.so`
+1. Linux `libkso.so`
+2. Linux `libwpsio.so`
+3. macOS `wpsio.framework`
+4. Linux `libwpsxmlrw.so`
+5. Linux `libwordml12w.so`
+
+One important role correction from the current Linux pass:
+
+- `WordMainPart::Read(...)` currently looks like a main document / glossary
+  part reader keyed by tokens `0x380264` and `0x380265`
+- it is not yet proven to be the whole side-part orchestration loop for
+  styles/comments/notes/header-footer traversal
 
 That path should recover:
 

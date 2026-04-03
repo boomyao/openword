@@ -5,6 +5,49 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Recovered the Linux callback slot map and narrowed the concrete
+  importer-side callback consumers:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
+  - confirmed handler-side callback dispatch in `libkso.so`:
+    - `CommentHandler`
+      - `0x38024b -> +0xe0 -> EnterComments()`
+      - `0x38024a -> +0xc8 -> EnterComment(...)`
+      - `0x38024a -> +0xd0 -> LeaveComment()`
+      - finalize -> `+0xe8 -> LeaveComments()`
+    - `FootnoteHandler`
+      - `0x38012c -> +0xf0 -> EnterFootnote(...)`
+      - `0x38012c -> +0x100 -> LeaveFootnote()`
+    - `EndnoteHandler`
+      - `0x38012d -> +0xf8 -> EnterEndnote(...)`
+      - `0x38012d -> +0x108 -> LeaveEndnote()`
+    - `HdrFtrHandler`
+      - `0x38024e / 0x38024f -> +0x110 / +0x118`
+    - `DocumentHandler`
+      - `0x380264 -> +0x120 / +0x128`
+      - with attribute probe on token `0x510002`
+  - confirmed importer-side callback/landing RTTI in `libwpsio.so`:
+    - `KDxCommonContent -> WmlContentCallBack`
+    - `KDxComments -> KDxCommonContent`
+    - `KDxFootEndnote -> WmlContentCallBack`
+    - `_KDxBody -> KDxCommonContent`
+  - confirmed importer helper construction points:
+    - `_GetSectionImporter()` lazily allocates `KTxSectionImporter`
+    - `_GetFootEndnoteImporter()` constructs:
+      - `KTxFootEndnoteImporter`
+      - then chooses `KTxUofFootEndnoteImporter` or
+        `KTxDocxFootEndnoteImporter`
+  - corrected the current read-side role of `WordMainPart::Read(...)`:
+    - token `0x380264` is the main document path
+    - token `0x380265` is the glossary/docpart path
+    - it should currently be treated as a main-part reader rather than the
+      whole side-part orchestration loop
+  - interpretation:
+    - the concrete callback sink is no longer abstract; it is narrowed to
+      importer-side `KDx*` landing classes
+    - the next missing link is now the caller that constructs those callback
+      objects and feeds them into the upstream read chain
+
 - Recovered the first implementation-level pseudo-source tranche and closed the
   missing Linux read-side definition owner:
   - added:
@@ -45,8 +88,8 @@ Keep it updated as new evidence lands.
       - `libkso.so`: read-side definitions
       - `libwpsio.so`: importer-side landing definitions
     - the remaining gap is no longer "where is `WordMainPart::Read` defined"
-    - the remaining gap is reducing `WordMainPart::Read` and the handler classes
-      into a concrete subpart-read order and callback dispatch map
+    - the remaining gap is finding the caller above `WordMainPart::Read(...)`
+      that orchestrates side-part reads and wires concrete callback consumers
 
 - Probed the first implementation-reconstruction gate against Linux
   `libwpsio.so` and confirmed the route is no longer class-name-only:
@@ -3410,9 +3453,14 @@ Keep it updated as new evidence lands.
 ## Active
 
 - Keep pushing the implementation-reconstruction route past the current gate:
-  - reduce `WordMainPart::Read(...)` to a concrete subpart-read order
-  - map handler classes like `CommentHandler` / `FootnoteHandler` to callback
-    event slots
+  - find the caller above `WordMainPart::Read(...)` that orchestrates side-part
+    reads
+  - find where concrete callback objects of:
+    - `KDxCommonContent`
+    - `KDxComments`
+    - `KDxFootEndnote`
+    - `_KDxBody`
+    are constructed and passed into the read chain
   - chase importer helper callees reached from:
     - `ImportParagraph`
     - `ImportSection`
@@ -3424,9 +3472,10 @@ Keep it updated as new evidence lands.
   - `KTxDocumentImporter::ImportParagraph`
   - `KTxDocumentImporter::ImportSection`
 - Keep the next implementation-reconstruction gate tight:
-  - find the real definition owner of `WordMainPart::Read(...)`
-  - find the real definition owner of `WmlContentCallBack::*`
   - connect one upstream read path to one importer-side write path
+  - upgrade the current RTTI-level callback evidence into constructor/call-site
+    evidence
+  - find the orchestration layer above `WordMainPart::Read(...)`
 - Keep the parser-first reverse target grounded in both desktop builds instead
   of only the local macOS app:
   - Linux `libwpsio.so` is now the strongest static parser/import surface
@@ -3435,6 +3484,7 @@ Keep it updated as new evidence lands.
 - Keep tightening the parser-first reverse path around the cross-platform
   desktop spine:
   - `wpsxmlrw / libwpsxmlrw.so`
+  - `kso / libkso.so`
   - `wpsio / libwpsio.so`
   - `wordml12w / libwordml12w.so`
   - then the remaining `KDx* / KDy*` landing helpers

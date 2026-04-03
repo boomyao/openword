@@ -14,6 +14,10 @@ This is still an early tranche. The point is not to claim full semantic
 reconstruction, but to freeze the first function-body-level shapes before they
 get lost in later exploration.
 
+See also:
+
+- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
+
 ## High-Level Result
 
 The vertical slice is now materially clearer:
@@ -61,6 +65,11 @@ Important observation:
 - the base `WmlContentCallBack::*` methods in `libkso.so` are mostly empty stubs
 - that means actual import behavior should live in callback subclasses or other
   objects reached through the callback vtable surface
+- current RTTI evidence in `libwpsio.so` narrows those concrete consumers to:
+  - `KDxCommonContent`
+  - `KDxComments`
+  - `KDxFootEndnote`
+  - `_KDxBody`
 
 ## Part Reader Shape
 
@@ -161,6 +170,31 @@ Interpretation:
   - altChunk
   - section properties
   - structured document tags
+- the real landing behavior should now be sought in importer-side `KDx*`
+  subclasses rather than in the base callback itself
+
+## Role Correction For `WordMainPart::Read(...)`
+
+The current read-side interpretation has tightened since the first tranche.
+
+Observed in `libkso.so`:
+
+- one branch parses token:
+  - `0x380264`
+- the other branch parses token:
+  - `0x380265`
+- the `0x380265` branch first calls:
+  - `WordProcessDocument::GetGlossaryPartUrlWithIndex(WStr const&)`
+
+Current interpretation:
+
+- `WordMainPart::Read(WmlContentCallBack*)` currently looks like a reader for:
+  - the main document body
+  - or a glossary/docpart body
+- it does not yet look like the whole "read styles/comments/notes/header-footer
+  in order" orchestration site
+- the orchestration layer for `GetStylesPart / GetCommentsPart / ...` probably
+  lives above this function
 
 ## Importer-Side Field Sketch
 
@@ -459,5 +493,14 @@ The next useful work is:
    - `FootnoteHandler`
    - `EndnoteHandler`
    - `HdrFtrHandler`
-3. reduce `WordMainPart::Read(...)` from "large dispatcher" into a concrete
-   subpart-read order
+3. find the caller above `WordMainPart::Read(...)` that decides when to read:
+   - styles
+   - comments
+   - notes
+   - header/footer parts
+4. connect that caller to the concrete callback consumers now visible in
+   `libwpsio.so`:
+   - `KDxCommonContent`
+   - `KDxComments`
+   - `KDxFootEndnote`
+   - `_KDxBody`

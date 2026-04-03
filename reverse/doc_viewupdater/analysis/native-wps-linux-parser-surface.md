@@ -5,6 +5,7 @@ desktop build of WPS Office.
 
 See also:
 
+- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
 - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
@@ -16,24 +17,31 @@ The Linux desktop package is a better parser reverse target than the installed
 macOS build.
 
 - it is still a stripped native release build, not source code
-- but `libwpsio.so` preserves a denser parser/import symbol surface than the
-  macOS `wpsio.framework`
+- but the combined `libkso.so + libwpsio.so` surface preserves a denser
+  parser/import picture than the macOS `wpsio.framework` alone
 - the desktop module split remains stable across platforms:
   - XML handlers in `libwpsxmlrw.so`
-  - OOXML part traversal plus importer surface in `libwpsio.so`
+  - read-side OOXML traversal in `libkso.so`
+  - importer surface in `libwpsio.so`
   - write-side part construction in `libwordml12w.so`
 
 The strongest Linux-side parser/import spine visible so far is:
 
 1. `libwpsxmlrw.so`
    - `KXml*` SAX/handler infrastructure
-2. `libwpsio.so`
+2. `libkso.so`
    - `WordMainPart::Read(...)`
    - `Wml*Part::Read(...)`
    - `WmlContentCallBack::*`
+3. `libwpsio.so`
    - `KTxDocumentImporter::*`
+   - concrete callback-consumer RTTI:
+     - `KDxCommonContent`
+     - `KDxComments`
+     - `KDxFootEndnote`
+     - `_KDxBody`
    - `KDy*` landing and transform objects
-3. `libwordml12w.so`
+4. `libwordml12w.so`
    - `WordMainPart::Add*Part(...)`
    - write/persist helpers
 
@@ -48,6 +56,24 @@ Update after the first implementation-reconstruction pass:
 - so the current Linux vertical slice is:
   - `libkso.so`: read-side definitions
   - `libwpsio.so`: importer/landing definitions
+
+Update after the callback-slot / RTTI pass:
+
+- handler-side callback dispatch is now concretely mapped for:
+  - comments
+  - footnotes
+  - endnotes
+  - header/footer
+  - document root entry/leave
+- `libwpsio.so` RTTI now shows concrete callback consumers on the landing side:
+  - `KDxCommonContent -> WmlContentCallBack`
+  - `KDxComments -> KDxCommonContent`
+  - `KDxFootEndnote -> WmlContentCallBack`
+  - `_KDxBody -> KDxCommonContent`
+- `WordMainPart::Read(...)` should currently be read as:
+  - a main document reader for token `0x380264`
+  - or a glossary/docpart reader for token `0x380265`
+  rather than the whole subpart orchestration loop
 
 ## Package Acquisition
 
@@ -190,6 +216,46 @@ Part readers:
 - `WmlContentCallBack::GetLastSectionPr()`
 - `WmlContentCallBack::GetNextParagraph()`
 
+Handler-side dispatch is now concrete enough to map the following slots:
+
+- `CommentHandler`
+  - `0x38024b -> +0xe0 -> EnterComments()`
+  - `0x38024a -> +0xc8 -> EnterComment(...)`
+  - `0x38024a -> +0xd0 -> LeaveComment()`
+  - finalize -> `+0xe8 -> LeaveComments()`
+- `FootnoteHandler`
+  - `0x38012c -> +0xf0 -> EnterFootnote(...)`
+  - `0x38012c -> +0x100 -> LeaveFootnote()`
+- `EndnoteHandler`
+  - `0x38012d -> +0xf8 -> EnterEndnote(...)`
+  - `0x38012d -> +0x108 -> LeaveEndnote()`
+- `HdrFtrHandler`
+  - `0x38024e / 0x38024f -> +0x110 -> EnterHeaderFooter()`
+  - `0x38024e / 0x38024f -> +0x118 -> LeaveHeaderFooter()`
+- `DocumentHandler`
+  - `0x380264 -> +0x120 -> EnterDocument()`
+  - `0x380264 -> +0x128 -> LeaveDocument()`
+
+### Concrete callback consumers
+
+`libwpsio.so` now shows importer-side callback/landing classes rather than only
+names in strings:
+
+- `KDxCommonContent`
+  - direct base: `WmlContentCallBack`
+- `KDxComments`
+  - direct base: `KDxCommonContent`
+- `KDxFootEndnote`
+  - direct base: `WmlContentCallBack`
+- `_KDxBody`
+  - direct base: `KDxCommonContent`
+
+Interpretation:
+
+- the base callback in `libkso.so` is not where the real import behavior lives
+- the concrete event sinks are now narrowed to `KDx*` landing classes in
+  `libwpsio.so`
+
 ### Importer surface
 
 Unlike the current macOS note, Linux exposes `KTxDocumentImporter` as actual
@@ -219,6 +285,13 @@ future parity work:
 - `KTxMathMgr_Import`
 - `KTxAltChunkImporter_Import`
 - `KTxCustomXmlPartImporter_Import`
+
+Helper-construction evidence now also confirms:
+
+- `_GetSectionImporter()` lazily allocates a `KTxSectionImporter`
+- `_GetFootEndnoteImporter()` lazily allocates a mode-dependent helper:
+  - `KTxFootEndnoteImporter`
+  - then `KTxUofFootEndnoteImporter` or `KTxDocxFootEndnoteImporter`
 
 ### Landing / transform layer overlap
 
@@ -251,9 +324,11 @@ Interpretation:
 - `wpsio` is not only a thin part-reader layer; it also carries a meaningful
   share of import and landing logic
 - the clearest next parser-first reverse path is now:
+  - caller above `WordMainPart::Read`
   - `WordMainPart::Read`
   - `Wml*Part::Read`
   - `WmlContentCallBack`
+  - `KDxCommonContent / KDxComments / KDxFootEndnote / _KDxBody`
   - `KTxDocumentImporter`
   - then the surviving `KDy*` integration layer
 
@@ -304,10 +379,14 @@ That combination is materially stronger than continuing on macOS alone.
 
 ## Next Targets
 
-- keep using `libwpsio.so` as the primary Linux parser target
-- inspect where `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
-  helpers live across the Linux library set
-- inspect whether `libwpsmain.so`, `libdocwriter.so`, or other office6
-  libraries retain additional importer-side method names
-- use the Linux method surface to tighten the TypeScript parser roadmap and the
-  future WPS behavior-diff checklist
+- keep using `libkso.so` as the primary Linux read-side target
+- keep using `libwpsio.so` as the primary Linux importer/landing target
+- find the caller above `WordMainPart::Read(...)` that actually orchestrates:
+  - styles
+  - comments
+  - notes
+  - header/footer parts
+- find where concrete callback objects of the `KDx*` landing classes are
+  constructed and passed into that read chain
+- keep chasing `KDxStyles`, `KDyNumbering`, `KDyFieldMgr`, and more drawing
+  helpers across the Linux library set
