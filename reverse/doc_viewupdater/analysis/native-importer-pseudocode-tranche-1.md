@@ -631,7 +631,11 @@ Important points:
   - `0 -> para style`
   - `1 -> run style`
   - `2 -> table style`
-- the remaining gap is the exact hidden-driver callsite above `0x495235`
+- hidden-driver callsites are now directly visible:
+  - `0x48b3e3 -> 0x495210`
+  - `0x48b558 -> 0x495210`
+  - `0x48b829 -> 0x495210`
+- the remaining gap is now phase meaning, not caller existence
 
 ## `KTxDocumentImporter::ImportParagraph(KTxParagraph*)`
 

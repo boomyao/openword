@@ -5,6 +5,24 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Recovered the hidden-driver callsites above the already known Linux styles
+  wrapper family:
+  - updated:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+    - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - confirmed `0x495210` is the observer-gated entry into the cached styles
+    wrapper rooted at `0x495235`
+  - confirmed three hidden-driver callsites:
+    - `0x48b3e3 -> 0x495210`
+    - `0x48b558 -> 0x495210`
+    - `0x48b829 -> 0x495210`
+  - interpretation:
+    - the project is no longer missing proof that styles import is orchestrated
+      from the same hidden driver as font/settings/body
+    - the next styles-side question is phase meaning, not caller existence
+
 - Refined the hidden Linux import-orchestrator candidate with concrete
   `styles`, `customizations`, and `custom-ribbon` subpaths:
   - updated:

@@ -490,6 +490,10 @@ That combination is materially stronger than continuing on macOS alone.
 - treat the styles branch as partially recovered rather than missing:
   - `0x495235 -> 0x4938b0 -> 0x4952d0`
   - `GetStylesPart -> WmlStylesPart::Read -> Count/GetByIndex -> Add*Style`
+  - hidden-driver callsites:
+    - `0x48b3e3`
+    - `0x48b558`
+    - `0x48b829`
 - keep naming the remaining hidden-driver helpers:
   - `0x4ea3b0`
     - now strongest current custom-ribbon part/image helper

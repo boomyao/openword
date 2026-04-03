@@ -312,6 +312,10 @@ One more important correction from the same pass:
   - `WmlStylesPart::Read(WmlStyles*)`
   - `WmlStyles::Count() / GetByIndex(...)`
   - `KTxStyles::AddParaStyle / AddRunStyle / AddTableStyle`
+- and the hidden driver now calls into that family directly:
+  - `0x48b3e3 -> 0x495210`
+  - `0x48b558 -> 0x495210`
+  - `0x48b829 -> 0x495210`
 
 That path should recover:
 

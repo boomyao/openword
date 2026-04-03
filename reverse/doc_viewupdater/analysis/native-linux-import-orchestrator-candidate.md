@@ -82,12 +82,16 @@ Current directly observed calls from the `0x48b2d0` region include:
 
 - `0x48b3db -> 0x4d91a0`
   - font-table wrapper
+- `0x48b3e3 -> 0x495210`
+  - styles wrapper entry
 - `0x48b3eb -> 0x4da8b0`
   - `_KDxBody` wrapper
 - `0x48b437 -> 0x4dbcd0`
   - settings wrapper
 - `0x48b550 -> 0x4d91a0`
   - font-table wrapper
+- `0x48b558 -> 0x495210`
+  - styles wrapper entry
 - `0x48b61b -> 0x4d8d90`
   - people wrapper
 - `0x48b62a -> 0x4e9560`
@@ -135,6 +139,8 @@ The same driver region also contains a second, nested import-looking sequence:
   - settings wrapper
 - `0x48b81f`
   - font-table wrapper
+- `0x48b829`
+  - styles wrapper entry
 - `0x48b833`
   - `_KDxBody` wrapper
 - `0x48b83d`
@@ -375,6 +381,12 @@ Current evidence:
 - importer landing method:
   - `KTxDocumentImporter::ImportStyles(KTxStyles*)`
   - locally defined at `0x4f2550`
+- hidden-driver callsites:
+  - `0x48b3e3 -> 0x495210`
+  - `0x48b558 -> 0x495210`
+  - `0x48b829 -> 0x495210`
+  - with `0x495210` acting as the observer-gated entry into the cached
+    wrapper family rooted at `0x495235`
 
 Current interpretation:
 
@@ -385,8 +397,10 @@ Current interpretation:
   - `WmlStyles::Count / GetByIndex`
   - `KTxStyles::Add*Style`
   - the downstream importer-owned styles landing object
-- the remaining gap is the exact top-level hidden-driver callsite that invokes
-  this already recovered wrapper family
+- the hidden-driver callsite gap is now materially closed
+- the remaining styles-side gap is phase meaning:
+  - two `0x495210` calls on the main import path
+  - one `0x495210` call on the nested glossary-like path
 
 ## Gate Impact
 
@@ -414,6 +428,5 @@ What is still missing:
 So the next gate should be phrased as:
 
 1. keep treating the `0x48b2d0` region as the main orchestration candidate
-2. isolate the exact hidden-driver callsite that invokes the already recovered
-   styles wrapper family
+2. explain the semantic difference between the three recovered styles callsites
 3. attribute `0x4ea700` to a named importer-side host sink
