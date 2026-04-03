@@ -150,6 +150,8 @@ Update after the first orchestration pass:
           `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
           visible across
           `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
+          with a current method family:
+          `+0x20(...) -> +0x70(outObj) -> +0x28(outObj)`
       - `+0x7d0`
         UTF-16 text extraction
       - `+0x7f0`

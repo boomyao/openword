@@ -1256,6 +1256,13 @@ Important points:
       `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
       which is also seen in:
       `libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
+      with a currently recovered second-stage method family:
+      - `+0x20(...)`
+        entry query/materialization
+      - `+0x70(outObj)`
+        first derived object
+      - `+0x28(outObj)`
+        second derived object, cached by the wrapper host
       so the strongest current read is:
       a writer-side projection/provider
       in `libwpsuofrw.so` the projection is then bridged into a comments-side

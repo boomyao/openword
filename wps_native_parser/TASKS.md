@@ -148,6 +148,8 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
        - a comments-side UOF bridge consumer
        - and a second-stage shared GUID-like query
          `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+         with current method family
+         `+0x20(...) -> +0x70(outObj) -> +0x28(outObj)`
      - queried-object `+0x7d0`
        UTF-16 text extraction
      - queried-object `+0x7f0`

@@ -334,6 +334,16 @@ Recovered method-family shape:
           - `libwpsmain.so`
           - `libwpsuofrw.so`
           - `libwpsxmlrw.so`
+      - current recovered method family on that second-stage interface:
+        - `+0x20(guid, outIface)` / `+0x20(hostLike, outIface)`
+          - used as the entry query/materialization step
+        - `+0x70(outObj)`
+          - seen in `libwordml12w.so` / `libwpsuofrw.so`
+          - returns a first derived object off the stage-2 interface
+        - `+0x28(outObj)`
+          - seen in `libwordml12w.so` / `libwpsuofrw.so`
+          - returns a second derived object that gets cached into the wrapper
+            host
       - the wrapper then caches several projection-derived fields and a
         projection-owned object before continuing the write-side flow
       - strongest current read:
