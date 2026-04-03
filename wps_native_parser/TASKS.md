@@ -120,10 +120,17 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    - fallback path:
      `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
    - both query inputs are now known shared GUID-like blobs:
-     - glossary/docpart-side:
+     - shared projection/factory:
        `b6994455-9365-41ca-9c56-7c9ad1e5b765`
      - range-like fallback:
        `3a32cfb7-c725-4870-82dc-898cf3e57c44`
+   - the preferred token is now also seen in:
+     - `libwordml12w.so`
+       `Query -> +0x798 -> +0x7a0/+0x7a8`
+     - `libwpsuofrw.so`
+       same family
+     - `libwpshtmlrw.so`
+       `Query -> +0x7d0 -> UTF-16 text`
    - strongest current glossary-side concrete clue:
      `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the

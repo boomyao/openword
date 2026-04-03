@@ -1211,6 +1211,16 @@ Important points:
         `libdocwriter.so / libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
   - that cross-library reuse now makes the branch look like shared IID-style
     interface lookup, not like a local constant
+  - later cross-library inspection also widened the preferred token's role:
+    - `libwordml12w.so`
+      - same `Query -> +0x798 -> +0x7a0/+0x7a8` family
+    - `libwpsuofrw.so`
+      - same family again on a UOF-side path
+    - `libwpshtmlrw.so`
+      - queried off another host object
+      - then used through `+0x7d0` to materialize UTF-16 text into `WStr`
+  - so the preferred token no longer looks glossary-only; it now looks like a
+    broader shared projection/factory IID
   - `libwpsmain.so` now also contributes a concrete glossary-side object family:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`

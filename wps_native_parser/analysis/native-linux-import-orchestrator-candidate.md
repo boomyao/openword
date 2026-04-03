@@ -254,6 +254,17 @@ Token-level tightening:
     - `libwpsxmlrw.so`
 - so both branches now look more like shared IID-style interface queries than
   like ad-hoc local constants or string keys
+- the preferred token now also has concrete non-glossary behavior elsewhere:
+  - in `libwordml12w.so` it participates in the same recovered
+    `Query -> +0x798 -> +0x7a0/+0x7a8` family
+  - in `libwpsuofrw.so` it does the same inside a UOF-side import path
+  - in `libwpshtmlrw.so` it is queried off another host object and then used
+    through:
+    - `+0x7d0`
+      returning UTF-16 text that is wrapped into `WStr`
+- so the preferred token should no longer be treated as glossary-only; it now
+  looks more like a shared projection/factory IID reused across multiple
+  document pipelines
 
 Current interpretation:
 
@@ -271,8 +282,8 @@ Current interpretation:
   - `KWpsGlossaryDocument` typeinfo decodes through
     `KCoreObject<IKGlossaryDocument>` rather than through
     `IKWpsCoreDocument`
-- the preferred-branch token is now best read as some shared glossary/docpart
-  provider IID reused across multiple import stacks
+- the preferred-branch token is now best read as some shared projection/factory
+  IID reused across multiple import stacks and adjacent document pipelines
 - the fallback token is now best read as some shared range/range-like IID,
   which matches the already recovered `GCPRange`-flavored control flow
 - the remaining unknowns on this slice are now:

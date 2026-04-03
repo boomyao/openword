@@ -445,10 +445,19 @@ One more important negative result from the same pass:
     - `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
   - both query tokens are now cross-library GUID-like blobs, not local
     constants:
-    - glossary/docpart-side token:
+    - shared projection/factory token:
       `b6994455-9365-41ca-9c56-7c9ad1e5b765`
     - range-like fallback token:
       `3a32cfb7-c725-4870-82dc-898cf3e57c44`
+  - the preferred token is now known to participate in:
+    - `libwpsio.so`
+      `Query -> +0x7a0(importProvider, outGlossaryImportDoc)`
+    - `libwordml12w.so`
+      `Query -> +0x798 -> +0x7a0/+0x7a8`
+    - `libwpsuofrw.so`
+      `Query -> +0x798 -> +0x7a0/+0x7a8`
+    - `libwpshtmlrw.so`
+      `Query -> +0x7d0 -> UTF-16 text`
   - strongest current glossary-side concrete clue from `libwpsmain.so`:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`
