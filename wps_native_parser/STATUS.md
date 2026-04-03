@@ -90,6 +90,13 @@
       `coreDoc.Query(opaqueIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
     - fallback path:
       `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
+    - both query inputs are now cross-library GUID-like blobs:
+      - glossary/docpart-side:
+        `b6994455-9365-41ca-9c56-7c9ad1e5b765`
+      - range-like fallback:
+        `3a32cfb7-c725-4870-82dc-898cf3e57c44`
+    - that cross-library reuse now makes the branch look like shared
+      IID-style interface lookup, not a local constant
     - strongest current glossary-side concrete clue from `libwpsmain.so`:
       - `KWpsGlossaryDocument`
       - `IKGlossaryDocument`

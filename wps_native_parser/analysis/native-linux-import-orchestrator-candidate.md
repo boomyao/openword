@@ -231,6 +231,30 @@ Observed shape:
         - `provider +0x40(sum)`
       - returns the original provider with an extra ref
 
+Token-level tightening:
+
+- the two "opaque token" inputs are no longer local one-off constants
+- preferred-branch token at `0x112d7c` is a 16-byte GUID-like blob:
+  - `b6994455-9365-41ca-9c56-7c9ad1e5b765`
+  - current cross-library hits:
+    - `libwordml12w.so`
+    - `libwpshtmlrw.so`
+    - `libwpsio.so`
+    - `libwpsmain.so`
+    - `libwpsuofrw.so`
+- fallback token at `0x0f2260` is also a 16-byte GUID-like blob:
+  - `3a32cfb7-c725-4870-82dc-898cf3e57c44`
+  - current cross-library hits:
+    - `libdocwriter.so`
+    - `libwordml12w.so`
+    - `libwpshtmlrw.so`
+    - `libwpsio.so`
+    - `libwpsmain.so`
+    - `libwpsuofrw.so`
+    - `libwpsxmlrw.so`
+- so both branches now look more like shared IID-style interface queries than
+  like ad-hoc local constants or string keys
+
 Current interpretation:
 
 - `IKTxImportDocument` is no longer just an opaque constructor arg
@@ -247,6 +271,10 @@ Current interpretation:
   - `KWpsGlossaryDocument` typeinfo decodes through
     `KCoreObject<IKGlossaryDocument>` rather than through
     `IKWpsCoreDocument`
+- the preferred-branch token is now best read as some shared glossary/docpart
+  provider IID reused across multiple import stacks
+- the fallback token is now best read as some shared range/range-like IID,
+  which matches the already recovered `GCPRange`-flavored control flow
 - the remaining unknowns on this slice are now:
   - the exact core-document-side interface queried by
     `GetGlossaryImportDocument(...)` before the `+0x7a0` call

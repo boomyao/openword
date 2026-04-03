@@ -1198,6 +1198,19 @@ Important points:
       `coreDoc.Query(opaqueGlossarySideIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
     - fallback branch:
       `coreDoc.Query(GCPRange-ish token) -> rangeLike->+0x68 -> descriptor -> provider +0x40(sum) -> reuse original provider`
+  - both opaque inputs are now materially stronger than before:
+    - preferred token near `0x112d7c`
+      - GUID-like blob
+        `b6994455-9365-41ca-9c56-7c9ad1e5b765`
+      - reused across:
+        `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so`
+    - fallback token near `0x0f2260`
+      - GUID-like blob
+        `3a32cfb7-c725-4870-82dc-898cf3e57c44`
+      - reused across:
+        `libdocwriter.so / libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
+  - that cross-library reuse now makes the branch look like shared IID-style
+    interface lookup, not like a local constant
   - `libwpsmain.so` now also contributes a concrete glossary-side object family:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`
