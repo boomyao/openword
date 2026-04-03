@@ -2,6 +2,32 @@
 
 ## Completed This Round
 
+- Probed the first implementation-reconstruction gate against Linux
+  `libwpsio.so` and confirmed the route is no longer class-name-only:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-implementation-reconstruction-gate.md`
+  - confirmed by `nm -D` / `objdump -T` that `libwpsio.so` exports real importer
+    text functions:
+    - `KTxDocumentImporter::BeginImport()` at `0x4efe30`, size `0x72b`
+    - `KTxDocumentImporter::ImportStyles(KTxStyles*)` at `0x4f2550`, size `0x79`
+    - `KTxDocumentImporter::ImportParagraph(KTxParagraph*)` at `0x4f2640`, size `0x12a`
+    - `KTxDocumentImporter::ImportSection(KTxSection*)` at `0x4f2770`, size `0xcc`
+  - confirmed from direct disassembly that:
+    - `BeginImport()` contains real helper allocation, mode branching, context
+      fetch, loops, and importer field writes
+    - `ImportStyles()` contains lazy landing-object initialization and
+      downstream import dispatch
+    - `ImportParagraph()` contains importer-mode branching, paragraph-context
+      fetch, and helper-mediated paragraph dispatch
+  - confirmed the upstream main-part read chain is still imported rather than
+    locally defined in `libwpsio.so`:
+    - `WordMainPart::Read(WmlContentCallBack*)`
+    - `WmlContentCallBack::EnterDocument()`
+  - interpretation:
+    - implementation reconstruction is now justified for at least one more gate
+    - the next gate is to close one real vertical slice rather than only prove
+      local exporter bodies exist
+
 - Cross-checked the parser-first reverse path against the official Linux
   desktop WPS package and confirmed Linux is a stronger static parser target
   than macOS alone:
@@ -2330,6 +2356,12 @@
 
 ## In Progress
 
+- Switching the parser-first reverse effort into a narrower
+  implementation-reconstruction pass:
+  - recover pseudo-source for local importer bodies in `libwpsio.so`
+  - find the actual definition owner for `WordMainPart::Read(...)`
+  - try to close one read-to-import vertical slice before deciding whether the
+    route remains worth continuing
 - Reframing parser-first reverse work as a desktop-cross-target effort:
   - macOS remains the local runtime and dependency-shape target
   - Linux is now the stronger static parser/import target
@@ -2352,6 +2384,15 @@
 
 ## Next Entry
 
+- Recover the first pseudo-source tranche directly from Linux importer bodies:
+  - `KTxDocumentImporter::BeginImport`
+  - `KTxDocumentImporter::ImportStyles`
+  - `KTxDocumentImporter::ImportParagraph`
+  - `KTxDocumentImporter::ImportSection`
+- Find where `WordMainPart::Read(WmlContentCallBack*)` and
+  `WmlContentCallBack::*` are actually defined, not just imported.
+- Use that to decide whether the implementation-reconstruction route can close
+  one true vertical slice.
 - Use the new Linux desktop surface to keep tightening the parser-first reverse
   chain:
   - `WordMainPart::Read`

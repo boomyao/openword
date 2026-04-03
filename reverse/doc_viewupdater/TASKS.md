@@ -5,6 +5,34 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Probed the first implementation-reconstruction gate against Linux
+  `libwpsio.so` and confirmed the route is no longer class-name-only:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-implementation-reconstruction-gate.md`
+  - confirmed by `nm -D` / `objdump -T` that `libwpsio.so` exports real importer
+    text functions:
+    - `KTxDocumentImporter::BeginImport()` at `0x4efe30`, size `0x72b`
+    - `KTxDocumentImporter::ImportStyles(KTxStyles*)` at `0x4f2550`, size `0x79`
+    - `KTxDocumentImporter::ImportParagraph(KTxParagraph*)` at `0x4f2640`, size `0x12a`
+    - `KTxDocumentImporter::ImportSection(KTxSection*)` at `0x4f2770`, size `0xcc`
+  - confirmed these are disassemblable enough for pseudo-source recovery:
+    - `BeginImport()` shows helper allocation, mode branching, virtual context
+      fetch, looped state initialization, and importer field writes
+    - `ImportStyles()` shows lazy styles-landing allocation plus downstream
+      apply/import dispatch
+    - `ImportParagraph()` shows importer-mode branching, paragraph-context
+      fetch, helper initialization, and downstream paragraph dispatch
+  - confirmed the upstream read chain is still imported rather than locally
+    defined inside `libwpsio.so`:
+    - `WordMainPart::Read(WmlContentCallBack*)`
+    - `WmlContentCallBack::EnterDocument()`
+  - interpretation:
+    - implementation reconstruction is now justified for at least one more
+      gated pass
+    - the next gate is no longer "are there real function bodies"
+    - the next gate is "can we close one vertical slice by finding the real
+      `WordMainPart::Read` definition and tying it to importer-side pseudo-code"
+
 - Cross-checked the parser-first reverse path against the official Linux
   desktop WPS package and confirmed Linux is a stronger static parser target
   than macOS alone:
@@ -3338,6 +3366,16 @@ Keep it updated as new evidence lands.
 
 ## Active
 
+- Start actual pseudo-source recovery on the Linux importer-side functions that
+  already have local text bodies:
+  - `KTxDocumentImporter::BeginImport`
+  - `KTxDocumentImporter::ImportStyles`
+  - `KTxDocumentImporter::ImportParagraph`
+  - `KTxDocumentImporter::ImportSection`
+- Keep the next implementation-reconstruction gate tight:
+  - find the real definition owner of `WordMainPart::Read(...)`
+  - find the real definition owner of `WmlContentCallBack::*`
+  - connect one upstream read path to one importer-side write path
 - Keep the parser-first reverse target grounded in both desktop builds instead
   of only the local macOS app:
   - Linux `libwpsio.so` is now the strongest static parser/import surface

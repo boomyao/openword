@@ -8,6 +8,7 @@ See also:
 - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
 - `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
 - `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
+- `reverse/doc_viewupdater/analysis/native-implementation-reconstruction-gate.md`
 
 ## Summary
 
