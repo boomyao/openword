@@ -422,6 +422,11 @@ One more important negative result from the same pass:
   - a void-like inc-backup stream consumer on the host/core-document object
   - closer to `Set/Load/ApplyIncBackupData(IStream*)`
   - likely feeding the `KWpsIncBackupDirtyRecorder / KIncBackup*` family
+- but one direct host-owner shortcut now has a concrete negative result:
+  - a naive projection onto the primary `KWpsDocumentLayer` vtable does not
+    preserve the previously recovered neighboring slot semantics
+  - so `host +0x430` still should not be named as a `KWpsDocumentLayer`
+    method without stronger evidence
 
 So the ownership picture is now:
 
@@ -446,6 +451,8 @@ So the ownership picture is now:
     `IOMainThreadProc`-family main-thread/edit service reused by:
     - `BeginImport()`
     - `EnterDocument(...)`
+  - `0xf15f4` itself is now concretely
+    `typeinfo name for IOMainThreadProc + 0x15`
   - then posts a compact payload through the returned interface slot `+0x48`
   - the stack-side descriptor objects now align with:
     - `GCPRange`

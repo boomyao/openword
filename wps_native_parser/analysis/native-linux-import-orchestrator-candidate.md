@@ -573,6 +573,14 @@ Interpretation:
 - the current family-level evidence also fits better with
   `KWpsIncBackupDirtyRecorder / KIncBackup*` than with ribbon/customization
   landing code
+- one tempting host-owner shortcut still does not hold:
+  - projecting the recovered host slot offsets directly onto the primary
+    `KWpsDocumentLayer` vtable does not preserve the previously recovered
+    neighboring semantics
+  - for example, the simple `+0x430` projection lands on unrelated
+    `AbstractLayer`-side view-data teardown, not on any inc-backup sink
+  - so the host object behind `0x4ea700` should still be treated as unresolved
+    rather than prematurely attributed to `KWpsDocumentLayer`
 
 ## EndImport Deferred Flush Correction
 
@@ -635,8 +643,10 @@ Observed `0x4ebe40` shape:
     - `ThreadLiteLib::TaskScheduler`
 - the descriptor blob itself is now narrower than the old
   `KIOScheduler`-neighborhood read:
-  - `0xf15f4` sits in the `typeinfo name for IOMainThreadProc` region rather
-    than on the `KIOScheduler` string itself
+  - `0xf15f4` is literally
+    `typeinfo name for IOMainThreadProc + 0x15`
+  - that keeps it in the `IOMainThreadProc` region rather than on the
+    `KIOScheduler` string itself
   - it still contains binary-id data rather than only a plain RTTI string
   - but because the same descriptor is reused outside `EndImport()`, the
     safer current reading is now:

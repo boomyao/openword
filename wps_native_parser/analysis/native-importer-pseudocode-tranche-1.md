@@ -306,8 +306,10 @@ Observed shape:
   - `ThreadLiteLib::TaskScheduler`
 - the descriptor blob passed into that query is now narrower than the old
   scheduler-neighborhood read:
-  - address `0xf15f4` sits in the `typeinfo name for IOMainThreadProc`
-    neighborhood rather than on the `KIOScheduler` string itself
+  - address `0xf15f4` is literally
+    `typeinfo name for IOMainThreadProc + 0x15`
+  - that keeps it inside the `IOMainThreadProc` typeinfo-name region rather
+    than on the `KIOScheduler` string itself
   - the safer current reading is now:
     - a shared `IOMainThreadProc`-family main-thread/edit service descriptor
       reused by:

@@ -41,6 +41,9 @@
     `KWpsIncBackupDirtyRecorder / KIncBackup*` family
   - the remaining unknown on that branch is the host sink name behind
     `host +0x430`
+  - a direct projection onto the primary `KWpsDocumentLayer` vtable now has a
+    concrete negative result, so the host still should not be attributed to
+    `KWpsDocumentLayer` without stronger evidence
 - Numbering is now one step more concrete than the old symbol-only read:
   - importer-side wrapper `0x4c15d0` now recovers:
     - `0x48b0d0 -> WordMainPart::GetNumberingPart()`
@@ -80,6 +83,8 @@
   - the current best service read is now tighter than that old neighborhood:
     - descriptor `0xf15f4` is reused by `BeginImport()` and
       `EnterDocument(...)`
+    - `0xf15f4` itself is now concretely
+      `typeinfo name for IOMainThreadProc + 0x15`
     - it now sits in the `typeinfo name for IOMainThreadProc` region rather
       than on the `KIOScheduler` string
     - the safer current reading is now a shared
