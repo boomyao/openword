@@ -131,6 +131,17 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
        same family
      - `libwpshtmlrw.so`
        `Query -> +0x7d0 -> UTF-16 text`
+   - current method-family read to refine/name:
+     - queried-object `+0x798`
+       helper/probe creation
+     - queried-object `+0x7a0`
+       glossary/docpart import-provider materialization
+     - helper `+0x7a0`
+       readiness/support probing
+     - queried-object `+0x7a8`
+       host-bound projection materialization
+     - queried-object `+0x7d0`
+       UTF-16 text extraction
    - strongest current glossary-side concrete clue:
      `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the

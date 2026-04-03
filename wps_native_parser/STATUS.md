@@ -106,6 +106,17 @@
         `Query -> +0x7d0 -> UTF-16 text`
     - so that token now looks broader than glossary-only:
       a shared projection/factory IID reused across multiple pipelines
+    - current method-family read:
+      - queried-object `+0x798`
+        helper/probe creation
+      - queried-object `+0x7a0`
+        glossary/docpart import-provider materialization
+      - helper `+0x7a0`
+        readiness/support probing
+      - queried-object `+0x7a8`
+        host-bound projection materialization
+      - queried-object `+0x7d0`
+        UTF-16 text extraction
     - strongest current glossary-side concrete clue from `libwpsmain.so`:
       - `KWpsGlossaryDocument`
       - `IKGlossaryDocument`

@@ -131,6 +131,17 @@ Update after the first orchestration pass:
         same family
       - `libwpshtmlrw.so`
         `Query -> +0x7d0 -> UTF-16 text`
+    - current safest method-family read:
+      - `+0x798`
+        helper/probe creation
+      - queried-object `+0x7a0`
+        glossary/docpart import-provider materialization
+      - helper `+0x7a0`
+        readiness/support probing
+      - `+0x7a8`
+        host-bound projection materialization
+      - `+0x7d0`
+        UTF-16 text extraction
 - `libwpsmain.so` now exposes the strongest glossary-side concrete class family:
   - `KWpsGlossaryDocument`
   - `IKGlossaryDocument`

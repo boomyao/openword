@@ -266,6 +266,42 @@ Token-level tightening:
   looks more like a shared projection/factory IID reused across multiple
   document pipelines
 
+Recovered method-family shape:
+
+- queried object behind the preferred token now has a cross-library method
+  family, even though the exact interface name is still unresolved:
+  - `+0x798(outHelper)`
+    - seen in:
+      - `libwordml12w.so`
+      - `libwpsuofrw.so`
+    - returns a secondary helper/probe object
+  - `+0x7a0(...)`
+    - on the queried object:
+      - `libwpsio.so`
+        - `+0x7a0(importProvider, outGlossaryImportDoc)`
+        - best current read:
+          materialize glossary/docpart import-provider
+    - on the secondary helper returned by `+0x798`:
+      - `libwordml12w.so`
+      - `libwpsuofrw.so`
+        - zero-arg bool/int-ish readiness/support probe
+  - `+0x7a8(hostArg, outProjection)`
+    - seen in:
+      - `libwordml12w.so`
+      - `libwpsuofrw.so`
+    - best current read:
+      materialize a host-bound projection object from caller-supplied context
+  - `+0x7d0(outUtf16)`
+    - seen in:
+      - `libwpshtmlrw.so`
+    - concretely feeds UTF-16 text into `WStr`
+- current safest summary:
+  - the preferred IID looks like a shared projection/factory interface with:
+    - helper/probe creation
+    - host-bound projection materialization
+    - glossary-import materialization on at least one implementation
+    - text extraction on another implementation
+
 Current interpretation:
 
 - `IKTxImportDocument` is no longer just an opaque constructor arg

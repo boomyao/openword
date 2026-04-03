@@ -1221,6 +1221,21 @@ Important points:
       - then used through `+0x7d0` to materialize UTF-16 text into `WStr`
   - so the preferred token no longer looks glossary-only; it now looks like a
     broader shared projection/factory IID
+  - the current recovered method family on that queried object is:
+    - `+0x798(outHelper)`
+      returns a secondary helper/probe object
+    - `+0x7a0(importProvider, outGlossaryImportDoc)`
+      in `libwpsio.so`
+      looks like glossary/docpart import-provider materialization
+    - `helper +0x7a0()`
+      in `libwordml12w.so` / `libwpsuofrw.so`
+      looks bool/int-ish and is best read as readiness/support probing
+    - `+0x7a8(hostArg, outProjection)`
+      in `libwordml12w.so` / `libwpsuofrw.so`
+      looks like host-bound projection materialization
+    - `+0x7d0(outUtf16)`
+      in `libwpshtmlrw.so`
+      concretely feeds UTF-16 text into `WStr`
   - `libwpsmain.so` now also contributes a concrete glossary-side object family:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`

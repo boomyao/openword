@@ -458,6 +458,17 @@ One more important negative result from the same pass:
       `Query -> +0x798 -> +0x7a0/+0x7a8`
     - `libwpshtmlrw.so`
       `Query -> +0x7d0 -> UTF-16 text`
+  - current method-family read:
+    - queried object `+0x798`
+      helper/probe creation
+    - queried object `+0x7a0`
+      glossary/docpart import-provider materialization in `libwpsio.so`
+    - helper `+0x7a0`
+      readiness/support probe in `libwordml12w.so` / `libwpsuofrw.so`
+    - queried object `+0x7a8`
+      host-bound projection materialization
+    - queried object `+0x7d0`
+      UTF-16 text extraction in `libwpshtmlrw.so`
   - strongest current glossary-side concrete clue from `libwpsmain.so`:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`
