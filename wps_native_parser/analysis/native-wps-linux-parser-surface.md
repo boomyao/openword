@@ -141,8 +141,11 @@ Update after the first orchestration pass:
       - helper `+0x7a0`
         int-like entry-count/support value
       - `+0x7a8`
-        host-bound projection materialization
-        with at least one comments-side UOF bridge consumer
+        host-bound writer/part projection materialization
+        with:
+        - a writer-side `KWriterContextBase / KDocxWriterContext`-adjacent
+          consumer in `libwordml12w.so`
+        - a comments-side UOF bridge consumer
       - `+0x7d0`
         UTF-16 text extraction
       - `+0x7f0`

@@ -1247,6 +1247,12 @@ Important points:
     - `+0x7a8(hostArg, outProjection)`
       in `libwordml12w.so` / `libwpsuofrw.so`
       looks like host-bound projection materialization
+      in `libwordml12w.so` the projection is then wrapped through
+      `0xa0160 -> 0x9a6a0`, which touches `WmlCustomData`,
+      a `KWriterContextBase`-adjacent query path, and nearby type names
+      `KDocxWriterContext / KBreakIOHelper`
+      so the strongest current read is:
+      a writer-side projection/provider
       in `libwpsuofrw.so` the projection is then bridged into a comments-side
       UOF path ending at `UofTextDocument::AddCommentsPart(bool)`
     - `+0x7d0(outUtf16)`

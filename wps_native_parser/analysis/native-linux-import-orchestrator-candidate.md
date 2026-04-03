@@ -317,6 +317,17 @@ Recovered method-family shape:
       - `libwpsuofrw.so`
     - best current read:
       materialize a host-bound projection object from caller-supplied context
+    - `libwordml12w.so` now gives the strongest downstream clue:
+      - after `+0x7a8`, the projection is handed into a wrapper path
+        (`0xa0160 -> 0x9a6a0`) that initializes:
+          - `WmlCustomData`
+          - a `KWriterContextBase`-adjacent query path
+          - type-name neighbors including `KDocxWriterContext` and
+            `KBreakIOHelper`
+      - the wrapper then caches several projection-derived fields and a
+        projection-owned object before continuing the write-side flow
+      - strongest current read:
+        a writer-side projection/provider, not just a generic part handle
     - `libwpsuofrw.so` now gives one stronger downstream clue:
       - the materialized projection is fed through a small bridge sequence
         ending at `UofTextDocument::AddCommentsPart(bool)`
@@ -336,7 +347,7 @@ Recovered method-family shape:
   - the preferred IID looks like a shared document-extension / projection
     interface with:
       - helper/named-extension-collection creation
-      - host-bound projection materialization
+      - host-bound writer/part projection materialization
       - glossary-import materialization on at least one implementation
       - text extraction on another implementation
       - document-side routine/feature-state materialization on another

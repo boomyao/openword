@@ -470,8 +470,11 @@ One more important negative result from the same pass:
       int-like entry-count/support value in
       `libwordml12w.so` / `libwpsuofrw.so` / `libwpsmain.so`
     - queried object `+0x7a8`
-      host-bound projection materialization
-      with at least one comments-side UOF bridge consumer
+      host-bound writer/part projection materialization
+      with:
+      - a writer-side `KWriterContextBase / KDocxWriterContext`-adjacent
+        consumer in `libwordml12w.so`
+      - a comments-side UOF bridge consumer in `libwpsuofrw.so`
     - queried object `+0x7d0`
       UTF-16 text extraction in `libwpshtmlrw.so`
     - queried object `+0x7f0`
