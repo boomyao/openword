@@ -104,19 +104,24 @@
         same family on a UOF-side path
       - `libwpshtmlrw.so`
         `Query -> +0x7d0 -> UTF-16 text`
+      - `libwpsmain.so`
+        `Query -> +0x798 -> helper +0x7a0(count-like)` and `Query -> +0x7f0()`
     - so that token now looks broader than glossary-only:
-      a shared projection/factory IID reused across multiple pipelines
+      a shared document-extension / projection IID reused across multiple
+      pipelines
     - current method-family read:
       - queried-object `+0x798`
-        helper/probe creation
+        helper/collection creation
       - queried-object `+0x7a0`
         glossary/docpart import-provider materialization
       - helper `+0x7a0`
-        readiness/support probing
+        int-like cardinality/support value
       - queried-object `+0x7a8`
         host-bound projection materialization
       - queried-object `+0x7d0`
         UTF-16 text extraction
+      - queried-object `+0x7f0`
+        document-side command/feature materialization
     - strongest current glossary-side concrete clue from `libwpsmain.so`:
       - `KWpsGlossaryDocument`
       - `IKGlossaryDocument`

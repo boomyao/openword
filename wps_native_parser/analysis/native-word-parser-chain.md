@@ -458,17 +458,23 @@ One more important negative result from the same pass:
       `Query -> +0x798 -> +0x7a0/+0x7a8`
     - `libwpshtmlrw.so`
       `Query -> +0x7d0 -> UTF-16 text`
+    - `libwpsmain.so`
+      `Query -> +0x798 -> helper +0x7a0(count-like)` and
+      `Query -> +0x7f0()`
   - current method-family read:
     - queried object `+0x798`
-      helper/probe creation
+      helper/collection creation
     - queried object `+0x7a0`
       glossary/docpart import-provider materialization in `libwpsio.so`
     - helper `+0x7a0`
-      readiness/support probe in `libwordml12w.so` / `libwpsuofrw.so`
+      int-like cardinality/support value in
+      `libwordml12w.so` / `libwpsuofrw.so` / `libwpsmain.so`
     - queried object `+0x7a8`
       host-bound projection materialization
     - queried object `+0x7d0`
       UTF-16 text extraction in `libwpshtmlrw.so`
+    - queried object `+0x7f0`
+      document-side command/feature materialization in `libwpsmain.so`
   - strongest current glossary-side concrete clue from `libwpsmain.so`:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`

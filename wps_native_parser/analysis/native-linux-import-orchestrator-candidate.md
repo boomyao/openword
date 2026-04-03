@@ -262,9 +262,18 @@ Token-level tightening:
     through:
     - `+0x7d0`
       returning UTF-16 text that is wrapped into `WStr`
+  - in `libwpsmain.so` it now appears in at least two additional document-side
+    paths:
+    - `KTriggerRoutinesInfoSender::sendRoutinesInfo(...)`
+      - document/core-app object `Query(token) -> +0x7f0()`
+      - the returned object is then treated like a command/feature surface
+    - `_TxCreateApproximateFontCalculator(...)`
+      - `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
+      - the returned integer is used as a count while iterating helper-owned
+        entries at `helper +0xd0`
 - so the preferred token should no longer be treated as glossary-only; it now
-  looks more like a shared projection/factory IID reused across multiple
-  document pipelines
+  looks more like a shared document-extension / projection IID reused across
+  multiple document pipelines
 
 Recovered method-family shape:
 
@@ -274,7 +283,8 @@ Recovered method-family shape:
     - seen in:
       - `libwordml12w.so`
       - `libwpsuofrw.so`
-    - returns a secondary helper/probe object
+      - `libwpsmain.so`
+    - returns a secondary collection/projection helper object
   - `+0x7a0(...)`
     - on the queried object:
       - `libwpsio.so`
@@ -284,7 +294,10 @@ Recovered method-family shape:
     - on the secondary helper returned by `+0x798`:
       - `libwordml12w.so`
       - `libwpsuofrw.so`
-        - zero-arg bool/int-ish readiness/support probe
+        - `libwpsmain.so`
+        - zero-arg int-like cardinality/support value
+        - in `libwpsmain.so` the value is consumed as a count while scanning
+          helper-owned named entries
   - `+0x7a8(hostArg, outProjection)`
     - seen in:
       - `libwordml12w.so`
@@ -295,12 +308,19 @@ Recovered method-family shape:
     - seen in:
       - `libwpshtmlrw.so`
     - concretely feeds UTF-16 text into `WStr`
+  - `+0x7f0()`
+    - seen in:
+      - `libwpsmain.so`
+    - current best read:
+      materialize a document-side command/feature surface out of the same IID
 - current safest summary:
-  - the preferred IID looks like a shared projection/factory interface with:
-    - helper/probe creation
+  - the preferred IID looks like a shared document-extension / projection
+    interface with:
+    - helper/collection creation
     - host-bound projection materialization
     - glossary-import materialization on at least one implementation
     - text extraction on another implementation
+    - document-side command/feature materialization on another implementation
 
 Current interpretation:
 

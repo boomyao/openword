@@ -1219,23 +1219,35 @@ Important points:
     - `libwpshtmlrw.so`
       - queried off another host object
       - then used through `+0x7d0` to materialize UTF-16 text into `WStr`
+    - `libwpsmain.so`
+      - `KTriggerRoutinesInfoSender::sendRoutinesInfo(...)`
+        uses `Query(token) -> +0x7f0()`
+      - `_TxCreateApproximateFontCalculator(...)`
+        uses `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
+        with the return value consumed as a loop bound over helper-owned
+        entries
   - so the preferred token no longer looks glossary-only; it now looks like a
-    broader shared projection/factory IID
+    broader shared document-extension / projection IID
   - the current recovered method family on that queried object is:
     - `+0x798(outHelper)`
-      returns a secondary helper/probe object
+      returns a secondary collection/projection helper object
     - `+0x7a0(importProvider, outGlossaryImportDoc)`
       in `libwpsio.so`
       looks like glossary/docpart import-provider materialization
     - `helper +0x7a0()`
-      in `libwordml12w.so` / `libwpsuofrw.so`
-      looks bool/int-ish and is best read as readiness/support probing
+      in `libwordml12w.so` / `libwpsuofrw.so` / `libwpsmain.so`
+      looks int-like rather than pure bool
+      in `libwpsmain.so` it is used as a count while scanning helper-owned
+      named entries
     - `+0x7a8(hostArg, outProjection)`
       in `libwordml12w.so` / `libwpsuofrw.so`
       looks like host-bound projection materialization
     - `+0x7d0(outUtf16)`
       in `libwpshtmlrw.so`
       concretely feeds UTF-16 text into `WStr`
+    - `+0x7f0()`
+      in `libwpsmain.so`
+      materializes a document-side command/feature surface
   - `libwpsmain.so` now also contributes a concrete glossary-side object family:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`
