@@ -141,8 +141,30 @@
             - because `libwpsuofrw.so` exposes a lazy getter at `0x138a10` that
               replays `host +0x18 -> stage-2 query -> +0x70 -> +0x28`,
               caches the result into `host +0xb8`,
-              and a later caller at `0x173503` drives the cached object through
-              virtual `+0x20(inputInt)`
+              and cross-library direct consumers now narrow its method family to:
+              - `+0x20(intLike) -> utf16-token-like pointer`
+                - confidence: medium-high
+                - `libwpsuofrw.so`
+                  `0x173503 -> lookupFacet +0x20(inputInt)`
+                  returns a pointer consumed by `0x1601f0`,
+                  which classifies string tokens through `_Xu2_stricmp`
+                - `libwordml12w.so`
+                  `0x1a88b7 -> host +0x38 -> +0x20(recordLike +0x40())`
+                  returns a pointer immediately consumed by
+                  `_Xu2_strlen / u_strcpy_s / u_strlwr_s / _Xu2_strncmp`
+              - `+0x18(nameLike, lenLike) -> intLike`
+                - confidence: medium-high
+                - `libwordml12w.so`
+                  `0x1b6512 -> host +0x38 -> +0x18("HYPERLINK", 9)`
+                  returns an int later compared against the stage-2 base
+                  `+0x48(indexLike, outObj)` result's `+0x40()`
+              - current token-domain clue:
+                - confidence: medium
+                - recovered UTF-16 literals now include
+                  `HYPERLINK`, `formtext`, `formcheckbox`,
+                  `formdropdown`, and `addin`
+                - so this facet now looks more like a field/form instruction
+                  token dictionary than a generic string table
           - `+0x30(outObj) => IProjectionFormatFacet`
             - confidence: medium
             - because `libwpsmain.so` now shows

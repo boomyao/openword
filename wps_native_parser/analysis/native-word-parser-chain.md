@@ -509,7 +509,23 @@ One more important negative result from the same pass:
             in `libwordml12w.so / libwpsuofrw.so`,
             with `libwpsuofrw.so` lazy getter `0x138a10`
             replaying `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
-            before caching the result into `host +0xb8`
+            before caching the result into `host +0xb8`;
+            current strongest downstream method-family read:
+            - `+0x20(intLike) -> utf16-token-like pointer`
+              - `libwpsuofrw.so`
+                returned pointer classified by `0x1601f0`
+                through `_Xu2_stricmp`
+              - `libwordml12w.so`
+                `0x1a88b7 -> host +0x38 -> +0x20(recordLike +0x40())`
+                then `_Xu2_strlen / u_strcpy_s / u_strlwr_s / _Xu2_strncmp`
+            - `+0x18(nameLike, lenLike) -> intLike`
+              - `libwordml12w.so`
+                `0x1b6512 -> host +0x38 -> +0x18("HYPERLINK", 9)`
+                then compare against stage-2 base `+0x48(...)->+0x40()`
+            - recovered literal examples:
+              `HYPERLINK / formtext / formcheckbox / formdropdown / addin`
+            - strongest current semantic read:
+              a field/form instruction token dictionary
           - `+0x30(outObj)`
             in `libwpsmain.so`,
             where `KxEmbedPrivateFontsDlg` now shows

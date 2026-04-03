@@ -386,6 +386,24 @@ Recovered method-family shape:
                 and caches the result into `host +0xb8`;
                 later caller `0x173503` drives the cached object through
                 virtual `+0x20(inputInt)`
+              - current best method-family read now also includes:
+                - `+0x20(intLike) -> utf16-token-like pointer`
+                  - `libwpsuofrw.so`
+                    the returned pointer is fed into `0x1601f0`,
+                    which classifies tokens through `_Xu2_stricmp`
+                  - `libwordml12w.so`
+                    `0x1a88b7 -> host +0x38 -> +0x20(recordLike +0x40())`
+                    and the returned pointer is immediately consumed by
+                    `_Xu2_strlen / u_strcpy_s / u_strlwr_s / _Xu2_strncmp`
+                - `+0x18(nameLike, lenLike) -> intLike`
+                  - `libwordml12w.so`
+                    `0x1b6512 -> host +0x38 -> +0x18("HYPERLINK", 9)`
+                    and the returned int is compared against the stage-2 base
+                    `+0x48(indexLike, outObj)` result's `+0x40()`
+                - current recovered literal examples:
+                  `HYPERLINK / formtext / formcheckbox / formdropdown / addin`
+                - strongest current semantic read:
+                  a field/form instruction token dictionary
             - `+0x30(outObj)`
               - `libwpsmain.so`
               - returns another derived object used by document-side UI/data

@@ -90,6 +90,11 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - `+0x70(outObj) => IProjectionFacetFamily`
   - `+0x28(outObj) => IProjectionLookupFacet`
   - `+0x30(outObj) => IProjectionFormatFacet`
+  - strengthened `IProjectionLookupFacet` method-family read:
+    - `+0x20(intLike) -> utf16-token-like pointer`
+    - `+0x18(nameLike, lenLike) -> intLike`
+    - recovered literal examples:
+      `HYPERLINK / formtext / formcheckbox / formdropdown / addin`
   - strongest direct-consumer anchors:
     - `libwordml12w.so`
       caches the stage-2 base interface at `host +0x168`
@@ -197,9 +202,14 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      - `+0x70(outObj) => IProjectionFacetFamily`
      - `+0x28(outObj) => IProjectionLookupFacet`
      - `+0x30(outObj) => IProjectionFormatFacet`
-   - validate and extend the `IProjectionLookupFacet` method family:
-     - confirm the roles of `+0x18(...)` and `+0x20(inputInt)` across
-       `libwordml12w.so / libwpsuofrw.so`
+   - keep tightening the `IProjectionLookupFacet` token dictionary:
+     - current best read:
+       - `+0x20(intLike) -> utf16-token-like pointer`
+       - `+0x18(nameLike, lenLike) -> intLike`
+     - next gap:
+       prove whether the concrete token domain is specifically a
+       field/form instruction dictionary or a broader projection token registry
+       across `libwordml12w.so / libwpsuofrw.so`
    - decide whether the direct `+0xb8()` result in `libwpsmain.so`
      is a sibling facet of `IProjectionFacetBroker`
      or a separate tree-backed aggregate family
