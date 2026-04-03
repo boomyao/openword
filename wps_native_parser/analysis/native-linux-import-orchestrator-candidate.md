@@ -565,11 +565,21 @@ Interpretation:
 - the remaining unknown on this branch is now:
   - the exact host sink name behind `host +0x430`
 - the best current semantic read of that sink is no longer "another add-in
-  branch", but a void-like inc-backup consumer on the host/core-document
+  branch", but a void-like inc-backup consumer on the core-document
   object:
   - `SetIncBackupData(IStream*)`
   - `LoadIncBackupData(IStream*)`
   - `ApplyIncBackupData(IStream*)`
+- the owner side is now narrower than the old `host +0x430` phrasing:
+  - `0x4ea700` loads importer field `[this + 0x80]`
+  - `KTxDocumentImporter::GetCoreDocument()` / `_GetCoreDocument()` are direct
+    wrappers over that same field
+  - constructor-side setup fills `[this + 0x80]` from the incoming
+    `IKTxImportDocument*` through virtual slot `+0x28`
+  - recovered sibling wrappers on the same core-document object are:
+    - `GetThemeAgent() -> slot +0x1d8`
+    - `GetChartHost() -> slot +0x690`
+    - `_GetCoreMathMgr() -> slot +0x710`
 - the current family-level evidence also fits better with
   `KWpsIncBackupDirtyRecorder / KIncBackup*` than with ribbon/customization
   landing code
@@ -795,8 +805,8 @@ So the next gate should be phrased as:
    - `ImportWriteProtectedInfo(...)`
    - `ImportProtectedInfo(...)`
    - settings-owned docvar landing through the `ImportDocVar(...)` sink
-3. attribute the `host +0x430` sink behind `0x4ea700` to a named
-   importer-side host method inside the now narrowed inc-backup family
+3. attribute the `GetCoreDocument() +0x430` sink behind `0x4ea700` to a named
+   core-document method inside the now narrowed inc-backup family
 4. finish naming the `EndImport() -> 0x4ebe40` deferred `SdtRev` flush path
 5. close the numbering vertical slice beyond its newly recovered concrete
    wrapper at `0x4c15d0`

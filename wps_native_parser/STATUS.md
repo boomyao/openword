@@ -32,15 +32,21 @@
     - `extensibility`
 - The remaining neighboring helper `0x4ea700` is no longer best read as a
   third raw add-in/UI branch:
+  - importer field `[this + 0x80]` now concretely matches
+    `KTxDocumentImporter::GetCoreDocument()`
   - resolved-doc slot `+0xf0` now best aligns with
     `OpenXmlPackage::GetIncBackupData(IStream**)`
   - the remaining unknown is no longer the source getter family, but the exact
-    host-side consumer name behind `+0x430`
+    core-document consumer name behind `+0x430`
   - the current best semantic read is a void-like
     `Set/Load/ApplyIncBackupData(IStream*)` consumer, likely feeding the
     `KWpsIncBackupDirtyRecorder / KIncBackup*` family
-  - the remaining unknown on that branch is the host sink name behind
-    `host +0x430`
+  - recovered sibling core-document wrappers on the same owner are now:
+    - `GetThemeAgent() -> +0x1d8`
+    - `GetChartHost() -> +0x690`
+    - `_GetCoreMathMgr() -> +0x710`
+  - the remaining unknown on that branch is the exact sink name behind
+    `GetCoreDocument() +0x430`
   - a direct projection onto the primary `KWpsDocumentLayer` vtable now has a
     concrete negative result, so the host still should not be attributed to
     `KWpsDocumentLayer` without stronger evidence
@@ -119,6 +125,9 @@
 
 - `0x4ea700` still lacks a final sink name, but its source side is now
   materially closed:
+  - importer owner side also tightened:
+    - `GetCoreDocument()` / `_GetCoreDocument()` are direct wrappers over
+      `[this + 0x80]`
   - document-level getter `+0xf0` now best aligns with
     `OpenXmlPackage::GetIncBackupData(IStream**)`
   - `+0x100` remains the separately recovered custom-XML collection wrapper

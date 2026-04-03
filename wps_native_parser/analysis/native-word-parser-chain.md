@@ -419,9 +419,17 @@ One more important negative result from the same pass:
 - the remaining unknown on that branch is now:
   - the host sink name behind `host80->virt430(stream)`
 - the best current semantic read of that sink is now:
-  - a void-like inc-backup stream consumer on the host/core-document object
+  - a void-like inc-backup stream consumer on the core-document object
   - closer to `Set/Load/ApplyIncBackupData(IStream*)`
   - likely feeding the `KWpsIncBackupDirtyRecorder / KIncBackup*` family
+- the owner side is now narrower too:
+  - `0x4ea700` loads importer field `[this + 0x80]`
+  - `KTxDocumentImporter::GetCoreDocument()` / `_GetCoreDocument()` are direct
+    wrappers over that field
+  - sibling core-document virtual wrappers already recovered:
+    - `GetThemeAgent() -> +0x1d8`
+    - `GetChartHost() -> +0x690`
+    - `_GetCoreMathMgr() -> +0x710`
 - but one direct host-owner shortcut now has a concrete negative result:
   - a naive projection onto the primary `KWpsDocumentLayer` vtable does not
     preserve the previously recovered neighboring slot semantics
@@ -484,7 +492,7 @@ So the ownership picture is now:
     - now best aligns with `OpenXmlPackage::GetIncBackupData(IStream**)`
   - source `+0x60/+0x38` fast-stream materialization
   - final sink:
-    - host `+0x430`
+    - `GetCoreDocument()` slot `+0x430`
   - current remaining gap:
     - exact host sink name
   - current strongest semantic family:

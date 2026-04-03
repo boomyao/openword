@@ -90,8 +90,10 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 
 ## Next
 
-1. Name the `host +0x430` sink behind the now-identified `0x4ea700`
+1. Name the `GetCoreDocument() +0x430` sink behind the now-identified `0x4ea700`
    incremental-backup stream handoff
+   - importer field `[this + 0x80]` now concretely matches
+     `KTxDocumentImporter::GetCoreDocument()`
    - resolved-doc slot `+0xf0` now best aligns with
      `OpenXmlPackage::GetIncBackupData(IStream**)`.
    - current best semantic read is a `Set/Load/ApplyIncBackupData(IStream*)`

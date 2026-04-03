@@ -575,11 +575,13 @@ That combination is materially stronger than continuing on macOS alone.
     - still missing its host sink name, but now known as a single-callsite
       stream handoff:
       - `0x48b6a5 -> 0x4ea700`
+      - importer field `[this + 0x80]`
+        - now concretely matches `KTxDocumentImporter::GetCoreDocument()`
       - resolved-doc `+0xf0`
         - now best aligned with
           `OpenXmlPackage::GetIncBackupData(IStream**)`
       - source `+0x60/+0x38` stream extraction
-      - host `+0x430` sink
+      - core-document `+0x430` sink
       - best current semantic read:
         - `Set/Load/ApplyIncBackupData(IStream*)`-like host consumer
         - more compatible with the `KWpsIncBackupDirtyRecorder / KIncBackup*`

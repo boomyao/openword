@@ -194,6 +194,16 @@ Observed shape:
   - `+0x38`
 - forwards the stream to:
   - `host80->virt430(stream)`
+- `host80` is no longer a generic host placeholder:
+  - `KTxDocumentImporter::GetCoreDocument()` / `_GetCoreDocument()` are direct
+    wrappers over importer field `[this + 0x80]`
+  - importer construction populates `[this + 0x80]` from the incoming
+    `IKTxImportDocument*` through virtual slot `+0x28`
+  - neighboring importer wrappers already forward to the same core-document
+    object:
+    - `GetThemeAgent() -> coreDoc slot +0x1d8`
+    - `GetChartHost() -> coreDoc slot +0x690`
+    - `_GetCoreMathMgr() -> coreDoc slot +0x710`
 - the resolved-document vtable family around that getter now cross-checks with:
   - `+0x58`
     - `OpenXmlPackage::GetCustomUiPart()`
@@ -217,7 +227,7 @@ Current interpretation:
 - the remaining unknown is no longer the source getter:
   - it is the host sink name behind `host80->virt430(stream)`
 - the sink shape is now best read as a void-like inc-backup consumer on the
-  host/core-document object, closer to:
+  core-document object, closer to:
   - `SetIncBackupData(IStream*)`
   - `LoadIncBackupData(IStream*)`
   - `ApplyIncBackupData(IStream*)`
