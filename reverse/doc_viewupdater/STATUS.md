@@ -2,6 +2,37 @@
 
 ## Completed This Round
 
+- Refined the hidden Linux import-driver phase order above the recovered
+  `styles` family:
+  - updated:
+    - `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+    - `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+    - `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
+  - confirmed the three `styles` callsites now have concrete phase meaning:
+    - `0x48b3e3 -> 0x495210`
+      - reduced alt-mode branch
+    - `0x48b558 -> 0x495210`
+      - full main-document branch
+    - `0x48b829 -> 0x495210`
+      - nested glossary/docpart branch
+  - added two adjacent hidden-driver wrappers into the main import order:
+    - `0x48b4ff -> 0x4e6340`
+      - theme wrapper
+      - includes `GetThemePart()`
+    - `0x48b52b -> 0x4e7760`
+      - metadata / app-core/custom-props wrapper
+      - includes:
+        - `AppPart::GetAppPr()`
+        - `CorePart::GetCorePr()`
+        - `CustomPart::GetCustomPrs()`
+  - interpretation:
+    - the hidden driver is now materially closer to a staged pseudo-source
+      skeleton
+    - the next missing name-level gap is no longer styles phase meaning
+    - it is the landing identity of the metadata/app-core/custom-props phase
+      plus final attribution for `0x4ea700`
+
 - Recovered the hidden-driver callsites above the already known Linux styles
   wrapper family:
   - updated:

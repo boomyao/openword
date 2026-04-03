@@ -494,6 +494,20 @@ That combination is materially stronger than continuing on macOS alone.
     - `0x48b3e3`
     - `0x48b558`
     - `0x48b829`
+- treat the hidden driver as having a partially recovered full-document phase
+  order, not only isolated wrappers:
+  - `0x48b437 -> 0x4dbcd0`
+    - settings
+  - `0x48b4ff -> 0x4e6340`
+    - theme
+  - `0x48b52b -> 0x4e7760`
+    - metadata / app-core/custom-props
+  - `0x48b550 -> 0x4d91a0`
+    - font table
+  - `0x48b558 -> 0x495210`
+    - styles
+  - `0x48b632 -> 0x4da8b0`
+    - body
 - keep naming the remaining hidden-driver helpers:
   - `0x4ea3b0`
     - now strongest current custom-ribbon part/image helper

@@ -294,6 +294,7 @@ The current Linux answer to that question is now:
   - `BeginImport()`
   - settings
   - font table
+  - styles
   - body
   - `EndImport()`
 
@@ -316,6 +317,36 @@ One more important correction from the same pass:
   - `0x48b3e3 -> 0x495210`
   - `0x48b558 -> 0x495210`
   - `0x48b829 -> 0x495210`
+- current phase reading is now:
+  - `0x48b3e3`
+    - reduced alt-mode import path
+  - `0x48b558`
+    - full main-document path after:
+      - settings
+      - theme
+      - metadata / app-core/custom-props
+      - font table
+  - `0x48b829`
+    - nested glossary/docpart path
+
+One more refinement from the same pass:
+
+- the hidden driver now also has concrete adjacent wrappers for:
+  - theme:
+    - `0x48b4ff -> 0x4e6340`
+    - `GetThemePart()`
+  - metadata / app-core/custom-props:
+    - `0x48b52b -> 0x4e7760`
+    - `AppPart::GetAppPr()`
+    - `CorePart::GetCorePr()`
+    - `CustomPart::GetCustomPrs()`
+- that pushes the main-document import order closer to:
+  - settings
+  - theme
+  - metadata/app-core/custom-props
+  - font table
+  - styles
+  - body
 
 That path should recover:
 

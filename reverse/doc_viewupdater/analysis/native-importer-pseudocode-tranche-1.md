@@ -837,6 +837,76 @@ Important points:
 - it is distinct from the parsed `WmlCustomizations -> KTxCommandBar` wrapper
 - it is also distinct from the JDE path
 
+## Hidden Driver Phase Order (`0x48b2d0`)
+
+Addresses:
+
+- hidden driver candidate:
+  - `0x48b2d0`
+- theme wrapper:
+  - `0x4e6340`
+- metadata / app-core-custom-props wrapper:
+  - `0x4e7760`
+
+Pseudo-source, current pass:
+
+```cpp
+void HiddenDriver::RunImport(DocumentLike* doc, ModeBits mode) {
+  this->resolvedDoc268 = resolveDocumentContext(doc);
+  this->BeginImport();
+
+  if (mode == MODE_ALT_02000000) {
+    ImportFontTable();
+    ImportStylesObserved();
+    ImportBody();
+    this->EndImport();
+    return;
+  }
+
+  ImportSettings();
+  ImportTheme();
+  ImportAppCoreAndCustomProps();
+  ImportFontTable();
+  ImportStylesObserved();
+  ImportVbaProjectIfPresent();
+  ImportJdeProjectIfPresent();
+  ImportPeople();
+  ImportCustomXmlProps();
+  ImportBody();
+  ImportParsedCustomizations();
+  ImportCustomRibbonFamily();
+  ImportOpaqueStreamSideChannel();
+
+  if (auto glossary = resolveGlossaryMainPart(doc)) {
+    auto glossaryImporter = BuildGlossaryImporter(glossary);
+    glossaryImporter.BeginImport();
+    glossaryImporter.ImportSettings();
+    glossaryImporter.ImportFontTable();
+    glossaryImporter.ImportStylesObserved();
+    glossaryImporter.ImportBody();
+    glossaryImporter.EndImport();
+  }
+
+  this->EndImport();
+}
+```
+
+Important points:
+
+- the three recovered styles callsites now have phase meaning:
+  - `0x48b3e3`
+    - reduced alt-mode branch
+  - `0x48b558`
+    - full main-document branch
+  - `0x48b829`
+    - nested glossary/docpart branch
+- `0x4e7760` is no longer just an unnamed neighbor:
+  - it now looks like the metadata/app-core/custom-props phase between
+    `settings/theme` and `font/styles`
+- `0x4ea700` is still the largest unnamed side-channel on the full branch
+- the hidden driver is now best read as a real staged importer, not just a bag
+  of adjacent wrappers
+
 ## Immediate Implications
 
 This tranche is enough to justify a second pseudo-source pass.
@@ -846,7 +916,10 @@ The next useful work is:
 1. keep refining the now-visible orchestration candidate in the `0x48b2d0`
    region that already calls:
    - settings
+   - theme
+   - metadata / app-core/custom-props
    - font table
+   - styles
    - people
    - custom XML
    - customizations
@@ -860,6 +933,6 @@ The next useful work is:
    - `KDxComments`
    - `KDxFootEndnote`
    - `_KDxBody`
-4. identify the same wrapper pattern for:
-   - styles
-   - command-bar / custom-ribbon side parts
+4. finish naming the remaining hidden-driver side channels:
+   - metadata/app-core/custom-props landing
+   - opaque `0x4ea700`

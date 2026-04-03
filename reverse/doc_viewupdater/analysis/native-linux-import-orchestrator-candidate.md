@@ -88,6 +88,10 @@ Current directly observed calls from the `0x48b2d0` region include:
   - `_KDxBody` wrapper
 - `0x48b437 -> 0x4dbcd0`
   - settings wrapper
+- `0x48b4ff -> 0x4e6340`
+  - theme wrapper
+- `0x48b52b -> 0x4e7760`
+  - metadata / app-core-custom-props wrapper
 - `0x48b550 -> 0x4d91a0`
   - font-table wrapper
 - `0x48b558 -> 0x495210`
@@ -153,6 +157,27 @@ Interpretation:
 - it matches the earlier finding that:
   - `WordMainPart::Read(...)` itself only reads one main-part body
   - the orchestration for multiple bodies/subdocuments lives above it
+
+Current phase reading:
+
+- `0x48b3e3 -> 0x495210`
+  - reduced alt-mode branch after the `0x02000000`-style mode check
+  - runs a short sequence:
+    - font table
+    - styles
+    - body
+- `0x48b558 -> 0x495210`
+  - full main-document branch
+  - now sits after:
+    - settings
+    - theme
+    - metadata / app-core/custom-props
+    - font table
+- `0x48b829 -> 0x495210`
+  - nested glossary/docpart branch
+  - sits between:
+    - font table
+    - body
 
 ## Side-Part Wrapper Results
 
@@ -264,6 +289,67 @@ Interpretation:
 - this path currently looks like importer-side traversal for custom XML props
   rather than a generic utility
 - the exact landing hook is not yet fully named, but the wrapper clearly exists
+
+### Theme Wrapper
+
+Address:
+
+- `0x4e6340`
+
+Observed shape:
+
+- resolves effective main part through the same helper family used by the
+  other side-part wrappers
+- calls:
+  - `WordMainPart::GetThemePart()`
+- pushes the observed theme side part into owner bookkeeping
+- then forwards the resolved theme payload into host/service logic reachable
+  from:
+  - `[this + 0x80]`
+
+Interpretation:
+
+- this is the strongest current theme-phase wrapper inside the hidden driver
+- it belongs on the main-document path before:
+  - font table
+  - styles
+  - body
+
+### Metadata / App-Core-Custom-Props Wrapper
+
+Address:
+
+- `0x4e7760`
+
+Observed shape:
+
+- resolves the same effective document/main-part chain used by the other
+  hidden-driver helpers
+- calls:
+  - `AppPart::GetAppPr()`
+  - `CorePart::GetCorePr()`
+  - `CustomPart::GetCustomPrs()`
+- then builds a long sequence of typed variant/property records from the
+  returned app/core/custom property payloads
+
+Important current limit:
+
+- this wrapper still has not been tied to a direct callsite for:
+  - `KTxDocumentImporter::ImportMeta(...)`
+  - `KTxDocumentImporter::ImportUser(...)`
+  - `KTxDocumentImporter::ImportDocVar(...)`
+- so it should still be treated as:
+  - a concrete metadata/app-core/custom-props phase
+  - but not yet a fully named landing chain
+
+Interpretation:
+
+- `0x4e7760` is no longer just an unnamed neighbor between settings and font
+  table
+- it is now best understood as the hidden-driver metadata phase that harvests:
+  - app properties
+  - core properties
+  - custom properties
 
 ### Customizations Wrapper
 
@@ -398,9 +484,23 @@ Current interpretation:
   - `KTxStyles::Add*Style`
   - the downstream importer-owned styles landing object
 - the hidden-driver callsite gap is now materially closed
-- the remaining styles-side gap is phase meaning:
-  - two `0x495210` calls on the main import path
-  - one `0x495210` call on the nested glossary-like path
+- the remaining styles-side gap is no longer raw caller existence
+- it is now finer-grained phase naming:
+  - `0x48b3e3`
+    - reduced alt-mode sequence:
+      - font table
+      - styles
+      - body
+  - `0x48b558`
+    - full main-document sequence after:
+      - settings
+      - theme
+      - metadata / app-core/custom-props
+      - font table
+  - `0x48b829`
+    - nested glossary/docpart sequence between:
+      - font table
+      - body
 
 ## Gate Impact
 
@@ -414,6 +514,8 @@ What is now concrete:
   - people
   - font table
   - settings
+  - theme
+  - metadata / app-core/custom-props
   - custom XML
   - customizations
 - styles
@@ -422,11 +524,12 @@ What is now concrete:
 What is still missing:
 
 - exact symbol/name for the hidden driver
-- cleaner phase ordering inside the top-level driver
+- fully named landing chain for the metadata/app-core/custom-props wrapper
 - final attribution for the opaque `0x4ea700` stream helper
 
 So the next gate should be phrased as:
 
 1. keep treating the `0x48b2d0` region as the main orchestration candidate
-2. explain the semantic difference between the three recovered styles callsites
+2. keep refining phase order inside the main-document path, especially the
+   metadata/app-core/custom-props segment
 3. attribute `0x4ea700` to a named importer-side host sink
