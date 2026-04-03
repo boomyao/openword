@@ -324,6 +324,16 @@ Recovered method-family shape:
           - a `KWriterContextBase`-adjacent query path
           - type-name neighbors including `KDocxWriterContext` and
             `KBreakIOHelper`
+      - inside that wrapper, the projection-owned object is queried again
+        through a second shared GUID-like token:
+          - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+        - current cross-library hits:
+          - `libwordml12w.so`
+          - `libwpshtmlrw.so`
+          - `libwpsio.so`
+          - `libwpsmain.so`
+          - `libwpsuofrw.so`
+          - `libwpsxmlrw.so`
       - the wrapper then caches several projection-derived fields and a
         projection-owned object before continuing the write-side flow
       - strongest current read:
@@ -334,6 +344,9 @@ Recovered method-family shape:
       - strongest current read:
         a host-bound part/provider projection, with at least one comments-side
         UOF bridge consumer
+    - so the first IID now looks increasingly like a projection-provider
+      creator, while the second GUID above looks like a shared stage-2
+      projection/provider interface queried off the first projection result
   - `+0x7d0(outUtf16)`
     - seen in:
       - `libwpshtmlrw.so`

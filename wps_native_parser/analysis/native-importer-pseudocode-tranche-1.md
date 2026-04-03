@@ -1251,6 +1251,11 @@ Important points:
       `0xa0160 -> 0x9a6a0`, which touches `WmlCustomData`,
       a `KWriterContextBase`-adjacent query path, and nearby type names
       `KDocxWriterContext / KBreakIOHelper`
+      inside `0x9a6a0`, a projection-owned object is queried again through a
+      second shared GUID-like token:
+      `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+      which is also seen in:
+      `libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
       so the strongest current read is:
       a writer-side projection/provider
       in `libwpsuofrw.so` the projection is then bridged into a comments-side

@@ -475,6 +475,10 @@ One more important negative result from the same pass:
       - a writer-side `KWriterContextBase / KDocxWriterContext`-adjacent
         consumer in `libwordml12w.so`
       - a comments-side UOF bridge consumer in `libwpsuofrw.so`
+      - and a second-stage shared GUID-like query
+        `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+        visible across
+        `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
     - queried object `+0x7d0`
       UTF-16 text extraction in `libwpshtmlrw.so`
     - queried object `+0x7f0`
