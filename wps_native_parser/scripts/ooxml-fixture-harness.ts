@@ -2,10 +2,10 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { importDocxFromZip } from "../../../src/ooxml/import/document-importer.ts";
-import { createDirectoryZipReader } from "../../../src/ooxml/testing/directory-zip-reader.ts";
-import { createDocumentSnapshot } from "../../../src/ooxml/testing/document-snapshot.ts";
-import { createXmldomXmlParser } from "../../../src/ooxml/xml/xmldom-parser.ts";
+import { importDocxFromZip } from "../../src/ooxml/import/document-importer.ts";
+import { createDirectoryZipReader } from "../../src/ooxml/testing/directory-zip-reader.ts";
+import { createDocumentSnapshot } from "../../src/ooxml/testing/document-snapshot.ts";
+import { createXmldomXmlParser } from "../../src/ooxml/xml/xmldom-parser.ts";
 
 export interface OoxmlFixtureReport {
   fixtureId: string;

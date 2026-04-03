@@ -4,12 +4,12 @@ This note records the current evidence for where WPS' Word file parsing lives.
 
 See also:
 
-- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
-- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
-- `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
-- `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
-- `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
-- `reverse/doc_viewupdater/analysis/typescript-docx-parser-plan.md`
+- `wps_native_parser/analysis/native-linux-import-orchestrator-candidate.md`
+- `wps_native_parser/analysis/native-callback-slot-map.md`
+- `wps_native_parser/analysis/native-wpsio-import-surface.md`
+- `wps_native_parser/analysis/native-parser-module-ownership.md`
+- `wps_native_parser/analysis/native-wps-linux-parser-surface.md`
+- `wps_native_parser/analysis/typescript-docx-parser-plan.md`
 
 ## Summary
 

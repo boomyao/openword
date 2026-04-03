@@ -2,6 +2,10 @@
 
 This directory is the first-pass scaffold for reverse engineering the WPS `doc_viewupdater` bundle into a readable, testable model.
 
+Native WPS parser reverse work and parser-first OOXML fixtures now live in
+`wps_native_parser/`. This directory is only for the web `doc_viewupdater`
+line.
+
 ## Inputs
 
 - Raw WPS bundle copy in `reverse/doc_viewupdater/raw/`

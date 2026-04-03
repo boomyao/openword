@@ -16,8 +16,8 @@ get lost in later exploration.
 
 See also:
 
-- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
-- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
+- `wps_native_parser/analysis/native-callback-slot-map.md`
+- `wps_native_parser/analysis/native-linux-import-orchestrator-candidate.md`
 
 ## High-Level Result
 

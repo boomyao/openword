@@ -21,18 +21,18 @@ Why this shape:
 
 Primary regression entrypoint:
 
-- `reverse/doc_viewupdater/scripts/run-ooxml-fixture-regressions.ts`
-- `reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+- `wps_native_parser/scripts/run-ooxml-fixture-regressions.ts`
+- `wps_native_parser/scripts/run-ooxml-fixture-suite.mjs`
   - prefers `bun`
   - falls back to `node + tsx` through
-    `reverse/doc_viewupdater/scripts/ts-runtime-launcher.mjs`
+    `wps_native_parser/scripts/ts-runtime-launcher.mjs`
 
 Recommended workflow:
 
 1. add or adjust a fixture package tree
-2. run `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs --write`
+2. run `node wps_native_parser/scripts/run-ooxml-fixture-suite.mjs --write`
 3. inspect the snapshot diff
-4. rerun `node reverse/doc_viewupdater/scripts/run-ooxml-fixture-suite.mjs`
+4. rerun `node wps_native_parser/scripts/run-ooxml-fixture-suite.mjs`
    and keep the suite green
 
 Notes:
@@ -40,4 +40,4 @@ Notes:
 - the wrapper auto-resolves `OOXML_XMLDOM_MODULE` from common local paths when
   it is needed
 - explicit Node fallback remains available:
-  - `OOXML_XMLDOM_MODULE=/abs/path/to/@xmldom/xmldom/lib/index.js node reverse/doc_viewupdater/scripts/ts-runtime-launcher.mjs --runtime=node reverse/doc_viewupdater/scripts/run-ooxml-fixture-regressions.ts`
+  - `OOXML_XMLDOM_MODULE=/abs/path/to/@xmldom/xmldom/lib/index.js node wps_native_parser/scripts/ts-runtime-launcher.mjs --runtime=node wps_native_parser/scripts/run-ooxml-fixture-regressions.ts`

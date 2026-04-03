@@ -5,10 +5,10 @@ path that sits above the already recovered callback wrappers.
 
 See also:
 
-- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
-- `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
-- `reverse/doc_viewupdater/analysis/native-wps-linux-parser-surface.md`
-- `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
+- `wps_native_parser/analysis/native-callback-slot-map.md`
+- `wps_native_parser/analysis/native-importer-pseudocode-tranche-1.md`
+- `wps_native_parser/analysis/native-wps-linux-parser-surface.md`
+- `wps_native_parser/analysis/native-word-parser-chain.md`
 
 ## Summary
 

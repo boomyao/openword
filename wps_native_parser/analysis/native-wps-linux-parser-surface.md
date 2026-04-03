@@ -5,12 +5,12 @@ desktop build of WPS Office.
 
 See also:
 
-- `reverse/doc_viewupdater/analysis/native-linux-import-orchestrator-candidate.md`
-- `reverse/doc_viewupdater/analysis/native-callback-slot-map.md`
-- `reverse/doc_viewupdater/analysis/native-word-parser-chain.md`
-- `reverse/doc_viewupdater/analysis/native-wpsio-import-surface.md`
-- `reverse/doc_viewupdater/analysis/native-parser-module-ownership.md`
-- `reverse/doc_viewupdater/analysis/native-implementation-reconstruction-gate.md`
+- `wps_native_parser/analysis/native-linux-import-orchestrator-candidate.md`
+- `wps_native_parser/analysis/native-callback-slot-map.md`
+- `wps_native_parser/analysis/native-word-parser-chain.md`
+- `wps_native_parser/analysis/native-wpsio-import-surface.md`
+- `wps_native_parser/analysis/native-parser-module-ownership.md`
+- `wps_native_parser/analysis/native-implementation-reconstruction-gate.md`
 
 ## Summary
 
