@@ -110,6 +110,8 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      service descriptor
    - returned-iface slot `+0x48` now best reads like
      `ApplyRangePropertyBag(...)` / `SubmitDeferredRevisionProps(...)`
+   - returned-iface slot `+0x40` now looks like a companion range-property
+     getter in `KTxPropertyHelper::DifRowPropFromHistory(...)`
 3. Close the numbering vertical slice beyond the now-concrete wrapper at
    `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
 4. Recover fields / revisions vertical slices.

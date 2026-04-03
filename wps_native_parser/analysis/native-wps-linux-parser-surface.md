@@ -605,6 +605,9 @@ That combination is materially stronger than continuing on macOS alone.
     - current narrowest safe `+0x48` role:
       - `ApplyRangePropertyBag(...)`
       - `SubmitDeferredRevisionProps(...)`
+    - likely companion getter:
+      - same queried interface slot `+0x40`
+      - observed in `KTxPropertyHelper::DifRowPropFromHistory(...)`
     - current service neighborhood now includes:
       - `IOMainThreadProc`
       - `KMainThreadProc`

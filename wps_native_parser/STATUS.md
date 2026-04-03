@@ -99,6 +99,11 @@
     - the final `+0x48` sink is currently best read as:
       - `ApplyRangePropertyBag(...)`
       - `SubmitDeferredRevisionProps(...)`
+    - the same interface now also shows a likely getter half:
+      - `+0x40`
+      - observed in `KTxPropertyHelper::DifRowPropFromHistory(...)`
+      - strengthens the read of `+0x48` as the write/apply half of a
+        range-property pair
   - `[this + 0x158]` now separately aligns with the task/progress helper used
     by:
     - `SetTaskPartBeging(...)`

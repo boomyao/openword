@@ -475,6 +475,11 @@ So the ownership picture is now:
   - the `+0x48` dispatch is now best read as:
     - `ApplyRangePropertyBag(...)`
     - `SubmitDeferredRevisionProps(...)`
+  - a likely companion getter is now visible too:
+    - `KTxPropertyHelper::DifRowPropFromHistory(...)`
+      - same `0xf15f4` query
+      - returned slot `+0x40`
+      - same `GCPRange` family
   - the remaining unknown here is the exact concrete service/method name, not
     the owner object anymore
   - surrounding RTTI/service neighborhood now includes:

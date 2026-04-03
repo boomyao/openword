@@ -691,6 +691,12 @@ Observed `0x4ebe40` shape:
   - the current narrowest safe method-role read is:
     - `ApplyRangePropertyBag(...)`
     - `SubmitDeferredRevisionProps(...)`
+  - the same interface now also has a plausible getter half:
+    - `KTxPropertyHelper::DifRowPropFromHistory(...)`
+      - same `0xf15f4` query
+      - returned slot `+0x40`
+      - `GCPRange`-typed descriptor plus mode `1`
+    - so `+0x40 / +0x48` now look like paired range-property accessors
 
 Interpretation:
 

@@ -337,6 +337,16 @@ Observed shape:
     `Release`-shaped pattern
   - so the current best read is:
     - COM-like main-thread document/edit proc
+  - one recovered pair now looks especially informative:
+    - `KTxPropertyHelper::DifRowPropFromHistory(...)`
+      - same `0xf15f4` query
+      - returned slot `+0x40`
+      - `GCPRange`-typed descriptor plus mode `1`
+    - `EndImport() -> 0x4ebe40`
+      - returned slot `+0x48`
+      - `GCPRange + kso::KPropertyBag` payload plus mode `3`
+    - so `+0x40 / +0x48` now look like a getter/setter-style pair over
+      range-bound property data
 - it iterates deferred `KTxDocxSdtRevManager` entries, resolves author ids
   through:
   - `KTxDocumentImporter::ImportUser(...)`
