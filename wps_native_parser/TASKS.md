@@ -113,6 +113,14 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    - current best semantic read is a `Set/Load/ApplyIncBackupData(IStream*)`
      style host consumer, likely in the
      `KWpsIncBackupDirtyRecorder / KIncBackup*` family.
+2. Name the provider-side glossary interface behind
+   `GetGlossaryImportDocument(...)`
+   - current preferred path:
+     `coreDoc.Query(opaqueIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
+   - fallback path:
+     `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
+   - strongest current glossary-side concrete clue:
+     `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
    final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
    that:

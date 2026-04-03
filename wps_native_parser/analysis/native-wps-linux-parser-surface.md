@@ -109,6 +109,20 @@ Update after the first orchestration pass:
   - `EndImport()`
 - it also contains a nested glossary-like branch with its own
   `BeginImport -> settings -> font-table -> body -> EndImport` sequence
+- provider-side recovery for that branch is now stronger too:
+  - `IKTxImportDocument +0x28`
+    - core-document provider
+  - `IKTxImportDocument +0x30/+0x38`
+    - unresolved importer-side helper/context projections
+  - `GetGlossaryImportDocument(...)`
+    - preferred:
+      `coreDoc.Query(opaqueIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
+    - fallback:
+      `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
+- `libwpsmain.so` now exposes the strongest glossary-side concrete class family:
+  - `KWpsGlossaryDocument`
+  - `IKGlossaryDocument`
+  - `KCoreObject<IKGlossaryDocument>`
 - the neighboring ribbon helper is now materially closed to two sibling
   relationship families:
   - `userCustomization`

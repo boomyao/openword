@@ -191,6 +191,70 @@ Current phase reading:
     - font table
     - body
 
+### `IKTxImportDocument` Provider Shape Behind The Glossary Branch
+
+The nested glossary branch is no longer just "driver builds a second
+importer." `IKTxImportDocument` now has a partially recovered provider role
+behind it.
+
+Observed shape:
+
+- constructor:
+  - `KTxDocumentImporter::KTxDocumentImporter(IKTxImportDocument*, long,
+    IKFilterEventNotify*)`
+  - stores incoming provider at:
+    - `[this + 0x88]`
+  - then immediately consumes provider virtuals:
+    - `provider +0x28`
+      - fills importer field `[this + 0x80]`
+      - already recovered as `GetCoreDocument()` / `_GetCoreDocument()`
+    - `provider +0x30`
+      - fills importer field `[this + 0x30]`
+    - `provider +0x38`
+      - fills importer field `[this + 0x38]`
+- glossary helper:
+  - `KTxDocumentImporter::GetGlossaryImportDocument(IKTxImportDocument**)`
+  - preferred branch:
+    - queries the recovered core-document object through virtual slot `+0x0`
+      using an opaque type-token near `0x112d7c`
+    - if that returns an interface, calls:
+      - `iface +0x7a0(importProvider, outGlossaryImportDoc)`
+  - fallback branch:
+    - queries the same core-document object through virtual slot `+0xa8`
+      using a `GCPRange`-side token near `0x0f2260`
+    - then:
+      - calls returned object `+0x68`
+      - asks the resulting range-like object to materialize a two-int
+        descriptor
+      - sums those ints
+      - passes the sum to:
+        - `provider +0x40(sum)`
+      - returns the original provider with an extra ref
+
+Current interpretation:
+
+- `IKTxImportDocument` is no longer just an opaque constructor arg
+- it now looks like a provider object that owns at least:
+  - core-document lookup
+  - importer-side helper/context projection
+  - glossary/docpart import-provider materialization
+  - fallback range retargeting for glossary import
+- `libwpsmain.so` now contributes the strongest glossary-side concrete clue:
+  - `KWpsGlossaryDocument`
+  - `IKGlossaryDocument`
+  - `KCoreObject<IKGlossaryDocument>`
+- but that glossary clue is currently glossary-side only:
+  - `KWpsGlossaryDocument` typeinfo decodes through
+    `KCoreObject<IKGlossaryDocument>` rather than through
+    `IKWpsCoreDocument`
+- the remaining unknowns on this slice are now:
+  - the exact core-document-side interface queried by
+    `GetGlossaryImportDocument(...)` before the `+0x7a0` call
+  - the exact meanings of provider slots:
+    - `+0x30`
+    - `+0x38`
+    - `+0x40`
+
 ## Side-Part Wrapper Results
 
 ### People Wrapper

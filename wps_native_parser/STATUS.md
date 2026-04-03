@@ -78,6 +78,22 @@
     - current implication:
       the concrete implementer is more likely hidden/non-exported or reached
       through aggregation
+  - the provider side behind nested glossary import is now stronger too:
+    - `IKTxImportDocument` constructor virtuals currently line up as:
+      - `+0x28`
+        core-document provider
+      - `+0x30`
+        unresolved importer-side helper/context projection
+      - `+0x38`
+        unresolved importer-side helper/context projection
+    - `GetGlossaryImportDocument(...)` preferred path now looks like:
+      `coreDoc.Query(opaqueIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
+    - fallback path:
+      `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
+    - strongest current glossary-side concrete clue from `libwpsmain.so`:
+      - `KWpsGlossaryDocument`
+      - `IKGlossaryDocument`
+      - `KCoreObject<IKGlossaryDocument>`
 - Numbering is now one step more concrete than the old symbol-only read:
   - importer-side wrapper `0x4c15d0` now recovers:
     - `0x48b0d0 -> WordMainPart::GetNumberingPart()`

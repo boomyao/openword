@@ -1184,6 +1184,26 @@ Important points:
     - full main-document branch
   - `0x48b829`
     - nested glossary/docpart branch
+- `IKTxImportDocument` is now materially stronger than the old opaque-provider
+  read:
+  - constructor-side virtuals currently line up as:
+    - `+0x28`
+      core-document provider (`GetCoreDocument()`)
+    - `+0x30`
+      unresolved importer-side helper/context projection
+    - `+0x38`
+      unresolved importer-side helper/context projection
+  - `GetGlossaryImportDocument(...)` now has a two-branch provider shape:
+    - preferred branch:
+      `coreDoc.Query(opaqueGlossarySideIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
+    - fallback branch:
+      `coreDoc.Query(GCPRange-ish token) -> rangeLike->+0x68 -> descriptor -> provider +0x40(sum) -> reuse original provider`
+  - `libwpsmain.so` now also contributes a concrete glossary-side object family:
+    - `KWpsGlossaryDocument`
+    - `IKGlossaryDocument`
+    - `KCoreObject<IKGlossaryDocument>`
+  - but that still sits on the glossary side, not on the
+    `IKWpsCoreDocument` owner side
 - `0x4e7760` is no longer just an unnamed neighbor:
   - it now looks like the metadata/app-core/custom-props pack-and-import phase
     between `settings/theme` and `font/styles`

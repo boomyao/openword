@@ -424,14 +424,31 @@ One more important negative result from the same pass:
   - likely feeding the `KWpsIncBackupDirtyRecorder / KIncBackup*` family
 - the owner side is now narrower too:
   - `0x4ea700` loads importer field `[this + 0x80]`
-  - `KTxDocumentImporter::GetCoreDocument()` / `_GetCoreDocument()` are direct
-    wrappers over that field
-  - sibling core-document virtual wrappers already recovered:
-    - `GetThemeAgent() -> +0x1d8`
-    - `GetChartHost() -> +0x690`
-    - `_GetCoreMathMgr() -> +0x710`
-  - strongest current interface-family candidate:
-    - `IKWpsCoreDocument`
+- `KTxDocumentImporter::GetCoreDocument()` / `_GetCoreDocument()` are direct
+  wrappers over that field
+- sibling core-document virtual wrappers already recovered:
+  - `GetThemeAgent() -> +0x1d8`
+  - `GetChartHost() -> +0x690`
+  - `_GetCoreMathMgr() -> +0x710`
+- `IKTxImportDocument` also now has a partially recovered glossary-provider
+  role:
+  - constructor virtuals:
+    - `+0x28`
+      core-document provider
+    - `+0x30`
+      unresolved helper/context provider
+    - `+0x38`
+      unresolved helper/context provider
+  - `GetGlossaryImportDocument(...)` preferred path:
+    - `coreDoc.Query(opaqueIface) -> iface +0x7a0(importProvider, outGlossaryImportDoc)`
+  - fallback path:
+    - `coreDoc.Query(GCPRange-ish token) -> rangeLike -> provider +0x40(sum)`
+  - strongest current glossary-side concrete clue from `libwpsmain.so`:
+    - `KWpsGlossaryDocument`
+    - `IKGlossaryDocument`
+    - `KCoreObject<IKGlossaryDocument>`
+- strongest current interface-family candidate:
+  - `IKWpsCoreDocument`
   - concrete neighbor classes visible in `libwpsmain.so`:
     - `KWpsThemeAgent`
     - `KWpsChartHost`
