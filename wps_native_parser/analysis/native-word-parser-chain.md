@@ -463,11 +463,11 @@ One more important negative result from the same pass:
       `Query -> +0x7f0()`
   - current method-family read:
     - queried object `+0x798`
-      helper/collection creation
+      helper/named-extension-collection creation
     - queried object `+0x7a0`
       glossary/docpart import-provider materialization in `libwpsio.so`
     - helper `+0x7a0`
-      int-like cardinality/support value in
+      int-like entry-count/support value in
       `libwordml12w.so` / `libwpsuofrw.so` / `libwpsmain.so`
     - queried object `+0x7a8`
       host-bound projection materialization
@@ -475,6 +475,10 @@ One more important negative result from the same pass:
       UTF-16 text extraction in `libwpshtmlrw.so`
     - queried object `+0x7f0`
       document-side command/feature materialization in `libwpsmain.so`
+  - strongest current helper-shape read:
+    - a named extension/provider collection
+    - `libwpsmain.so::_TxCreateApproximateFontCalculator(...)` scans helper
+      entries by case-insensitive name before dispatching a matched entry
   - strongest current glossary-side concrete clue from `libwpsmain.so`:
     - `KWpsGlossaryDocument`
     - `IKGlossaryDocument`

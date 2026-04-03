@@ -1226,11 +1226,13 @@ Important points:
         uses `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
         with the return value consumed as a loop bound over helper-owned
         entries
+        and each entry matched by case-insensitive name lookup
+        (`entry +0x12` inline or `entry +0x20` pointer-backed string)
   - so the preferred token no longer looks glossary-only; it now looks like a
     broader shared document-extension / projection IID
   - the current recovered method family on that queried object is:
     - `+0x798(outHelper)`
-      returns a secondary collection/projection helper object
+      returns a secondary named collection/projection helper object
     - `+0x7a0(importProvider, outGlossaryImportDoc)`
       in `libwpsio.so`
       looks like glossary/docpart import-provider materialization
@@ -1239,6 +1241,8 @@ Important points:
       looks int-like rather than pure bool
       in `libwpsmain.so` it is used as a count while scanning helper-owned
       named entries
+      so the strongest current read is:
+      entry count or supported-provider count
     - `+0x7a8(hostArg, outProjection)`
       in `libwordml12w.so` / `libwpsuofrw.so`
       looks like host-bound projection materialization

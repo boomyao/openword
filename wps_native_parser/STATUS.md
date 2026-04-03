@@ -111,17 +111,21 @@
       pipelines
     - current method-family read:
       - queried-object `+0x798`
-        helper/collection creation
+        helper/named-extension-collection creation
       - queried-object `+0x7a0`
         glossary/docpart import-provider materialization
       - helper `+0x7a0`
-        int-like cardinality/support value
+        int-like entry-count/support value
       - queried-object `+0x7a8`
         host-bound projection materialization
       - queried-object `+0x7d0`
         UTF-16 text extraction
       - queried-object `+0x7f0`
         document-side command/feature materialization
+    - strongest helper-shape clue:
+      `libwpsmain.so::_TxCreateApproximateFontCalculator(...)`
+      scans helper entries by case-insensitive name, so this helper now looks
+      more like a named extension/provider collection than a pure probe object
     - strongest current glossary-side concrete clue from `libwpsmain.so`:
       - `KWpsGlossaryDocument`
       - `IKGlossaryDocument`

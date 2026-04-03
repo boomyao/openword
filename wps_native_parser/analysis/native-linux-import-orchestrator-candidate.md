@@ -271,6 +271,13 @@ Token-level tightening:
       - `Query(token) -> +0x798(outHelper) -> helper +0x7a0()`
       - the returned integer is used as a count while iterating helper-owned
         entries at `helper +0xd0`
+      - each entry is matched by case-insensitive name lookup through either:
+        - inline UTF-16-ish storage near `entry +0x12`
+        - or pointer-backed storage at `entry +0x20`
+      - because this happens inside `_TxCreateApproximateFontCalculator(...)`,
+        the strongest current read is:
+        a named extension/provider collection, with at least one font-side
+        consumer
 - so the preferred token should no longer be treated as glossary-only; it now
   looks more like a shared document-extension / projection IID reused across
   multiple document pipelines
@@ -284,7 +291,7 @@ Recovered method-family shape:
       - `libwordml12w.so`
       - `libwpsuofrw.so`
       - `libwpsmain.so`
-    - returns a secondary collection/projection helper object
+    - returns a secondary named collection/projection helper object
   - `+0x7a0(...)`
     - on the queried object:
       - `libwpsio.so`
@@ -294,10 +301,12 @@ Recovered method-family shape:
     - on the secondary helper returned by `+0x798`:
       - `libwordml12w.so`
       - `libwpsuofrw.so`
-        - `libwpsmain.so`
-        - zero-arg int-like cardinality/support value
-        - in `libwpsmain.so` the value is consumed as a count while scanning
-          helper-owned named entries
+      - `libwpsmain.so`
+      - zero-arg int-like cardinality/support value
+      - in `libwpsmain.so` the value is consumed as a count while scanning
+        helper-owned named entries
+      - strongest current read:
+        entry count or supported-provider count on that helper
   - `+0x7a8(hostArg, outProjection)`
     - seen in:
       - `libwordml12w.so`
@@ -313,14 +322,13 @@ Recovered method-family shape:
       - `libwpsmain.so`
     - current best read:
       materialize a document-side command/feature surface out of the same IID
-- current safest summary:
   - the preferred IID looks like a shared document-extension / projection
     interface with:
-    - helper/collection creation
-    - host-bound projection materialization
-    - glossary-import materialization on at least one implementation
-    - text extraction on another implementation
-    - document-side command/feature materialization on another implementation
+      - helper/named-extension-collection creation
+      - host-bound projection materialization
+      - glossary-import materialization on at least one implementation
+      - text extraction on another implementation
+      - document-side command/feature materialization on another implementation
 
 Current interpretation:
 

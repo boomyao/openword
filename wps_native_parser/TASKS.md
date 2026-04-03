@@ -135,17 +135,21 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
        `Query -> +0x798 -> helper +0x7a0(count-like)` and `Query -> +0x7f0()`
    - current method-family read to refine/name:
      - queried-object `+0x798`
-       helper/collection creation
+       helper/named-extension-collection creation
      - queried-object `+0x7a0`
        glossary/docpart import-provider materialization
      - helper `+0x7a0`
-       int-like cardinality/support value
+       int-like entry-count/support value
      - queried-object `+0x7a8`
        host-bound projection materialization
      - queried-object `+0x7d0`
        UTF-16 text extraction
      - queried-object `+0x7f0`
        document-side command/feature materialization
+   - strongest current helper-shape clue:
+     `libwpsmain.so::_TxCreateApproximateFontCalculator(...)`
+     scans helper entries by case-insensitive name, so the helper now looks
+     more like a named extension/provider collection than a pure probe object
    - strongest current glossary-side concrete clue:
      `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
 2. Name the exact shared service/interface behind descriptor `0xf15f4` and the
