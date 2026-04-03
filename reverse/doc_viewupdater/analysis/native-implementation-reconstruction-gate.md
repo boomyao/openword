@@ -165,3 +165,19 @@ The evidence is now strong enough to justify:
 
 If that vertical slice still cannot be closed after the next pass, the route
 should be downgraded again.
+
+Update after the next pass:
+
+- the actual definition owner for:
+  - `WordMainPart::Read(...)`
+  - `WmlCommentsPart::Read(...)`
+  - `WmlFootnotesPart::Read(...)`
+  - `WmlEndnotesPart::Read(...)`
+  - `WmlHdrFtrPart::Read(...)`
+  - `WmlStylesPart::Read(...)`
+  - `WmlContentCallBack::*`
+  is now confirmed to be `libkso.so`
+- this does not fully close the vertical slice yet, but it upgrades the route
+  from "importer-only local bodies" to:
+  - read-side definitions in `libkso.so`
+  - importer-side definitions in `libwpsio.so`

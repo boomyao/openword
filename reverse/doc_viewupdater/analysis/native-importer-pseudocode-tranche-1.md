@@ -1,0 +1,463 @@
+# Native Importer Pseudo-Source Tranche 1
+
+This note records the first implementation-level pseudo-source recovery from the
+Linux desktop build.
+
+Current scope:
+
+- importer-side functions with local text bodies in:
+  - `/tmp/openword-wps-linux/full/opt/kingsoft/wps-office/office6/libwpsio.so`
+- upstream read-side definitions now confirmed in:
+  - `/tmp/openword-wps-linux/full/opt/kingsoft/wps-office/office6/libkso.so`
+
+This is still an early tranche. The point is not to claim full semantic
+reconstruction, but to freeze the first function-body-level shapes before they
+get lost in later exploration.
+
+## High-Level Result
+
+The vertical slice is now materially clearer:
+
+1. `libkso.so`
+   - owns `WordMainPart::Read(WmlContentCallBack*)`
+   - owns `WmlCommentsPart::Read(...)`
+   - owns `WmlFootnotesPart::Read(...)`
+   - owns `WmlEndnotesPart::Read(...)`
+   - owns `WmlHdrFtrPart::Read(...)`
+   - owns `WmlStylesPart::Read(...)`
+   - owns the base `WmlContentCallBack::*` surface
+2. `libwpsio.so`
+   - owns `KTxDocumentImporter::*` text bodies that receive imported semantic
+     objects and land them into document/import state
+
+So the current reconstruction target is no longer hypothetical:
+
+- `libkso.so`: part-reader side
+- `libwpsio.so`: importer/landing side
+
+## Upstream Read-Side Evidence
+
+Confirmed in `libkso.so`:
+
+- `WordMainPart::Read(WmlContentCallBack*)`
+  - `0x4e68a10`
+- `WmlCommentsPart::Read(WmlContentCallBack*)`
+  - `0x4e40b10`
+- `WmlFootnotesPart::Read(WmlContentCallBack*)`
+  - `0x4e47240`
+- `WmlEndnotesPart::Read(WmlContentCallBack*)`
+  - `0x4e44640`
+- `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+  - `0x4e478f0`
+- `WmlStylesPart::Read(WmlStyles*)`
+  - `0x4e60790`
+- `WmlSettingsPart::Read(Settings*)`
+  - `0x4e49aa0`
+- `WmlContentCallBack::EnterDocument()`
+  - `0x4e2e240`
+
+Important observation:
+
+- the base `WmlContentCallBack::*` methods in `libkso.so` are mostly empty stubs
+- that means actual import behavior should live in callback subclasses or other
+  objects reached through the callback vtable surface
+
+## Part Reader Shape
+
+Three concrete readers now show the same structural pattern.
+
+### `WmlCommentsPart::Read(WmlContentCallBack*)`
+
+Observed shape:
+
+- stack-allocates a handler context
+- stores:
+  - current part pointer
+  - callback pointer
+- passes that handler object into:
+  - `OpenXmlPart::Read(0x38024b, handler, 0, 0, 0)`
+- after parse completes, calls a callback virtual slot via:
+  - `call qword ptr [callback_vtable + 0xe8]`
+- disposes any temporary owned handler state
+
+### `WmlFootnotesPart::Read(WmlContentCallBack*)`
+
+Observed shape:
+
+- same pattern as comments
+- parser token passed to `OpenXmlPart::Read` is:
+  - `0x38024c`
+- also disposes temporary owned handler state after parse
+
+### `WmlStylesPart::Read(WmlStyles*)`
+
+Observed shape:
+
+- same handler-wrapper pattern, but target object is `WmlStyles*` instead of
+  callback
+- parser token passed to `OpenXmlPart::Read` is:
+  - `0x38025d`
+
+Interpretation:
+
+- the `Wml*Part::Read` layer is a very thin XML-part adapter
+- each part reader primarily:
+  - creates the appropriate SAX/handler object
+  - calls `OpenXmlPart::Read(...)`
+  - performs small cleanup/finalization after parsing
+- deeper meaning is pushed into the handler class and then into callback/import
+  consumers
+
+## Callback Surface
+
+The `libkso.so` symbol table exposes the base callback order:
+
+- destructors
+- `AddParagraph`
+- `AddTable`
+- `AddPermStart`
+- `AddPermEnd`
+- `AddBookmarkStart`
+- `AddBookmarkEnd`
+- `AddAlterContent`
+- `AddIns`
+- `AddDel`
+- `AddMoveTo`
+- `AddMoveFrom`
+- `AddAltChunk`
+- `AddCommentRangeStart`
+- `AddCommentRangeEnd`
+- `AddLastSectionPr`
+- `AddBackGround`
+- `AddSdtBlock`
+- `AddSdtInsRevStart`
+- `AddSdtInsRevEnd`
+- `AddSdtDelRevStart`
+- `AddSdtDelRevEnd`
+- `GetNextParagraph`
+- `GetLastSectionPr`
+- `EnterComment`
+- `LeaveComment`
+- `AddCommentEx`
+- `EnterComments`
+- `LeaveComments`
+- `EnterFootnote`
+- `EnterEndnote`
+- `LeaveFootnote`
+- `LeaveEndnote`
+- `EnterHeaderFooter`
+- `LeaveHeaderFooter`
+- `EnterDocument`
+- `LeaveDocument`
+- `AddDocpart`
+
+Interpretation:
+
+- the callback is a real semantic event sink, not only a text collector
+- the event vocabulary is broad enough to support:
+  - comments
+  - notes
+  - revisions
+  - altChunk
+  - section properties
+  - structured document tags
+
+## Importer-Side Field Sketch
+
+The following importer field names are still provisional and inferred only from
+usage.
+
+`KTxDocumentImporter` provisional field map:
+
+- `[this + 0x34]`
+  - packed status/mode result written by `BeginImport()`
+- `[this + 0x70]`
+  - required landing-side document/context pointer in normal import mode
+- `[this + 0x80]`
+  - owner/service object used for multiple virtual context fetches
+- `[this + 0x88]`
+  - alternate-mode owner/context object used in paragraph/section import
+- `[this + 0xa8]`
+  - lazily cached context/service object
+- `[this + 0xc8]`, `[this + 0xd0]`, `[this + 0xd8]`, `[this + 0xf0]`
+  - helper state allocated during `BeginImport()`
+- `[this + 0x108]`
+  - styles landing object
+- `[this + 0x128]`
+  - cached foot/endnote importer helper
+- `[this + 0x138]`
+  - lazily allocated helper reused by styles/paragraph paths
+- `[this + 0x140]`
+  - mode/state object
+- `[this + 0x160]`
+  - current import context used by paragraph/section paths
+- `[this + 0x180]`
+  - lazily allocated section helper
+
+These names should remain provisional until a second reconstruction pass.
+
+## `KTxDocumentImporter::BeginImport()`
+
+Address:
+
+- `0x4efe30` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+void KTxDocumentImporter::BeginImport() {
+  // Allocate importer-owned mode/helper object and cache it.
+  this->modeState = new UnknownBeginState(this->owner88, this);
+
+  // Private setup hook.
+  this->_BeginImport();
+
+  // Read a mode flag byte from the modeState object.
+  auto mode = readModeTag(this->modeState);
+
+  // Lazily fetch a service/context object from owner80 when absent.
+  if (!this->serviceA8) {
+    this->serviceA8 = this->owner80->virt710();
+  }
+  this->status198 = this->serviceA8->virt1a8(1);
+
+  // Build several helper snapshots from importer baseline state.
+  this->helperD0 = buildHelperD0(this->baseState08);
+  this->helperC8 = buildHelperC8(this->baseState08);
+  this->helperF0 = buildHelperF0(this->baseState08);
+
+  // Allocate a large importer-owned helper block.
+  this->helperD8 = new UnknownLargeHelper(this);
+
+  if (this->landing70 == nullptr) {
+    goto finalize_without_landing;
+  }
+
+  // In one mode branch, inspect an external source, derive a count/type pair,
+  // and initialize helper state repeatedly.
+  if (!testModeBit(this->modeState, 0x4)) {
+    auto source = this->owner80->virtA8(/* type string */, &tmp18);
+    auto typed = source->virt20(buildVariantFrom(this->context160), &tmp10);
+    auto payload = typed->virt38(&tmp8, 1, 0);
+
+    if (payload != nullptr) {
+      auto derivedCount = deriveCountFromPayload(payload, this->owner10);
+      for (int i = 0; i < derivedCount; ++i) {
+        this->helperD8->appendDefaultEntry();
+      }
+
+      packed = combineWordFields(payload);
+    }
+
+    release(tmp8);
+    release(tmp10);
+    release(tmp18);
+    this->field34 = packed;
+  } else {
+    this->field34 = 0;
+  }
+
+finalize_without_landing:
+  finalizeModeState(this->modeState, this->context160);
+}
+```
+
+Important points:
+
+- `BeginImport()` is real setup logic, not a bridge stub
+- it allocates importer-owned state and writes multiple helper fields
+- it has at least two import-mode branches
+- it derives a packed status/result written into `[this + 0x34]`
+
+## `KTxDocumentImporter::ImportStyles(KTxStyles*)`
+
+Address:
+
+- `0x4f2550` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+void KTxDocumentImporter::ImportStyles(KTxStyles* inputStyles) {
+  auto stylesLanding = this->stylesLanding108;
+
+  if (!stylesLanding) {
+    stylesLanding = new UnknownStylesLanding();
+
+    if (!this->helper138) {
+      this->helper138 = new byte[1];
+    }
+
+    initStylesLanding(stylesLanding, this, this->helper138);
+    this->stylesLanding108 = stylesLanding;
+  }
+
+  applyImportedStyles(stylesLanding, inputStyles);
+}
+```
+
+Important points:
+
+- styles import is lazy-initialized on first use
+- there is a concrete importer-owned styles landing object
+- imported styles are then applied through a downstream helper call
+
+## `KTxDocumentImporter::ImportParagraph(KTxParagraph*)`
+
+Address:
+
+- `0x4f2640` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+void KTxDocumentImporter::ImportParagraph(KTxParagraph* paragraph) {
+  auto mode = readModeTag(this->modeState);
+
+  if (mode == MODE_ALT_02000000) {
+    auto altContext = this->owner88->virt48();
+    auto sink = altContext->field18;
+
+    if (sink != nullptr && paragraphHasRuns(paragraph)) {
+      auto firstNodeType = paragraph->firstRunNode()->type;
+
+      if (firstNodeType == 8) {
+        importParagraphAltType8(this, paragraph, sink);
+      } else if (firstNodeType == 9) {
+        importParagraphAltType9(this, paragraph, sink);
+      }
+    } else {
+      importParagraphAltDefault(this, paragraph);
+    }
+    return;
+  }
+
+  if (!this->landing70) {
+    throw ImportStateException(0x80000008);
+  }
+
+  auto paragraphContext = this->_GetParagraphContext();
+
+  if (!this->helper138) {
+    this->helper138 = new byte[1];
+  }
+
+  importParagraphNormal(
+    this,
+    paragraphContext,
+    this->context160,
+    this->helper138,
+    paragraph,
+    /* mode */ 0
+  );
+}
+```
+
+Important points:
+
+- paragraph import has a real mode split, not one uniform path
+- one branch seems to import against an alternate owner/context object
+- the normal path requires a landing-side context and a paragraph context helper
+
+## `KTxDocumentImporter::ImportSection(KTxSection*)`
+
+Address:
+
+- `0x4f2770` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+void KTxDocumentImporter::ImportSection(KTxSection* section) {
+  auto mode = readModeTag(this->modeState);
+
+  if (mode == MODE_ALT_02000000) {
+    auto altContext = this->owner88->virt48();
+    altContext->field10 = take(section->field10);
+    return;
+  }
+
+  if (!this->sectionHelper180) {
+    this->sectionHelper180 = new UnknownSectionHelper(this);
+    this->sectionHelper180->field18 = -1;
+  }
+
+  if (!this->landing70) {
+    throw ImportStateException(0x80000008);
+  }
+
+  importSectionNormal(this->sectionHelper180, this->context160, section);
+}
+```
+
+Important points:
+
+- section import mirrors paragraph import: alternate path vs normal landing path
+- the alternate mode steals a section-owned pointer into an alternate context
+- the normal path goes through a lazily initialized section helper
+
+## `_GetFootEndnoteImporter()`
+
+Address:
+
+- `0x4f3d90` in `libwpsio.so`
+
+Pseudo-source, first pass:
+
+```cpp
+UnknownFootEndnoteImporter* KTxDocumentImporter::_GetFootEndnoteImporter() {
+  if (this->footEndnoteImporter128) {
+    return this->footEndnoteImporter128;
+  }
+
+  auto importer = new UnknownFootEndnoteImporter();
+  importer->owner = this;
+  importer->owner80 = this->owner80;
+
+  auto mode = this->owner08;
+  auto shared = this->helperE8;
+
+  if (mode == 0x3010002b) {
+    importer->vtable = FootnoteImporterVariantA;
+    if (!shared) {
+      shared = new UnknownSharedNoteState(this, this->owner80);
+      this->helperE8 = shared;
+    }
+  } else {
+    importer->vtable = FootnoteImporterVariantB;
+    if (!shared) {
+      shared = new UnknownSharedNoteState(this, this->owner80);
+      this->helperE8 = shared;
+    }
+  }
+
+  importer->shared = shared;
+  importer->field28 = 0;
+  importer->field40 = 0;
+  this->footEndnoteImporter128 = importer;
+  return importer;
+}
+```
+
+Important points:
+
+- foot/endnote import is delegated to a cached helper object
+- helper selection is mode-dependent
+- both variants reuse a shared importer-owned note state object at `[this + 0xe8]`
+
+## Immediate Implications
+
+This tranche is enough to justify a second pseudo-source pass.
+
+The next useful work is:
+
+1. recover the section/paragraph helper callees reached from:
+   - `ImportParagraph`
+   - `ImportSection`
+2. recover the handler-side event sinks for:
+   - `CommentHandler`
+   - `FootnoteHandler`
+   - `EndnoteHandler`
+   - `HdrFtrHandler`
+3. reduce `WordMainPart::Read(...)` from "large dispatcher" into a concrete
+   subpart-read order

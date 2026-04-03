@@ -5,6 +5,49 @@ Keep it updated as new evidence lands.
 
 ## Done
 
+- Recovered the first implementation-level pseudo-source tranche and closed the
+  missing Linux read-side definition owner:
+  - added:
+    - `reverse/doc_viewupdater/analysis/native-importer-pseudocode-tranche-1.md`
+  - confirmed `libkso.so` is the real definition owner for:
+    - `WordMainPart::Read(WmlContentCallBack*)`
+    - `WmlCommentsPart::Read(WmlContentCallBack*)`
+    - `WmlFootnotesPart::Read(WmlContentCallBack*)`
+    - `WmlEndnotesPart::Read(WmlContentCallBack*)`
+    - `WmlHdrFtrPart::Read(WmlContentCallBack*)`
+    - `WmlStylesPart::Read(WmlStyles*)`
+    - `WmlContentCallBack::*`
+  - confirmed `libwpsio.so` still owns the importer-side text bodies:
+    - `KTxDocumentImporter::BeginImport`
+    - `KTxDocumentImporter::ImportStyles`
+    - `KTxDocumentImporter::ImportParagraph`
+    - `KTxDocumentImporter::ImportSection`
+    - `KTxDocumentImporter::_GetFootEndnoteImporter`
+  - first pseudo-source results:
+    - `Wml*Part::Read(...)` now looks like:
+      - construct part-specific handler
+      - call `OpenXmlPart::Read(token, handler, ...)`
+      - finalize / release temporary handler state
+    - `WmlContentCallBack::*` base methods in `libkso.so` are mostly empty stubs
+      rather than the final import behavior
+    - `KTxDocumentImporter::ImportStyles(...)` shows lazy landing-object
+      initialization plus downstream style application
+    - `KTxDocumentImporter::ImportParagraph(...)` shows a real alternate-mode vs
+      normal-mode split
+    - `KTxDocumentImporter::ImportSection(...)` mirrors that split and goes
+      through a lazily initialized section helper in normal mode
+    - `_GetFootEndnoteImporter()` shows cached, mode-dependent note-import
+      helper selection
+  - interpretation:
+    - the Linux implementation-reconstruction route is now stronger than the
+      previous gate required
+    - there is now a real cross-library slice:
+      - `libkso.so`: read-side definitions
+      - `libwpsio.so`: importer-side landing definitions
+    - the remaining gap is no longer "where is `WordMainPart::Read` defined"
+    - the remaining gap is reducing `WordMainPart::Read` and the handler classes
+      into a concrete subpart-read order and callback dispatch map
+
 - Probed the first implementation-reconstruction gate against Linux
   `libwpsio.so` and confirmed the route is no longer class-name-only:
   - added:
@@ -3366,6 +3409,14 @@ Keep it updated as new evidence lands.
 
 ## Active
 
+- Keep pushing the implementation-reconstruction route past the current gate:
+  - reduce `WordMainPart::Read(...)` to a concrete subpart-read order
+  - map handler classes like `CommentHandler` / `FootnoteHandler` to callback
+    event slots
+  - chase importer helper callees reached from:
+    - `ImportParagraph`
+    - `ImportSection`
+    - `_GetFootEndnoteImporter`
 - Start actual pseudo-source recovery on the Linux importer-side functions that
   already have local text bodies:
   - `KTxDocumentImporter::BeginImport`

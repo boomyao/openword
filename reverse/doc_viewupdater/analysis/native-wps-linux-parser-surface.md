@@ -40,6 +40,15 @@ The strongest Linux-side parser/import spine visible so far is:
 That makes Linux the best current second desktop target for reconstructing the
 WPS `.docx -> document object` import chain.
 
+Update after the first implementation-reconstruction pass:
+
+- the real definition owner for `WordMainPart::Read(...)` and the `Wml*Part`
+  readers is now confirmed to be `libkso.so`
+- `libwpsio.so` still owns the importer-side `KTxDocumentImporter::*` bodies
+- so the current Linux vertical slice is:
+  - `libkso.so`: read-side definitions
+  - `libwpsio.so`: importer/landing definitions
+
 ## Package Acquisition
 
 The public Linux download page does not expose direct package URLs in HTML, but
