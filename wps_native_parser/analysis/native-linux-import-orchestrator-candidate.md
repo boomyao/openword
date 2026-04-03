@@ -335,7 +335,21 @@ Recovered method-family shape:
           - `libwpsuofrw.so`
           - `libwpsxmlrw.so`
       - the second-stage surface is now broader than the first recovered
-        `+0x20 -> +0x70 -> +0x28` chain:
+        `+0x20 -> +0x70 -> +0x28` chain, and its best current names now
+        converge to:
+        - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+          `=> IProjectionFacetBroker`
+          - confidence: medium-high
+        - `+0x70(outObj) => IProjectionFacetFamily`
+          - confidence: medium-high
+        - `+0x28(outObj) => IProjectionLookupFacet`
+          - confidence: medium-high
+        - `+0x30(outObj) => IProjectionFormatFacet`
+          - confidence: medium
+        - direct `+0xb8()` result:
+          - still unnamed
+          - best read: tree-backed aggregate object
+      - current evidence behind those names:
         - current raw byte-pattern hits for the same GUID now include:
           - `libwpsmain.so`
             - 49 hits
@@ -357,16 +371,30 @@ Recovered method-family shape:
             - `+0xb8()`
               - `libwpsmain.so`
               - seen in an official-document dialog path
+              - returned object currently best reads as tree-backed:
+                root at returned-object `+0x60`,
+                recursive node spans at `node +0x38 .. +0x40`,
+                compared/mutated metrics at `+0x70 / +0x74`
           - on the object returned by `+0x70`, downstream consumers now use:
             - `+0x28(outObj)`
               - `libwordml12w.so`
               - `libwpsuofrw.so`
               - returns a second derived object that gets cached into the
                 wrapper host
+              - in `libwpsuofrw.so`, lazy getter `0x138a10` replays
+                `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+                and caches the result into `host +0xb8`;
+                later caller `0x173503` drives the cached object through
+                virtual `+0x20(inputInt)`
             - `+0x30(outObj)`
               - `libwpsmain.so`
               - returns another derived object used by document-side UI/data
                 paths
+              - in `KxEmbedPrivateFontsDlg`,
+                `0x231939e -> +0x70 -> +0x30`
+                and later `0x2319b96` consumes the returned object through
+                virtual `+0x18(..., outBstr)` before wrapping the UTF-16/BSTR
+                output with `QString::fromUtf16`
       - the wrapper then caches several projection-derived fields and a
         projection-owned object before continuing the write-side flow
       - strongest current read:
@@ -382,8 +410,8 @@ Recovered method-family shape:
         a host-bound part/provider projection, with at least one comments-side
         UOF bridge consumer
     - so the first IID now looks increasingly like a projection-provider
-      creator, while the second GUID above looks like a shared stage-2
-      projection/provider interface queried off the first projection result
+      creator, while the second GUID above now best reads as an
+      `IProjectionFacetBroker` queried off the first projection result
   - `+0x7d0(outUtf16)`
     - seen in:
       - `libwpshtmlrw.so`

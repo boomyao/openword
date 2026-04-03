@@ -84,6 +84,25 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - `ImportWriteProtectedInfo(...)`
   - `ImportProtectedInfo(...)`
   - `ImportDocVar(...)` sink ownership
+- Converged the current best names for the second-stage shared projection family:
+  - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+    `=> IProjectionFacetBroker`
+  - `+0x70(outObj) => IProjectionFacetFamily`
+  - `+0x28(outObj) => IProjectionLookupFacet`
+  - `+0x30(outObj) => IProjectionFormatFacet`
+  - strongest direct-consumer anchors:
+    - `libwordml12w.so`
+      caches the stage-2 base interface at `host +0x168`
+      and calls `+0x48(indexLike, outObj)`
+    - `libwpsuofrw.so`
+      exposes a lazy getter at `0x138a10` that replays
+      `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+      before caching the result into `host +0xb8`
+    - `libwpsmain.so`
+      now shows
+      `0x231939e -> +0x70 -> +0x30 -> virtual +0x18(..., outBstr)`
+      and
+      `0x2444b3b -> +0xb8()` into a still-unnamed tree-backed aggregate object
 - Built the parser-first TypeScript scaffold under `src/ooxml/` and the
   text-form OPC fixture corpus under
   `wps_native_parser/baseline/ooxml-fixtures/`.
@@ -171,18 +190,32 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      more like a named extension/provider collection than a pure probe object
    - strongest current glossary-side concrete clue:
      `KWpsGlossaryDocument / IKGlossaryDocument / KCoreObject<IKGlossaryDocument>`
-2. Name the exact second-stage shared interface and its derived object families,
-   now that:
-   - `libwordml12w.so` has a second inspected stage-2 site at `0x1b64a8`
-     where the stage-2 base interface is cached at `host +0x168` and used
-     through `+0x48(fontId, outObj)`
-   - `libwpsuofrw.so` exposes a lazy getter at `0x138a10` that replays
-     `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
-     before caching the result into `host +0xb8`
-   - `libwpsmain.so` now contributes 49 raw hits for the same second-stage
-     GUID, with inspected document-side consumers using:
-     - `+0x70 -> derived +0x30`
-     - direct stage-2 base `+0xb8()`
+2. Tighten the second-stage facet family beyond the current provisional names:
+   - current best names:
+     - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+       `=> IProjectionFacetBroker`
+     - `+0x70(outObj) => IProjectionFacetFamily`
+     - `+0x28(outObj) => IProjectionLookupFacet`
+     - `+0x30(outObj) => IProjectionFormatFacet`
+   - validate and extend the `IProjectionLookupFacet` method family:
+     - confirm the roles of `+0x18(...)` and `+0x20(inputInt)` across
+       `libwordml12w.so / libwpsuofrw.so`
+   - decide whether the direct `+0xb8()` result in `libwpsmain.so`
+     is a sibling facet of `IProjectionFacetBroker`
+     or a separate tree-backed aggregate family
+   - keep the main consumer anchors attached to those names:
+     - `libwordml12w.so`
+       second inspected stage-2 site at `0x1b64a8`
+       caches the base interface at `host +0x168`
+       and uses `+0x48(fontId, outObj)`
+     - `libwpsuofrw.so`
+       lazy getter `0x138a10`
+       replays `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+       before caching the result into `host +0xb8`
+     - `libwpsmain.so`
+       inspected consumers now include
+       `+0x70 -> +0x30 -> virtual +0x18(..., outBstr)`
+       and direct base `+0xb8()`
 3. Name the exact shared service/interface behind descriptor `0xf15f4` and the
    final `+0x48` method/payload types behind `EndImport() -> 0x4ebe40`, now
    that:

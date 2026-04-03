@@ -150,7 +150,20 @@ Update after the first orchestration pass:
           `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
           visible across
           `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
-          with a current observed family:
+          with a current observed family whose best names now converge to:
+          - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+            `=> IProjectionFacetBroker`
+            - confidence: medium-high
+          - `+0x70(outObj) => IProjectionFacetFamily`
+            - confidence: medium-high
+          - `+0x28(outObj) => IProjectionLookupFacet`
+            - confidence: medium-high
+          - `+0x30(outObj) => IProjectionFormatFacet`
+            - confidence: medium
+          - direct `+0xb8()` result:
+            - still unnamed
+            - best read: tree-backed aggregate object
+          - supporting family:
           - stage-2 query/materialization:
             `+0x20(...)`
           - direct stage-2 base consumers:
@@ -158,8 +171,15 @@ Update after the first orchestration pass:
             `+0x70(outObj)`,
             and `+0xb8()` in `libwpsmain.so`
           - on the object returned by `+0x70`:
-            `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`
-            and `+0x30(outObj)` in `libwpsmain.so`
+            `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`,
+            with `libwpsuofrw.so` lazy getter `0x138a10`
+            replaying `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+            before caching the result into `host +0xb8`
+            and later driving the cached object through virtual
+            `+0x20(inputInt)`
+            and `+0x30(outObj)` in `libwpsmain.so`,
+            where `KxEmbedPrivateFontsDlg` now shows
+            `0x231939e -> +0x70 -> +0x30 -> virtual +0x18(..., outBstr)`
           - `libwpsmain.so` alone now contributes 49 raw hits for this
             second-stage GUID
       - `+0x7d0`

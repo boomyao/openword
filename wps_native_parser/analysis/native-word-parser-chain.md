@@ -479,7 +479,20 @@ One more important negative result from the same pass:
         `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
         visible across
         `libwordml12w.so / libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
-        with a current observed family:
+        with a current observed family whose best names now converge to:
+        - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+          `=> IProjectionFacetBroker`
+          - confidence: medium-high
+        - `+0x70(outObj) => IProjectionFacetFamily`
+          - confidence: medium-high
+        - `+0x28(outObj) => IProjectionLookupFacet`
+          - confidence: medium-high
+        - `+0x30(outObj) => IProjectionFormatFacet`
+          - confidence: medium
+        - direct `+0xb8()` result:
+          - still unnamed
+          - best read: tree-backed aggregate object
+        - supporting family:
         - stage-2 query/materialization:
           `+0x20(...)`
         - direct stage-2 base consumers:
@@ -487,12 +500,21 @@ One more important negative result from the same pass:
             in a second `libwordml12w.so` drawing-side path
           - `+0x70(outObj)`
           - `+0xb8()`
-            in `libwpsmain.so`
+            in `libwpsmain.so`,
+            with root at returned-object `+0x60`,
+            recursive node spans at `node +0x38 .. +0x40`,
+            and compared/mutated metrics at `+0x70 / +0x74`
         - on the object returned by `+0x70`:
           - `+0x28(outObj)`
-            in `libwordml12w.so / libwpsuofrw.so`
+            in `libwordml12w.so / libwpsuofrw.so`,
+            with `libwpsuofrw.so` lazy getter `0x138a10`
+            replaying `host +0x18 -> stage-2 query -> +0x70 -> +0x28`
+            before caching the result into `host +0xb8`
           - `+0x30(outObj)`
-            in `libwpsmain.so`
+            in `libwpsmain.so`,
+            where `KxEmbedPrivateFontsDlg` now shows
+            `0x231939e -> +0x70 -> +0x30`
+            and later `0x2319b96 -> virtual +0x18(..., outBstr)`
         - `libwpsmain.so` now contributes 49 raw hits for this second-stage
           GUID
     - queried object `+0x7d0`

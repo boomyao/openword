@@ -124,17 +124,50 @@
         - a comments-side UOF bridge consumer
         - and a second-stage shared GUID-like query
           `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
-          with a now broader observed family:
-          - stage-2 query/materialization:
-            `+0x20(...)`
-          - direct stage-2 base consumers:
-            `+0x48(indexLike, outObj)` in a second `libwordml12w.so`
-            drawing-side path,
-            `+0x70(outObj)`,
-            and `+0xb8()` in `libwpsmain.so`
-          - on the object returned by `+0x70`:
-            `+0x28(outObj)` in `libwordml12w.so / libwpsuofrw.so`
-            and `+0x30(outObj)` in `libwpsmain.so`
+          whose current best names now converge to:
+          - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+            `=> IProjectionFacetBroker`
+            - confidence: medium-high
+            - because direct base consumers now cover
+              `+0x48(indexLike, outObj)` in `libwordml12w.so`,
+              `+0x70(outObj)` across `libwordml12w.so / libwpsuofrw.so / libwpsmain.so`,
+              and direct `+0xb8()` in `libwpsmain.so`
+          - `+0x70(outObj) => IProjectionFacetFamily`
+            - confidence: medium-high
+            - because the first derived object fans out into sibling second-order
+              facet paths through `+0x28(outObj)` and `+0x30(outObj)`
+          - `+0x28(outObj) => IProjectionLookupFacet`
+            - confidence: medium-high
+            - because `libwpsuofrw.so` exposes a lazy getter at `0x138a10` that
+              replays `host +0x18 -> stage-2 query -> +0x70 -> +0x28`,
+              caches the result into `host +0xb8`,
+              and a later caller at `0x173503` drives the cached object through
+              virtual `+0x20(inputInt)`
+          - `+0x30(outObj) => IProjectionFormatFacet`
+            - confidence: medium
+            - because `libwpsmain.so` now shows
+              `0x231939e -> +0x70 -> +0x30`,
+              then `0x2319b96` consumes the returned object through virtual
+              `+0x18(..., outBstr)` before wrapping the UTF-16/BSTR output with
+              `QString::fromUtf16`
+          - direct `+0xb8()` result:
+            - still unnamed
+            - current best read is a tree-backed aggregate object
+            - because the inspected `libwpsmain.so` path
+              `0x2444b3b -> +0xb8()`
+              then treats returned-object `+0x60` as a root pointer,
+              traverses node child spans at `node +0x38 .. +0x40`,
+              and compares/mutates metrics at `+0x70 / +0x74`
+          - supporting method-family read:
+            - stage-2 query/materialization:
+              `+0x20(...)`
+            - direct stage-2 base consumers:
+              `+0x48(indexLike, outObj)`,
+              `+0x70(outObj)`,
+              `+0xb8()`
+            - on the object returned by `+0x70`:
+              `+0x28(outObj)`,
+              `+0x30(outObj)`
           - `libwpsmain.so` now contributes 49 raw hits for the same
             second-stage GUID
       - queried-object `+0x7d0`

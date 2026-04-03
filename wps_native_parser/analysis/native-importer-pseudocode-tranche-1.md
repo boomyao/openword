@@ -1256,7 +1256,21 @@ Important points:
       `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
       which is also seen in:
       `libwpshtmlrw.so / libwpsio.so / libwpsmain.so / libwpsuofrw.so / libwpsxmlrw.so`
-      with a now broader observed second-stage family:
+      with a now broader observed second-stage family whose current best names
+      now converge to:
+      - `49fecaff-9d8f-44dd-afa2-16cbcc1235a6`
+        `=> IProjectionFacetBroker`
+        confidence: medium-high
+      - `+0x70(outObj) => IProjectionFacetFamily`
+        confidence: medium-high
+      - `+0x28(outObj) => IProjectionLookupFacet`
+        confidence: medium-high
+      - `+0x30(outObj) => IProjectionFormatFacet`
+        confidence: medium
+      - direct `+0xb8()` result:
+        still unnamed,
+        best read: tree-backed aggregate object
+      supporting family:
       - entry query/materialization step:
         `+0x20(...)`
       - direct stage-2 base consumers:
@@ -1264,12 +1278,25 @@ Important points:
           in a second `libwordml12w.so` drawing/font-origin path
         - `+0x70(outObj)`
         - `+0xb8()`
-          in a `libwpsmain.so` official-document dialog path
+          in a `libwpsmain.so` official-document dialog path with root at
+          returned-object `+0x60`,
+          recursive node spans at `node +0x38 .. +0x40`,
+          and compared/mutated metrics at `+0x70 / +0x74`
       - on the object returned by `+0x70`, downstream consumers now use:
         - `+0x28(outObj)`
-          in `libwordml12w.so` / `libwpsuofrw.so`
+          in `libwordml12w.so` / `libwpsuofrw.so`;
+          `libwpsuofrw.so` lazy getter `0x138a10` replays
+          `host +0x18 -> stage-2 query -> +0x70 -> +0x28`,
+          caches the result into `host +0xb8`,
+          and later caller `0x173503` drives the cached object through
+          virtual `+0x20(inputInt)`
         - `+0x30(outObj)`
-          in `libwpsmain.so`
+          in `libwpsmain.so`;
+          `KxEmbedPrivateFontsDlg` now shows
+          `0x231939e -> +0x70 -> +0x30`,
+          then `0x2319b96` consumes the returned object through virtual
+          `+0x18(..., outBstr)` before wrapping the UTF-16/BSTR output with
+          `QString::fromUtf16`
       - current raw second-stage GUID hits now include:
         - `libwpsmain.so`
           49 hits
