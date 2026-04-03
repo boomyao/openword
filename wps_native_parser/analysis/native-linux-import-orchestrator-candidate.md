@@ -258,6 +258,28 @@ Visible landing work inside `0x4dbe50` includes:
   - `KTxDocumentImporter::ImportCustomXmlSchema(...)`
 - reading write-protection info and calling:
   - `KTxDocumentImporter::ImportWriteProtectedInfo(...)`
+- building document-variable pairs through:
+  - `Settings::MakeDocVariables()`
+  - `DocVariables::Count()`
+  - `DocVariables::GetDocVarByIndex(...)`
+  - `WStr -> BSTR` conversion via `_XSysAllocStringLen(...)`
+  - then landing them through the same sink used by
+    `KTxDocumentImporter::ImportDocVar(...)`
+    - thin wrapper:
+      - `0x4f36d0`
+    - shared sink/helper:
+      - `0x5341f0`
+- later in the same helper, directly calling:
+  - `KTxDocumentImporter::ImportUser(...)`
+    - visible at:
+      - `0x4ec001`
+      - `0x4ec040`
+  - both current callsites pass:
+    - one `WStr`-derived string
+    - null secondary string
+    - mode/value `1`
+  - and are fed from an as-yet unnamed settings-owned record that also carries
+    optional date-like fields
 - extracting `WmlShapeDefaults` / layout data and forwarding them into a host
   object reachable from `[this + 0x150]`
 
@@ -265,6 +287,11 @@ Interpretation:
 
 - settings import is a real semantic phase, not just a parse-only side effect
 - the settings path already exposes several concrete downstream importer hooks
+- the hidden-driver ownership question for:
+  - `ImportUser(...)`
+  - `ImportDocVar(...)`
+  is now materially closed to the settings landing helper, not the metadata
+  wrapper
 
 ### Custom XML / Props Traversal Wrapper
 
@@ -342,18 +369,6 @@ Direct downstream evidence from `ImportMeta(...)`:
   - `_kso_LoadBuildinDocumentproperties(...)`
 - then loads custom document properties through:
   - `_kso_LoadCustomDocumentproperties(...)`
-
-Important current limit:
-
-- this wrapper still has not been tied to a direct callsite for:
-  - `KTxDocumentImporter::ImportUser(...)`
-  - `KTxDocumentImporter::ImportDocVar(...)`
-- so it should still be treated as:
-  - a concrete metadata/app-core/custom-props phase whose
-    `ImportMeta(...)` landing is now known
-  - but not yet the full owner of:
-    - user import
-    - docvar import
 
 Interpretation:
 
@@ -549,12 +564,14 @@ What is still missing:
 
 - exact symbol/name for the hidden driver
 - final attribution for the opaque `0x4ea700` stream helper
+- exact sub-record semantics for the settings-owned `ImportUser(...)` inputs
 
 So the next gate should be phrased as:
 
 1. keep treating the `0x48b2d0` region as the main orchestration candidate
-2. keep expanding the now-concrete metadata chain beyond `ImportMeta(...)`,
-   especially toward:
-   - `ImportUser(...)`
-   - `ImportDocVar(...)`
+2. keep refining the now-concrete settings landing helper beyond:
+   - `ImportCustomXmlSchema(...)`
+   - `ImportWriteProtectedInfo(...)`
+   - settings-owned `ImportUser(...)`
+   - settings-owned docvar landing through the `ImportDocVar(...)` sink
 3. attribute `0x4ea700` to a named importer-side host sink or source part

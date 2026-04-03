@@ -905,6 +905,20 @@ Important points:
     between `settings/theme` and `font/styles`
   - it ends with a direct:
     - `ImportMeta(builtinAttrs, customAttrs)`
+- `0x4dbe50`, the large settings landing helper behind the recovered settings
+  wrapper, is now materially stronger than before:
+  - it iterates `Settings::MakeDocVariables()`
+  - walks:
+    - `DocVariables::Count()`
+    - `DocVariables::GetDocVarByIndex(...)`
+  - converts both docvar sides to `BSTR`
+  - and lands them through the same helper sink used by the thin
+    `ImportDocVar(...)` wrapper:
+    - `0x5341f0`
+  - later in the same helper it also contains two direct:
+    - `ImportUser(...)`
+      - `0x4ec001`
+      - `0x4ec040`
 - `0x4ea700` is still the largest unnamed side-channel on the full branch
 - but its shape is now tighter:
   - single current callsite:
@@ -946,6 +960,6 @@ The next useful work is:
    - `KDxFootEndnote`
    - `_KDxBody`
 4. finish naming the remaining hidden-driver side channels:
-   - metadata path beyond `ImportMeta(...)`
-   - especially `ImportUser(...)` / `ImportDocVar(...)`
+   - the exact settings-owned record semantics behind the recovered
+     `ImportUser(...)` calls
    - opaque `0x4ea700`

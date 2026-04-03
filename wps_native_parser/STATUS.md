@@ -25,6 +25,10 @@
   - `settings -> theme -> metadata -> font -> styles -> body`
 - The metadata phase is no longer speculative:
   - `0x48b52b -> 0x4e7760 -> 0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
+- The former ownership gap around `ImportUser(...)` / `ImportDocVar(...)` has
+  narrowed materially:
+  - both now land on the settings side, inside the large helper behind
+    `0x48b437 -> 0x4dbcd0 -> 0x4dbe50`
 
 ## Current Confidence
 
@@ -37,8 +41,8 @@
 ## Immediate Gaps
 
 - `0x4ea700` still lacks a final sink name and source-part identity.
-- The hidden driver still needs explicit attribution for
-  `ImportUser(...)` / `ImportDocVar(...)`.
+- The settings-owned record behind the two recovered `ImportUser(...)`
+  callsites is still unnamed.
 - `numbering`, `fields`, `revisions`, `drawings`, and `math` are not yet closed
   at the same confidence level as `styles` and the basic body/comment/note
   slices.

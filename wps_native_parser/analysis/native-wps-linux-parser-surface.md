@@ -498,6 +498,11 @@ That combination is materially stronger than continuing on macOS alone.
   order, not only isolated wrappers:
   - `0x48b437 -> 0x4dbcd0`
     - settings
+    - now known to own:
+      - `ImportCustomXmlSchema(...)`
+      - `ImportWriteProtectedInfo(...)`
+      - settings-owned `ImportUser(...)`
+      - settings-owned docvar landing through the `ImportDocVar(...)` sink
   - `0x48b4ff -> 0x4e6340`
     - theme
   - `0x48b52b -> 0x4e7760`

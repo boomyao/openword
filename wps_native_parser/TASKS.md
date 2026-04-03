@@ -41,6 +41,11 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - `settings -> theme -> metadata -> font -> styles -> body`
 - Closed the metadata wrapper to a concrete landing edge:
   - `0x48b52b -> 0x4e7760 -> 0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
+- Closed the broad ownership question for:
+  - `ImportUser(...)`
+  - `ImportDocVar(...)`
+  to the settings landing helper behind:
+  - `0x48b437 -> 0x4dbcd0 -> 0x4dbe50`
 - Built the parser-first TypeScript scaffold under `src/ooxml/` and the
   text-form OPC fixture corpus under
   `wps_native_parser/baseline/ooxml-fixtures/`.
@@ -48,8 +53,8 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 ## Next
 
 1. Name the `0x4ea700` side-channel sink and the source part it consumes.
-2. Close the hidden-driver ownership for `ImportUser(...)` and
-   `ImportDocVar(...)`.
+2. Name the settings-owned record behind the two recovered `ImportUser(...)`
+   callsites and explain its semantics.
 3. Recover the numbering vertical slice with the same level of confidence now
    reached for `styles`.
 4. Recover fields / revisions vertical slices.

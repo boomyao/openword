@@ -341,6 +341,19 @@ One more refinement from the same pass:
     - `CorePart::GetCorePr()`
     - `CustomPart::GetCustomPrs()`
     - `0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
+- the large settings landing helper behind:
+  - `0x48b437 -> 0x4dbcd0 -> 0x4dbe50`
+  now also materially owns:
+  - settings-owned `ImportUser(...)`
+    - `0x4ec001`
+    - `0x4ec040`
+  - docvar landing through the same sink used by
+    `KTxDocumentImporter::ImportDocVar(...)`
+    - `Settings::MakeDocVariables()`
+    - `DocVariables::Count()`
+    - `DocVariables::GetDocVarByIndex(...)`
+    - sink/helper:
+      - `0x5341f0`
 - that pushes the main-document import order closer to:
   - settings
   - theme
@@ -362,6 +375,18 @@ One more important negative result from the same pass:
   - final host sink:
     - `host80->virt430(stream)`
 - it still does not line up with a named importer method
+
+So the ownership picture is now:
+
+- settings branch:
+  - `ImportCustomXmlSchema(...)`
+  - `ImportWriteProtectedInfo(...)`
+  - settings-owned `ImportUser(...)`
+  - settings-owned docvar landing via the `ImportDocVar(...)` sink
+- metadata branch:
+  - `ImportMeta(...)`
+- separate side-channel:
+  - `0x4ea700`
 
 That path should recover:
 
