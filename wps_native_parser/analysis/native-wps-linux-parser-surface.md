@@ -818,20 +818,56 @@ That combination is materially stronger than continuing on macOS alone.
         `_TxCreateImportRegister`
         now add
         `+0x18(...) -> +0x48(...)`
+      - `CreateReadIterator(...)`
+        now also shows the same
+        `service +0x20(...)`
+        result being owned inside
+        `KReadIterator*`
+        filter wrappers before the wrapper is returned as the public
+        `IKReadIterator`
+      - wrapper release
+        `0x290fe0`
+        also confirms owner order:
+        wrapper refcount slot
+        `+0x28`
+        drains into virtual
+        `+0x90`,
+        then common teardown releases held field
+        `+0x20`
+      - filter destructors / forwarding thunks now point the same way:
+        the wrappers release and forward through the held
+        `+0x20`
+        object,
+        so that held object now looks like the concrete inner
+        `IKReadIterator`
+        implementer
       - so `outObj` now most strongly looks
-        `IKReadIterator`-compatible,
-        with evidence slightly favoring a close sibling / wrapper over the bare
-        interface
+        like the concrete inner
+        `IKReadIterator`
+        object wrapped by the
+        `KReadIterator*`
+        family than the filter object itself
     - the `+0x38(...)` result is also less opaque now:
       - `_TxImport -> 0x24f150 -> 0x1ec8b0`
         shows copy-on-write cloning onto
         `_ZTVN3kso12KPropertyBagE`
+      - the shortest current chain is:
+        producer via
+        `+0x38(outBag, 0, 0)`,
+        first direct consumer
+        `0x24f150 -> 0x1ec8b0`,
+        release in
+        `BeginImport()`
       - `BeginImport()`
         exposes the holder release path through
         `(*vtable + 0x18)` +
         `_XFastDeallocate`
       - so the result now looks
-        `kso::KPropertyBag`-backed
+        like a raw
+        `kso::KPropertyBag*`
+        carried through a holder slot
+      - current implementation pseudocode is:
+        `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> clone/consume bag -> release bag -> innerReader->Release() -> service->Release()`
     - payload staging is also partly closed:
       - local `0x24`-byte triple-lane `int + qword/double` buffer
       - copied into a `0x2c` refcounted wrapper before the `+0x48` dispatch

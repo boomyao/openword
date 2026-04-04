@@ -715,18 +715,50 @@ So the ownership picture is now:
         `0x27d751 .. 0x27d7ae`
         now add
         `+0x18(...) -> +0x48(...)`
+      - `CreateReadIterator(0x28ec30 .. 0x28ee7b)` now also shows the same
+        `service +0x20(...)`
+        result being wrapped inside newly allocated
+        `KReadIteratorFilter / XMLNodeFilter / FmtRevFilter / RevFilter`
+        objects before those wrappers are surfaced as the public
+        `IKReadIterator`
+      - wrapper release
+        `0x290fe0`
+        now also shows wrapper refcount slot
+        `+0x28`
+        falling into wrapper virtual
+        `+0x90`,
+        after which the common teardown releases held field
+        `+0x20`
+      - filter destructors / forwarding thunks then release and forward through
+        the held
+        `+0x20`
+        object, which now makes that held object look like the concrete inner
+        `IKReadIterator`
+        implementer rather than a separate sibling surface
       - so `outObj` now most strongly looks
-        `IKReadIterator`-compatible,
-        with evidence slightly favoring a close sibling / wrapper over the bare
-        interface
+        like the concrete inner
+        `IKReadIterator`
+        object that the public
+        `KReadIterator*`
+        filters own than the filter object itself
     - `outObj2` is tighter too:
       - `_TxImport -> 0x24f150 -> 0x1ec8b0`
         now shows the `+0x38(...)` result flowing through copy-on-write cloning
         onto
         `_ZTVN3kso12KPropertyBagE`
+      - the shortest current chain is:
+        producer via
+        `+0x38(outBag, 0, 0)`,
+        direct consumer
+        `0x24f150 -> 0x1ec8b0`,
+        release in
+        `BeginImport()`
       - so the `+0x38(...)` result now looks
-        `kso::KPropertyBag`-backed
-        rather than iterator-like
+        like a raw
+        `kso::KPropertyBag*`
+        returned through a holder slot rather than iterator-like
+      - current implementation pseudocode is:
+        `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> clone/consume/release bag -> innerReader->Release() -> service->Release()`
   - then asks the deferred manager for a span-like record store through
     `manager +0x50()`
   - only inside that record loop does it probe importer field `[this + 0x158]`

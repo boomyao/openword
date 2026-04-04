@@ -304,11 +304,16 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      - queried `service` / final `returned_iface`:
        shared `IOMainThreadProc`-family broker
      - `outObj`:
-       `GCPRange`-keyed subordinate worker/provider
+       `GCPRange`-keyed held lower-level
+       `IKReadIterator`-family
+       inner reader/core
      - `outObj2`:
-       materialized second-stage result
-   - `outObj` now most strongly trends toward an
-     `IKReadIterator`-compatible range reader, because confirmed
+       raw
+       `kso::KPropertyBag*`
+       materialized by `outObj +0x38`
+   - `outObj` now most strongly trends toward the held lower-level
+     `IKReadIterator`-family
+     inner reader/core, because confirmed
      `CreateReadIterator(..., IKReadIterator**)`
      uses the same
      `+0x30 / +0x38`
@@ -316,11 +321,28 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `service +0x20(...)`
      result, but the added worker-side
      `+0x18(...) -> +0x48(...)`
-     chains now make a close sibling / wrapper slightly more likely than the
-     bare interface itself
-   - `outObj2` now most strongly reads as a
-     `kso::KPropertyBag`-backed
-     refcounted result holder / attribute bag:
+     chains plus
+     `CreateReadIterator(0x28ec30 .. 0x28ee7b)`
+     plus exported wrapper RTTI/vtables and filter destructors / forwarding
+     thunks now show that this object sits in wrapper field
+     `+0x20`
+     underneath the public
+     `KReadIterator*`
+     filter wrappers and is the object they decorate
+   - exported ABI sweep now reinforces that this is the narrowest safe read:
+     the binary exposes only
+     `IKReadIterator`
+     plus the four
+     `KReadIterator*Filter`
+     wrapper RTTI/vtables,
+     while the nearby exported
+     `KTxOpenDataInner`
+     family does not match the forwarded
+     `+0x18 .. +0x78`
+     iterator surface
+   - `outObj2` now most strongly reads as a raw
+     `kso::KPropertyBag*`
+     returned through an out-slot / holder slot:
      `_TxImport -> 0x24f150 -> 0x1ec8b0`
      performs copy-on-write cloning onto
      `_ZTVN3kso12KPropertyBagE`,
@@ -329,6 +351,44 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      exposes the holder release path through
      `(*vtable + 0x18)` +
      `_XFastDeallocate`
+   - exported consumer signatures now back that raw-bag read:
+     importer/property-helper consumers are typed as
+     `kso::KPropertyBag*`,
+     while
+     `kso::KPropertyBagRef`
+     remains drawing-side in the current symbol set
+   - earliest direct consumer windows are still local/raw:
+     `BeginImport()`
+     immediately inspects
+     `bag->0x10`
+     and passes
+     `&bag`
+     into helper
+     `0x54d480`,
+     while
+     `KTxSection::~KTxSection()`
+     feeds the bag into
+     `0x1e54f0(bag, 0xe0000006, 0)`
+     before
+     `outObj +0x48(...)`
+     and holder release
+   - worker-side slot
+     `+0x48`
+     now has a usable importer-side meaning:
+     `KTxStyles::GetDefChpx()`
+     and
+     `_TxCreateImportRegister`
+     both show
+     `+0x18(lastIndexLike) -> +0x48(outWordLike, 1, optionalCountLike) -> cmp 0x000d`,
+     while
+     `KTxSection::~KTxSection()`
+     shows the same slot consuming context around a previously materialized
+     `+0x38`
+     raw
+     `kso::KPropertyBag*`;
+     current best read is
+     current-item / current-range
+     16-bit kind-code extraction
    - direct returned-service `+0x48(...)` is now shorter too:
      `0x54a98b .. 0x54aa50`
      shows cached
@@ -337,6 +397,8 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `returned_iface->+0x48(&rangeDescLike, 1, payloadLike, 2)`
      without any intervening
      `+0x20 / +0x38`
+   - implementation pseudocode can now use the stable order:
+     `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> clone/consume/release bag -> innerReader->Release() -> service->Release()`
 4. Close the numbering vertical slice beyond the now-concrete wrapper at
    `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
 5. Recover fields / revisions vertical slices.
@@ -345,14 +407,24 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 8. Keep tightening the importer broker chain:
    - name the concrete implementer behind the shared `IOMainThreadProc`-family
      service
-   - decide whether the subordinate `outObj` is the concrete `IKReadIterator`
-     itself or a close sibling / compatibility layer over the same method family
-   - decide whether the `+0x38` result should now be named directly as a
-     `KPropertyBag` holder/ref surface or kept at the safer
-     `KPropertyBag`-backed
-     wording
-   - recover a more direct ctor / vtable / RTTI hit for that `+0x38` result if
-     one surfaces
+   - recover a direct RTTI / vtable / ctor hit for the held
+     `innerReader`
+     object itself; public wrapper RTTI is now pinned, but the held reader has
+     no direct class / interface export yet
+   - narrow the current hidden concrete
+     `IKReadIterator`
+     implementer wording to one exact class name if a direct producer / RTTI
+     hit surfaces
+   - recover a more direct exported or strongly-named first consumer for the
+     `+0x38`
+     raw
+     `kso::KPropertyBag*`
+     result; current earliest windows are still local helpers
+   - tighten worker-side
+     `+0x40 / +0x48 / +0x50`
+     into explicit
+     current-bag / current-kind / advance-or-commit
+     style names if short importer-path anchors continue to align
 9. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
    fixture corpus to match the recovered behavior.
 

@@ -411,9 +411,13 @@
     - queried `service` / final `returned_iface`:
       shared `IOMainThreadProc`-family broker
     - `outObj`:
-      `GCPRange`-keyed subordinate worker/provider from `service +0x20`
+      `GCPRange`-keyed held lower-level
+      `IKReadIterator`-family
+      inner reader/core from `service +0x20`
     - `outObj2`:
-      materialized second-stage result of `outObj +0x38`
+      raw
+      `kso::KPropertyBag*`
+      materialized by `outObj +0x38`
   - `outObj` is now trending toward a concrete family instead of a generic
     worker:
     - confirmed
@@ -448,10 +452,90 @@
       `+0x30 / +0x38 / +0x10`
       and not a matching direct
       `+0x48(...)`
+    - `CreateReadIterator(...)`
+      at
+      `0x28ec30 .. 0x28ee7b`
+      now shows the same
+      `0xf15f4 -> service +0x20(...)`
+      result being stored into field
+      `+0x20`
+      of newly allocated
+      `KReadIteratorFilter / XMLNodeFilter / FmtRevFilter / RevFilter`
+      wrappers before those wrappers are surfaced as the public
+      `IKReadIterator`
+    - exported RTTI / vtables now pin that public wrapper layer too:
+      `typeinfo for IKReadIterator`
+      at
+      `0x5bdca8`,
+      plus
+      `vtable for KReadIteratorFilter / FmtRevFilter / RevFilter / XMLNodeFilter`
+      at
+      `0x5bdbe0 / 0x5bde58 / 0x5be0f8 / 0x5be328`
+    - filter teardown / forwarding now goes further:
+      wrapper refcount / release at
+      `0x290fd0 / 0x290fe0`
+      uses field
+      `+0x28`
+      and final wrapper virtual
+      `+0x90`;
+      destructors around
+      `0x291020`,
+      `0x2976f0`,
+      and
+      `0x298290`
+      release the held
+      `+0x20`
+      object via virtual
+      `+0x10`,
+      while forwarding thunks at
+      `0x291590 .. 0x2915c0`
+      and
+      `0x297990 .. 0x297a2b`
+      bounce wrapper methods directly to the held object's
+      `+0x18 / +0x20 / +0x28 / +0x30 / +0x48 / +0x50 / +0x60 / +0x68 / +0x70 / +0x78`
+    - that now nails the owner order:
+      wrapper field
+      `+0x20`
+      is the decorated lower-level reader,
+      wrapper field
+      `+0x28`
+      is wrapper refcount state,
+      and wrapper final release reaches held
+      `Release(+0x10)`
     - so `outObj` now most strongly looks
-      `IKReadIterator`-compatible,
-      with evidence slightly favoring a close sibling / wrapper / extended
-      range-reader surface over the bare interface
+      like the held lower-level
+      `IKReadIterator`-family
+      inner reader/core,
+      but no longer looks like the public
+      `KReadIterator*`
+      filter object itself; it is the object those wrappers hold in field
+      `+0x20`
+      and decorate
+    - exported ABI sweep now tightens that wording further:
+      - `nm -D -C libwpsio.so | rg 'ReadIterator'`
+        only exposes
+        `IKReadIterator`
+        and the four public
+        `KReadIterator*Filter`
+        wrapper families;
+        no second exported
+        `*ReadIterator*`
+        concrete RTTI/vtable family surfaced
+      - the nearby exported
+        `KTxOpenDataInner`
+        family is now a negative control rather than a match:
+        its vtable at
+        `0x5e5160`
+        only reaches the short
+        `0x1d03a0 / 0x1d03f0 / 0x5a4f30`
+        family and does not expose the iterator-style
+        `+0x18 .. +0x78`
+        surface forwarded by the wrappers
+    - so the current narrowest safe naming is:
+      hidden/non-exported concrete
+      `IKReadIterator`
+      implementer returned by
+      `service +0x20(...)`
   - `outObj2` is also tighter now:
     - the confirmed
       `IKReadIterator -> +0x38(...)`
@@ -482,9 +566,97 @@
       `(*vtable + 0x18)`,
       then
       `_XFastDeallocate(size + 8)`
+    - the same binary now also exposes direct ABI names:
+      `vtable for kso::KPropertyBag`,
+      `typeinfo for kso::KPropertyBag`,
+      and many importer/property-helper consumers typed as
+      `kso::KPropertyBag*`
+    - representative exported raw-bag consumers now include
+      `GetPropSelf`,
+      `GetHistPropSelf`,
+      `DifRowPropFromHistory`,
+      `EnterTable/EnterRow/EnterCell/EnterTextFrameForTable`,
+      and
+      `AttachDefPapx/AttachDefChpx`,
+      while
+      `KPropertyBagRef`
+      remains confined to drawing callbacks in the current symbol set
+    - the shortest chain is now concrete too:
+      `_TxImport`
+      produces the bag through
+      `+0x38(outBag, 0, 0)`,
+      `0x24f150 -> 0x1ec8b0`
+      is the first direct consumer,
+      and
+      `BeginImport()`
+      exposes the release path
+    - implementation-oriented pseudocode is now stable enough to state:
+      `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> MaybeClonePropertyBagTokens(bag) -> ConsumeBag(bag) -> ReleasePropertyBag(bag) -> innerReader->Release() -> service->Release()`
+    - additional earliest local/raw direct consumer windows are now visible:
+      `BeginImport()`
+      `0x4f005e .. 0x4f0119`
+      immediately inspects
+      `bag->0x10`
+      and passes
+      `&bag`
+      into local helper
+      `0x54d480`,
+      while
+      `KTxSection::~KTxSection()`
+      `0x44eeb2 .. 0x44f008`
+      immediately feeds the bag into local property lookup helper
+      `0x1e54f0(bag, 0xe0000006, 0)`,
+      then into
+      `outObj +0x48(...)`,
+      before holder release
+    - worker-side slot
+      `+0x48`
+      is also less opaque now:
+      - `KTxStyles::GetDefChpx()`
+        at
+        `0x521376 .. 0x52145b`
+        does
+        `+0x18(lastIndexLike) -> +0x48(outWordLike, 1, &countLike)`,
+        checks
+        `countLike == 1`,
+        compares the returned word against
+        `0x000d`,
+        and only then materializes a bag through
+        `+0x40(outBag, 1)`
+      - `_TxCreateImportRegister`
+        at
+        `0x27d795 .. 0x27d7d6`
+        repeats
+        `+0x18(lastIndexLike) -> +0x48(outWordLike, 1, 0) -> cmp 0x000d`
+      - `KTxSection::~KTxSection()`
+        at
+        `0x44eeb2 .. 0x44f008`
+        gives the direct intersection with the
+        `+0x38`
+        bag path:
+        `+0x38(outBag, 0, 0)` materializes the raw
+        `kso::KPropertyBag*`,
+        helper
+        `0x1e54f0`
+        probes token
+        `0xe0000006`,
+        then
+        `+0x48(outWordLike, 1, 0)`
+        emits a 16-bit code before the bag is released through
+        `(*vtable + 0x18)` +
+        `_XFastDeallocate`
+    - strongest current read:
+      worker-side
+      `+0x48`
+      is a current range/item
+      16-bit kind-code extractor,
+      not the property-bag materializer itself
     - so `outObj2` now most strongly reads as a
-      `kso::KPropertyBag`-backed
-      refcounted result holder / attribute bag rather than another iterator
+      raw
+      `kso::KPropertyBag*`
+      returned through an out-slot / holder slot,
+      with the observed refcounted header and virtual release path,
+      rather than another iterator
   - direct `returned_iface +0x48(...)` now has a shorter anchor:
     - `KTxPropertyHelper::DifRowPropFromHistory(...)`
       at
