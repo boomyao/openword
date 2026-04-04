@@ -152,19 +152,72 @@
                   `0x1a88b7 -> host +0x38 -> +0x20(recordLike +0x40())`
                   returns a pointer immediately consumed by
                   `_Xu2_strlen / u_strcpy_s / u_strlwr_s / _Xu2_strncmp`
+                - `libwordml12w.so`
+                  `0x0a3bbe -> host +0x38 -> +0x20(recordLike +0x40())`
+                  returns a pointer immediately compared through
+                  `_Xu2_stricmp` against `EMBED / SHAPE / LINK`
               - `+0x18(nameLike, lenLike) -> intLike`
                 - confidence: medium-high
                 - `libwordml12w.so`
                   `0x1b6512 -> host +0x38 -> +0x18("HYPERLINK", 9)`
                   returns an int later compared against the stage-2 base
                   `+0x48(indexLike, outObj)` result's `+0x40()`
+                - `libwpsmain.so`
+                  now extends the direct forward anchors to:
+                  `0x266f1a6 -> +0x18("HYPERLINK", 9)`,
+                  `0x2732668 -> +0x18("LINK", 4)`,
+                  and
+                  `0x273d6c3 -> host +0x38 -> +0x18("LINK", 4)`
               - current token-domain clue:
-                - confidence: medium
+                - confidence: medium-high
                 - recovered UTF-16 literals now include
-                  `HYPERLINK`, `formtext`, `formcheckbox`,
-                  `formdropdown`, and `addin`
-                - so this facet now looks more like a field/form instruction
-                  token dictionary than a generic string table
+                  `HYPERLINK`, `EMBED`, `SHAPE`, `LINK`,
+                  `formtext`, `formcheckbox`, `formdropdown`, and `addin`
+                - `libwpsuofrw.so` local classifier
+                  `0x160219 .. 0x16029f` now hard-wires:
+                  `formtext => 0x46`,
+                  `formcheckbox => 0x47`,
+                  `addin => 0x51`,
+                  `formdropdown => 0x53`
+                - `libwpsio.so` local dictionary initializer
+                  `0x595eff .. 0x5963ae` now gives:
+                  `EMBED => 0x3a`,
+                  `HYPERLINK => 0x58`,
+                  `SHAPE => 0x5f`
+                - systematic caller/xref pass across
+                  `libwpsio.so / libwpsmain.so / libwordml12w.so /
+                  libwpshtmlrw.so / libwpsxmlrw.so` now suggests:
+                  `libwordml12w.so` consumes `EMBED / SHAPE / LINK`
+                  only through reverse `+0x20(intLike)` plus
+                  `_Xu2_stricmp`;
+                  `libwpsxmlrw.so` shows the same shape for
+                  `EMBED / SHAPE` at `0x17d0f3` and does not surface a
+                  standalone `LINK` literal outside `HYPERLINK`;
+                  `libwpsio.so` exposes `EMBED / HYPERLINK / SHAPE`
+                  in its local numeric dictionary but does not surface a
+                  standalone `LINK` literal beyond the `HYPERLINK`
+                  substring;
+                  `libwpshtmlrw.so` currently only surfaces `EMBED`
+                  through its local dictionary initializer, while the
+                  recovered standalone `HYPERLINK / SHAPE` literals have
+                  not yet yielded direct `+0x18(...)` xrefs in this pass;
+                  and `libwpsmain.so` contributes direct forward `LINK`
+                  but also has `_TxCreateTocBookmarkHelper`
+                  (`0x2700ee8 -> 0xeef7b4`, `0x2700f5a -> 0xed55b2`)
+                  building side-band field-picker items with local codes,
+                  so those nearby integers are not yet safe to reuse as
+                  `IProjectionLookupFacet` ids
+                - current forward `+0x18(...)` coverage is now concretely
+                  anchored for `HYPERLINK` and `LINK`;
+                  no direct `+0x18("EMBED", ...)` or
+                  `+0x18("SHAPE", ...)` anchor has been recovered in
+                  this xref pass, and the standalone `LINK` numeric id
+                  is still unresolved because the direct anchors live in
+                  `libwpsmain.so` while dictionary-style hits outside
+                  main still surface `HYPERLINK` rather than standalone
+                  `LINK`
+                - so this facet now looks more like a field/instruction
+                  token dictionary than a broad projection token registry
           - `+0x30(outObj) => IProjectionFormatFacet`
             - confidence: medium
             - because `libwpsmain.so` now shows
@@ -293,11 +346,165 @@
 - `EndImport() -> 0x4ebe40` still lacks final service/interface and payload
   names, even though the helper is now concretely a deferred
   `KTxDocxSdtRevManager` flush rather than a settings-owned user batch.
+- the internal call order on that side is now materially tighter:
+  - `EndImport()` passes
+    `this`,
+    core-document provider `[this + 0x80]`,
+    and deferred manager `[this + 0xe0]`
+    into `0x4ebe40`
+  - `0x4ebe40` first queries a shared `0xf15f4` main-thread/edit service,
+    then asks `KTxDocxSdtRevManager +0x50()` for a span-like deferred-record
+    store, then gates each loop iteration through
+    task/progress helper `[this + 0x158] -> +0x18()`,
+    and finally dispatches
+    `service +0x48(&rangeDesc, 1, payloadBag, 3)`
+  - the payload assembly is no longer opaque:
+    a `0x24`-byte local triple-lane
+    `int + double`
+    record is defaulted to
+    `(-1, 0.0)`
+    triplets, partially filled through
+    `KValueConvert::Date(...) + ImportUser(...)`,
+    then copied into a `0x2c` refcounted wrapper before the final `+0x48`
+    call
 - the service family gap on that side has narrowed:
   - `0xf15f4` now looks `IOMainThreadProc`-family, not just
     `KIOScheduler`-adjacent
+  - `_TxImport` now gives a stronger ownership pattern:
+    `0x24e040 / 0x24e09b / 0x24e0f6`
+    query the same descriptor into host slots
+    `+0x180 / +0xb70 / +0x1560`,
+    touch returned slot `+0x10`,
+    and then zero adjacent local state,
+    which is more consistent with a host-owned shared broker/service than a
+    one-shot scheduler callback
+  - `BeginImport()` also now shows that queried object acting as a broker:
+    GOT slot
+    `0x5e5760`
+    relocates to
+    `_ZTV8GCPRange`,
+    and
+    `0x5e5758`
+    relocates to
+    `_ZTVN3kso12KPropertyBagE`,
+    so the stack descriptors are now concretely
+    `GCPRange`
+    and
+    `kso::KPropertyBag`
+    rather than anonymous blobs;
+    the short path is now
+    `service +0x20(desc{vptr=*0x5e5760+0x10, key=[this+0x160]+0x4, flags=0}, outObj)`
+    followed by
+    `outObj +0x38(outObj2, 1, 0)`
+  - `_TxImport`
+    at
+    `0x24ead5 .. 0x24eb55`
+    repeats that same
+    `Query -> +0x20 -> +0x38`
+    sequence and then immediately calls
+    `outObj +0x10`
+    followed by
+    `service +0x10`,
+    so the broker/worker ordering and lifetime-management path are now directly
+    evidenced
+  - current ownership split is now tighter too:
+    - queried `service` / final `returned_iface`:
+      shared `IOMainThreadProc`-family broker
+    - `outObj`:
+      `GCPRange`-keyed subordinate worker/provider from `service +0x20`
+    - `outObj2`:
+      materialized second-stage result of `outObj +0x38`
+  - `outObj` is now trending toward a concrete family instead of a generic
+    worker:
+    - confirmed
+      `KIteratorFilterCreator::CreateReadIterator(..., IKReadIterator**)`
+      drives an `IKReadIterator` through
+      `+0x30(&GCPRangeDesc, 1, 0)`
+      and
+      `+0x38(&outObj2, 0, 1)`
+      at
+      `0x233ab6 .. 0x233b39`
+    - the `service +0x20(...)` result in
+      `KTxSection::~KTxSection()`
+      at
+      `0x44ee09 .. 0x44ef5a`
+      uses the same
+      `+0x30 / +0x38`
+      family and then
+      `+0x48(...)`
+    - `KTxStyles::GetDefChpx()`
+      and
+      `_TxCreateImportRegister`
+      now add short worker-side
+      `+0x18(...) -> +0x48(...)`
+      chains at
+      `0x521322 .. 0x5213c2`
+      and
+      `0x27d751 .. 0x27d7ae`
+    - the `_TxImport` fallback path proves that a bare `IKReadIterator` is
+      substitutable for the
+      `+0x38(...)`
+      contract, but the inspected direct iterator windows still only expose
+      `+0x30 / +0x38 / +0x10`
+      and not a matching direct
+      `+0x48(...)`
+    - so `outObj` now most strongly looks
+      `IKReadIterator`-compatible,
+      with evidence slightly favoring a close sibling / wrapper / extended
+      range-reader surface over the bare interface
+  - `outObj2` is also tighter now:
+    - the confirmed
+      `IKReadIterator -> +0x38(...)`
+      result is stored and released separately at
+      `0x233b1c .. 0x233b56`
+    - `BeginImport()` and
+      `0x22c347 .. 0x22c424`
+      show the same separate-consumer pattern,
+      so `outObj2` already looked like a materialized read result
+    - `_TxImport`
+      at
+      `0x24f150 .. 0x24f1d7`
+      now strengthens that result identity:
+      the holder is repeatedly passed to helper
+      `0x1ec8b0`,
+      which performs copy-on-write cloning and writes
+      `0x5e5758 + 0x10 -> _ZTVN3kso12KPropertyBagE`
+      into the cloned payload object
+    - `BeginImport()`
+      at
+      `0x4f01c9 .. 0x4f01ee`
+      also exposes the holder release path:
+      refcount at
+      `-0x8`,
+      size at
+      `-0x4`,
+      final virtual cleanup through
+      `(*vtable + 0x18)`,
+      then
+      `_XFastDeallocate(size + 8)`
+    - so `outObj2` now most strongly reads as a
+      `kso::KPropertyBag`-backed
+      refcounted result holder / attribute bag rather than another iterator
+  - direct `returned_iface +0x48(...)` now has a shorter anchor:
+    - `KTxPropertyHelper::DifRowPropFromHistory(...)`
+      at
+      `0x54a98b .. 0x54aa50`
+      goes straight from cached `IOMainThreadProc`-family service to
+      `returned_iface->+0x48(&rangeDescLike, 1, payloadLike, 2)`
+      with no intermediate
+      `+0x20 / +0x38`
+    - that separates returned-service `+0x48(...)` from worker-side
+      `outObj +0x48(...)`
+  - because `0x4ebe40` does no further manager-side work after `+0x50()`,
+    `manager +0x50()` now most strongly reads as a pending/deferred-record span
+    getter rather than any apply routine
   - the remaining unknown is the exact concrete class/interface name and the
-    exact `+0x48` method name
+    exact names for:
+    `outObj`,
+    `outObj2`,
+    manager `+0x50`,
+    returned-service `+0x48`,
+    and the deferred-record / payload types
 - `numbering` now has a concrete importer-side wrapper, but its full vertical
   slice is still not closed at the same confidence level as `styles`.
 - `fields`, `revisions`, `drawings`, and `math` are still not closed at that

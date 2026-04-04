@@ -94,7 +94,30 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
     - `+0x20(intLike) -> utf16-token-like pointer`
     - `+0x18(nameLike, lenLike) -> intLike`
     - recovered literal examples:
-      `HYPERLINK / formtext / formcheckbox / formdropdown / addin`
+      `HYPERLINK / EMBED / SHAPE / LINK / formtext / formcheckbox /
+      formdropdown / addin`
+    - recovered token-id anchors:
+      `formtext => 0x46`
+      `formcheckbox => 0x47`
+      `addin => 0x51`
+      `formdropdown => 0x53`
+      `EMBED => 0x3a`
+      `HYPERLINK => 0x58`
+      `SHAPE => 0x5f`
+    - recovered forward `+0x18(...)` anchors:
+      `HYPERLINK`
+      `LINK`
+    - systematic xref pass now suggests:
+      `EMBED / SHAPE` stay on the reverse `+0x20(intLike)` side plus
+      dictionary / UI-bridge consumers,
+      `libwpshtmlrw.so` has not yet yielded any direct
+      `+0x18(...)` xref for its recovered standalone
+      `HYPERLINK / SHAPE` literals,
+      and the standalone `LINK` numeric id is still not pinned because
+      direct anchors currently live only in `libwpsmain.so`
+    - strongest current semantic read:
+      a field/instruction token dictionary, not a broad projection token
+      registry
   - strongest direct-consumer anchors:
     - `libwordml12w.so`
       caches the stage-2 base interface at `host +0x168`
@@ -206,10 +229,12 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      - current best read:
        - `+0x20(intLike) -> utf16-token-like pointer`
        - `+0x18(nameLike, lenLike) -> intLike`
-     - next gap:
-       prove whether the concrete token domain is specifically a
-       field/form instruction dictionary or a broader projection token registry
-       across `libwordml12w.so / libwpsuofrw.so`
+   - next gap:
+      keep testing whether any non-main dictionary or bridge path exposes the
+      remaining standalone `LINK` numeric id;
+      current systematic xref pass still finds no direct forward
+      `+0x18("EMBED", ...)` / `+0x18("SHAPE", ...)` anchors, only
+      reverse `+0x20(intLike)` consumers plus dictionary / UI-bridge hits
    - decide whether the direct `+0xb8()` result in `libwpsmain.so`
      is a sibling facet of `IProjectionFacetBroker`
      or a separate tree-backed aggregate family
@@ -233,18 +258,102 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    - the stack-side descriptors line up with `GCPRange + kso::KPropertyBag`
    - `[this + 0x158]` separately aligns with the task/progress helper used by
      `SetTaskPartBeging(...)` and `SetTaskCompleted(...)`
+   - internal call order is now materially tighter:
+     - `0x4ebe40` first queries `0xf15f4` from the `%rsi` host object
+     - then uses manager `+0x50()` to obtain a span-like deferred-record store
+     - then gates each iteration through `[this + 0x158] -> +0x18()`
+     - then calls returned-service `+0x48(&rangeDesc, 1, payloadBag, 3)`
+   - payload assembly is now partly closed too:
+     - a local `0x24`-byte triple-lane `int + double` buffer is defaulted to
+       `(-1, 0.0)` triplets
+     - `ImportUser(...)` plus `KValueConvert::Date(...)` currently populate the
+       first and third lanes
+   - that buffer is copied into a `0x2c` refcounted wrapper before `+0x48`
    - `0xf15f4` now best reads as an `IOMainThreadProc`-family main-thread/edit
      service descriptor
+   - `_TxImport` now strengthens that read further:
+     `0x24e040 / 0x24e09b / 0x24e0f6`
+     park queried objects into host slots
+     `+0x180 / +0xb70 / +0x1560`
+     before touching returned slot `+0x10`
+   - `BeginImport()` now shows the queried object behaving as a broker/factory:
+     GOT slot
+     `0x5e5760`
+     now resolves to
+     `_ZTV8GCPRange`
+     and
+     `0x5e5758`
+     resolves to
+     `_ZTVN3kso12KPropertyBagE`,
+     so the descriptor is concretely `GCPRange`-typed:
+     `service +0x20(desc{vptr=*0x5e5760+0x10, key=[this+0x160]+0x4, flags=0}, outObj)`
+     then
+     `outObj +0x38(outObj2, 1, 0)`
+   - `_TxImport`
+     `0x24ead5 .. 0x24eb55`
+     now also gives a short ordered chain:
+     `Query(0xf15f4) -> service +0x20(&GCPRangeDesc, &outObj) -> outObj +0x38(...) -> outObj +0x10 -> service +0x10`
+   - manager slot `+0x50()` is now more tightly constrained to a
+     deferred-record span getter, because no further manager-side mutation or
+     dispatch occurs after that call inside `0x4ebe40`
    - returned-iface slot `+0x48` now best reads like
      `ApplyRangePropertyBag(...)` / `SubmitDeferredRevisionProps(...)`
    - returned-iface slot `+0x40` now looks like a companion range-property
      getter in `KTxPropertyHelper::DifRowPropFromHistory(...)`
+   - current object split:
+     - queried `service` / final `returned_iface`:
+       shared `IOMainThreadProc`-family broker
+     - `outObj`:
+       `GCPRange`-keyed subordinate worker/provider
+     - `outObj2`:
+       materialized second-stage result
+   - `outObj` now most strongly trends toward an
+     `IKReadIterator`-compatible range reader, because confirmed
+     `CreateReadIterator(..., IKReadIterator**)`
+     uses the same
+     `+0x30 / +0x38`
+     method family later seen on the
+     `service +0x20(...)`
+     result, but the added worker-side
+     `+0x18(...) -> +0x48(...)`
+     chains now make a close sibling / wrapper slightly more likely than the
+     bare interface itself
+   - `outObj2` now most strongly reads as a
+     `kso::KPropertyBag`-backed
+     refcounted result holder / attribute bag:
+     `_TxImport -> 0x24f150 -> 0x1ec8b0`
+     performs copy-on-write cloning onto
+     `_ZTVN3kso12KPropertyBagE`,
+     and
+     `BeginImport()`
+     exposes the holder release path through
+     `(*vtable + 0x18)` +
+     `_XFastDeallocate`
+   - direct returned-service `+0x48(...)` is now shorter too:
+     `0x54a98b .. 0x54aa50`
+     shows cached
+     `IOMainThreadProc`
+     going straight to
+     `returned_iface->+0x48(&rangeDescLike, 1, payloadLike, 2)`
+     without any intervening
+     `+0x20 / +0x38`
 4. Close the numbering vertical slice beyond the now-concrete wrapper at
    `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
 5. Recover fields / revisions vertical slices.
 6. Recover drawings / math / richer side-part import slices.
 7. Continue turning recovered wrappers into function-level pseudocode notes.
-8. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
+8. Keep tightening the importer broker chain:
+   - name the concrete implementer behind the shared `IOMainThreadProc`-family
+     service
+   - decide whether the subordinate `outObj` is the concrete `IKReadIterator`
+     itself or a close sibling / compatibility layer over the same method family
+   - decide whether the `+0x38` result should now be named directly as a
+     `KPropertyBag` holder/ref surface or kept at the safer
+     `KPropertyBag`-backed
+     wording
+   - recover a more direct ctor / vtable / RTTI hit for that `+0x38` result if
+     one surfaces
+9. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
    fixture corpus to match the recovered behavior.
 
 ## Key References
