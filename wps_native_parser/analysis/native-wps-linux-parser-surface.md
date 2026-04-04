@@ -841,8 +841,21 @@ That combination is materially stronger than continuing on macOS alone.
         so that held object now looks like the concrete inner
         `IKReadIterator`
         implementer
+      - exported ABI sweep also now only surfaces
+        `IKReadIterator`
+        plus the four public
+        `KReadIterator*Filter`
+        wrapper families;
+        no second exported
+        `*ReadIterator*`
+        concrete RTTI/vtable family surfaced,
+        and the nearby exported
+        `KTxOpenDataInner`
+        family does not match the forwarded
+        `+0x18 .. +0x78`
+        iterator surface
       - so `outObj` now most strongly looks
-        like the concrete inner
+        like the hidden concrete inner
         `IKReadIterator`
         object wrapped by the
         `KReadIterator*`
@@ -862,6 +875,20 @@ That combination is materially stronger than continuing on macOS alone.
         exposes the holder release path through
         `(*vtable + 0x18)` +
         `_XFastDeallocate`
+      - worker-side
+        `+0x48`
+        now reads more like current-item/current-range
+        16-bit kind-code extraction:
+        `KTxStyles::GetDefChpx()`
+        gates bag materialization with
+        `+0x18(...) -> +0x48(...) -> cmp 0x000d -> +0x40(outBag, 1)`,
+        while
+        `KTxSection::~KTxSection()`
+        intersects the same slot with a prior
+        `+0x38(outBag, 0, 0)`
+        raw
+        `kso::KPropertyBag*`
+        path
       - so the result now looks
         like a raw
         `kso::KPropertyBag*`

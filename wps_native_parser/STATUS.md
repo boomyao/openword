@@ -531,11 +531,48 @@
         family and does not expose the iterator-style
         `+0x18 .. +0x78`
         surface forwarded by the wrappers
+      - exported
+        `KDocMainThreadProc / KTxMainThreadProc / IOMainThreadProc`
+        ABI is now also a negative control:
+        `vtable for KDocMainThreadProc`
+        at
+        `0x5bec10`
+        only resolves
+        `0x29cf00 / 0x29db80 / 0x29dc20`,
+        while
+        `vtable for KTxMainThreadProc`
+        at
+        `0x5e51b8`
+        only resolves
+        `0x5a5080 / 0x5abbe0`;
+        neither exported proc/base-interface surface matches the queried
+        broker or the held iterator's wider
+        `+0x18 .. +0x78`
+        family
     - so the current narrowest safe naming is:
       hidden/non-exported concrete
       `IKReadIterator`
       implementer returned by
       `service +0x20(...)`
+    - `CreateReadIterator(...)`
+      now also narrows the method contract itself:
+      caller lays out
+      `GCPRange`
+      with
+      `desc +0x8/+0xc = start/len`,
+      `service +0x20(...)`
+      returns status in
+      `%eax`
+      plus the hidden concrete
+      `IKReadIterator`
+      implementer through the out-slot,
+      and wrapper construction immediately stores that pointer into field
+      `+0x20`
+      then
+      `AddRef`s it through virtual
+      `+0x8`
+    - implementation-facing read is now:
+      `CreateRangeReadIterator(GCPRange* inoutDesc, IKReadIterator** outInnerReader)`
   - `outObj2` is also tighter now:
     - the confirmed
       `IKReadIterator -> +0x38(...)`
@@ -591,7 +628,7 @@
       `BeginImport()`
       exposes the release path
     - implementation-oriented pseudocode is now stable enough to state:
-      `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> MaybeClonePropertyBagTokens(bag) -> ConsumeBag(bag) -> ReleasePropertyBag(bag) -> innerReader->Release() -> service->Release()`
+      `CreateRangeReadIterator(&desc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> MaybeClonePropertyBagTokens(bag) -> ConsumeBag(bag) -> ReleasePropertyBag(bag) -> innerReader->Release() -> service->Release()`
     - additional earliest local/raw direct consumer windows are now visible:
       `BeginImport()`
       `0x4f005e .. 0x4f0119`
@@ -651,6 +688,126 @@
       is a current range/item
       16-bit kind-code extractor,
       not the property-bag materializer itself
+    - current-item classification pseudocode is now also tight enough to use:
+      `lastIndex = desc.start + desc.len - 1 -> innerReader +0x18(lastIndex) -> innerReader +0x48(&kind, 1, nullptr)`,
+      with
+      `kind == 0x000d`
+      as the currently confirmed importer-side branch token
+    - worker-side
+      `+0x50`
+      now also has a short importer-side chain:
+      `_TxImport`
+      `0x251b05 .. 0x251b64`
+      lays out
+      `GCPRange{start=[rbp+0xc], len=[rbp+0x8]-[rbp+0xc]}`
+      and passes the current raw
+      `kso::KPropertyBag*`
+      from
+      `[r14+0x10]`
+      before calling
+      `innerReader-like +0x50(&desc, 1, currentBag, 0, &tmp)`;
+      after that call the importer advances
+      `[rbp+0xc] = [rbp+0x8]`,
+      then runs
+      `tmp->+0x48()`
+      and
+      `tmp->Release()`
+      if the transient result is non-null
+    - implementation shorthand can now use:
+      `innerReader +0x50(&desc, 1, currentBag, 0, &tmp) -> currentStart = rangeEnd -> tmp->+0x48() -> tmp->Release()`
+    - safest current role read is:
+      range-scoped transient/accessor factory on the hidden concrete
+      `IKReadIterator`
+      implementer, paired with a transient
+      `+0x48()`
+      runner/apply step
+    - cross-search now tightens that importer reading further:
+      - a whole-binary sweep of
+        `libwpsio.so`
+        `callq *0x50(%rax)`
+        sites only found one caller that simultaneously builds
+        `GCPRange`
+        from
+        `0x5e5760 + 0x10`,
+        passes a current raw
+        `kso::KPropertyBag*`
+        in
+        `%rcx`,
+        and consumes a returned stack out-slot as
+        `tmp`:
+        `_TxImport`
+        `0x251b05 .. 0x251b64`
+      - nearby `+0x50` chains now separate into other families instead:
+        `KTxSection::~KTxSection()`
+        uses
+        `same-object +0x50() -> same-object +0x48(&outInt)`,
+        while
+        `KTxMathPara::KTxMathPara()`
+        keeps a transient object alive across
+        `+0x48 / +0x28 / +0x38 / +0x68 / +0x58 / +0x18`
+        before releasing it through
+        `+0x10`
+    - importer-side owner/lifetime can now be stated directly:
+      `desc`
+      is stack-owned one-shot
+      `GCPRange`,
+      `currentBag`
+      is importer-owned current raw
+      `kso::KPropertyBag*`
+      at
+      `[r14+0x10]`,
+      and
+      `tmp`
+      is a local transient result object created by worker-side
+      `+0x50`,
+      consumed once through
+      `+0x48`,
+      then released before the loop continues
+    - the worker-side method family is now coherent enough to express as one
+      importer loop:
+      `CreateRangeReadIterator(&desc, &innerReader) -> optional +0x38 refresh of current raw bag -> optional +0x18/+0x48 kind classification -> +0x50(&desc, 1, currentBag, 0, &tmp) -> tmp->+0x48() -> tmp->Release() -> innerReader->Release()`
+    - exact hidden class names are still unresolved,
+      but the current role split is now stable enough to guide coding:
+      `+0x38`
+      refreshes current raw
+      `kso::KPropertyBag*`,
+      reader-side
+      `+0x48`
+      classifies current item kind,
+      and
+      `+0x50`
+      derives a one-shot transient whose own
+      `+0x48`
+      executes the range-scoped apply/access step
+    - the current narrowest safe interface names are now:
+      `GCPRangeDesc`
+      `{vptr,start,len}`,
+      `RawPropertyBag`
+      for the raw
+      `kso::KPropertyBag*`,
+      hidden
+      `IRangeReadIteratorCore`
+      for the held concrete iterator,
+      and
+      `IRangeTransientOp`
+      for the reader-side
+      `+0x50`
+      result object
+    - ownership is also now implementation-grade:
+      public
+      `KReadIterator*Filter`
+      wrappers can be collapsed to the held core,
+      `freshBag`
+      is a temporary
+      `+0x38`
+      result,
+      `state.currentBag`
+      is the adopted/raw current bag,
+      and
+      `_TxImport`
+      treats
+      `tmp`
+      as a stack-local one-shot transient
     - so `outObj2` now most strongly reads as a
       raw
       `kso::KPropertyBag*`
@@ -676,6 +833,8 @@
     `outObj2`,
     manager `+0x50`,
     returned-service `+0x48`,
+    worker-side `+0x50` transient result type,
+    worker-side `tmp->+0x48()` concrete verb,
     and the deferred-record / payload types
 - `numbering` now has a concrete importer-side wrapper, but its full vertical
   slice is still not closed at the same confidence level as `styles`.

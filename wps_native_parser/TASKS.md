@@ -340,6 +340,39 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      family does not match the forwarded
      `+0x18 .. +0x78`
      iterator surface
+   - exported
+     `KDocMainThreadProc / KTxMainThreadProc / IOMainThreadProc`
+     ABI is now also a negative control:
+     `vtable for KDocMainThreadProc`
+     at
+     `0x5bec10`
+     only resolves
+     `0x29cf00 / 0x29db80 / 0x29dc20`,
+     while
+     `vtable for KTxMainThreadProc`
+     at
+     `0x5e51b8`
+     only resolves
+     `0x5a5080 / 0x5abbe0`;
+     neither matches the wider queried broker / held iterator surface
+   - so the current narrowest implementation-facing read is no longer just
+     “inner reader/core” but:
+     hidden concrete
+     `IKReadIterator`
+     implementer returned by
+     `CreateRangeReadIterator(GCPRange* inoutDesc, IKReadIterator** outInnerReader)`
+   - the call contract is now also clearer:
+     `CreateReadIterator(0x28ec30 .. 0x28ee7b)`
+     lays out
+     `GCPRange`
+     with
+     `desc +0x8/+0xc = start/len`,
+     receives the hidden iterator through the out-slot,
+     then stores it into wrapper field
+     `+0x20`
+     and
+     `AddRef`s it through virtual
+     `+0x8`
    - `outObj2` now most strongly reads as a raw
      `kso::KPropertyBag*`
      returned through an out-slot / holder slot:
@@ -399,6 +432,68 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `+0x20 / +0x38`
    - implementation pseudocode can now use the stable order:
      `service +0x20(&GCPRangeDesc, &innerReader) -> innerReader +0x38(&bag, 0, 0) -> clone/consume/release bag -> innerReader->Release() -> service->Release()`
+   - current-item classification is now also stable enough to guide
+     implementation:
+     `lastIndex = desc.start + desc.len - 1 -> innerReader +0x18(lastIndex) -> innerReader +0x48(&kind, 1, nullptr)`,
+     with
+     `kind == 0x000d`
+     as the currently confirmed importer-side branch token
+   - worker-side
+     `+0x50`
+     now also has implementation-grade importer ordering:
+     `_TxImport`
+     `0x251b05 .. 0x251b64`
+     gives
+     `innerReader-like +0x50(&GCPRangeDesc, 1, currentBag, 0, &tmp) -> currentStart = rangeEnd -> tmp->+0x48() -> tmp->Release()`
+   - safest current read of that slot is:
+     range-scoped transient/accessor factory on the hidden concrete
+     `IKReadIterator`
+     implementer,
+     with the exact transient result interface and
+     `tmp->+0x48()`
+     semantics still open
+   - cross-search now shows that exact importer signature is currently unique:
+     a whole-binary sweep of
+     `libwpsio.so`
+     only found
+     `_TxImport`
+     `0x251b05 .. 0x251b64`
+     matching the full
+     `GCPRange + currentBag + returned tmp`
+     pattern;
+     `KTxSection::~KTxSection()`
+     uses a same-object
+     `+0x50 -> +0x48`
+     pattern instead,
+     and
+     `KTxMathPara::KTxMathPara()`
+     materializes a longer-lived transient object that survives across
+     `+0x48 / +0x28 / +0x38 / +0x68 / +0x58 / +0x18`
+     before
+     `Release(+0x10)`
+   - owner/lifetime for the importer path is now stable enough to implement:
+     stack-owned
+     `GCPRange`
+     descriptor,
+     importer-owned current raw
+     `kso::KPropertyBag*`,
+     one-shot local transient
+     `tmp`,
+     then immediate
+     `tmp->+0x48() -> tmp->Release()`
+   - the worker-side slot family can now be carried as one coding-oriented
+     loop:
+     `CreateRangeReadIterator(&desc, &innerReader) -> optional +0x38 bag refresh -> optional +0x18/+0x48 kind classification -> +0x50(&desc, 1, currentBag, 0, &tmp) -> tmp->+0x48() -> tmp->Release()`
+   - the minimal safe interface draft is now explicit enough to map into code:
+     `GCPRangeDesc { vptr,start,len }`,
+     raw
+     `kso::KPropertyBag*`
+     as
+     `RawPropertyBag`,
+     hidden concrete iterator as
+     `IRangeReadIteratorCore`,
+     and reader-side transient as
+     `IRangeTransientOp`
 4. Close the numbering vertical slice beyond the now-concrete wrapper at
    `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
 5. Recover fields / revisions vertical slices.
@@ -422,9 +517,27 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      result; current earliest windows are still local helpers
    - tighten worker-side
      `+0x40 / +0x48 / +0x50`
-     into explicit
-     current-bag / current-kind / advance-or-commit
-     style names if short importer-path anchors continue to align
+     the rest of the way into explicit
+     current-bag / current-kind / transient-factory
+     style names;
+     `+0x50`
+     now has a stable importer chain,
+     but the exact transient interface/class and
+     `tmp->+0x48()`
+     verb still need a named anchor;
+     the best current contrast point is the longer-lived transient in
+     `KTxMathPara::KTxMathPara()`
+   - recover a direct producer / allocation / hidden vtable hit for either the
+     reader-side
+     `+0x50`
+     transient or the held
+     `innerReader`
+     itself; the control flow is now implementation-grade, but the concrete
+     hidden class names are still missing
+   - once a hidden vtable or ctor hit appears, collapse the provisional
+     interface names
+     `IRangeReadIteratorCore / IRangeTransientOp`
+     onto the real native class names
 9. Only after a slice is pseudocode-closed, update `src/ooxml/` and extend the
    fixture corpus to match the recovered behavior.
 

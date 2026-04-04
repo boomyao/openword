@@ -735,8 +735,21 @@ So the ownership picture is now:
         object, which now makes that held object look like the concrete inner
         `IKReadIterator`
         implementer rather than a separate sibling surface
+      - exported ABI sweep also now only surfaces
+        `IKReadIterator`
+        plus the four public
+        `KReadIterator*Filter`
+        wrapper families;
+        no second exported
+        `*ReadIterator*`
+        concrete RTTI/vtable family surfaced,
+        and the nearby exported
+        `KTxOpenDataInner`
+        family does not match the forwarded
+        `+0x18 .. +0x78`
+        iterator surface
       - so `outObj` now most strongly looks
-        like the concrete inner
+        like the hidden concrete inner
         `IKReadIterator`
         object that the public
         `KReadIterator*`
@@ -753,6 +766,20 @@ So the ownership picture is now:
         `0x24f150 -> 0x1ec8b0`,
         release in
         `BeginImport()`
+      - worker-side
+        `+0x48`
+        now reads more like current-item/current-range
+        16-bit kind-code extraction:
+        `KTxStyles::GetDefChpx()`
+        gates bag materialization with
+        `+0x18(...) -> +0x48(...) -> cmp 0x000d -> +0x40(outBag, 1)`,
+        while
+        `KTxSection::~KTxSection()`
+        intersects the same slot with a prior
+        `+0x38(outBag, 0, 0)`
+        raw
+        `kso::KPropertyBag*`
+        path
       - so the `+0x38(...)` result now looks
         like a raw
         `kso::KPropertyBag*`
