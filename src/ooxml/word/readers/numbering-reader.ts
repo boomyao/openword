@@ -29,7 +29,7 @@ function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null 
     start: readIntegerAttribute(findChild(node, "start"), "val"),
     suffix: readStringAttribute(findChild(node, "suff"), "val"),
     pStyle: readStringAttribute(findChild(node, "pStyle"), "val"),
-    isLegalNumberingStyle: findChild(node, "isLgl") !== null ? true : undefined,
+    isLegalNumberingStyle: findChild(node, "isLgl") ? true : undefined,
     paragraphProperties: readPropertyMap(findChild(node, "pPr")),
     runProperties: readPropertyMap(findChild(node, "rPr")),
   };
@@ -53,6 +53,11 @@ function mergeLevel(
     format: overrideLevel.format ?? baseLevel?.format,
     text: overrideLevel.text ?? baseLevel?.text,
     start: overrideLevel.start ?? baseLevel?.start,
+    suffix: overrideLevel.suffix ?? baseLevel?.suffix,
+    pStyle: overrideLevel.pStyle ?? baseLevel?.pStyle,
+    isLegalNumberingStyle: overrideLevel.isLegalNumberingStyle ?? baseLevel?.isLegalNumberingStyle,
+    paragraphProperties: overrideLevel.paragraphProperties ?? baseLevel?.paragraphProperties,
+    runProperties: overrideLevel.runProperties ?? baseLevel?.runProperties,
   };
 }
 

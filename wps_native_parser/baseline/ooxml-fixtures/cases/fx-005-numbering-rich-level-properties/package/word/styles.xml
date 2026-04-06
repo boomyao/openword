@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:styleId="ListBullet">
+    <w:name w:val="List Bullet"/>
+    <w:pPr>
+      <w:ind w:left="720"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="numbering" w:styleId="BulletListStyle">
+    <w:name w:val="Bullet List Style"/>
+  </w:style>
+</w:styles>

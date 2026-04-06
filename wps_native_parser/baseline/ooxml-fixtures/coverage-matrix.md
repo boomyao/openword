@@ -10,6 +10,7 @@ This matrix tracks what the checked-in parser corpus currently covers.
 | `fx-002-section-comments-notes-header-footer` | yes | no | no | no | no | no | no | yes | yes | yes | yes | yes | yes |
 | `fx-003-style-inheritance-chain` | yes | inheritance chain | no | no | no | no | no | no | no | no | no | no | no |
 | `fx-004-numbering-level-overrides` | yes | no | level override merge | no | no | no | no | no | no | no | no | no | no |
+| `fx-005-numbering-rich-level-properties` | yes | numbering type | suffix, pStyle, isLgl, pPr, rPr, multiLevelType, styleLink, numStyleLink | no | no | no | no | no | no | no | no | no | no |
 
 ## Covered Semantics
 
@@ -24,6 +25,8 @@ This matrix tracks what the checked-in parser corpus currently covers.
 - theme colors and major/minor latin fonts
 - font table metadata
 - numbering level override merge through `lvlOverride` / `startOverride`
+- numbering rich level properties: suffix, pStyle, isLgl, paragraph/run properties
+- numbering definition properties: multiLevelType, styleLink, numStyleLink
 - section properties with page size, margins, and orientation
 - header/footer target resolution
 - comment bodies and comment anchors

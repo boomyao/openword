@@ -180,12 +180,20 @@ export function createDocumentSnapshot(document: DocumentIR) {
       omitUndefinedFields({
         numId: numbering.numId,
         abstractNumId: numbering.abstractNumId,
+        multiLevelType: numbering.multiLevelType,
+        styleLink: numbering.styleLink,
+        numStyleLink: numbering.numStyleLink,
         levels: numbering.levels.map((level) =>
           omitUndefinedFields({
             level: level.level,
             format: level.format,
             text: level.text,
             start: level.start,
+            suffix: level.suffix,
+            pStyle: level.pStyle,
+            isLegalNumberingStyle: level.isLegalNumberingStyle,
+            paragraphProperties: level.paragraphProperties,
+            runProperties: level.runProperties,
           }),
         ),
       }),
