@@ -11,21 +11,27 @@
   - Linux: `libwpsio.so` / `libkso.so` (richer symbols, previous sessions)
   - macOS: `wpsio.framework` / `kso.framework` (arm64, RTTI+radare2)
 
-## Latest Technical Position
+## Latest Technical Position (2026-04-06)
 
-- Linux desktop WPS is currently the strongest static reverse surface.
-- The main recovered chain is:
-  - `WordMainPart::Read(...)`
-  - `Wml*Part::Read(...)`
-  - `WmlContentCallBack::*`
-  - `KTxDocumentImporter::*`
-- Concrete callback consumer wrappers are already recovered for:
-  - body
-  - comments
-  - footnotes / endnotes
-  - header / footer
-- The hidden Linux import driver now has a materially reconstructed phase order:
-  - `settings -> theme -> metadata -> font -> styles -> body`
+- macOS arm64 binary is now the primary analysis surface (radare2).
+- Complete import chain recovered:
+  - `WordMainPart::Read(WmlContentCallBack*)` — kso reads OOXML
+  - `WmlContentCallBack::*` — 40 document-level + ~60 inline-level methods
+  - `KTxDocumentImporter::*` — ~150 exported methods, 36 sub-importer getters
+- **Complete 9-phase import lifecycle recovered:**
+  1. Construction → 2. BeginImport → 3. Settings → 4. Theme →
+  5. Metadata → 6. Fonts → 7. Styles+Numbering → 8. Body →
+  9. Post-body → 10. EndImport cleanup
+- **Vertical slices closed to implementation-grade pseudocode:**
+  - Numbering: reader (Numbering/AbstractNum/Num/Lvl/LvlOverride),
+    importer (KTxNumbering, two-pass inside ImportStyles)
+  - Fields: FLT enum (9 values), 95-entry instruction lookup table,
+    field marker lifecycle, form field properties
+  - Drawing/Math: KTxDrawingImporter, DML/VML dispatch, OMML hierarchy
+  - Revision/Bookmark/Comment: run element type codes, 4-filter IKReadIterator
+    hierarchy, bookmark/comment/footnote managers with vtable layouts
+- **KTxDocumentImporter field offset map:** ~50 fields from 0x00 to 0x1d0
+- **Key RTTI families fully mapped:** KDx*, KTx*, KFld*, filter hierarchy
 - The metadata phase is no longer speculative:
   - `0x48b52b -> 0x4e7760 -> 0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
 - The neighboring custom-ribbon branch is now materially closed:

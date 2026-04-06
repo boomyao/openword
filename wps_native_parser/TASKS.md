@@ -145,6 +145,63 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - style-type discriminants for `ImportStyles` dispatch:
     `0x00 = para`, `0x41 ('A') = table`, `0x69 ('i') = char`
   - macOS arm64 surface used as primary (radare2 analysis)
+- Recovered the complete macOS kso.framework WmlContentCallBack API surface:
+  - 40 document-level callback methods (block content, revisions, SDT, bookmarks,
+    comments, permissions, sections, document parts, glossary)
+  - ~60 WmlContents paragraph/run-level methods (runs, fields, hyperlinks,
+    drawings, full OMML math hierarchy, inline revisions, VML objects)
+  - 12 Wml part reader signatures
+  - Key WML object classes (WmlParagraph, WmlTable, WmlDrawing, WmlMathPara, etc.)
+  - WmlWpsTxbxContent mirrors document-level surface for text boxes
+  - see `native-callback-slot-map.md`
+- Recovered the complete macOS KTxDocumentImporter API surface:
+  - 36 sub-importer lazy getters with cached field offsets
+  - Core import methods, table lifecycle, document marker lifecycle
+  - Part-time import (progressive loading) API
+  - ~150 exported methods total
+  - see `native-importer-api-surface.md`
+- Recovered the complete import orchestrator phase order:
+  - Phase 0: Construction (IKTxImportDocument, core doc queries)
+  - Phase 1: BeginImport (drawing/settings init, subdoc enter)
+  - Phase 2: Settings import
+  - Phase 3: Theme import (via provider +0x6e0 vtable)
+  - Phase 4: Metadata import
+  - Phase 5: Font table import
+  - Phase 6: Styles + Numbering import (13 sub-phases)
+  - Phase 7: Body import loop (paragraphs, sections, tables, fields,
+    bookmarks, comments, footnotes, drawings)
+  - Phase 8: Post-body (people, custom XML, command bars, embedded fonts,
+    write protection, glossary with nested full import cycle)
+  - Phase 9: EndImport cleanup (SdtRev flush, range class flush, teardown)
+  - see `native-import-orchestrator-phases.md`
+- Closed the field vertical slice to implementation-grade pseudocode:
+  - mso_word::FLT enum: 9 values (EQ=0x31, EMBED=0x3A, formtext=0x46,
+    formcheckbox=0x47, addin=0x51, formdropdown=0x53, HYPERLINK=0x58,
+    SHAPE=0x5F)
+  - Field instruction parser: keyword uppercasing + 95-entry name→FLT table
+  - Field marker lifecycle: New → properties → Add → matching end → Del
+  - Form field property setters with property bag constants
+  - see `native-field-vertical-slice.md`
+- Opened drawing/math vertical slice:
+  - KTxDrawingImporter: lazy singleton at [importer+0x160], size 0x38
+  - DML vs VML dispatch via AlternativeContentDrawing::IsDML()
+  - DmlShape type queries: IsPicture(), IsGroupShape(), etc.
+  - Math: KTxMathPara, KTxMathImporter with element type dispatch
+  - see `native-drawing-math-vertical-slice.md`
+- Opened revision/bookmark/comment vertical slice:
+  - Run element type codes (0x0b=SDT_REV, 0x0e=COMMENT_REF, etc.)
+  - IKReadIterator filter hierarchy: 4 filter types × 3 iterator variants
+  - Bookmark manager at [importer+0xd8], comment manager at [importer+0xd0]
+  - Footnote/endnote via shared KTxFootEndnote type
+  - EndImport flush order: SdtRev → Bookmarks → Comments
+  - see `native-revision-bookmark-comment-slice.md`
+- Enhanced TypeScript implementation based on closed numbering slice:
+  - Added suffix, pStyle, isLegalNumberingStyle, pPr, rPr to NumberingLevelIR
+  - Added multiLevelType, styleLink, numStyleLink to NumberingDefinitionIR
+  - Fixed isLgl findChild !== null bug (findChild returns undefined not null)
+  - Complete mergeLevel to propagate new fields through lvlOverride
+  - Added fldSimple and bookmark/proofErr handling in paragraph reader
+  - Added fx-005 (rich numbering) and fx-006 (fields/bookmarks) fixtures
 
 ## Next
 
@@ -513,20 +570,14 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
    now at implementation-grade pseudocode.
    Property constants: `0x50000022 = numId`, `0xe0000023 = ilvl`.
    Style-type discriminants: `0x00 = para`, `0x41 = table`, `0x69 = char`.
-5. Recover fields / revisions vertical slices.
-   - field manager: `[KTxDocumentImporter + 0xc8]`, size 0x50, lazy singleton
-   - field manager constructor **queries IProjectionFacetBroker**
-     (`49fecaff-9d8f-44dd-afa2-16cbcc1235a6`), confirming that the stage-2
-     projection facet system is a direct dependency of field import
-   - `AddField(int, mso_word::FLT, int)` creates 0x38-byte records in
-     the manager's vector at `+0x18`
-   - rich field class hierarchy recovered from RTTI: `KFldCommon`,
-     `KFldShape`, `KFldEmbedOle`, `KFldLinkOle`, `KFldOleControl`,
-     `KFldHtmlControl`, `KFldSpcial<FIELDTYPE=70/71/81/83>`
-   - see `native-field-vertical-slice.md` for initial analysis
-   - remaining gap: field instruction parser, `mso_word::FLT` enum mapping,
-     form field property setters, field begin/end marker lifecycle
-6. Recover drawings / math / richer side-part import slices.
+5. ~~Recover fields / revisions vertical slices~~ **DONE** — see
+   `native-field-vertical-slice.md` and `native-revision-bookmark-comment-slice.md`.
+   FLT enum recovered (9 values), instruction parser with 95-entry lookup table,
+   field marker lifecycle, form field property setters, run element type codes,
+   IKReadIterator 4-filter hierarchy, bookmark/comment/footnote managers.
+6. ~~Recover drawings / math / richer side-part import slices~~ **DONE** — see
+   `native-drawing-math-vertical-slice.md`.
+   KTxDrawingImporter, DML/VML dispatch, DmlShape types, math import chain.
 7. Continue turning recovered wrappers into function-level pseudocode notes.
 8. Keep tightening the importer broker chain:
    - name the concrete implementer behind the shared `IOMainThreadProc`-family
@@ -578,6 +629,10 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 - `wps_native_parser/analysis/native-importer-pseudocode-tranche-1.md`
 - `wps_native_parser/analysis/native-numbering-vertical-slice.md`
 - `wps_native_parser/analysis/native-field-vertical-slice.md`
+- `wps_native_parser/analysis/native-drawing-math-vertical-slice.md`
+- `wps_native_parser/analysis/native-revision-bookmark-comment-slice.md`
+- `wps_native_parser/analysis/native-import-orchestrator-phases.md`
+- `wps_native_parser/analysis/native-importer-api-surface.md`
 - `wps_native_parser/analysis/native-callback-slot-map.md`
 - `wps_native_parser/analysis/native-implementation-reconstruction-gate.md`
 - `wps_native_parser/baseline/ooxml-fixtures/README.md`
