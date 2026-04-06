@@ -7,6 +7,9 @@
 - The active target is implementation reconstruction, not generic OOXML parsing.
 - The TypeScript parser and fixture corpus remain in support of that target,
   not as an independent design line.
+- Analysis now uses both Linux and macOS binary surfaces:
+  - Linux: `libwpsio.so` / `libkso.so` (richer symbols, previous sessions)
+  - macOS: `wpsio.framework` / `kso.framework` (arm64, RTTI+radare2)
 
 ## Latest Technical Position
 

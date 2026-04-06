@@ -134,6 +134,17 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 - Built the parser-first TypeScript scaffold under `src/ooxml/` and the
   text-form OPC fixture corpus under
   `wps_native_parser/baseline/ooxml-fixtures/`.
+- Closed the numbering vertical slice to implementation-grade pseudocode:
+  - reader side: `WmlNumberingPart::GetNumbering()` → `Numbering` →
+    `AbstractNum` / `Num` / `Lvl` / `LvlOverride`
+  - importer side: `KTxDocumentImporter::_GetNumberingImporter()` →
+    `KTxNumbering` (size 0x40, at `[this + 0x128]`)
+  - two-pass import (abstract then concrete → style cross-reference)
+    runs inside `ImportStyles` orchestrator, not as a separate phase
+  - property constants: `0x50000022 = numId`, `0xe0000023 = ilvl`
+  - style-type discriminants for `ImportStyles` dispatch:
+    `0x00 = para`, `0x41 ('A') = table`, `0x69 ('i') = char`
+  - macOS arm64 surface used as primary (radare2 analysis)
 
 ## Next
 
@@ -494,9 +505,27 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
      `IRangeReadIteratorCore`,
      and reader-side transient as
      `IRangeTransientOp`
-4. Close the numbering vertical slice beyond the now-concrete wrapper at
-   `0x4c15d0`, reaching the same level of confidence now reached for `styles`.
+4. ~~Close the numbering vertical slice~~ **DONE** — see
+   `native-numbering-vertical-slice.md`.
+   Closed via macOS arm64 build; reader side (`Numbering` / `AbstractNum` /
+   `Num` / `Lvl` / `LvlOverride`) and importer side (`KTxNumbering` /
+   `SetAutoNumToPropertyBag` / two-pass import inside `ImportStyles`) are
+   now at implementation-grade pseudocode.
+   Property constants: `0x50000022 = numId`, `0xe0000023 = ilvl`.
+   Style-type discriminants: `0x00 = para`, `0x41 = table`, `0x69 = char`.
 5. Recover fields / revisions vertical slices.
+   - field manager: `[KTxDocumentImporter + 0xc8]`, size 0x50, lazy singleton
+   - field manager constructor **queries IProjectionFacetBroker**
+     (`49fecaff-9d8f-44dd-afa2-16cbcc1235a6`), confirming that the stage-2
+     projection facet system is a direct dependency of field import
+   - `AddField(int, mso_word::FLT, int)` creates 0x38-byte records in
+     the manager's vector at `+0x18`
+   - rich field class hierarchy recovered from RTTI: `KFldCommon`,
+     `KFldShape`, `KFldEmbedOle`, `KFldLinkOle`, `KFldOleControl`,
+     `KFldHtmlControl`, `KFldSpcial<FIELDTYPE=70/71/81/83>`
+   - see `native-field-vertical-slice.md` for initial analysis
+   - remaining gap: field instruction parser, `mso_word::FLT` enum mapping,
+     form field property setters, field begin/end marker lifecycle
 6. Recover drawings / math / richer side-part import slices.
 7. Continue turning recovered wrappers into function-level pseudocode notes.
 8. Keep tightening the importer broker chain:
@@ -547,6 +576,8 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
 - `wps_native_parser/analysis/native-wps-linux-parser-surface.md`
 - `wps_native_parser/analysis/native-linux-import-orchestrator-candidate.md`
 - `wps_native_parser/analysis/native-importer-pseudocode-tranche-1.md`
+- `wps_native_parser/analysis/native-numbering-vertical-slice.md`
+- `wps_native_parser/analysis/native-field-vertical-slice.md`
 - `wps_native_parser/analysis/native-callback-slot-map.md`
 - `wps_native_parser/analysis/native-implementation-reconstruction-gate.md`
 - `wps_native_parser/baseline/ooxml-fixtures/README.md`
