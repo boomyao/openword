@@ -294,6 +294,17 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
           run.endnoteIds?.forEach((noteId) => endnoteIds.add(noteId));
         }
         break;
+      case "fldSimple": {
+        const instruction = readStringAttribute(child, "instr");
+        for (const nestedRunNode of findChildren(child, "r")) {
+          const run = readRun(nestedRunNode, context);
+          if (instruction) {
+            run.fieldInstruction = instruction;
+          }
+          runs.push(run);
+        }
+        break;
+      }
       case "commentRangeStart":
       case "commentRangeEnd": {
         const commentId = readStringAttribute(child, "id");
@@ -302,6 +313,10 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
         }
         break;
       }
+      case "bookmarkStart":
+      case "bookmarkEnd":
+      case "proofErr":
+        break;
       default:
         if (shouldPreserveUnsupportedNodes(context)) {
           unsupportedNodes.push(buildUnsupportedNode(child, context, "unsupported-paragraph-child"));
