@@ -138,11 +138,19 @@ export interface NumberingLevelIR {
   format?: string;
   text?: string;
   start?: number;
+  suffix?: string;
+  pStyle?: string;
+  isLegalNumberingStyle?: boolean;
+  paragraphProperties?: Record<string, string>;
+  runProperties?: Record<string, string>;
 }
 
 export interface NumberingDefinitionIR {
   numId: string;
   abstractNumId?: string;
+  multiLevelType?: string;
+  styleLink?: string;
+  numStyleLink?: string;
   levels: NumberingLevelIR[];
 }
 

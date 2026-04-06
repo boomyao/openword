@@ -1,10 +1,21 @@
 import type { NumberingDefinitionIR, NumberingLevelIR } from "../../ir/document";
-import { findChild, findChildren } from "../../xml/node-cursor";
+import { childElements, findChild, findChildren } from "../../xml/node-cursor";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
 import { readIntegerAttribute, readStringAttribute } from "../../xml/values";
 
 export interface NumberingReaderOptions {
   xmlParser?: XmlParser;
+}
+
+function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, string> | undefined {
+  if (!node) {
+    return undefined;
+  }
+  const entries = childElements(node).map((child) => [
+    child.localName,
+    readStringAttribute(child, "val") ?? child.text,
+  ]);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null {
@@ -16,6 +27,11 @@ function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null 
     format: readStringAttribute(findChild(node, "numFmt"), "val"),
     text: readStringAttribute(findChild(node, "lvlText"), "val"),
     start: readIntegerAttribute(findChild(node, "start"), "val"),
+    suffix: readStringAttribute(findChild(node, "suff"), "val"),
+    pStyle: readStringAttribute(findChild(node, "pStyle"), "val"),
+    isLegalNumberingStyle: findChild(node, "isLgl") !== null ? true : undefined,
+    paragraphProperties: readPropertyMap(findChild(node, "pPr")),
+    runProperties: readPropertyMap(findChild(node, "rPr")),
   };
 }
 
@@ -66,19 +82,31 @@ function readLevelOverrides(node: ReturnType<typeof findChild>): Array<Partial<N
     .filter((entry): entry is Partial<NumberingLevelIR> & { level: number } => entry !== null);
 }
 
+interface AbstractNumDefinition {
+  levels: NumberingLevelIR[];
+  multiLevelType?: string;
+  styleLink?: string;
+  numStyleLink?: string;
+}
+
 export function readNumberingPart(
   xml: string,
   options: NumberingReaderOptions = {},
 ): NumberingDefinitionIR[] {
   const root = parseXmlDocument(xml, options.xmlParser);
-  const abstractDefinitions = new Map<string, NumberingLevelIR[]>();
+  const abstractDefinitions = new Map<string, AbstractNumDefinition>();
 
   for (const abstractNode of findChildren(root, "abstractNum")) {
     const abstractNumId = readStringAttribute(abstractNode, "abstractNumId");
     if (!abstractNumId) {
       continue;
     }
-    abstractDefinitions.set(abstractNumId, readLevels(abstractNode));
+    abstractDefinitions.set(abstractNumId, {
+      levels: readLevels(abstractNode),
+      multiLevelType: readStringAttribute(findChild(abstractNode, "multiLevelType"), "val"),
+      styleLink: readStringAttribute(findChild(abstractNode, "styleLink"), "val"),
+      numStyleLink: readStringAttribute(findChild(abstractNode, "numStyleLink"), "val"),
+    });
   }
 
   return findChildren(root, "num")
@@ -88,7 +116,8 @@ export function readNumberingPart(
         return null;
       }
       const abstractNumId = readStringAttribute(findChild(numNode, "abstractNumId"), "val");
-      const baseLevels = abstractNumId ? abstractDefinitions.get(abstractNumId) ?? [] : [];
+      const abstractDef = abstractNumId ? abstractDefinitions.get(abstractNumId) : undefined;
+      const baseLevels = abstractDef?.levels ?? [];
       const levelsByIndex = new Map(baseLevels.map((level) => [level.level, { ...level }]));
 
       for (const overrideLevel of readLevelOverrides(numNode)) {
@@ -101,6 +130,9 @@ export function readNumberingPart(
       return {
         numId,
         abstractNumId,
+        multiLevelType: abstractDef?.multiLevelType,
+        styleLink: abstractDef?.styleLink,
+        numStyleLink: abstractDef?.numStyleLink,
         levels: [...levelsByIndex.values()].sort((left, right) => left.level - right.level),
       };
     })
