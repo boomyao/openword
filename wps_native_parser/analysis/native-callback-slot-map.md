@@ -1,8 +1,9 @@
 # Native Callback Slot Map
 
-This note freezes the current Linux-side understanding of the
-`WmlContentCallBack` event surface and the importer-side classes that appear to
-consume it.
+This note freezes the current understanding of the `WmlContentCallBack` event
+surface and the importer-side classes that consume it.
+
+Updated: 2026-04-06 with macOS arm64 `kso.framework` full API surface.
 
 See also:
 
@@ -452,3 +453,173 @@ The tighter target is:
    - `KDxComments`
    - `KDxFootEndnote`
    - `_KDxBody`
+
+## macOS kso.framework Complete API Surface
+
+Source: `kso.framework/kso` exported symbols (macOS arm64, 2026-04-06)
+
+### WmlContentCallBack Methods (Document-Level)
+
+Complete exported method list:
+
+#### Block Content
+- `AddParagraph(OwnerPtr2<WmlParagraph>)`
+- `AddTable(OwnerPtr2<WmlTable>)`
+- `AddSdtBlock(OwnerPtr2<WmlSdtBlock>)`
+- `AddAltChunk(OwnerPtr2<AltChunk>)`
+- `AddAlterContent(OwnerPtr2<AlternativeContent>)`
+- `AddBackGround(OwnerPtr2<WmlBackground>)`
+
+#### Revision Marks
+- `AddIns(OwnerPtr2<WmlInsDel>)`
+- `AddDel(OwnerPtr2<WmlInsDel>)`
+- `AddMoveFrom(OwnerPtr2<WmlInsDel>)`
+- `AddMoveTo(OwnerPtr2<WmlInsDel>)`
+
+#### SDT Revision Marks
+- `AddSdtInsRevStart(OwnerPtr2<WmlSdtRevStart>)`
+- `AddSdtInsRevEnd(OwnerPtr2<WmlSdtRevEnd>)`
+- `AddSdtDelRevStart(OwnerPtr2<WmlSdtRevStart>)`
+- `AddSdtDelRevEnd(OwnerPtr2<WmlSdtRevEnd>)`
+
+#### Bookmarks and Comments
+- `AddBookmarkStart(OwnerPtr2<WmlBookmarkStart>)`
+- `AddBookmarkEnd(OwnerPtr2<WmlBookmarkEnd>)`
+- `AddCommentRangeStart(OwnerPtr2<WmlCommentRangeStart>)`
+- `AddCommentRangeEnd(OwnerPtr2<WmlCommentRangeEnd>)`
+- `AddCommentEx(OwnerPtr2<WmlCommentEx>)`
+
+#### Permissions
+- `AddPermStart(OwnerPtr2<WmlPermStart>)`
+- `AddPermEnd(OwnerPtr2<WmlPermEnd>)`
+
+#### Sections
+- `AddLastSectionPr(OwnerPtr2<SectPr>)`
+- `GetLastSectionPr()`
+
+#### Document Part Enter/Leave
+- `EnterDocument()` / `LeaveDocument()`
+- `EnterComment(OwnerPtr2<WmlComment>)` / `LeaveComment()`
+- `EnterComments()` / `LeaveComments()`
+- `EnterFootnote(OwnerPtr2<WmlFootnote>)` / `LeaveFootnote()`
+- `EnterEndnote(OwnerPtr2<WmlEndnote>)` / `LeaveEndnote()`
+- `EnterHeaderFooter()` / `LeaveHeaderFooter()`
+
+#### Glossary
+- `AddDocpart(WmlDocpart*)`
+
+#### Iteration
+- `GetNextParagraph()`
+
+### WmlContents Methods (Paragraph/Run-Level)
+
+`WmlContents` is the builder surface used inside `WmlParagraph::MakeContents()`,
+`WmlTable::MakeContents()`, etc. Complete exported method list:
+
+#### Structure
+- `AddParagraph()` / `AttachParagraph(WmlParagraph*)`
+- `AddParagraphPr()`
+- `AddRun()` / `AddRunPr()`
+- `AddTable()` / `AttachTable(WmlTable*)`
+- `AddTableRow()` / `AttachTableRow(WmlTableRow*)`
+- `AddTableCell()`
+
+#### Fields and Links
+- `AddFldSimple()`
+- `AddHyperlink()`
+- `AddSmartTag()`
+
+#### Drawings
+- `AddDrawing()`
+- `AddVmlObject(WmlContentType)`
+
+#### Math (OMML)
+- `AddMath()` / `AddMathPara()`
+- `AddMathRun()`
+- `AddMathArg()` / `AddMathDegree()` / `AddMathLim()`
+- `AddMathNum()` / `AddMathDen()` / `AddMathSub()` / `AddMathSup()`
+- `AddMathFName()`
+- `AddMathAcc()` / `AddMathBar()` / `AddMathBox()`
+- `AddMathBorderBox()` / `AddMathPhant()`
+- `AddMathDelimiter()` / `AddMathEqArr()`
+- `AddMathFraction()` / `AddMathFunc()`
+- `AddMathGroupChr()` / `AddMathNary()` / `AddMathRad()`
+- `AddMathLimLow()` / `AddMathLimUpp()`
+- `AddMathMatrix()` / `AddMathMatrixRow()`
+- `AddMathSPre()` / `AddMathSSub()` / `AddMathSSup()` / `AddMathSSubSup()`
+
+#### Revision Marks (inline)
+- `AddIns()` / `AttachIns(WmlInsDel*)`
+- `AddDel()` / `AttachDel(WmlInsDel*)`
+- `AddMoveFrom()` / `AttachMoveFrom(WmlInsDel*)`
+- `AddMoveTo()` / `AttachMoveTo(WmlInsDel*)`
+
+#### Bookmarks and Comments (inline)
+- `AddBookmarkStart()` / `AttachBookmarkStart(WmlBookmarkStart*)`
+- `AddBookmarkEnd()` / `AttachBookmarkEnd(WmlBookmarkEnd*)`
+- `AddCommentRangeStart()` / `AttachCommentRangeStart(WmlCommentRangeStart*)`
+- `AddCommentRangeEnd()` / `AttachCommentRangeEnd(WmlCommentRangeEnd*)`
+
+#### SDT and Permissions (inline)
+- `AddSdtBlock(SdtCustomXmlType)`
+- `AddSdtInsRevStart()` / `AttachSdtInsRevStart(WmlSdtRevStart*)`
+- `AddSdtInsRevEnd()` / `AttachSdtInsRevEnd(WmlSdtRevEnd*)`
+- `AddSdtDelRevStart()` / `AttachSdtDelRevStart(WmlSdtRevStart*)`
+- `AddSdtDelRevEnd()` / `AttachSdtDelRevEnd(WmlSdtRevEnd*)`
+- `AddPermStart()` / `AttachPermStart(WmlPermStart*)`
+- `AddPermEnd()` / `AttachPermEnd(WmlPermEnd*)`
+
+#### Alternate Content
+- `AddAltChunk()` / `AttachAltChunk(AltChunk*)`
+- `AddAlterContent()` / `AttachAlterContent(AlternativeContent*)`
+
+### Wml Part Readers (kso.framework)
+
+| Part Reader Class | Read Signature | Notes |
+|---|---|---|
+| `WmlCommentsPart` | `Read(WmlContentCallBack*)` | |
+| `WmlCommentsExtendedPart` | `Read(WmlContentCallBack*)` | |
+| `WmlFootnotesPart` | `Read(WmlContentCallBack*)` | |
+| `WmlEndnotesPart` | `Read(WmlContentCallBack*)` | |
+| `WmlHdrFtrPart` | `Read(WmlContentCallBack*)` | |
+| `WmlStylesPart` | `Read(WmlStyles*)` | separate callback |
+| `WmlSettingsPart` | `Read(Settings*)` | separate callback |
+| `WmlFontTablePart` | `Read(FontTable*)` | separate callback |
+| `WmlNumberingPart` | `GetNumbering()` → `Numbering*` | accessor, not callback |
+| `WmlPeoplePart` | `Read(WmlPeople*)` | author metadata |
+| `WmlCustomizationsPart` | `Read(WmlCustomizations*)` | toolbar/keymap |
+| `CustomXmlPart` | `Read(WmlCustomData*)` | custom XML |
+
+### Key WML Object Classes
+
+| Class | Key Methods | Notes |
+|---|---|---|
+| `WmlParagraph` | `MakeContents()`, `MakeParagraphPr()` | builds content tree |
+| `WmlTable` | `MakeContents()`, `MakeTablePr()`, `MakeTableGrid()` | |
+| `WmlTableRow` | `MakeContents()`, `MakeTblRowPr(TblRowPrType)` | |
+| `WmlTableCell` | `MakeContents()`, `MakeTblCellPr()` | |
+| `WmlHyperlink` | `MakeContents()`, `MakeHyperlinkPr()` | |
+| `WmlDrawing` | `MakeAnchor()`, `MakeInline()` | DML drawings |
+| `WmlMathPara` | `MakeContents()`, `MakeMathParaPr()` | OMML paragraph |
+| `WmlMathRun` | `MakeMathRunPr()` | OMML run |
+| `WmlInsDel` | `MakeContents()`, `MakeChangeAttr()` | revision marks |
+| `WmlSdtBlock` | `MakeSdtPr()`, `MakeSdtContentPr()`, `MakeSdtEndPr()`, `MakeCustomXml()` | content controls |
+| `WmlStyle` | `MakeParagraphPr()`, `MakeRunPr()`, `MakeTablePr()`, `MakeTblCellPr()`, `MakeTblRowPr()`, `AddTblStylePr()` | |
+| `WmlFont` | `MakeSig()`, `MakeEmbedRegular/Bold/Italic/BoldItalic()` | |
+| `WmlDocfieldStart` | (ctor only) | field start marker |
+| `WmlRuby` | `MakeRT()`, `MakeRubyBase()`, `MakeRubyPr()` | ruby annotations |
+| `WmlBackground` | `MakeShape()`, `DetachShape()` | document background |
+| `WmlShapeDefaults` | `MakeShapeDefaults()`, `MakeShapeLayout()` | VML defaults |
+
+### WmlWpsTxbxContent (Text Box Content)
+
+`WmlWpsTxbxContent` mirrors the document-level `WmlContentCallBack` surface
+for text box content:
+- `AddParagraph`, `AddTable`, `AddSdtBlock`
+- `AddBookmarkStart/End`, `AddIns/Del`, `AddMoveFrom/MoveTo`
+- `AddPermStart/End`, `AddSdtInsRevStart/End`, `AddSdtDelRevStart/End`
+- `AddAltChunk`
+- `ContentCount()`, `DetachTextRange()`
+
+This confirms that text boxes contain mini-documents with the same
+element types as the main body.
