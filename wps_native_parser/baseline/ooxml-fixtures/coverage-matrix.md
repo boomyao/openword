@@ -11,6 +11,7 @@ This matrix tracks what the checked-in parser corpus currently covers.
 | `fx-003-style-inheritance-chain` | yes | inheritance chain | no | no | no | no | no | no | no | no | no | no | no |
 | `fx-004-numbering-level-overrides` | yes | no | level override merge | no | no | no | no | no | no | no | no | no | no |
 | `fx-005-numbering-rich-level-properties` | yes | numbering type | suffix, pStyle, isLgl, pPr, rPr, multiLevelType, styleLink, numStyleLink | no | no | no | no | no | no | no | no | no | no |
+| `fx-006-fields-basic` | fields, bookmarks | no | no | no | no | no | no | no | no | no | no | no | no |
 
 ## Covered Semantics
 
@@ -32,13 +33,16 @@ This matrix tracks what the checked-in parser corpus currently covers.
 - comment bodies and comment anchors
 - footnote and endnote bodies and references
 - custom XML part discovery
+- complex field begin/separate/end markers with fieldCharType and fieldInstruction
+- fldSimple inline fields with instruction attribute propagation
+- bookmark start/end silent handling
 
 ## Not Yet Covered
 
 - style inheritance conflict cases
 - complex numbering overrides
 - hyperlink relationship resolution
-- fields and field normalization
+- field normalization and structured field model
 - revisions / tracked changes
 - drawings / anchors / text boxes
 - math

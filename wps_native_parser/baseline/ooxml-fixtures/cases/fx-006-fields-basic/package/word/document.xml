@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <!-- Complex field: PAGE -->
+    <w:p>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:instrText> PAGE </w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:t>1</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
+    </w:p>
+
+    <!-- Simple field: NUMPAGES -->
+    <w:p>
+      <w:fldSimple w:instr=" NUMPAGES ">
+        <w:r>
+          <w:t>5</w:t>
+        </w:r>
+      </w:fldSimple>
+    </w:p>
+
+    <!-- Hyperlink via fldSimple -->
+    <w:p>
+      <w:fldSimple w:instr=' HYPERLINK "https://example.com" '>
+        <w:r>
+          <w:rPr>
+            <w:u w:val="single"/>
+            <w:color w:val="0563C1"/>
+          </w:rPr>
+          <w:t>Example Link</w:t>
+        </w:r>
+      </w:fldSimple>
+    </w:p>
+
+    <!-- Bookmarks around text -->
+    <w:p>
+      <w:bookmarkStart w:id="0" w:name="myBookmark"/>
+      <w:r>
+        <w:t>Bookmarked text</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="0"/>
+    </w:p>
+
+    <w:sectPr/>
+  </w:body>
+</w:document>
