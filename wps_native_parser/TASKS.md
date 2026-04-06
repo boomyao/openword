@@ -202,6 +202,113 @@ The old web `doc_viewupdater` reverse line stays under `reverse/doc_viewupdater/
   - Complete mergeLevel to propagate new fields through lvlOverride
   - Added fldSimple and bookmark/proofErr handling in paragraph reader
   - Added fx-005 (rich numbering) and fx-006 (fields/bookmarks) fixtures
+- Implemented BookmarkIR parsing in TypeScript:
+  - Added BookmarkIR type to document.ts (id + name)
+  - Added bookmarks array to ParagraphIR
+  - Parser extracts w:bookmarkStart id+name attributes, deduplicates by id
+  - Updated snapshot serializer to include bookmarks
+  - Updated fx-006 snapshot, created fx-007 (multi-bookmark + cross-paragraph + drawing blip)
+- Enhanced drawing import:
+  - DrawingPlaceholderIR now extracts relationship ID from a:blip r:embed attribute
+  - fx-007 exercises inline drawing with blip reference
+- Implemented revision mark (tracked changes) parsing:
+  - Added RevisionInfoIR type (type: insert/delete/formatChange, id, author, date)
+  - Added revision field to RunIR
+  - Parser handles w:ins and w:del paragraph children, tags nested runs with revision info
+  - Created fx-008 (basic revisions: insert, delete, mixed ins+del)
+- Expanded RunPropertiesIR with 13 additional properties:
+  - strike, dstrike, highlight, smallCaps, allCaps, vanish, vertAlign, spacing,
+    lang, rtl, fontHAnsi, fontCs, fontSizeCsHalfPoint
+- Enhanced BookmarkIR with columnFirst/columnLast (from KTxDocxBookmarkStart layout)
+- Added HyperlinkIR: r:id, anchor, tooltip extracted from w:hyperlink and tagged on runs
+- Replaced raw table properties with structured IR:
+  - TablePropertiesIR: style, width, widthType, layout, look, jc, indent, cellSpacing
+  - TableRowPropertiesIR: height, heightRule, isHeader, cantSplit, jc
+  - TableCellPropertiesIR: width, widthType, gridSpan, verticalMerge, verticalAlign,
+    shading, textDirection, noWrap
+- Replaced DrawingPlaceholderIR with full DrawingIR:
+  - type (inline/anchor), name, description, relationshipId, extentCx/Cy,
+    wrapType, positionH/V (relativeFrom + offset)
+- Added formatting revision marks: PropertyChangeIR with author/date
+  - rPrChange on RunPropertiesIR, pPrChange on ParagraphPropertiesIR
+- Added structured field model:
+  - FieldIR with instruction, fieldType, result
+  - Field collector aggregates begin/separate/end runs + fldSimple
+  - 32-entry field type classification table (from recovered FLT enum)
+  - Wired into document importer as document-level fields array
+- Added content control (SDT) IR:
+  - SdtPropertiesIR: alias, tag, lock, id, placeholder, dataBinding, sdtType
+  - SdtBlockIR as a new BlockIR variant with recursive block content
+  - SDT type detection from child elements (text, dropDownList, date, etc.)
+- Added basic OMML math IR:
+  - MathElementIR: recursive type + text + children tree
+  - MathIR: element container
+  - Parser handles 21 OMML element types (from recovered KTxMathMgr 42-case switch)
+  - Inline oMath and display oMathPara both handled
+- Fixture corpus expanded to 15 cases (fx-001 through fx-015)
+- Recovered complete 26-phase import orchestrator (macOS arm64):
+  - Primary orchestrator: 26 phases from PreImport through EndImport
+  - Second orchestrator for paste/insert/part-time import
+  - Third orchestrator for glossary sub-document import (nested cycle)
+  - IsIOBreak cancellation check between every phase
+  - See `native-orchestrator-phase-order.md`
+- Deep-dived style importer (13-phase orchestrator):
+  - KTxStyleImporter 0x220 bytes with 12 RB-trees, 3 property bag sets
+  - 5 style phases: PreProcess, main loop, FlushByType (para/table/char),
+    ResolveBaseStyleLinks, ImportNumberingStyles, SetupDefaultNormalStyle
+  - IKStyle vtable (23 methods), dual type encoding
+  - See `native-style-importer-vertical-slice.md`
+- Deep-dived paragraph/run import:
+  - KTxParagraph layout (vtable+propbag+runvector+style), KTxRun layout
+  - Complete ImportParagraph pseudocode with 3-phase dispatch
+  - 17-type run element dispatch, 45-case sub-element dispatch
+  - DifRunPropFromHistory (8476 bytes, 60+ props), DifParaPropFromHistory (3340 bytes)
+  - Full KTxRun Add* method table (28 paragraph-level, 33 run-level)
+  - See `native-paragraph-run-vertical-slice.md`
+- Deep-dived section/settings import:
+  - KTxSectionImporter 0x18 bytes, DoImportSection 992-byte worker
+  - KTxSettingsImporter 0x98 bytes, _DoImportSettings 2560-byte worker
+  - 60+ settings properties mapped (base = 0xE0020039)
+  - 6 mandatory section property IDs, header/footer type enum
+  - 24+ compatibility flags with bit-blit import
+  - See `native-section-settings-vertical-slice.md`
+- Compiled consolidated cross-reference documents:
+  - `property-bag-dictionary.md`: 170+ hex constant → OOXML mappings across
+    run properties, paragraph properties, section properties, settings, compat flags,
+    hdr/ftr references, footnote/endnote types, TxSubdocType enum
+  - `document-importer-layout.md`: Complete KTxDocumentImporter field offset map
+    (~60 fields), lazy-init getter table, full object hierarchy tree
+- Deep-dived font import:
+  - TxFontFamilyName struct 0x82a bytes, 9-stage substitution pipeline
+  - KTxFontsImporterBase at +0x120 (two variants: 0x30 and 0x48 bytes)
+  - Theme font encoding, charset constants, embedded font support
+  - KPropertyBag internal structure: sparse bitmap-indexed array
+  - See `native-font-vertical-slice.md`
+- Deep-dived header/footer/footnote/endnote import:
+  - TxSubdocType enum (BODY=0 through GLOSSARY=6)
+  - Text stream stack (deque-based push/pop with 512-element buckets)
+  - SubdocContext layout (0x50 bytes), EnterDocument/LeaveDocument pseudocode
+  - KTxFootEndnoteImporter 0x50 bytes (3 vtable variants: base/UOF/DOCX)
+  - _KDxHeaderFooter callback consumer, section prop IDs 0xDB-0xE2
+  - WmlContentCallBack vtable slots +0xC8 through +0x128
+  - Complete __EndImport cleanup sequence (11 steps)
+  - KTxFootEndnote/KTxUofFootEndnote object layouts
+  - Run sub-element types 0x10 (footnoteRef) and 0x12 (endnoteRef)
+  - See `native-hdrftr-footnote-vertical-slice.md`
+- Deep-dived table import:
+  - 6 lifecycle methods (Enter/Leave Table/Row/Cell) all delegate through ParagraphContext vtable
+  - ParagraphContext vtable slots: +0x10 through +0x38 for table operations
+  - Three ParagraphContext variants: Body (0x90), HdrFtr (0x60), Default (0x58)
+  - ImportTable dispatcher at 0x17a718, row processor at 0x17aec0 (444 bytes)
+  - Cell processor at 0x17b1f0 with recursive nested-table support (type 0=para, type 1=table)
+  - WmlTable/WmlTableRow/WmlTableCell kso-side layouts
+  - DifRowPropFromHistory at 0x2a01e8 (1280 bytes) with base 0xe0000054
+  - Table style resolution: 0xe000006e = table style, fallback to 0x69 (Normal)
+  - SetTableStyleToPropertyBag at 0x29836c
+  - IsNeedImportTable gate at 0x261fc8 (628 bytes) with text-frame restrictions
+  - Floating table (text frame) handling via EnterTextFrameForTable/LeaveTextFrameForTable
+  - vMerge tracking in PreprocessTable (0x17a940, 1256 bytes)
+  - See `native-table-vertical-slice.md`
 
 ## Next
 

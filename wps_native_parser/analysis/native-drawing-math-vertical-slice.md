@@ -1,876 +1,783 @@
-# Native Drawing & Math Import Vertical Slice
+# Drawing and Math Vertical Slice -- Native Import Analysis
 
-Recovery of how WPS Office's `wpsio.framework` imports drawing objects (pictures,
-shapes, charts) and math equations from OOXML `.docx` files.
-
-Binary: `/Applications/wpsoffice.app/Contents/Frameworks/office6/wpsio.framework/wpsio`
-(macOS arm64)
+Binary: `wpsio.framework/wpsio` (arm64, macOS)  
+Reader: `kso.framework/kso`
 
 ---
 
-## 1. Drawing Import Architecture Overview
+## 1. KTxDocumentImporter Object Layout (Drawing/Math Fields)
 
-### 1.1 Key Classes
+Recovered field offsets on `KTxDocumentImporter`:
 
-| Class | Role |
-|-------|------|
-| `KTxDocumentImporter` | Central importer; owns drawing sub-importer at offset `+0x160` |
-| `KTxDrawingImporter` | Drawing import orchestrator (size 0x38); lives inside a 0x350-byte internal data object |
-| `IKTxDrawingImporter` | Interface for drawing import |
-| `IKTxDrawingCallBack` | Callback interface for drawing events |
-| `KDxDrawingCallBack` | Concrete callback implementation (RTTI at `0x30e873`) |
-| `DmlDrawingCallback` | DML-specific callback (destructor at `0x2eaa58`) |
-| `DmlCbDrawingHandler` | Handles DML drawing parsing, takes `DmlDrawingCallback*` + `OpenXmlPart*` |
-| `WmlDrawing` | Parsed `<w:drawing>` element; has `MakeAnchor()` / `MakeInline()` |
-| `DmlShape` | Parsed DML shape; has type queries `IsPicture()`, `IsGroupShape()`, `IsGraphicFrame()`, `IsCanvas()` |
-| `DmlPicture` | Parsed DML picture; has `GetBlipFill()`, `GetNvPicDrawingPr()` |
-| `vml::KVmlPicture` | Container for VML `<w:pict>` content |
-| `vml::KVmlPictureData` | Data within a VML picture; has `GetShapePtr()`, `DetachOle()`, `DetachCtrol()` |
-| `vml::KVmlShape` | A VML shape; has `IsPicture()`, `MakePath()` |
-| `AlternativeContentDrawing` | MC:AlternateContent wrapper; dispatches DML vs VML path |
-| `MetroBlobDocument` | Handles embedded MetroBlob packages |
-| `CbDrawingPart` | Callback-driven drawing part reader |
-| `MetroDrawingPart` | Reads `MetroDrawingPart::Read(WpShapeBase*)` |
-| `ChartDrawingPart` | Reads chart-drawing parts |
-| `DrawingDocument` | Top-level drawing document container |
-
-### 1.2 Sub-Importer Ownership in `KTxDocumentImporter`
-
-```
-Offset   Field                       Accessor
-+0x088   coreDocument (IKDocBase*)    (vtable at +0x7f8 for coreMathMgr factory)
-+0x0b0   coreMathMgr (lazily created) _GetCoreMathMgr()
-+0x0c0   sdtManager                   _GetSdtManager()
-+0x150   importModeHelper             IsPasteOrDrop() / IsInsertFile()
-+0x160   drawingImporter              GetDrawingImporter() / _GetDrawingImporter()
-+0x170   curTextStream                _GetCurTextStream()
-+0x178   textStreamNotifyCenter       _GetTextStreamNotifyCenter()
-+0x180   mathMgr                      _GetMathMgr()
-```
+| Offset | Type | Field |
+|--------|------|-------|
+| 0x088 | ptr | coreDocumentProvider (IKCoreDocumentProvider*) |
+| 0x090 | ptr | importModeContext (used in Begin/EndMetro) |
+| 0x0b0 | ptr | coreMathMgr (IKOMathMgr*) -- lazy-init via virtual dispatch |
+| 0x0c0 | ptr | sdtManager |
+| 0x0c8 | ptr | fieldManager |
+| 0x150 | ptr | pasteOrDropHelper / importModeHelper (KDxMetroBlobDocument*) |
+| 0x160 | ptr | drawingImporter (KTxDrawingImporter*, size 0x38) |
+| 0x168 | ptr | breakIO |
+| 0x170 | ptr | curTextStreamDoc (subdoc) |
+| 0x178 | ptr | textStreamNotifyCenter |
+| 0x180 | ptr | mathMgr (KTxMathMgr*, size 0x278) |
+| 0x1b0 | int32 | gvmlPasteSavedPageBreakMode |
+| 0x1c0 | ptr | breakIOAlt |
+| 0x1d0 | int32 | breakIOFlag |
 
 ---
 
 ## 2. Drawing Import Entry Points
 
-### 2.1 `_GetDrawingImporter()` — Lazy Initialization
+### 2.1 GetDrawingImporter / _GetDrawingImporter
 
 ```
-addr: 0x00260394
-KTxDocumentImporter::_GetDrawingImporter():
-    x19 = this->drawingImporter  // [this + 0x160]
-    if x19 != null:
-        return x19
-    // Lazy-create
-    x19 = new(0x38)   // KTxDrawingImporter is 0x38 bytes
-    x8  = this->vtable[0x70 / 8]   // vtable slot 14 → virtual method
-    x2  = this->vfunc_0x70()        // get drawing callback
-    KTxDrawingImporter::KTxDrawingImporter(x19, this, x2)  // 0x2b2474 → 0x2b23fc
-    this->drawingImporter = x19     // store at +0x160
-    return x19
-```
-
-### 2.2 `KTxDrawingImporter` Constructor (at `0x2b23fc`)
-
-```
-KTxDrawingImporter::KTxDrawingImporter(this, docImporter, drawingCallBack):
-    this->vtable = vtable_KTxDrawingImporter   // 0x3d9000 + 0x920
-    this->field_0x28 = 0     // zero pair at +0x28
-    this->field_0x20 = 0
-    this->docImporter = docImporter   // +0x08
-    this->drawingCallBack = drawingCallBack  // +0x10
-    // Allocate internal data (0x350 bytes)
-    data = new(0x350)
-    init_data(data, docImporter, drawingCallBack)  // 0x2af3e0
-    this->internalData = data  // +0x18
-```
-
-Layout:
-```
-KTxDrawingImporter (0x38 bytes):
-  +0x00  vtable
-  +0x08  docImporter (KTxDocumentImporter*)
-  +0x10  drawingCallBack
-  +0x18  internalData (0x350-byte object)
-  +0x20  subObject (lazy, 0x48 bytes)  // created at 0x2b2578
-  +0x28  field_28
-  +0x30  field_30
-```
-
-### 2.3 `GetDrawingHelper()` and `_GetDrawingCallBack()`
-
-```
-addr: 0x00262fb8
-GetDrawingHelper():
-    return nullptr   // stub — returns xzr
-
-addr: 0x00264708
-_GetDrawingCallBack():
-    return nullptr   // stub — returns xzr (base class, overridden in subclass)
-```
-
-Both are stubs in the base `KTxDocumentImporter`. They are overridden in derived
-classes. `_GetDrawingCallBack()` is called from `_GetDrawingImporter()` via
-vtable slot 0x70.
-
-### 2.4 C-level Entry Points
-
-```
-addr: 0x001fcb90  _TxGetDrawingByGcp(drawingCanvas, gcpIndex, outWmlDrawing, outRect)
-    // QueryInterface for IKDrawingCanvas, then vtable[0x338/8] to get shape at GCP
-
-addr: 0x001fc3c8  _TxIsEmbededDrawing(shape)
-    // Gets anchor from shape, checks anchor type == 7 → returns true (inline drawing)
-
-addr: 0x0009ccf0  __TxCreateClipDrawingImporter(out)
-    // Factory for clipboard drawing importer (GUID-based dispatching)
-
-addr: 0x001fc9a0  _IsInlineShape(shape)
-addr: 0x001fb854  _TxGetAnchorFromShape(shape)
-addr: 0x001fb9e8  _TxGetOutterShape(shape)
-addr: 0x001fb8e4  _TxGetShapeAnchorGCP(shape)
-```
-
----
-
-## 3. DML vs VML Dispatch
-
-### 3.1 `AlternativeContentDrawing` — The MC:AlternateContent Bridge
-
-OOXML wraps drawings in `<mc:AlternateContent>` with:
-- `<mc:Choice Requires="wps">` → DML path (`<w:drawing>`)
-- `<mc:Fallback>` → VML path (`<w:pict>`)
-
-WPS models this with `AlternativeContentDrawing` (imports from external library):
-
-```
-AlternativeContentDrawing::IsDML() const         // 0x2ec2a0
-AlternativeContentDrawing::GetDrawing() const     // 0x2ec288 — returns WmlDrawing*
-AlternativeContentDrawing::GetVmlPict() const     // 0x2ec294 — returns vml::KVmlPicture*
-```
-
-There is also a VML-level alternate content class:
-```
-vml::KVmlAlternativeContent::Requires() const     // 0x2ec678
-vml::KVmlAlternativeContent::JdeCtrlDataId() const // 0x2ec66c
-```
-
-### 3.2 Run-Level Shape Attachment
-
-`KTxRun` has distinct methods for each path:
-
-```
-KTxRun::AddDmlShape(WmlDrawing*)       @ 0x0028e164   type_tag = 8
-KTxRun::AddVmlShape(vml::KVmlPicture*) @ 0x0028e384   type_tag = 9
-KTxRun::AddNewDmlShape()               @ 0x0028e274   type_tag = 0x25
-KTxRun::AddNewVmlShape()               @ 0x0028e494   type_tag = 0x22
-KTxRun::AddDocShape(unsigned int)      @ 0x002900d8
-```
-
-#### `AddDmlShape` Pseudocode
-
-```c
-void KTxRun::AddDmlShape(WmlDrawing* drawing) {
-    RunItem* item = new RunItem();  // 0x18 bytes
-    item->type = 8;                 // DML shape marker
-    item->data = nullptr;
-    item->wmlDrawing = drawing;     // at item+0x10
-    this->items.push_back(item);    // std::vector at this+0x18
+// 0x262fb0 -- trivial getter
+IKTxDrawingImporter* KTxDocumentImporter::GetDrawingImporter() {
+    return this->drawingImporter;  // [this + 0x160]
 }
-```
 
-#### `AddVmlShape` Pseudocode
-
-```c
-void KTxRun::AddVmlShape(vml::KVmlPicture* pic) {
-    RunItem* item = new RunItem();  // 0x18 bytes
-    item->type = 9;                 // VML shape marker
-    item->data = nullptr;
-    item->vmlPicture = pic;         // at item+0x10
-    this->items.push_back(item);    // std::vector at this+0x18
-}
-```
-
-### 3.3 Run-Level Content Item Factory (`0x0028ccb8`)
-
-This factory handles types 0x18..0x25 (subtracts 0x18, then dispatches through
-jump table at `0x3107ec`):
-
-```
-Jump table at 0x3107ec (14 entries, byte offsets):
-  0x18 → new(0x38) + init @ 0x2db9b8          (unknown drawing-related)
-  0x19 → new(0x38) + KTxMathPara-like(w1=1)   (MathPara variant)
-  0x1a → new(0x38) + KTxParagraph()            (paragraph)
-  0x1b → new(0x18) + vml::KVmlPicture()        (VML picture container)
-  0x1c → new(0x10) + WmlDrawing()              (DML drawing container)
-  0x1d → new(0x28) + KTxSection()              (section break)
-  0x1e → new(0x08)                             (marker: 8 bytes of 0xFF)
-  ... (remaining entries handle footnotes via 0x28cdc0)
-```
-
-Type tags summary:
-```
-Tag  Meaning                       Created at
- 8   DML shape (AddDmlShape)       run-level, attaches WmlDrawing*
- 9   VML shape (AddVmlShape)       run-level, attaches KVmlPicture*
-0x0d MathPara                      paragraph-level (AddMathPara)
-0x0e Math                          paragraph-level (AddMath)
-0x18 Drawing-related sub-object    run-level factory
-0x19 MathPara variant              run-level factory
-0x1a Paragraph                     run-level factory
-0x1b VML picture                   run-level factory
-0x1c WmlDrawing                    run-level factory
-0x1d Section                       run-level factory
-0x22 New VML shape                 run-level (AddNewVmlShape)
-0x25 New DML shape                 run-level (AddNewDmlShape)
-```
-
----
-
-## 4. Picture / Image Import Chain
-
-### 4.1 DML Picture Model
-
-```
-DmlPicture:
-    GetBlipFill()          @ 0x2e96a8   → returns BlipFill (contains Blip reference)
-    GetNvPicDrawingPr()    @ 0x2e96b4   → non-visual picture drawing properties
-
-DmlShape:
-    IsPicture() const      @ 0x2ecce4   → bool
-    IsGraphicFrame() const @ 0x2ecca8   → bool
-    GetSpPr()              @ 0x2eb4b4   → shape properties
-    GetNvDrawingPr()       @ 0x2eb4a8   → non-visual drawing properties
-    GetShapeType() const   @ 0x2ecc84
-    GetName() const        @ 0x2eccc0
-    GetCompatExtSpid()     @ 0x2eccb4
-```
-
-### 4.2 Blip → IKBlipAtom Chain
-
-The image data flows through:
-
-```
-Blip::IsEmbed()                               @ 0x2eae3c
-ksodrawing::Blip::Blip(IKBlipAtom*)           @ 0x2e9e58
-ksodrawing::Blip::setBlipAtom(IKBlipAtom*)    @ 0x2e9e28
-ksodrawing::Blip::imageLayer()                @ 0x2e9e1c
-ksodrawing::Blip::blipSvg()                   @ 0x2e9e40
-ksodrawing::Blip::effects()                   @ 0x2e9e4c
-ksodrawing::Blip::setUseLocalDpi(bool)        @ 0x2e9e34
-
-ksodrawing::Fill::setBlip(Blip const&)        @ 0x2e9f54
-ksodrawing::Fill::mutableBlip()               @ 0x2e9e88
-ksodrawing::Fill::setBlipDpi(uint)            @ 0x2e9e70
-
-ksodrawing::AbstractShape::setPicture(Fill const&)  @ 0x2e9954
-ksodrawing::AbstractShape::mutablePicture()         @ 0x2e99d8
-ksodrawing::AbstractShape::hasPictureProp() const   @ 0x2eb970
-ksodrawing::AbstractShape::removePictureProp()      @ 0x2e9a08
-```
-
-The import chain for `<a:blip r:embed="rId...">` is:
-
-1. XML parsing produces a `DmlPicture` object
-2. `DmlPicture::GetBlipFill()` retrieves the blip-fill data
-3. `Blip::IsEmbed()` checks whether the blip references an embedded image (vs linked)
-4. The relationship ID is resolved via the `OpenXmlPart` system:
-   - `OpenXmlPart::GetPartUrl(WStr const&, bool)` at `0x2ea458`
-   - The part URL maps the `rId` to an image stream within the package
-5. An `IKBlipAtom*` is created to hold the raw image data
-6. `ksodrawing::Blip::setBlipAtom(IKBlipAtom*)` binds the atom to the Blip model
-7. The Blip is set on a Fill: `ksodrawing::Fill::setBlip(Blip const&)`
-8. The Fill is set on the shape: `ksodrawing::AbstractShape::setPicture(Fill const&)`
-
-Evidence string: `KTxDrawingImporter__ImportBlipData` at `0x33c3ca` confirms a
-dedicated method for importing the blip binary data.
-
-### 4.3 VML Picture Model
-
-```
-vml::KVmlPicture::KVmlPicture()       @ 0x2eada0   — constructor
-vml::KVmlPicture::Count()             @ 0x2ead94
-vml::KVmlPicture::Get(uint)           @ 0x2ead88
-
-vml::KVmlPictureData::GetShapePtr()   @ 0x2eade8   — get KVmlShape*
-vml::KVmlPictureData::DetachOle()     @ 0x2eadf4   — extract OLE data
-vml::KVmlPictureData::DetachCtrol()   @ 0x2eaddc   — extract ActiveX control
-
-vml::KVmlShape::IsPicture() const     @ 0x2ec834
-vml::KVmlShape::MakePath()            @ 0x2eae24
-vml::KVmlShape::SetIsPasteAsCanvasInnerShape(bool) @ 0x2eae18
-
-vml::KVmlImageData::RelId() const     @ 0x2ec3d8   — relationship ID for the image
-```
-
-The VML image relationship ID is obtained via `vml::KVmlImageData::RelId()`.
-
-### 4.4 SVG Support
-
-```
-ksodrawing::Svg::Svg(IKBlipAtom*)                @ 0x2e9d80
-ksodrawing::Svg::setCachePngBlipAtom(IKBlipAtom*) @ 0x2e9d68
-```
-
-WPS supports SVG images with a PNG fallback cached via `setCachePngBlipAtom`.
-
----
-
-## 5. WmlDrawing — The `<w:drawing>` Container
-
-```
-WmlDrawing::WmlDrawing()    @ 0x2e9744   — constructor (size = 0x10)
-WmlDrawing::~WmlDrawing()   @ 0x2e9750
-WmlDrawing::MakeAnchor()    @ 0x2e972c   — create anchor positioning
-WmlDrawing::MakeInline()    @ 0x2e9738   — create inline positioning
-```
-
-A `WmlDrawing` is 0x10 bytes. It can be converted to either anchor (floating) or
-inline positioning. This maps directly to the OOXML `<wp:anchor>` vs `<wp:inline>`
-distinction.
-
----
-
-## 6. MetroBlob / Alternate Content Handling
-
-### 6.1 `ImportMetroBlob`
-
-```
-addr: 0x002604cc
-KTxDocumentImporter::ImportMetroBlob(IKShape* shape, WmlDrawing* drawing, tagRECT* rect):
-    importer = this->_GetDrawingImporter()     // lazy-init at +0x160
-    // tail-call to the actual import at 0x2b6c50
-    return importer->ImportMetroBlobImpl(shape, drawing, rect)
-```
-
-### 6.2 MetroBlob Import Flow (`0x2b6c50`)
-
-```
-func_0x2b6c50(this_drawingImporter, wmlDrawing, rect):
-    internalData = this->internalData  // +0x18
-    // Allocate 0x10-byte descriptor if needed at internalData+0x300
-    if internalData->metroDesc == null:
-        internalData->metroDesc = new(0x10)
-    // Store shape/drawing pair
-    internalData->metroDesc->wmlDrawing = wmlDrawing
-    internalData->metroDesc->rect = rect
-    // Get/create the sub-handler at +0x28
-    subHandler = this->GetOrCreateSubHandler()   // 0x2b280c
-    // Dispatch to shape import @ 0x2c3e00
-    return doShapeImport(this, wmlDrawing)
-```
-
-### 6.3 `MetroBlobDocument`
-
-```
-MetroBlobDocument::Open(IStream*)           @ 0x2ea9d4
-MetroBlobDocument::GetDownRevPart()         @ 0x2ea9bc
-MetroBlobDocument::GetE2oDocXmlPart()       @ 0x2ea9c8
-```
-
-RTTI: `KDxMetroBlobDocument` (at `0x30f3f7`) — this is a parser-stack-level
-document handler for reading the MetroBlob package. It contains:
-- `DownRevPart` — downlevel revision (fallback content)
-- `E2oDocXmlPart` — the Ecma-to-OPC document XML
-
-### 6.4 `EndMetroImport` / Chart Template Import
-
-```
-addr: 0x00260508
-KTxDocumentImporter::EndMetroImport():
-    importer = this->_GetDrawingImporter()
-    importer->someFunc(1)              // 0x2b320c — finalize
-    this->_ReleaseImportModeHelper()   // 0x25eba8
-    return 0
-
-addr: 0x0026053c
-KTxDocumentImporter::BeginChartTemplateImport():
-    chartHelper = new(0x38)
-    chartHelper->init(this->coreDoc, this)  // 0x2d6be0
-    this->importModeHelper = chartHelper    // +0x150
-    importer = this->_GetDrawingImporter()
-    return importer->beginChartMode()       // 0x2b2f1c
-
-addr: 0x00260590
-KTxDocumentImporter::EndChartTemplateImport():
-    importer = this->_GetDrawingImporter()
-    importer->someFunc(1)
-    this->_ReleaseImportModeHelper()
-```
-
----
-
-## 7. Chart Import
-
-```
-ChartPart::GetDrawingPart()                          @ 0x2eb5a4
-ChartDrawingPart::Read(XmlAttrHandler*)              @ 0x2ea8e4 (labelled as such)
-ContainDrawingPart::GetChartPart(char16_t const*)    @ 0x2eaa58 (labelled)
-chart::KCTChartPartImportHandler::init(KCTChart*, IKDrawingHelper*) @ 0x2eafbc
-
-TemplateDrawingPackage::Open(IStream*)               @ 0x2eab54
-TemplateDrawingPackage::GetChartPart()               @ 0x2eab48
-```
-
-Charts are imported through `ChartPart`, which owns a `ChartDrawingPart`. The
-chart import handler (`KCTChartPartImportHandler`) requires both the chart model
-object and a drawing helper.
-
----
-
-## 8. OLE Object Import
-
-The VML path handles OLE objects via `vml::KVmlOleData`:
-
-```
-vml::KVmlOleData::KVmlOleData()            @ 0x2ead7c
-vml::KVmlOleData::SetProgId(WStr const&)   @ 0x2ead70
-vml::KVmlOleData::SetLinkType(VmlOleLinkType) @ 0x2ead28
-vml::KVmlOleData::SetUpdateMode(VmlOleUpdateMode) @ 0x2ead4c
-vml::KVmlOleData::SetLinkStr(WStr const&)  @ 0x2ead1c
-vml::KVmlOleData::SetLink(int)             @ 0x2ead58
-vml::KVmlOleData::SetLocked(int)           @ 0x2ead64
-vml::KVmlOleData::SetShapeIdStr(WStr const&) @ 0x2ead40
-vml::KVmlOleData::SetAspectType(WStr const&) @ 0x2ead34
-
-// Read-side
-vml::KVmlOleData::ProgId() const           @ 0x2ec390
-vml::KVmlOleData::Rid() const              @ 0x2ec36c
-vml::KVmlOleData::Link() const             @ 0x2ec378
-vml::KVmlOleData::Locked() const           @ 0x2ec384
-vml::KVmlOleData::LinkStr() const          @ 0x2ec39c
-vml::KVmlOleData::LinkType() const         @ 0x2ec3a8
-vml::KVmlOleData::UpdateMode() const       @ 0x2ec360
-vml::KVmlOleData::AspectType() const       @ 0x2ec33c
-vml::KVmlOleData::ShapeIdStr() const       @ 0x2ec354
-vml::KVmlOleData::FieldCodes() const       @ 0x2ec348
-```
-
-OLE data includes the ProgID (e.g., "Excel.Sheet.12"), a relationship ID for the
-embedded OLE binary, link type (embedded vs linked), and update mode.
-
-ActiveX controls are handled by `vml::KVmlCtrolData`:
-```
-vml::KVmlCtrolData::SetClassId(WStr const&)  @ 0x2eadb8
-vml::KVmlCtrolData::SetShapeId(WStr const&)  @ 0x2eadc4
-vml::KVmlCtrolData::ClassId() const          @ 0x2ec3c0
-vml::KVmlCtrolData::ShapeId() const          @ 0x2ec3cc
-vml::KVmlCtrolData::BinRid() const           @ 0x2ec3b4
-```
-
----
-
-## 9. `ksodrawing` Namespace — Drawing Model Layer
-
-The `ksodrawing` namespace provides the document-model-level drawing objects
-(likely shared across Word, PPT, and Excel importers):
-
-### Shape Hierarchy
-```
-ksodrawing::AbstractShape                — base class
-    ::setOffset(QPointF)                 — position
-    ::setExtents(QSizeF)                 — size
-    ::setRotation(Angle)                 — rotation
-    ::setPresetGeometry(PresetShapeType) — e.g., rect, ellipse, etc.
-    ::setPicture(Fill)                   — set picture fill
-    ::setStyle(ShapeStyle)               — apply theme style
-    ::setHyperlink(ShapeHyperlink)       — click action
-    ::setLock(ShapeLock, bool)           — lock/unlock editing
-    ::setTextBox(bool)                   — is text box
-    ::setButton(bool)                    — is action button
-    ::setDescription(char16_t*)          — alt text
-    ::setTitle(char16_t*)                — shape title
-    ::mutableFill(Fill)                  — background fill
-    ::mutableOutline(Outline)            — border/line
-    ::mutableEffects()                   — shadow/glow/etc
-    ::mutablePicture()                   — picture fill accessor
-
-ksodrawing::GroupShape                   — group of shapes
-    ::childAt(int)                       — get child shape
-    ::setChildOffset(QPointF)
-    ::setChildExtents(QSizeF)
-
-ksodrawing::ShapeStyle
-    ::setFillReference(StyleMatrixReference)
-    ::setLineReference(StyleMatrixReference)
-    ::setEffectReference(StyleMatrixReference)
-    ::setFontReference(FontReference)
-```
-
-### Fill / Blip Model
-```
-ksodrawing::Fill
-    ::setBlip(Blip const&)
-    ::mutableBlip()
-    ::setBlipDpi(uint)
-    ::setRotateWithShape(bool)
-
-ksodrawing::Blip
-    ::Blip(IKBlipAtom*)
-    ::setBlipAtom(IKBlipAtom*)
-    ::setUseLocalDpi(bool)
-    ::imageLayer()
-    ::blipSvg()
-    ::effects()
-```
-
-### 3D and Effects
-```
-ksodrawing::Shape3D       — 3D extrusion/bevel
-ksodrawing::Scene3D       — 3D scene (camera, lights)
-ksodrawing::Outline       — line properties
-ksodrawing::PictureLayer  — picture effects layer
-```
-
-### Theme / SmartArt
-```
-ksodrawing::KThemeElementsTrans::readTransform(XmlRoAttr*, uint, ThemeBaseStyles*, IKDrawingHelper*)
-ksodrawing::KThemeDefObjectTrans::transform(XmlRoAttr*, ITheme*, IKDrawingHelper*, IKClientData*)
-ksodrawing::smartart::TransformSmartArt::readTransform(...)
-```
-
-### DML↔VML Conversion
-```
-ksodrawing::Dml2VmlType(AbstractShape const*, PresetShapeType)  @ 0x2e98c4
-```
-
-This function converts DML preset shape types to VML shape type codes, used when
-round-tripping or when the fallback representation is needed.
-
----
-
-## 10. Math Import Architecture
-
-### 10.1 Key Classes
-
-| Class | Role |
-|-------|------|
-| `KTxMathMgr` | Math manager; size 0x278; stored at `KTxDocumentImporter+0x180` |
-| `KTxMathPara` | Math paragraph (OMML `<m:oMathPara>`) |
-| `KTxMathContents` | Container for math content items; has AddMath*() methods |
-| `KTxMathContentItem` | Base for all math content items; 0x18 bytes (type + ptr + payload) |
-| `KTxMathRun` | Math run (OMML `<m:r>`) |
-| `KTxMathAcc` | Accent (OMML `<m:acc>`) |
-| `KTxMathBar` | Overbar/underbar (OMML `<m:bar>`) |
-| `KTxMathBox` | Box (OMML `<m:box>`) |
-| `KTxMathBorderBox` | Border box (OMML `<m:borderBox>`) |
-| `KTxMathDelimiter` | Delimiter (OMML `<m:d>`) |
-| `KTxMathEqArr` | Equation array (OMML `<m:eqArr>`) |
-| `KTxMathFraction` | Fraction (OMML `<m:f>`) |
-| `KTxMathFunc` | Function (OMML `<m:func>`) |
-| `KTxMathFunction` | Function (alternate) |
-| `KTxMathGroupChar` | Group character (OMML `<m:groupChr>`) |
-| `KTxMathLimLow` | Lower limit (OMML `<m:limLow>`) |
-| `KTxMathLimUpp` | Upper limit (OMML `<m:limUpp>`) |
-| `KTxMathMatrix` | Matrix (OMML `<m:m>`) |
-| `KTxMathNary` | N-ary operator (OMML `<m:nary>`) |
-| `KTxMathPhantom` | Phantom (OMML `<m:phant>`) |
-| `KTxMathRadical` | Radical/root (OMML `<m:rad>`) |
-| `KTxMathScrPre` | Pre-script (OMML `<m:sPre>`) |
-| `KTxMathScrSub` | Subscript (OMML `<m:sSub>`) |
-| `KTxMathScrSup` | Superscript (OMML `<m:sSup>`) |
-| `KTxMathScrSubSup` | Sub-superscript (OMML `<m:sSubSup>`) |
-| `_KTxMathNotifyReceiver` | Notification receiver for math content changes |
-
-### 10.2 Math Manager Initialization
-
-```
-addr: 0x002647f8
-KTxDocumentImporter::_GetMathMgr():
-    mgr = this->mathMgr  // [this + 0x180]
-    if mgr != null:
-        return mgr
-    mgr = new(0x278)
-    coreMathMgr = this->coreMathMgr  // [this + 0xb0]
-    if coreMathMgr == null:
-        coreDoc = this->coreDocument          // [this + 0x88]
-        coreMathMgr = coreDoc->vtable[0x7f8/8]()  // factory method
-        this->coreMathMgr = coreMathMgr       // store at +0xb0
-    KTxMathMgr::init(mgr, this, coreMathMgr)  // 0x26f9d0 → 0x26f8f0
-    this->mathMgr = mgr                       // store at +0x180
-    return mgr
-```
-
-### 10.3 `KTxMathMgr::init()` (`0x26f8f0`)
-
-```
-KTxMathMgr::init(this, docImporter, coreMathMgr):
-    this->docImporter = docImporter    // +0x00
-    this->coreMathMgr = coreMathMgr    // +0x08
-    bzero(this + 0x18, 0x240)          // clear 8 deques (each 0x30 stride)
-    this->field_0x258 = -1
-    // Create notify receiver (0x10 bytes)
-    receiver = new(0x10)
-    receiver->vtable = vtable_MathNotify  // 0x3d8000 + 0x830
-    receiver->mathMgr = this
-    this->notifyReceiver = receiver    // +0x10
-    // Register with text-stream notification center
-    center = docImporter->_GetTextStreamNotifyCenter()
-    center->addReceiver(receiver)
-    // Init 8 priority queues (stride 0x30 each from +0x18)
-    for i in 0..7:
-        init_deque(this + 0x18 + i * 0x30)
-```
-
-### 10.4 Paragraph-Level Math Entry
-
-```
-addr: 0x0028a01c
-KTxParagraph::AddMathPara():
-    item = new(0x18) KTxContentItem
-    item->type = 0x0d              // MathPara tag
-    item->ptr = nullptr
-    item->init(0x0d, nullptr)      // via 0x288b28
-    this->items.push_back(item)    // vector at this+0x18
-    return item->payload           // at item+0x10
-
-addr: 0x0028a130
-KTxParagraph::AddMath():
-    item = new(0x18) KTxContentItem
-    item->type = 0x0e              // Math tag
-    item->ptr = nullptr
-    item->init(0x0e, nullptr)      // via 0x288b28
-    this->items.push_back(item)
-    return item->payload
-```
-
-### 10.5 `KTxMathContents` — Content Item Container
-
-`KTxMathContents` uses the factory at `0x26b528` for all its Add methods. The
-factory switches on a type tag (0..0x2a) through a jump table at `0x310334`.
-
-```
-KTxMathContents::GetType()              → returns 1 (constant)
-KTxMathContents::AddRun()               → creates item with tag=0x0a, calls factory(0x0a)
-KTxMathContents::AddMath()              → creates item with tag=9
-KTxMathContents::AddMathAcc()           → creates item with tag=0x0b
-KTxMathContents::AddMathBar()           → creates item with tag=0x0c
-KTxMathContents::AddMathBox()           → ...
-KTxMathContents::AddMathDen()           → ...
-KTxMathContents::AddMathNum()           → ...
-KTxMathContents::AddMathArg()           → ...
-KTxMathContents::AddMathFName()         → ...
-KTxMathContents::AddMathLim()           → ...
-KTxMathContents::AddMathMatrixRow()     → ...
-KTxMathContents::AddMathSub()           → ...
-KTxMathContents::AddMathSup()           → ...
-KTxMathContents::AddMathDegree()        → ...
-KTxMathContents::AddMathFunc()          → ...
-KTxMathContents::AddMathFraction()      → ...
-KTxMathContents::AddMathDelimiter()     → ...
-KTxMathContents::AddMathEqArr()         → ...
-KTxMathContents::AddMathGroupChar()     → ...
-KTxMathContents::AddMathLimLow()        → ...
-KTxMathContents::AddMathLimUpp()        → ...
-KTxMathContents::AddMathMatrix()        → ...
-KTxMathContents::AddMathNary()          → ...
-KTxMathContents::AddMathPhantom()       → ...
-KTxMathContents::AddMathRad()           → ...
-KTxMathContents::AddMathScrPre()        → ...
-KTxMathContents::AddMathScrSub()        → ...
-KTxMathContents::AddMathScrSup()        → ...
-KTxMathContents::AddMathScrSubSup()     → ...
-KTxMathContents::AddMathBorderBox()     → ...
-KTxMathContents::AttachMathContentItem(KTxMathContentItem*) → appends to vector at +0x08
-KTxMathContents::DetachMathContentItem(uint)                → removes by index
-```
-
-### 10.6 Math Content Item Factory (`0x26b528`)
-
-```c
-// Factory dispatched by tag 0..0x2a via jump table at 0x310334
-KTxMathContentItem* createMathItem(this, uint tag, KTxDocumentImporter* ctx) {
-    this->type = tag;       // +0x00
-    this->context = ctx;    // +0x08
-    if (tag > 0x2a) goto default;
-    
-    switch (tag) {
-    case 0:  // KTxMathContents (nested)
-        payload = new(0x38)
-        // vtable at 0x3d8000+0x8a0, zero fields, flag=0
-        break;
-    case 1:  // KTxMathContents (with flag)
-        payload = new(0x38)
-        // same vtable, flag=1 at +0x30
-        break;
-    case 2:  // KTxMathFraction  
-        payload = new(0x40)
-        // default accent value 0x222b at +0x28
-        break;
-    case 3:  // another sub-container (0x30 bytes)
-        break;
-    case 4:  // another sub-container (0x30 bytes)
-        break;
-    case 0x0a: // KTxMathRun
-        payload = new(0x58)
-        KTxRun::KTxRun(payload)
-        // vtable at 0x3d8000+0x4b8
-        break;
-    // ... (see KTxMathAcc constructor for tag=0x0b pattern)
-    
-    // Tags 5,6,7: delegate to KTxDocumentImporter methods
-    // (NewBookmarkEnd, NewDocfieldStart, NewSdtRevStart, etc.)
+// 0x260394 -- lazy-init factory
+KTxDrawingImporter* KTxDocumentImporter::_GetDrawingImporter() {
+    KTxDrawingImporter* imp = this->drawingImporter;  // [this + 0x160]
+    if (!imp) {
+        imp = new(0x38) KTxDrawingImporter;       // alloc 56 bytes
+        void* coreDoc = this->vtbl->GetCoreDocument(this);  // vtbl[0x70]
+        KTxDrawingImporter::Init(imp, /*docImporter=*/this, /*coreDoc=*/coreDoc);  // 0x2b2474 -> 0x2b23fc
+        this->drawingImporter = imp;               // [this + 0x160] = imp
     }
-    this->payload = payload;  // +0x10
+    return imp;
 }
 ```
 
-### 10.7 KTxMathAcc Constructor Example (`0x26b2ec`)
+Cross-references to `_GetDrawingImporter` (13 call sites): from `_BeginImport`, `PasteGvml`, `BeginMetroImport`, `ImportMetroBlob`, `EndMetroImport`, `BeginChartTemplateImport`, `EndChartTemplateImport`, `ImportVBAObject`, etc.
 
-```c
-KTxMathAcc::KTxMathAcc(this) {
-    this->vtable = *(reloc + 0x128) + 0x10;  // KTxMathAcc vtable
-    this->defaultAccent = 0x0302;             // Unicode combining circumflex
-    memset(this + 0x08, 0, 0x20);             // clear 32 bytes
+### 2.2 _GetDrawingCallBack
+
+```
+// 0x264708 -- stub, returns nullptr
+void* KTxDocumentImporter::_GetDrawingCallBack() {
+    return nullptr;  // not used in this docx path
 }
-// Object size: 0x30 bytes
 ```
 
-### 10.8 `_KDxFldSimpleOnMath` Connection
-
-RTTI at `0x30e678`: `_KDxFldSimpleOnMath` — this is a parser-stack handler for
-`<w:fldSimple>` elements that appear inside math contexts. There are parallel
-handlers:
-- `_KDxFldSimple` (generic)
-- `_KDxFldSimpleOnPara` (in paragraph context)
-- `_KDxFldSimpleOnMath` (in math context)
-- `_KDxHyperlink` / `_KDxHyperlinkOnPara` / `_KDxHyperlinkOnMath`
-- `_KDxInsDelContentOnMath` / `_KDxInsDelContentOnMathCtrl`
-
-This shows that the WPS parser stack has specialized handlers for elements that
-can appear inside `<m:oMath>` content, ensuring correct nesting.
-
-### 10.9 `KTxTextStream::AddMathSpan`
-
-RTTI reveals a lambda inside `KTxTextStream::AddMathSpan`:
-```
-KTxTextStream::AddMathSpan(KTxMathRun*, char16_t const*, uint, kso::KPropertyBag*)
-```
-This is the lowest-level method that adds actual math text content (a span of
-characters with formatting) into the text stream model.
+The drawing callback is **not** stored on KTxDocumentImporter. Instead, the callback is created transiently inside `KTxDrawingImporter` methods (see section 3).
 
 ---
 
-## 11. Import String Table for OMML
+## 3. KTxDrawingImporter Object Layout (size = 0x38)
 
-The string table in the binary contains the OMML element names used during parsing:
+Constructor at `0x2b23fc`:
 
 ```
-0x33ad88  "oMath"           — <m:oMath>
-0x33ad8e  "oMathScript"     — script property  
-0x33ad9a  "oMathAlign"      — alignment property
-0x33ada5  "oMathBreak"      — line break in math
+void KTxDrawingImporter::Init(this, KTxDocumentImporter* docImp, void* coreDoc) {
+    this->vtbl = &KTxDrawingImporter_vtable;       // [this + 0x00] = 0x3d9920
+    this->docImporter = docImp;                     // [this + 0x08]
+    this->coreDoc = coreDoc;                        // [this + 0x10]
+    this->drawingHelper = nullptr;                  // [this + 0x18] -- size 0x350, alloc'd in helper init
+    this->vmlPicHandler = nullptr;                  // [this + 0x20] -- size 0x48
+    this->shapeCallback = nullptr;                  // [this + 0x28] -- size 0x10
+    this->mediaManager = nullptr;                   // [this + 0x30] -- size 0x20
+    
+    // Init the drawing helper (0x350 byte object at 0x2af3e0)
+    this->drawingHelper = new(0x350) KTxDgDrawingHelper(docImp, coreDoc);
+}
 ```
 
-The parser uses these string constants to match element names during SAX parsing.
+**Layout:**
 
----
+| Offset | Size | Field |
+|--------|------|-------|
+| 0x00 | 8 | vtbl ptr (at 0x3d9920) |
+| 0x08 | 8 | docImporter (KTxDocumentImporter*) |
+| 0x10 | 8 | coreDoc |
+| 0x18 | 8 | drawingHelper (size 0x350, alloc'd at 0x2af3e0) |
+| 0x20 | 8 | vmlPicHandler (size 0x48, alloc'd at 0x2bee58) |
+| 0x28 | 8 | shapeCallback (size 0x10, alloc'd at 0x2c35e0) |
+| 0x30 | 8 | mediaManager (size 0x20, alloc'd at 0x2de0e0) |
 
-## 12. Complete Import Call Chain
+### 3.1 KTxDrawingImporter vtable (at 0x3d9920)
 
-### DML Drawing Path
+| Slot | Address | Likely Method |
+|------|---------|---------------|
+| 0 | 0x2b24f8 | ImportShape(WmlDrawing*) |
+| 1 | 0x2b25d0 | ImportVmlShape(vml::KVmlPicture*) |
+| 2 | 0x2b264c | ImportVmlShapeAlt(vml::...) |
+| 3 | 0x2b2670 | ImportVmlShapeIfOpen(vml::...) |
+| 4 | 0x2b26b4 | ImportShapeComplex(...) |
+| 5 | 0x2b2744 | ImportShapeWithMedia(...) |
+| 6 | 0x2b27e8 | ImportShapeFromBlob(...) |
+| 7 | 0x2b2864 | ImportDmlShape(DmlShape*, ...) |
+| 8 | 0x2b2d9c | (additional method) |
+| 9 | 0x2b2db4 | (additional method) |
+| 10 | 0x2b2e30 | (additional method) |
+| 11 | 0x2b2eac | (additional method) |
+| 12 | 0x2b2efc | (additional method) |
+| 13 | 0x2b2ed4 | (additional method) |
+| D0 | 0x2b24e0 | ~KTxDrawingImporter() (deleting) |
+| D1 | 0x2b24e4 | ~KTxDrawingImporter() (complete + delete) |
+
+### 3.2 Lazy-init sub-objects
+
+The three sub-objects on `KTxDrawingImporter` are lazy-init:
+
 ```
-WordMainPart::Read(WmlContentCallBack*, ...)
-  → SAX parser encounters <w:drawing>
-    → WmlDrawing::WmlDrawing()
-    → WmlDrawing::MakeInline() or WmlDrawing::MakeAnchor()
-    → DmlCbDrawingHandler(DmlDrawingCallback*, OpenXmlPart*)
-      → parses <wp:inline>/<wp:anchor> → DmlShape / DmlPicture
-      → DmlPicture::GetBlipFill() → resolve rId → IKBlipAtom
-    → KTxRun::AddDmlShape(WmlDrawing*)  [type=8]
-    → KTxDocumentImporter::ImportMetroBlob(IKShape*, WmlDrawing*, tagRECT*)
-      → _GetDrawingImporter()
-      → drawingImporter->doImport(shape, wmlDrawing, rect)
-```
+// 0x2b2578 -- _GetVmlPicHandler, lazy creates 0x48 byte obj
+KTxDgVmlPicHandler* KTxDrawingImporter::_GetVmlPicHandler() {
+    if (!this->vmlPicHandler) {
+        this->vmlPicHandler = new(0x48) KTxDgVmlPicHandler(this, this->drawingHelper);
+    }
+    return this->vmlPicHandler;
+}
 
-### VML Drawing Path
-```
-WordMainPart::Read(WmlContentCallBack*, ...)
-  → SAX parser encounters <w:pict>
-    → vml::KVmlPicture::KVmlPicture()
-    → parse VML shapes into vml::KVmlShape / KVmlPictureData
-    → KTxRun::AddVmlShape(vml::KVmlPicture*)  [type=9]
-```
+// 0x2b280c -- _GetShapeCallback, lazy creates 0x10 byte obj
+KTxDgShapeCallback* KTxDrawingImporter::_GetShapeCallback() {
+    if (!this->shapeCallback) {
+        this->shapeCallback = new(0x10) KTxDgShapeCallback(this, this->drawingHelper);
+    }
+    return this->shapeCallback;
+}
 
-### MC:AlternateContent Path
-```
-SAX encounters <mc:AlternateContent>
-  → AlternativeContentDrawing is created
-  → AlternativeContentDrawing::IsDML()
-    → if true:  AlternativeContentDrawing::GetDrawing() → WmlDrawing* → DML path
-    → if false: AlternativeContentDrawing::GetVmlPict() → KVmlPicture* → VML path
-```
-
-### Math Path
-```
-SAX encounters <m:oMathPara>
-  → KTxParagraph::AddMathPara()  [type=0x0d]
-  → _GetMathMgr() → KTxMathMgr (0x278 bytes, 8 deques)
-
-SAX encounters <m:oMath>
-  → KTxParagraph::AddMath()  [type=0x0e]
-  → KTxMathContents manages child items
-
-SAX encounters <m:acc>, <m:bar>, <m:f>, etc.
-  → KTxMathContents::AddMathAcc(), AddMathBar(), AddMathFraction(), etc.
-  → Each creates KTxMathContentItem via factory at 0x26b528
-  → Nested KTxMathContents for sub-expressions (e.g., numerator, denominator)
-
-SAX encounters <m:r>
-  → KTxMathContents::AddRun() [tag=0x0a]
-  → Creates KTxMathRun (0x58 bytes, embeds a KTxRun)
-  → KTxTextStream::AddMathSpan() adds text to model
+// 0x2b25f4 -- _GetMediaManager, lazy creates 0x20 byte obj
+KTxDgMediaManager* KTxDrawingImporter::_GetMediaManager() {
+    if (!this->mediaManager) {
+        this->mediaManager = new(0x20) KTxDgMediaManager(this, this->drawingHelper);
+    }
+    return this->mediaManager;
+}
 ```
 
 ---
 
-## 13. Serialization (Export Side, for Reference)
+## 4. MetroBlob Import Path (DML/DrawingML)
 
-The export side uses `wo::KDrawingSerializer`:
+### 4.1 BeginMetroImport (0x260470)
+
 ```
-wo::KDrawingSerializer::serialFill(...)       @ 0x2eabcc
-wo::KDrawingSerializer::serialColor(...)      @ 0x2eabd8
-wo::KDrawingSerializer::serialOutline(...)    @ 0x2eabe4
-wo::KDrawingSerializer::serialScene3D(...)    @ 0x2eabf0
-wo::KDrawingSerializer::serialShape3D(...)    @ 0x2eabfc
+int KTxDocumentImporter::BeginMetroImport() {
+    KDxMetroBlobDocument* blob = new(0x38) KDxMetroBlobDocument(
+        this->importModeContext,   // [this + 0x90]
+        this                       // docImporter
+    );
+    this->pasteOrDropHelper = blob;   // [this + 0x150]
+    
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    imp->PrepareForImport();           // 0x2b2f1c -- iterates drawing parts
+    
+    return 0;
+}
 ```
 
-Also relevant for the legacy binary-format bridge:
+### 4.2 ImportMetroBlob (0x2604cc)
+
 ```
-KDrawingContainer::Parse(IStream*, IStream*, int)   @ 0x2ea98c
-KDrawingContainer::GetBkShape(KShape**)             @ 0x2ea974
-KDrawingContainer::GetShapes(KShape**)              @ 0x2ea998
-KDrawingGrpContainer::Parse(IStream*, IStream*, IKDrawingClientHost*) @ 0x2eaaf4
-KDgIOSourceImpl::Translate(IIOAcceptor*, KDrawingGrpContainer*)       @ 0x2ea824
+int KTxDocumentImporter::ImportMetroBlob(IKShape* shape, WmlDrawing* drawing, tagRECT* rect) {
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    // Stores shape+rect at drawingHelper->offset_0x300, then imports
+    return KTxDrawingImporter::ImportMetroBlobShape(imp, shape, drawing, rect);
+    // -> branches to 0x2b6c50, which:
+    //    1. Stores (shape, rect) pair at drawingHelper[0x300]
+    //    2. Gets shapeCallback via _GetShapeCallback()
+    //    3. Delegates to 0x2c3e00 -> 0x2c38bc (_ImportDmlShape)
+}
 ```
 
-These bridge from the binary `.doc` drawing format (Escher records) to the same
-`ksodrawing` model.
+### 4.3 EndMetroImport (0x260508)
+
+```
+int KTxDocumentImporter::EndMetroImport() {
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    imp->EndImport(/*mode=*/1);        // 0x2b320c -- cleanup
+    this->_ReleaseImportModeHelper();
+    return 0;
+}
+```
+
+### 4.4 Core DML Shape Import (0x2c38bc)
+
+```
+int KTxDgDmlImporter::_ImportDmlShape(
+    KTxDgShapeCallback* cb, WmlDrawing* drawing /*or equivalent*/
+) {
+    // 1. Get core document provider
+    // 2. Create logging context "KTxDgDmlImporter::_ImportDmlShape"
+    // 3. Get GraphicData from drawing's anchor/inline
+    int graphicType = GraphicData::GetType(graphicData, 0);
+    
+    // 4. Dispatch on graphicType
+    if ((graphicType & ~1) == 6) {
+        // Types 6/7 -> chart or similar embedded graphic
+        importChartOrEmbed(cb, graphicData);
+    } else {
+        // Normal shape -- get AbstractShape from GraphicData
+        AbstractShape* shape = GraphicData::GetShape(graphicData, 0);
+        importShape(cb, shape);
+    }
+}
+```
 
 ---
 
-## 14. Key Offsets Summary
+## 5. GVML Paste Path
 
-| Address | Symbol |
-|---------|--------|
-| `0x00260394` | `KTxDocumentImporter::_GetDrawingImporter()` |
-| `0x002604cc` | `KTxDocumentImporter::ImportMetroBlob(...)` |
-| `0x00260508` | `KTxDocumentImporter::EndMetroImport()` |
-| `0x0026053c` | `KTxDocumentImporter::BeginChartTemplateImport()` |
-| `0x00262fb0` | `KTxDocumentImporter::GetDrawingImporter()` — returns `[this+0x160]` |
-| `0x00262fb8` | `KTxDocumentImporter::GetDrawingHelper()` — stub returns null |
-| `0x00264708` | `KTxDocumentImporter::_GetDrawingCallBack()` — stub returns null |
-| `0x002647f8` | `KTxDocumentImporter::_GetMathMgr()` |
-| `0x0025f118` | `KTxDocumentImporter::_GetCoreMathMgr()` |
-| `0x0028e164` | `KTxRun::AddDmlShape(WmlDrawing*)` |
-| `0x0028e384` | `KTxRun::AddVmlShape(vml::KVmlPicture*)` |
-| `0x0028e274` | `KTxRun::AddNewDmlShape()` |
-| `0x0028e494` | `KTxRun::AddNewVmlShape()` |
-| `0x0028a01c` | `KTxParagraph::AddMathPara()` |
-| `0x0028a130` | `KTxParagraph::AddMath()` |
-| `0x0026b528` | Math content item factory (jump table dispatch) |
-| `0x0028ccb8` | Run-level content item factory |
-| `0x002b23fc` | `KTxDrawingImporter` constructor |
-| `0x002b6c50` | ImportMetroBlob implementation |
-| `0x0026f8f0` | `KTxMathMgr::init(...)` |
-| `0x0026b4f0` | `KTxMathPara::KTxMathPara()` |
-| `0x0026b2ec` | `KTxMathAcc::KTxMathAcc()` |
+### 5.1 BeginGvmlPaste (0x2602c8)
+
+```
+int KTxDocumentImporter::BeginGvmlPaste() {
+    // Create import mode context
+    KDxMetroBlobDocument* blob = new(0x38) KDxMetroBlobDocument(
+        this->importModeContext, this
+    );
+    
+    // Get or init coreMathMgr
+    IKOMathMgr* mathMgr = this->_GetCoreMathMgr();  // [this + 0xb0], lazy via [0x88]->vtbl[0x7f8]
+    
+    // Save current page break mode
+    int savedMode = mathMgr->vtbl[0x1a8](mathMgr, 1);  // SetBreakMode(1)
+    this->gvmlPasteSavedPageBreakMode = savedMode;      // [this + 0x1b0]
+    
+    this->pasteOrDropHelper = blob;
+    this->_BeginImport();
+}
+```
+
+### 5.2 PasteGvml (0x26034c)
+
+```
+void KTxDocumentImporter::PasteGvml(DmlGroupShape* groupShape) {
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    ITextStream* ts = this->_GetCurTextStream();
+    // Dispatch to ImportDmlShapeForGvml
+    KTxDrawingImporter::ImportDmlForGvml(imp, groupShape, ts, nullptr);
+    // -> 0x2b6c14 -> shapeCallback -> 0x2c3a8c
+}
+```
+
+### 5.3 GVML Shape Import Dispatch (0x2c3a8c)
+
+```
+int KTxDgDmlImporter::ImportDmlShapeForGvml(
+    KTxDgShapeCallback* cb, DmlGroupShape* group, ITextStream* ts, void* extra
+) {
+    // Logging: "KTxDgDmlImporter::ImportDmlShapeForGvml"
+    
+    int importMode = 3;  // default
+    
+    if (DmlGroupShapeBase::Size(group) == 1) {
+        DmlShape* child = DmlGroupShapeBase::GetChild(group, 0);
+        if (child && (DmlShape::IsPicture(child) || DmlShape::IsGraphicFrame(child))) {
+            importMode = determineMode(child);  // 0x1fc830
+        }
+    }
+    
+    // Check if import allowed
+    if (importMode == 7) { /* special handling */ }
+    
+    // Iterate children and import each
+    for (uint32_t i = 0; i < DmlGroupShapeBase::Size(group); i++) {
+        DmlShape* child = DmlGroupShapeBase::GetChild(group, i);
+        importSingleDmlShape(cb, child, ...);
+    }
+}
+```
+
+---
+
+## 6. EndImport Drawing Cleanup (0x2b320c)
+
+```
+void KTxDrawingImporter::EndImport(int mode) {
+    bool partTime = this->docImporter->EnablePartTimeImportFeature();
+    if (!partTime) {
+        this->_EndImportInternal();  // 0x2b32f0
+    }
+    
+    if (mode == 1) {
+        // Metro/chart import -- single-pass finalize
+        this->_FinalizeSingleShapeImport();  // 0x2b5c60
+    } else {
+        // Full document import -- multi-step finalize
+        this->_FinalizeShapeTree();          // 0x2b3540
+        this->_ProcessShapeConnections();    // 0x2b3938
+        this->_ApplyFieldShapes();           // 0x2b3c0c
+        this->_ProcessGroupShapes();         // 0x2b4b30
+        this->_ProcessOleObjects();          // 0x2b53d8
+        this->_ProcessOleObjectsAlt();       // 0x2b5434
+        this->_ProcessTextBoxes();           // 0x2b586c
+        this->_ProcessWatermarks();          // 0x2b594c
+        this->_ProcessMiscShapes();          // 0x2b5a48
+    }
+    
+    this->_CommitToDrawingCanvas();          // 0x2b5f38
+    
+    // Post-process: update data manager
+    auto* helper = this->drawingHelper;
+    if (helper->dataAtOffset298) {
+        releaseDataMgr(helper->dataAtOffset298);
+    }
+    
+    // Check if document supports VML fallback
+    void* coreDoc = helper->coreDoc;
+    if (coreDoc->vtbl[0x718](coreDoc)) {    // HasVmlFallback()
+        this->_ApplyVmlFallback();           // 0x2b6454
+    } else {
+        this->_ApplyDmlOnly();               // 0x2b62b4
+    }
+    
+    this->_FinalCleanup();                   // 0x2b64f4
+    this->_ResetState();                     // 0x2b6570
+    helper->shapeCount = 0;                  // [helper + 0x32c] = 0
+}
+```
+
+---
+
+## 7. VML vs DML Dispatch
+
+The VML/DML dispatch is **not** done via separate `KTxDgDmlCallback` / `KTxDgVmlCallback` classes on the wpsio side. Instead:
+
+### 7.1 kso-side: `DmlDrawingCallback` in kso
+
+In `kso.framework`, the key callback class is:
+- `DmlDrawingCallback` (vtable at `0x19ae848`, typeinfo at `0x19ae870`)
+  - `AddLockedCanvas(DmlGroupShape*)` at `0x57ff20`
+  - Used by `DmlCbDrawingHandler(DmlDrawingCallback*, OpenXmlPart*)` at `0x58b600`
+  - Also: `ksodrawing::GraphicHandler::ReadSubElements(tag, XmlRoAttr*, DrawingCallback*, vector<AbstractShape*>&)` at `0x8569b0`
+
+### 7.2 wpsio-side: Dispatch in KTxDrawingImporter
+
+The `KTxDrawingImporter` vtable has separate slots for:
+- **DML shapes**: slot 7 (`ImportDmlShape` at `0x2b2864`) -- handles `DmlShape*` objects
+- **VML shapes**: slots 1-2 (`ImportVmlShape` at `0x2b25d0`, `0x2b264c`) -- handles `vml::KVmlPicture*`
+
+The VML pic handler at `0x2beed8` iterates VML pictures:
+```
+void KTxDgVmlPicHandler::ImportVmlPictures(vml::KVmlPicture* pics) {
+    for (uint32_t i = 0; i < vml::KVmlPicture::Count(pics); i++) {
+        auto* data = vml::KVmlPicture::Get(pics, i);
+        if (data->type == 1) {  // [data + 8] == 1
+            IKShape* shapePtr = vml::KVmlPictureData::GetShapePtr(data);
+            this->callback->vtbl[0x18](this->callback, shapePtr);  // AddShape
+            break;
+        }
+    }
+}
+```
+
+### 7.3 Decision point in reading layer (kso)
+
+The `WmlDrawing` class in kso (`0x6479b4`) provides:
+- `WmlDrawing::MakeAnchor()` at `0x647a14` -- for floating drawings (wp:anchor)
+- `WmlDrawing::MakeInline()` at `0x647ab4` -- for inline drawings (wp:inline)
+
+Both anchor and inline can contain either DML or VML content. The reader parses the XML and creates the appropriate shape objects. The wpsio importer then receives either DML (`DmlShape*`, `DmlGroupShape*`) or VML (`vml::KVmlPicture*`) objects.
+
+---
+
+## 8. Drawing Helper Internal Object (size = 0x350)
+
+Created at `0x2af3e0`, stored at `KTxDrawingImporter[0x18]`.
+
+Key internal offsets (from constructor analysis):
+
+| Offset | Type | Purpose |
+|--------|------|---------|
+| 0x000 | ptr | coreDoc reference |
+| 0x018-0x048 | structs | Multiple vector/deque structures (7 nested collections) |
+| 0x090-0x0b0 | structs | Additional vector pairs |
+| 0x258 | ptr | Some sub-structure |
+| 0x278 | ptr | Some sub-structure |
+| 0x290 | ptr | Some sub-structure |
+| 0x2f0 | ptr | Some sub-structure |
+| 0x300 | ptr | metroBlobPair (IKShape*, tagRECT*) -- for ImportMetroBlob |
+| 0x32c | int32 | shapeCount (reset to 0 at end-import) |
+
+---
+
+## 9. Shape Callback Object (size = 0x10)
+
+Created at `0x2c35e0` -- trivial two-pointer struct:
+
+```
+struct KTxDgShapeCallback {
+    void* drawingImporter;    // [0x00] = KTxDrawingImporter*
+    void* drawingHelper;      // [0x08] = from drawingHelper's coreDoc chain
+};
+```
+
+Used as the bridge between the drawing importer and the shape-level import functions.
+
+---
+
+## 10. Math Import Chain
+
+### 10.1 _GetCoreMathMgr (0x25f118)
+
+```
+IKOMathMgr* KTxDocumentImporter::_GetCoreMathMgr() {
+    IKOMathMgr* mgr = this->coreMathMgr;  // [this + 0xb0]
+    if (!mgr) {
+        // Get from coreDocumentProvider via virtual dispatch
+        void* provider = this->coreDocumentProvider;  // [this + 0x88]
+        mgr = provider->vtbl[0x7f8](provider);  // GetOMathMgr()
+        this->coreMathMgr = mgr;                 // [this + 0xb0]
+    }
+    return mgr;
+}
+```
+
+### 10.2 _GetMathMgr (0x2647f8)
+
+```
+KTxMathMgr* KTxDocumentImporter::_GetMathMgr() {
+    KTxMathMgr* mgr = this->mathMgr;  // [this + 0x180]
+    if (!mgr) {
+        mgr = new(0x278) KTxMathMgr;
+        
+        // Ensure coreMathMgr is initialized
+        IKOMathMgr* coreMgr = this->coreMathMgr;  // [this + 0xb0]
+        if (!coreMgr) {
+            void* provider = this->coreDocumentProvider;
+            coreMgr = provider->vtbl[0x7f8](provider);
+            this->coreMathMgr = coreMgr;
+        }
+        
+        KTxMathMgr::Init(mgr, /*docImporter=*/this, /*coreMathMgr=*/coreMgr);  // 0x26f9d0
+        this->mathMgr = mgr;  // [this + 0x180]
+    }
+    return mgr;
+}
+```
+
+### 10.3 KTxMathMgr Initialization (0x26f9d0 -> 0x26f8f0)
+
+The `KTxMathMgr` (size = 0x278) manages 8 ring-buffer queues for different math content types:
+
+```
+void KTxMathMgr::Init(this, KTxDocumentImporter* docImp, IKOMathMgr* coreMgr) {
+    // Register with text-stream notify center
+    auto* notifyCenter = docImp->_GetTextStreamNotifyCenter();
+    notifyCenter->Unregister(this->notifyReceiver);  // [this + 0x10]
+    
+    // Reset notify receiver
+    if (this->notifyReceiver) {
+        this->notifyReceiver->vtbl[0x40](...);  // Reset()
+    }
+    
+    // Clean up 8 ring-buffer queues (offsets 0x18..0x198, stride 0x30 each)
+    for (int i = 0; i < 8; i++) {
+        auto* queue = &this->queues[i];  // this + 0x40 + i*0x30
+        // Drain queue, delete each KTxMathContentItem
+        while (!queue->empty()) {
+            auto* item = queue->back();
+            if (item->data) {
+                item->ptrField = item->data;
+                delete item->data;
+            }
+            delete item;
+            queue->pop_back();
+        }
+    }
+    
+    // Clean up additional structures at 0x260, 0x240, etc.
+}
+```
+
+---
+
+## 11. KTxMathContents -- Math Element Factory
+
+### 11.1 Class overview
+
+`KTxMathContents` (vtable at `0x3d7968`, typeinfo at `0x3d8568`) manages a `std::vector<KTxMathContentItem*>` for accumulating math elements during import.
+
+**Layout (inferred):**
+
+| Offset | Type | Field |
+|--------|------|-------|
+| 0x00 | 8 | vtbl |
+| 0x08 | 8 | items.begin (vector<KTxMathContentItem*>) |
+| 0x10 | 8 | items.end |
+| 0x18 | 8 | items.capacity_end |
+
+### 11.2 KTxMathContentItem Layout
+
+Each content item is a 0x18 byte wrapper:
+
+| Offset | Type | Field |
+|--------|------|-------|
+| 0x00 | int32 | typeTag (enum, see below) |
+| 0x08 | ptr | extra / unused |
+| 0x10 | ptr | mathElement (polymorphic object) |
+
+### 11.3 Math Element Type Tags
+
+Derived from the switch table at `0x26b528` (42 cases) and the `AddMathXxx` factory methods:
+
+| Tag | Element | Size | vtable page | AddMathXxx address |
+|-----|---------|------|-------------|-------------------|
+| 0 | MathArg (KTxMathContents) | 0x38 | 0x3d88a0 | 0x267ed8 |
+| 9 | Math | 0x38 | 0x3d88a0 | 0x2689f4 |
+| 10 | MathRun | 0x30 | 0x3d81e8 | 0x26a310 (via 0x26b528) |
+| 11 | MathAcc | 0x30 | 0x3ac128+0x10 | 0x268b34 |
+| (others by switch) | (various) | varies | | |
+
+### 11.4 Factory Pattern
+
+All `AddMathXxx` methods follow the same pattern:
+
+```
+KTxMathContents* KTxMathContents::AddMathAcc() {  // 0x268b34, representative
+    // 1. Allocate wrapper
+    KTxMathContentItem* item = new(0x18) KTxMathContentItem;
+    item->typeTag = 11;    // MathAcc
+    item->extra = nullptr;
+
+    // 2. Allocate the actual math element
+    KTxMathAcc* acc = new(0x30) KTxMathAcc;
+    // Initialize acc fields (vtable from RTTI, default property values)
+    acc->vtbl = &KTxMathAcc_vtable;  // from reloc 0x3ac128+0x10
+    acc->defaultChar = 0x0302;       // combining circumflex accent
+    // zero remaining fields
+
+    item->mathElement = acc;
+
+    // 3. Push to this->items vector
+    this->items.push_back(item);
+
+    // 4. Return the math element (for chaining)
+    return (KTxMathContents*) item->mathElement;
+}
+```
+
+Similarly, `AddMath()` at `0x2689f4`:
+```
+KTxMathContents* KTxMathContents::AddMath() {
+    KTxMathContentItem* item = new(0x18) KTxMathContentItem;
+    item->typeTag = 9;
+    item->extra = nullptr;
+    
+    // Alloc a nested KTxMathContents (0x38 bytes, vtable 0x3d88a0)
+    KTxMathContents* math = new(0x38) KTxMathContents;
+    math->isMathZone = true;   // [math + 0x30] = 1 (byte)
+    item->mathElement = math;
+    
+    this->items.push_back(item);
+    return math;
+}
+```
+
+And `AddRun()` at `0x26a310`:
+```
+KTxMathContents* KTxMathContents::AddRun() {
+    KTxMathContentItem* item = new(0x18) KTxMathContentItem;
+    // Delegates to factory switch at 0x26b528 with typeTag=10
+    initMathContentItem(item, /*tag=*/10, /*extra=*/nullptr);
+    this->items.push_back(item);
+    return item->mathElement;
+}
+```
+
+### 11.5 Complete Factory Method Address Table
+
+| Method | Address | Type Tag |
+|--------|---------|----------|
+| AddMathArg | 0x267ed8 | 0 |
+| AddMathNum | 0x268014 | -- |
+| AddMathDen | 0x268150 | -- |
+| AddMathFName | 0x26828c | -- |
+| AddMathLim | 0x2683c8 | -- |
+| AddMathMatrixRow | 0x268504 | -- |
+| AddMathSub | 0x268640 | -- |
+| AddMathSup | 0x26877c | -- |
+| AddMathDegree | 0x2688b8 | -- |
+| AddMath | 0x2689f4 | 9 |
+| AddMathAcc | 0x268b34 | 11 |
+| AddMathBar | 0x268c78 | -- |
+| AddMathBorderBox | 0x268db8 | -- |
+| AddMathBox | 0x268ef8 | -- |
+| AddMathDelimiter | 0x269040 | -- |
+| AddMathEqArr | 0x269198 | -- |
+| AddMathFraction | 0x2692d8 | -- |
+| AddMathFunc | 0x269414 | -- |
+| AddMathGroupChar | 0x26954c | -- |
+| AddMathLimLow | 0x269698 | -- |
+| AddMathLimUpp | 0x2697d0 | -- |
+| AddMathMatrix | 0x269908 | -- |
+| AddMathNary | 0x269a54 | -- |
+| AddMathPhantom | 0x269ba0 | -- |
+| AddMathRad | 0x269ce8 | -- |
+| AddMathScrPre | 0x269e24 | -- |
+| AddMathScrSub | 0x269f5c | -- |
+| AddMathScrSubSup | 0x26a094 | -- |
+| AddMathScrSup | 0x26a1d0 | -- |
+| AddRun | 0x26a310 | 10 |
+| AddExceptionStart | 0x26a424 | -- |
+| AddExceptionEnd | 0x26a548 | -- |
+| AddDocLockStart | 0x26a66c | -- |
+| AddDocLockEnd | 0x26a674 | -- |
+| AddBookmarkStart | 0x26a67c | -- |
+| AddBookmarkEnd | 0x26a7a0 | -- |
+| AddCommentRangeStart | 0x26a8c4 | -- |
+| AddCommentRangeEnd | 0x26a9e8 | -- |
+| AddDocfieldStart | 0x26ab0c | -- |
+| AddDocfieldEnd | 0x26ac30 | -- |
+| AddSdtRevStart | 0x26ad54 | -- |
+| AddSdtRevEnd | 0x26ae78 | -- |
+| AddSmartTagStart | 0x26af9c | -- |
+| AddSmartTagEnd | 0x26b0b0 | -- |
+| AttachMathContentItem | 0x26b1e4 | -- |
+| DetachMathContentItem | 0x26b2dc | -- |
+| GetType | 0x26a308 | -- |
+
+---
+
+## 12. kso-side: Math DOM Classes
+
+### 12.1 Two-layer architecture
+
+**Reading layer** (`WmlMathXxx` classes in kso, around `0x57e800`):
+- `WmlMathPara` -- represents `<m:oMathPara>`, has `MakeMathParaPr()`, `MakeContents()`
+- `WmlMathAcc`, `WmlMathArg`, `WmlMathBar`, `WmlMathBox`, `WmlMathRun`, etc.
+- Each has a `MakeXxxPr()` factory for its property sub-element
+- These are pure DOM/reader objects -- they parse XML and produce a tree
+
+**Core layer** (`KOMathXxx` classes in kso, around `0x10e0000`):
+- `KOMathNary` -- n-ary operator (summation, integral, etc.)
+  - `Init(IKOMathMgr*, GCPRange*, GCPRange*, GCPRange*)` at `0x10edb4c`
+  - `GetElement()`, `GetSub()`, `GetSup()`, `GetChar()`, `SetChar()`, etc.
+- `KOMathBreak`, `KOMathBreaks`, `KOMathEditEnv`, `KOMathFunction`
+- Interface: `IKOMathMgr` -- the math manager interface used throughout
+
+**Utility functions** (in `omath::` namespace):
+- `omath::addFunction(IKOMathMgr*, IKOMath*, int, OMathFunctionType, ...)` at `0x10fb430`
+- `omath::insertMathArg(IKOMathMgr*, int, uint, KPropertyBag*, IKOMath**)` at `0x10f9dd0`
+- `omath::matrixAddRow(IKOMathMgr*, IKOMathMat*, IKOMathArgs*)` at `0x10f9e70`
+- `omath::matrixAddCol(IKOMathMgr*, IKOMathMat*, uint)` at `0x10fa538`
+- `_CreateOMathArgs` at `0x10dad64`
+
+### 12.2 Flow: XML -> WmlMath -> KTxMathContents -> IKOMathMgr
+
+1. kso parses `<m:oMathPara>` XML, creates `WmlMathPara` tree
+2. wpsio `KTxMathContents` consumes the `WmlMathPara` via `AddMathXxx()` calls
+3. Each `AddMathXxx()` creates a `KTxMathContentItem` with a type tag
+4. At commit time, `KTxMathMgr` drains the content items and calls `IKOMathMgr` / `omath::` APIs to create the core math objects (`KOMathNary`, etc.)
+
+---
+
+## 13. kso-side: Drawing Service
+
+### 13.1 Entry points
+
+- `_CreateDrawingService2` at `0x9b6d7c` -- factory for the drawing subsystem
+- `_TerminateDrawingService2` at `0x9b6db8`
+- `DrawingFunctionHelperInstance()` at `0x9b08d4`
+
+### 13.2 Shape conversion utilities
+
+- `DmlConvertToKsoShapeType` at `0x9b03f4` -- converts DML shape type to KSO internal enum
+- `OplConvertToKsoShapeType` at `0x9b0368` -- converts OPL shape type
+- `IsVmlShapes(oldapi::KsoShapeRange*)` at `0x9a2204` -- checks if shapes are VML
+
+### 13.3 ksodrawing namespace classes
+
+Key classes in `ksodrawing::`:
+- `AbstractCanvas` -- drawing canvas base, `init(IKDrawingDataMgr*)`, `GetDrawingDataMgr()`
+- `DrawingSession` -- manages shape selection, absolute positioning
+- `GraphicHandler` -- `ReadSubElements(tag, XmlRoAttr*, DrawingCallback*, vector<AbstractShape*>&)`
+- `ShapeVisual` -- rendering, `renderSelf()`, `needEmulation()`, `createRenderer()`
+- `TransformFill`, `TransformLine`, `TransformColor`, `TransformInk`, `TransformOleobj` -- shape property transforms
+- `TransformCanvas` -- `write4Dml()`, `write4Wml()` (export-side, but shows structure)
+
+### 13.4 VML legacy support
+
+- `_domdgio_CreateLegacyDgDomExporter(IKDrawingCanvas*, IKDgDomClientIntepret*, IKVmlIOMediaPool*, vml::ILegacyDgCallback**)` at `0x64c510`
+- `_domgdio_CreateLegacyDefSpDomAcceptor(IKDrawingDataMgr*, IKMediaManage*, IKDgDomAdaptor*, vml::ILegacyDgCallback**)` at `0x64c4b0`
+
+### 13.5 WmlDrawing (kso DOM)
+
+- `WmlDrawing::WmlDrawing()` at `0x6479b4`
+- `WmlDrawing::MakeAnchor()` at `0x647a14` -- creates anchor (floating) drawing wrapper
+- `WmlDrawing::MakeInline()` at `0x647ab4` -- creates inline drawing wrapper
+- `DmlPicture::GetNvPicDrawingPr()` at `0x639c0c` / `MakeNvPicDrawingPr()` at `0x639c14`
+
+---
+
+## 14. Chart Template Import
+
+Follows the same pattern as MetroBlob:
+
+```
+// 0x26053c
+int KTxDocumentImporter::BeginChartTemplateImport() {
+    KDxMetroBlobDocument* blob = new(0x38) KDxMetroBlobDocument(
+        this->importModeContext, this
+    );
+    this->pasteOrDropHelper = blob;
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    imp->PrepareForImport();  // same as BeginMetroImport
+}
+
+// 0x260590
+int KTxDocumentImporter::EndChartTemplateImport() {
+    KTxDrawingImporter* imp = this->_GetDrawingImporter();
+    imp->EndImport(1);
+    this->_ReleaseImportModeHelper();
+}
+```
+
+---
+
+## 15. TextBox Content Import
+
+```
+// 0x261e60 -- stub! Returns immediately
+void KTxDocumentImporter::ImportTxbxContent(IWpsTxbxContent*) {
+    return;  // No-op in this base class
+}
+```
+
+Textbox content is handled via `EnterDocument(TxSubdocType, int)` at `0x261e64`, which creates a sub-document context for textbox content import and pushes it onto the document stack.
+
+---
+
+## 16. Summary of Import Dispatch Architecture
+
+```
+KTxDocumentImporter
+  |
+  +-- _GetDrawingImporter() -> KTxDrawingImporter (0x38 bytes)
+  |     |
+  |     +-- drawingHelper (0x350 bytes) -- shape data accumulator
+  |     +-- vmlPicHandler (0x48 bytes)  -- VML picture iteration
+  |     +-- shapeCallback (0x10 bytes)  -- bridge to import functions
+  |     +-- mediaManager  (0x20 bytes)  -- media file management
+  |     |
+  |     +-- vtable slots:
+  |           [0] ImportShape(WmlDrawing*)           -- main DML/VML entry
+  |           [1] ImportVmlShape(KVmlPicture*)       -- VML specific
+  |           [7] ImportDmlShape(DmlShape*, ...)     -- DML specific
+  |
+  +-- _GetMathMgr() -> KTxMathMgr (0x278 bytes)
+  |     |
+  |     +-- 8 ring-buffer queues for math content items
+  |     +-- notifyReceiver for text-stream events
+  |
+  +-- _GetCoreMathMgr() -> IKOMathMgr* (from core doc provider)
+  |
+  +-- Import paths:
+        |
+        +-- BeginMetroImport -> PrepareForImport -> ImportMetroBlob -> EndMetroImport
+        |     Uses: _GetDrawingImporter, drawingHelper[0x300], _ImportDmlShape
+        |
+        +-- BeginGvmlPaste -> PasteGvml -> EndGvmlPaste
+        |     Uses: _GetDrawingImporter, _GetCoreMathMgr, ImportDmlShapeForGvml
+        |
+        +-- BeginChartTemplateImport -> ... -> EndChartTemplateImport
+        |     Same pattern as MetroBlob
+        |
+        +-- Math import: KTxMathContents::AddMathXxx() factory methods
+              -> accumulate KTxMathContentItem list
+              -> KTxMathMgr drains via IKOMathMgr/omath:: APIs
+```

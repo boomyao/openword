@@ -14,24 +14,70 @@
 ## Latest Technical Position (2026-04-06)
 
 - macOS arm64 binary is now the primary analysis surface (radare2).
+- **TypeScript implementation progress:**
+  - 15 fixture cases (fx-001 through fx-015)
+  - IR types: 21 run properties, bookmarks, hyperlinks, drawings (inline+anchor),
+    revisions, SDT, math, structured fields, formatting revisions
+  - Field collector: 32-entry type map, aggregates begin/separate/end
+  - Table IR: structured properties for table/row/cell
+  - SDT: SdtBlockIR as a BlockIR variant with recursive content
 - Complete import chain recovered:
   - `WordMainPart::Read(WmlContentCallBack*)` — kso reads OOXML
   - `WmlContentCallBack::*` — 40 document-level + ~60 inline-level methods
   - `KTxDocumentImporter::*` — ~150 exported methods, 36 sub-importer getters
-- **Complete 9-phase import lifecycle recovered:**
-  1. Construction → 2. BeginImport → 3. Settings → 4. Theme →
-  5. Metadata → 6. Fonts → 7. Styles+Numbering → 8. Body →
-  9. Post-body → 10. EndImport cleanup
+- **Complete 26-phase import orchestrator recovered** (see `native-orchestrator-phase-order.md`):
+  - Pre-import → BeginImport → Meta → DocProt → EmbedFonts → RSIDs →
+    CustomXmlSchema → FontTable → Styles → DefaultShape → Comments →
+    DrawingIds → Settings → CompatFlags → Body → ConnectorRules →
+    BackgroundShape → AssocProperties → Macros → CommandBar → EndImport
+  - Second orchestrator for paste/insert/part-time import also recovered
+  - Glossary sub-import uses nested KTxDocumentImporter cycle
 - **Vertical slices closed to implementation-grade pseudocode:**
-  - Numbering: reader (Numbering/AbstractNum/Num/Lvl/LvlOverride),
+  - **Style importer:** 13-phase orchestrator at 0x278bf0, IKStyle vtable (23 methods),
+    KTxStyleImporter 0x220 bytes with 12 RB-trees and 3 property bag sets,
+    dual style type encoding (styleType vs linkageType), two-stage flush
+  - **Paragraph/run import:** KTxParagraph layout (vtable+propbag+runvector+style),
+    KTxRun layout (type+propbag+subvector), ImportParagraph full pseudocode,
+    17-type run element dispatch, 45-case sub-element dispatch,
+    50+ property bag constants, DifRunPropFromHistory (8476 bytes),
+    DifParaPropFromHistory (3340 bytes)
+  - **Section/settings import:** KTxSectionImporter 0x18 bytes, KTxSection 0x28 bytes,
+    DoImportSection 992-byte worker, bitmask property reading, 6 mandatory
+    section property IDs, KTxSettingsImporter 0x98 bytes, _DoImportSettings
+    2560-byte worker with 60+ settings properties, 24+ compatibility flags,
+    compat mode cached at [importer+0x1A0]
+  - **Numbering:** reader (Numbering/AbstractNum/Num/Lvl/LvlOverride),
     importer (KTxNumbering, two-pass inside ImportStyles)
-  - Fields: FLT enum (9 values), 95-entry instruction lookup table,
+  - **Fields:** FLT enum (9 values), 95-entry instruction lookup table,
     field marker lifecycle, form field properties
-  - Drawing/Math: KTxDrawingImporter, DML/VML dispatch, OMML hierarchy
-  - Revision/Bookmark/Comment: run element type codes, 4-filter IKReadIterator
-    hierarchy, bookmark/comment/footnote managers with vtable layouts
-- **KTxDocumentImporter field offset map:** ~50 fields from 0x00 to 0x1d0
+  - **Drawing/Math:** KTxDrawingImporter 0x38 bytes, KTxDgDrawingHelper 0x350 bytes,
+    DML/VML dispatch, OMML hierarchy, 13 call sites
+  - **Revision/Bookmark/Comment:** manager initialization in BeginImport,
+    8 manager offsets on KTxDocumentImporter, exception manager 0x168 bytes
+    with 8 slots, run element type codes, IKReadIterator hierarchy
+  - **Font import:** TxFontFamilyName 0x82a bytes, 9-stage substitution pipeline,
+    KTxFontsImporterBase at +0x120 (two variants: KTxFontsImporter/KTxDocFontsImporter),
+    theme font encoding (bits 0-1=script, 16-17=type), charset constants,
+    KPropertyBag internal structure (sparse bitmap-indexed array)
+  - **Header/footer/footnote/endnote:** TxSubdocType enum (0-6), text stream stack
+    (deque-based push/pop), SubdocContext 0x50 bytes, EnterDocument/LeaveDocument
+    pseudocode, KTxFootEndnoteImporter 0x50 bytes (3 concrete variants),
+    _KDxHeaderFooter callback consumer, section prop IDs 0xDB-0xE2 for hdr/ftr rIds,
+    WmlContentCallBack vtable slots +0xC8 through +0x128, complete EndImport
+    cleanup sequence (11 steps)
+- **Consolidated cross-reference documents:**
+  - `property-bag-dictionary.md` — 170+ property bag hex constants mapped to OOXML
+  - `document-importer-layout.md` — Complete KTxDocumentImporter field map + hierarchy
+- **KTxDocumentImporter field offset map:** ~60 fields from 0x00 to 0x1d0
 - **Key RTTI families fully mapped:** KDx*, KTx*, KFld*, filter hierarchy
+  - **Table import:** 6 lifecycle methods (EnterTable/LeaveTable/EnterRow/LeaveRow/
+    EnterCell/LeaveCell) all delegate through ParagraphContext vtable,
+    WmlTable/WmlTableRow/WmlTableCell kso-side layouts, ImportTable dispatcher
+    (0x17a718), row processor (0x17aec0, 444 bytes), cell processor (0x17b1f0),
+    DifRowPropFromHistory (0x2a01e8, 1280 bytes), floating table (text frame)
+    handling, IsNeedImportTable gate (628 bytes), table style resolution
+    (0xe000006e), vMerge tracking, recursive nested table support
+- **All major sub-importers now have implementation-grade analysis**
 - The metadata phase is no longer speculative:
   - `0x48b52b -> 0x4e7760 -> 0x4e8c72 -> KTxDocumentImporter::ImportMeta(...)`
 - The neighboring custom-ribbon branch is now materially closed:
