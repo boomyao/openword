@@ -106,23 +106,57 @@ Property keys use a structured format: `0xTTSSSIII` where:
 
 Base value: `0xe0000054` (from DifRowPropFromHistory at `0x2a01e8`)
 
-| Constant       | Computation          | OOXML Element / Attribute (inferred)  |
-|----------------|----------------------|---------------------------------------|
-| `0xe0000054`   | base                 | `w:tblPr` base / row base property    |
-| `0xe0000055`   | 0x55                 | Row/table property                    |
-| `0xe000005d`   | base OR 0x09         | Row property                          |
-| `0xe000005e`   | base OR 0x0a         | Row property                          |
-| `0xe000005f`   | base OR 0x0b         | Row property                          |
-| `0xe0000060`   | base + 0x0c          | Row property (border related?)        |
-| `0xe0000061`   | base + 0x0d          | Row property                          |
-| `0xe0000062`   | base + 0x0e          | Row property                          |
-| `0xe0000063`   | base + 0x0f          | Row property                          |
-| `0xe0000068`   | base + 0x14          | `w:trHeight` / composite              |
-| `0xe000006a`   | base + 0x16          | Row property                          |
-| `0xe000006b`   | base + 0x17          | Row property                          |
-| `0xe000006e`   | —                    | `w:tblStyle` (table style reference)  |
-| `0x69`         | (small int)          | Normal style fallback for table       |
-| `0x56`         | 'V' (small int)      | Border composite diff property        |
+### Table Properties
+
+| Constant       | Computation          | OOXML Element / Attribute              |
+|----------------|----------------------|----------------------------------------|
+| `0xe000006e`   | —                    | `w:tblStyle` (table style reference)   |
+| `0xe0000054`   | base                 | `w:tblW` type / table base property    |
+| `0x69`         | (small int)          | Normal style fallback for table        |
+
+### Row Properties
+
+| Constant       | Computation          | OOXML Element / Attribute              |
+|----------------|----------------------|----------------------------------------|
+| `0xe0000055`   | literal 'U'          | Row type / `w:cantSplit` alternate     |
+| `0xe000005d`   | base \| 0x09         | `w:jc` (row justification)             |
+| `0xe000005e`   | base \| 0x0a         | `w:wBefore` (grid-before width)        |
+| `0xe000005f`   | base \| 0x0b         | `w:wAfter` (grid-after width)          |
+| `0xe0000060`   | base + 0x0c          | Row border left                        |
+| `0xe0000061`   | base + 0x0d          | Row border right                       |
+| `0xe0000062`   | base + 0x0e          | `w:tblHeader` (repeat as header row)   |
+| `0xe0000063`   | base + 0x0f          | `w:cantSplit` (no row split across pages)|
+| `0xe0000068`   | base + 0x14          | `w:trHeight` (row height composite)    |
+| `0xe000006a`   | base + 0x16          | Default cell margin top                |
+| `0xe000006b`   | base + 0x17          | Default cell margin bottom             |
+| `0x56`         | 'V' (small int)      | Conditional formatting / shading (8-slot struct) |
+
+### Cell Properties (serialized by TxSerialCellProp at `0xadec4`)
+
+These are serialized as named elements via ISerialAcceptor, not as
+hex-keyed property bag constants. The string keys and their addresses:
+
+| String Key      | String Addr  | OOXML Element / Attribute              | Encoding          |
+|-----------------|-------------|----------------------------------------|--------------------|
+| `width`         | `0x33b709`  | `w:tcW` (cell width)                   | TableWidth: 2-bit type + 30-bit value |
+| `vertMerge`     | `0x33b70f`  | `w:vMerge` (vertical merge)            | uint8: 0=none, 1=restart, 2=continue |
+| `border`        | `0x33b719`  | `w:tcBorders` (cell borders)           | 8-direction struct (top/left/bottom/right/insideH/insideV/tl2br/tr2bl) |
+| `innerMargin`   | `0x33b720`  | `w:tcMar` (cell margins)               | 4 ints: top/left/bottom/right |
+| `textDirection`  | `0x33b72c`  | `w:textDirection`                      | int                |
+| `vertAlign`     | `0x33b73a`  | `w:vAlign` (vertical alignment)        | int                |
+| `autoWrap`      | `0x33b744`  | `w:noWrap` (inverse: auto wrap)        | bool               |
+| `diagonals`     | `0x33b54b`  | `w:tl2br` / `w:tr2bl` (diagonal borders)| struct: FirstPoint, SecondPoint, Border |
+
+### Cell Property Masker Bits (cellPrMainObj at cellPr+0x10)
+
+| Bit | Has Property             | Value Offset |
+|-----|--------------------------|-------------|
+| 0   | width (TableWidth)       | via +0x18 obj |
+| 2   | first int prop           | +0x14       |
+| 3   | style reference          | +0x1c       |
+| 4   | vertMerge                | +0x24 (byte)|
+| 5   | secondary width value    | +0x2c       |
+| 6   | shading                  | +0x34 (int) |
 
 ## Section Properties (small-int IDs)
 
@@ -345,4 +379,4 @@ From hdr/ftr/footnote analysis:
 - `native-revision-vertical-slice.md` — Exception/bookmark/comment manager offsets
 - `native-font-vertical-slice.md` — Font import pipeline, KPropertyBag internals
 - `native-hdrftr-footnote-vertical-slice.md` — Text stream stack, subdoc context, hdr/ftr/fn/en
-- `native-table-vertical-slice.md` — Table import lifecycle, row/cell property constants
+- `native-table-vertical-slice.md` — Table import lifecycle, row/cell property constants, cell serialization keys, TableWidth encoding, vMerge encoding, grid calculation, border/margin serialization

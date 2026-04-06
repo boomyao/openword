@@ -7,6 +7,10 @@ This document records the reverse-engineered structure and pseudocode for the
 **table import** subsystem of WPS Office's .docx importer, recovered from the
 macOS arm64 binary using radare2.
 
+**Revision 2** -- expanded with cell property serialization, exact property bag
+constant IDs, vMerge encoding, grid calculation algorithm, border/margin
+serialization, second callback import path, and `TableWidth` encoding.
+
 ---
 
 ## 1. Table Import Entry Points
@@ -719,3 +723,552 @@ void KTxPropertyHelper::SetTableStyleToPropertyBag(
 | `0x003ae0f8` | `WmlTableRow::GetTblRowPr() const`                         |
 | `0x003ae100` | `WmlTableRow::GetFirstCell() const`                        |
 | `0x003ae1a8` | `WmlTableCell::GetTblCellPr() const`                       |
+| `0x000adec4` | `TxSerialCellProp` (cell property serializer entry)        |
+| `0x000ae2ac` | `TxSerialTableRow` (row property serializer entry)         |
+| `0x000adf50` | Cell property serializer inner (824 bytes)                 |
+| `0x000af144` | Cell width serializer (TableWidth)                         |
+| `0x000af214` | Cell border serializer (8-direction)                       |
+| `0x000af3b4` | Cell inner margin serializer (4-direction)                 |
+| `0x000af4f4` | Cell diagonal border serializer                            |
+| `0x000ae340` | Single border element serializer                           |
+| `0x00205a40` | Second table import path (callback-based)                  |
+| `0x00205b54` | Callback table finalization + LeaveTable                   |
+| `0x00230b3c` | Callback table grid builder                                |
+| `0x00224d8c` | Callback table property setter                             |
+
+---
+
+## 14. Cell Property Serialization (TxSerialCellProp)
+
+### 14.1 Cell Property Serializer Entry
+
+**Address:** `0x000adec4` (100 bytes)
+
+```
+// Address: 0x000adec4
+int TxSerialCellProp(CellContainer* cellCtx, ISerialAcceptor* acceptor) {
+    KPropertyBag* bag = cellCtx->propBag;  // [x0]
+    if (bag) bag->AddRef();   // vtable[0x08]
+
+    // Serialize all cell properties
+    SerializeCellProperties(&localCtx, acceptor);  // 0x0adf50
+
+    if (bag) bag->Release();  // vtable[0x10]
+    return 0;
+}
+```
+
+### 14.2 Cell Property Serializer Inner Function
+
+**Address:** `0x000adf50` (824 bytes)
+
+This function serializes all cell properties from the parsed WmlTableCell
+property objects. The property bag root is at `[ctx + 0x00]`, and sub-objects
+are accessed through offset chains.
+
+**Property object tree** (from `[propBag->data]`):
+
+```
+[+0x10]  cellPrMainObj     (masker byte at [+0x00])
+[+0x18]  cellPrSecondObj   (masker byte at [+0x00])
+[+0x20]  cellGridSpanObj   (masker byte at [+0x00])
+[+0x28]  cellBorderObj     (masker byte at [+0x00])
+```
+
+**Masker bits for cellPrMainObj (offset 0x10)**:
+
+| Bit | Meaning                     | Value Offset  |
+|-----|-----------------------------|---------------|
+| 0   | has width (TableWidth)      | (from `[+0x18]` object) |
+| 2   | has first int prop          | `+0x14`       |
+| 3   | has style reference         | `+0x1c`       |
+| 4   | has vertMerge attribute     | `+0x24` (byte)|
+| 5   | has secondary width value   | `+0x2c`       |
+| 6   | has shading at +0x34        | `+0x34` (int) |
+
+**Masker bits for cellPrSecondObj (offset 0x18)**:
+
+| Bit | Meaning                     | Value Offset  |
+|-----|-----------------------------|---------------|
+| 0   | has cellWidth/width data    | `+0x04`       |
+| 1   | has gridSpan at +0x0c       | `+0x0c`       |
+| 2   | has extended field at +0x14 | `+0x14`       |
+| 5   | has vMerge indicator        | `+0x2c`       |
+| 6   | has conditional vMerge      | `+0x34`       |
+| 7   | has extended merge at +0x3c | `+0x3c`       |
+
+**Cell property serialization order**:
+
+```
+1. width        -> SerializeCellWidth()     [0xaf144] using string "width" @ 0x33b709
+2. vertMerge    -> SetIntProp()             using string "vertMerge" @ 0x33b70f
+3. border       -> SerializeCellBorders()   [0xaf214] using string "border" @ 0x33b719
+4. innerMargin  -> SerializeCellMargins()   [0xaf3b4] using string "innerMargin" @ 0x33b720
+5. textDirection-> SetIntProp()             using string "textDirection" @ 0x33b72c
+6. vertAlign    -> SetIntProp()             using string "vertAlign" @ 0x33b73a
+7. autoWrap     -> SetBoolProp()            using string "autoWrap" @ 0x33b744
+8. diagonals    -> SerializeDiagonals()     [0xae41c] using string (0x33b54b)
+9. cell margins -> SerializeCellMarginBlock() [0xaf3b4]
+10. shading     -> SetIntProp()             at [cellPrMain + 0x34]
+11. secondary   -> SetIntProp()             at [cellPrMain + 0x2c]
+```
+
+### 14.3 Cell Width (TableWidth) Encoding
+
+**Address:** `0x000af144` (172 bytes)
+
+The `TableWidth` structure is a single 32-bit integer encoding both type and
+value:
+
+```cpp
+// Address: 0x000af144
+void SerializeCellWidth(char* name, uint32_t* rawWidth, ISerialAcceptor* acc) {
+    if (name) {
+        acc->BeginElement(name);     // vtable[0xa0]
+    }
+    acc->EndAttributes();            // vtable[0x10]
+
+    uint32_t raw = *rawWidth;
+
+    // Width type: top 2 bits
+    uint32_t wType = raw >> 30;              // lsr w2, w8, 0x1e
+    acc->SetIntProp("type", wType, 0);       // vtable[0x80], key @ 0x33b517
+
+    // Width value: bottom 30 bits
+    uint32_t wVal = raw & 0x3FFFFFFF;        // and w2, w8, 0x3fffffff
+    acc->SetIntProp("width", wVal, 0);       // vtable[0x70], key @ 0x33b709
+
+    acc->EndElement();               // vtable[0x18]
+}
+```
+
+**Width type values** (top 2 bits of the 32-bit word):
+- `0` = auto (`w:type="auto"`)
+- `1` = dxa / twips (`w:type="dxa"`)
+- `2` = pct / fiftieths of a percent (`w:type="pct"`)
+- `3` = nil (`w:type="nil"`)
+
+The `TableWidth` constructor is imported at `0x2e9708`.
+
+### 14.4 Cell Border Serialization
+
+**Address:** `0x000af214` (380 bytes)
+
+Borders are serialized as up to 8 individual border elements. Each non-null
+border pointer is dispatched to `sym.func.000ae340` (single border serializer):
+
+| Border Name | String Address | OOXML Element         |
+|-------------|---------------|-----------------------|
+| `top`       | `0x33b6bc`    | `w:top`               |
+| `left`      | `0x33b6c0`    | `w:left` / `w:start`  |
+| `bottom`    | `0x33b6c5`    | `w:bottom`            |
+| `right`     | `0x33b6cc`    | `w:right` / `w:end`   |
+| `insideH`   | `0x33b6d2`    | `w:insideH`           |
+| `insideV`   | `0x33b6da`    | `w:insideV`           |
+| `tl2Br`     | `0x33b757`    | `w:tl2br` (diagonal)  |
+| `tr2Bl`     | `0x33b75d`    | `w:tr2bl` (diagonal)  |
+
+The function first calls `acc->BeginElement(name)` if a border group name
+is provided, then iterates each border direction. If the border pointer is
+non-null, it calls `sym.func.000ae340` to serialize the individual border
+(line style, color, size, space).
+
+### 14.5 Cell Inner Margin Serialization
+
+**Address:** `0x000af3b4` (284 bytes)
+
+Cell margins are serialized as 4 integer values:
+
+```cpp
+// Address: 0x000af3b4
+void SerializeCellMargins(char* name, int* top, int* left,
+                          int* bottom, int* right,
+                          ISerialAcceptor* acc) {
+    if (!top && !left && !bottom && !right) return;
+
+    if (name) acc->BeginElement(name);  // vtable[0xa0]
+    acc->EndAttributes();               // vtable[0x10]
+
+    if (top)    acc->SetIntProp("top",    *top,    0);  // key @ 0x33b6bc
+    if (left)   acc->SetIntProp("left",   *left,   0);  // key @ 0x33b6c0
+    if (bottom) acc->SetIntProp("bottom", *bottom, 0);  // key @ 0x33b6c5
+    if (right)  acc->SetIntProp("right",  *right,  0);  // key @ 0x33b6cc
+
+    acc->EndElement();                  // vtable[0x18]
+}
+```
+
+### 14.6 Diagonal Border Serialization
+
+**Address:** `0x000af4f4` (160 bytes)
+
+Each diagonal has three sub-properties:
+
+```cpp
+// Address: 0x000af4f4
+void SerializeDiagonal(char* name, DiagonalBorder* diag, ISerialAcceptor* acc) {
+    if (name) acc->BeginElement(name);  // vtable[0xa0]
+    acc->EndAttributes();               // vtable[0x10]
+
+    SerializeBorderRef("FirstPoint",  diag + 0x00, acc);  // key @ 0x33b763
+    SerializeBorderRef("SecondPoint", diag + 0x08, acc);  // key @ 0x33b76e
+    SerializeSingleBorder("Border",   diag + 0x10, acc);  // key @ 0x33b77a
+
+    acc->EndElement();                  // vtable[0x18]
+}
+```
+
+---
+
+## 15. Vertical Merge (vMerge) Logic
+
+### 15.1 vMerge Property Encoding
+
+The `vertMerge` value is read from the cell property sub-object at offset
+`[cellPrMainObj + 0x24]` when masker bit 4 is set.
+
+**Encoding** (uint8_t at offset 0x24):
+
+| Value | OOXML Meaning                                    |
+|-------|--------------------------------------------------|
+| 0     | No vMerge attribute (cell is not vertically merged) |
+| 1     | `w:vMerge val="restart"` (start of merge group) |
+| 2     | `w:vMerge` or `w:vMerge val="continue"` (continuation) |
+
+The masker check at `0xadfa4`:
+```
+tbz w10, 4, skip      // bit 4 = has vertMerge
+ldr w2, [x9, 0x24]    // read vertMerge byte (zero-extended)
+```
+
+### 15.2 vMerge in the Serializer
+
+From `TxSerialCellProp` inner function at `0xadfb0`:
+```cpp
+if (cellPrMain && (cellPrMain->masker & (1 << 4))) {
+    uint8_t vMergeVal = *(uint8_t*)(cellPrMain + 0x24);
+    acc->SetIntProp("vertMerge", vMergeVal, 0);
+    // string key "vertMerge" at 0x33b70f
+}
+```
+
+### 15.3 vMerge in the Grid Pre-Pass
+
+During the grid calculation (0x17a940), vertically merged cells still
+contribute their gridSpan to the cumulative column count. The pre-pass reads
+the gridSpan at `[cellPr+0x28]+0x0c` regardless of vMerge state, ensuring
+grid columns align across merged rows:
+
+```cpp
+// At 0x17aa04-0x17aa20
+void* propChain = *(ptr*)(cellElem + 0x18);  // cell properties
+if (!propChain) continue;
+void* gridSpanObj = *(ptr*)(propChain + 0x28);
+if (!gridSpanObj) continue;
+uint8_t bits = *(uint8_t*)gridSpanObj;
+if (!(bits & 0x02)) continue;   // bit 1 = has gridSpan
+uint32_t span = *(uint32_t*)(gridSpanObj + 0x0c);
+cumulativeSpan += span;
+```
+
+---
+
+## 16. Grid Calculation Algorithm
+
+### 16.1 SetupTableGridVectors (0x17a940, 1256 bytes)
+
+This function performs a pre-pass over all rows and cells to build two
+parallel `std::vector<uint16_t>` arrays used during the import:
+
+```cpp
+void SetupTableGridVectors(WmlTableContainer* tbl) {
+    void** rowBegin = *(void***)(tbl + 0x08);
+    void** rowEnd   = *(void***)(tbl + 0x10);
+    uint32_t rowCount = (rowEnd - rowBegin);  // pointer count
+
+    // Two vectors of uint16_t, each reserved to rowCount capacity
+    vector<uint16_t> gridWidths;   // sp + 0x38, tracks column widths
+    vector<uint16_t> cellSpans;    // sp + 0x20, tracks cumulative gridSpan
+
+    gridWidths.reserve(rowCount);  // 0x17b420
+    cellSpans.reserve(rowCount);   // 0x17b420
+
+    uint32_t globalRowIdx = 0;
+
+    for (uint64_t r = 0; r < rowCount; r++) {
+        WmlTableRow* row = rowBegin[r];
+        KPropertyBag* rowPr = *(KPropertyBag**)(row + 0x30);
+        if (!rowPr) continue;
+
+        void** childBegin = *(void***)(row + 0x10);
+        void** childEnd   = *(void***)(row + 0x18);
+        uint32_t childCount = (childEnd - childBegin);
+        if (childCount == 0) continue;
+
+        globalRowIdx++;
+        uint16_t cumSpan = 0;
+
+        for (uint64_t c = 0; c < childCount; c++) {
+            void* cellElem = childBegin[c];
+            if (!cellElem) continue;
+            void* cellPr = *(void**)(cellElem + 0x18);
+            if (!cellPr) continue;
+            void* gridObj = *(void**)(cellPr + 0x28);
+            if (!gridObj) continue;
+            uint8_t mask = *(uint8_t*)gridObj;
+            if (!(mask & 0x02)) continue;
+            cumSpan += *(uint32_t*)(gridObj + 0x0c);
+        }
+
+        // Read table-level grid info from rowPr
+        void* tblGrid = *(void**)(rowPr + 0x70);
+        if (tblGrid && (*(uint8_t*)tblGrid & 0x20)) {
+            uint16_t width = *(uint16_t*)(tblGrid + 0x2c);
+            gridWidths.push_back(width);
+        }
+
+        cellSpans.push_back(cumSpan);
+    }
+
+    // Phase 2: Find minimum values across all rows
+    if (cellSpans.empty()) return;
+
+    int16_t minWidth = *min_element(gridWidths);   // signed comparison via sxth
+    int16_t minSpan  = *min_element(cellSpans);    // signed comparison via sxth
+
+    // Phase 3: Normalize grid columns using the minimums
+    // The min values become the base unit for grid column calculation.
+    // Columns are divided proportionally based on the minimum span.
+    // ... (remaining normalization at 0x17ac24+) ...
+}
+```
+
+### 16.2 Grid Data Types
+
+The grid uses `int16_t` (signed half-word) comparisons throughout, as
+evidenced by `sxth` (sign-extend half-word) and `ldrsh` (load signed
+half-word) instructions. This allows negative values to represent special
+layout modes (e.g., percentage widths stored as negative twip values).
+
+---
+
+## 17. Row Property Constants (Extended)
+
+### 17.1 DifRowPropFromHistory Constants (0x2a01e8)
+
+This function diffs row properties between current and previous rows,
+emitting only changed properties. The base value is `0xe0000054`:
+
+```asm
+mov  w21, 0x54          ; 'T'
+movk w21, 0xe000, lsl 16  ; w21 = 0xe0000054
+```
+
+| Constant       | Computation       | Inferred OOXML Property              |
+|----------------|-------------------|--------------------------------------|
+| `0xe0000068`   | base + 0x14       | `w:trHeight` (row height)            |
+| `0xe0000054`   | base              | `w:tblW` type / row base property    |
+| `0xe0000062`   | base + 0x0e       | `w:tblHeader` (repeat as header)     |
+| `0xe0000063`   | base + 0x0f       | `w:cantSplit` (no row split)         |
+| `0xe0000060`   | base + 0x0c       | Row border left                      |
+| `0xe0000061`   | base + 0x0d       | Row border right                     |
+| `0xe0000055`   | literal 'U'       | Row type / cantSplit alternate       |
+| `0xe000005d`   | base \| 0x09      | `w:jc` (row justification)           |
+| `0xe000005f`   | base \| 0x0b      | `w:wAfter` (grid-after width)        |
+| `0xe000005e`   | base \| 0x0a      | `w:wBefore` (grid-before width)      |
+| `0xe000006a`   | base + 0x16       | Default cell margin top              |
+| `0xe000006b`   | base + 0x17       | Default cell margin bottom           |
+| `0xe0000056`   | literal 'V'       | Conditional formatting / shading     |
+
+### 17.2 Conditional Formatting Property (0xe0000056)
+
+The `0xe0000056` property stores an 8-slot structure (iterated at 0x2a04a0
+with stride 0x0c bytes). The 8 slots correspond to the `w:tblLook`
+conditional format types:
+
+| Slot | Conditional Type        |
+|------|-------------------------|
+| 0    | firstRow                |
+| 1    | lastRow                 |
+| 2    | firstColumn             |
+| 3    | lastColumn              |
+| 4    | band1Vert               |
+| 5    | band2Vert               |
+| 6    | band1Horz               |
+| 7    | band2Horz               |
+
+The bitfield at `[propObj + 0x00]` indicates which slots are populated.
+Each slot's data is accessed at `[propObj + 4 + slotIdx * 8]`.
+
+---
+
+## 18. Second Table Import Path (Callback-Based)
+
+### 18.1 Entry: 0x205a40
+
+This path is used when the WmlContentCallBack delivers table data rather
+than the native XML reader path:
+
+```cpp
+// Address: 0x00205a40
+void ImportTableViaCallback(KTxDocumentImporter* self,
+                            WmlTable* wmlTable,
+                            KPropertyBag* tblPropBag) {
+    // Increment table nesting counter at [self + 0x2d8]
+    self->IncrementTableNesting();   // add x0, x0, 0x2d8 -> 0x2073f0
+
+    // Get or create table import context at [self + 0x238]
+    TableImportContext* ctx = GetOrCreateTableCtx(self);  // 0x205ac8
+    //   if null: allocate 0x20 bytes, init via 0x224a70
+    //   store at [self + 0x238]
+
+    // Setup table properties with style resolution
+    ctx->SetupTableProperties(wmlTable, 1);  // 0x224d8c
+
+    // Ensure table state object at [self + 0x278]
+    if (!self->tableState) {
+        self->tableState = operator_new(0x20);
+        memset(self->tableState, 0, 0x20);
+        // structure: [+0x00] ptr, [+0x08..0x10] pair, [+0x18] ptr
+    }
+
+    // Build grid and process
+    self->tableState->BuildGrid();   // 0x230b3c
+
+    // Enter table scope
+    self->EnterTable(tblPropBag);    // 0x2624e8
+}
+```
+
+### 18.2 Finalization: 0x205b54
+
+```cpp
+// Address: 0x00205b54
+void FinalizeTableViaCallback(KTxDocumentImporter* self, WmlTable* wmlTable) {
+    // Decrement table nesting at [self + 0x2d8]
+    self->DecrementTableNesting();   // 0x207c9c
+
+    // Get table context
+    TableImportContext* ctx = GetOrCreateTableCtx(self);
+
+    // Finalize row/cell processing
+    ctx->FinalizeTableRows(wmlTable, 1);  // 0x224f54
+
+    // Ensure table state
+    if (!self->tableState) { /* same allocation as above */ }
+
+    // Process final grid state
+    self->tableState->Finalize();    // 0x230c60
+
+    // Leave table scope (tail-call)
+    self->LeaveTable();              // 0x2625e4
+}
+```
+
+### 18.3 Callback Dispatcher Grid Check (0x22ab00)
+
+Within the large callback dispatcher (0x227474, 27504 bytes), the table
+property iteration uses this pattern:
+
+```asm
+mov  w25, 6
+movk w25, 0xe000, lsl 16    ; w25 = 0xe0000006
+
+; Loop over property array with stride 0x0c:
+ldr  w9, [x8, x23]          ; load property tag
+and  w9, w9, 0xf0000000     ; extract high nibble
+orr  w20, w9, w24            ; combine with running offset
+sub  w9, w20, 0xd            ; check range [0x0d..0x11]
+cmp  w9, 4
+ccmp w20, w25, 4, hs         ; also check if == 0xe0000006
+```
+
+This reveals that property IDs 0xe000000d through 0xe0000011 and
+0xe0000006 are checked during table property iteration in the callback path.
+
+---
+
+## 19. GetOfficialTableDefCellVertMargin
+
+**Address:** `0x002645f0` (120 bytes)
+
+Returns the default vertical cell margin from document settings:
+
+```cpp
+int64_t KTxDocumentImporter::GetOfficialTableDefCellVertMargin() {
+    void* settings = *(ptr*)(this + 0x10);  // document settings
+    if (!settings) return 0;
+
+    MVariant result;
+    result.init();
+
+    // Query property 0x19 from settings via vtable[0x18/8]
+    int status = settings->vtable[3](settings, 0x19, nullptr, &result);
+
+    if (status < 0) { MVariantClear(&result); return 0; }
+
+    uint16_t varType = result.type;  // ldrh
+    if (varType != 0x1a) { MVariantClear(&result); return 0; }
+
+    int64_t margin = *(int64_t*)(result.data + 0x30);
+    MVariantClear(&result);
+    return margin;
+}
+```
+
+---
+
+## 20. Updated Complete Import Flow
+
+```
+1. [kso] Parser encounters <w:tbl> in document body
+2. [kso] WmlContents::AddTable() [0x566464]:
+   - allocates content element (0x10 bytes, type=0x0a)
+   - allocates WmlTable (0x18 bytes) via WmlTable::WmlTable() [0x57875c]
+   - appends to content vector
+3. [kso] WmlTableRow / WmlTableCell objects built during parsing
+   - WmlTableRow holds: cell vector, content vector, rowPr at +0x30
+   - WmlTableCell holds: content vector, cellPr at +0x18
+
+4. [kso->wpsio] Content callback dispatches to ImportTable
+
+PATH A (native XML reader):
+  5a. ImportTable dispatcher (0x17a718)
+  6a. IsNeedImportTable() gate (0x261fc8)
+  7a. SetupTableGridVectors() pre-pass (0x17a940):
+      - Builds two uint16_t vectors: gridWidths, cellSpans
+      - Reads gridSpan from [cellPr+0x28]+0x0c for each cell
+      - Reads grid width from [rowPr+0x70]+0x2c for each row
+      - Finds min values for grid normalization
+  8a. EnterTable(tblPropBag) -> ParagraphContext vtable[+0x10]
+
+PATH B (WmlContentCallBack):
+  5b. ImportTableViaCallback (0x205a40)
+  6b. Increments nesting counter at [importer + 0x2d8]
+  7b. Gets/creates TableImportContext at [importer + 0x238]
+  8b. Sets up table properties with style resolution (0x224d8c)
+  9b. Gets/creates table state at [importer + 0x278]
+  10b. EnterTable(tblPropBag)
+
+COMMON (both paths):
+  11. For each row:
+      a. InitRowContext (0x17c500)
+      b. ProcessRowGridAssignments (0x17b07c)
+      c. FindFloatingTableParagraph (0x17bb60)
+         -> EnterTextFrameForTable (0x262740) if floating
+      d. EnterRow(rowPr) -> ParagraphContext vtable[+0x20]
+      e. For each cell:
+         - UpdateCellGridIndex (0x17b130)
+         - EnterCell(cellPr) -> ParagraphContext vtable[+0x30]
+         - For each content:
+           type 0: ImportParagraph() (0x2609e0)
+           type 1: ImportTable() [RECURSIVE] (0x17a718)
+         - LeaveCell() -> ParagraphContext vtable[+0x38]
+         - FinalizeCellGridIndex (0x17b2a8)
+      f. GetOrCreateRowParagraph (0x17a7dc, allocates 0x38 bytes)
+         -> AddParagraphEnd if empty (0x28ed7c)
+      g. LeaveRow(trailPara) -> ParagraphContext vtable[+0x28]
+      h. LeaveTextFrameForTable (0x2627e0) if floating
+
+  12. LeaveTable() -> ParagraphContext vtable[+0x18]
+```
