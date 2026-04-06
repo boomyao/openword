@@ -6,6 +6,7 @@
     "styleCount": 0,
     "numberingCount": 1,
     "fontCount": 0,
+    "fieldCount": 0,
     "commentCount": 0,
     "footnoteCount": 0,
     "endnoteCount": 0,
@@ -90,6 +91,7 @@
       ]
     }
   ],
+  "fields": [],
   "comments": [],
   "footnotes": [],
   "endnotes": [],

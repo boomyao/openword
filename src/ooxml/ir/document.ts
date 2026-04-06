@@ -41,6 +41,12 @@ export interface ParagraphPropertiesIR {
   keepLines?: boolean;
   pageBreakBefore?: boolean;
   sectionProperties?: SectionPropertiesIR;
+  pPrChange?: PropertyChangeIR;
+}
+
+export interface PropertyChangeIR {
+  author?: string;
+  date?: string;
 }
 
 export interface RunPropertiesIR {
@@ -48,15 +54,42 @@ export interface RunPropertiesIR {
   bold?: boolean;
   italic?: boolean;
   underline?: string;
+  strike?: boolean;
+  dstrike?: boolean;
   color?: string;
+  highlight?: string;
   fontAscii?: string;
   fontEastAsia?: string;
+  fontHAnsi?: string;
+  fontCs?: string;
   fontSizeHalfPoint?: number;
+  fontSizeCsHalfPoint?: number;
+  smallCaps?: boolean;
+  allCaps?: boolean;
+  vanish?: boolean;
+  vertAlign?: string;
+  spacing?: number;
+  lang?: string;
+  rtl?: boolean;
+  rPrChange?: PropertyChangeIR;
 }
 
-export interface DrawingPlaceholderIR {
-  description?: string;
+export interface HyperlinkIR {
   relationshipId?: string;
+  anchor?: string;
+  tooltip?: string;
+}
+
+export interface DrawingIR {
+  type: "inline" | "anchor";
+  description?: string;
+  name?: string;
+  relationshipId?: string;
+  extentCx?: number;
+  extentCy?: number;
+  wrapType?: string;
+  positionH?: { relativeFrom?: string; offset?: number };
+  positionV?: { relativeFrom?: string; offset?: number };
 }
 
 export interface RunIR {
@@ -71,7 +104,10 @@ export interface RunIR {
   commentEndIds?: string[];
   footnoteIds?: string[];
   endnoteIds?: string[];
-  drawing?: DrawingPlaceholderIR;
+  hyperlink?: HyperlinkIR;
+  drawing?: DrawingIR;
+  math?: MathIR;
+  revision?: RevisionInfoIR;
   unsupportedNodes?: UnsupportedNodeIR[];
 }
 
@@ -80,26 +116,57 @@ export interface ParagraphIR {
   text: string;
   runs: RunIR[];
   properties: ParagraphPropertiesIR;
+  bookmarks: BookmarkIR[];
   commentIds: string[];
   footnoteIds: string[];
   endnoteIds: string[];
   unsupportedNodes?: UnsupportedNodeIR[];
 }
 
-export interface TableCellIR {
-  blocks: BlockIR[];
+export interface TablePropertiesIR {
+  style?: string;
+  width?: number;
+  widthType?: string;
+  layout?: string;
+  look?: string;
+  jc?: string;
+  indentTwip?: number;
+  cellSpacingTwip?: number;
+}
+
+export interface TableRowPropertiesIR {
+  heightTwip?: number;
+  heightRule?: string;
+  isHeader?: boolean;
+  cantSplit?: boolean;
+  jc?: string;
+}
+
+export interface TableCellPropertiesIR {
+  width?: number;
+  widthType?: string;
   gridSpan?: number;
   verticalMerge?: string;
+  verticalAlign?: string;
+  shading?: string;
+  textDirection?: string;
+  noWrap?: boolean;
+}
+
+export interface TableCellIR {
+  blocks: BlockIR[];
+  properties?: TableCellPropertiesIR;
 }
 
 export interface TableRowIR {
   cells: TableCellIR[];
+  properties?: TableRowPropertiesIR;
 }
 
 export interface TableIR {
   kind: "table";
   rows: TableRowIR[];
-  properties?: Record<string, string>;
+  properties?: TablePropertiesIR;
 }
 
 export interface UnsupportedBlockIR {
@@ -107,7 +174,23 @@ export interface UnsupportedBlockIR {
   node: UnsupportedNodeIR;
 }
 
-export type BlockIR = ParagraphIR | TableIR | UnsupportedBlockIR;
+export interface SdtPropertiesIR {
+  alias?: string;
+  tag?: string;
+  lock?: string;
+  id?: number;
+  placeholder?: string;
+  dataBinding?: string;
+  sdtType?: string;
+}
+
+export interface SdtBlockIR {
+  kind: "sdt";
+  properties: SdtPropertiesIR;
+  blocks: BlockIR[];
+}
+
+export type BlockIR = ParagraphIR | TableIR | SdtBlockIR | UnsupportedBlockIR;
 
 export interface PartDocumentIR {
   partName: string;
@@ -168,6 +251,36 @@ export interface ThemeDefinitionIR {
   minorLatinFont?: string;
 }
 
+export interface RevisionInfoIR {
+  type: "insert" | "delete" | "formatChange";
+  id?: string;
+  author?: string;
+  date?: string;
+}
+
+export interface BookmarkIR {
+  id: string;
+  name: string;
+  columnFirst?: number;
+  columnLast?: number;
+}
+
+export interface MathElementIR {
+  type: string;
+  text?: string;
+  children?: MathElementIR[];
+}
+
+export interface MathIR {
+  elements: MathElementIR[];
+}
+
+export interface FieldIR {
+  instruction: string;
+  fieldType?: string;
+  result?: string;
+}
+
 export interface CommentIR {
   id: string;
   author?: string;
@@ -210,6 +323,7 @@ export interface DocumentIR {
   numbering: NumberingDefinitionIR[];
   fontTable: FontDefinitionIR[];
   theme: ThemeDefinitionIR | null;
+  fields: FieldIR[];
   comments: CommentIR[];
   footnotes: NoteIR[];
   endnotes: NoteIR[];

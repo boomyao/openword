@@ -6,6 +6,7 @@
     "styleCount": 2,
     "numberingCount": 1,
     "fontCount": 2,
+    "fieldCount": 0,
     "commentCount": 0,
     "footnoteCount": 0,
     "endnoteCount": 0,
@@ -162,7 +163,7 @@
         {
           "kind": "table",
           "properties": {
-            "tblStyle": "TableGrid"
+            "style": "TableGrid"
           },
           "rows": [
             {
@@ -186,7 +187,9 @@
                   ]
                 },
                 {
-                  "gridSpan": 2,
+                  "properties": {
+                    "gridSpan": 2
+                  },
                   "blocks": [
                     {
                       "kind": "paragraph",
@@ -211,6 +214,7 @@
       ]
     }
   ],
+  "fields": [],
   "comments": [],
   "footnotes": [],
   "endnotes": [],

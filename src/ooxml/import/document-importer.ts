@@ -10,6 +10,7 @@ import { readFontTablePart } from "../word/readers/font-table-reader";
 import { readFooterPart } from "../word/readers/footer-reader";
 import { readHeaderPart } from "../word/readers/header-reader";
 import { readNotesPart } from "../word/readers/notes-reader";
+import { collectFields } from "../word/readers/field-collector";
 import { readNumberingPart } from "../word/readers/numbering-reader";
 import { readSettingsPart } from "../word/readers/settings-reader";
 import { readStylesPart } from "../word/readers/styles-reader";
@@ -94,6 +95,7 @@ export async function importDocxPackage(
       mainPart: mainDocument.partName,
       settings: settingsXml ? readSettingsPart(settingsXml, resolvedOptions) : null,
       sections: mainDocument.document.sections,
+      fields: collectFields(mainDocument.document.sections),
       styles: stylesXml ? readStylesPart(stylesXml, resolvedOptions) : [],
       numbering: numberingXml ? readNumberingPart(numberingXml, resolvedOptions) : [],
       fontTable: fontTableXml ? readFontTablePart(fontTableXml, resolvedOptions) : [],

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <!-- Paragraph with inserted text -->
+    <w:p>
+      <w:r>
+        <w:t>Original text </w:t>
+      </w:r>
+      <w:ins w:id="1" w:author="Alice" w:date="2026-04-01T10:00:00Z">
+        <w:r>
+          <w:t>inserted by Alice</w:t>
+        </w:r>
+      </w:ins>
+    </w:p>
+
+    <!-- Paragraph with deleted text -->
+    <w:p>
+      <w:r>
+        <w:t>Keep this </w:t>
+      </w:r>
+      <w:del w:id="2" w:author="Bob" w:date="2026-04-02T14:30:00Z">
+        <w:r>
+          <w:delText>remove this</w:delText>
+        </w:r>
+      </w:del>
+    </w:p>
+
+    <!-- Paragraph with mixed insert/delete -->
+    <w:p>
+      <w:del w:id="3" w:author="Alice" w:date="2026-04-03T09:00:00Z">
+        <w:r>
+          <w:delText>old word</w:delText>
+        </w:r>
+      </w:del>
+      <w:ins w:id="4" w:author="Alice" w:date="2026-04-03T09:00:00Z">
+        <w:r>
+          <w:t>new word</w:t>
+        </w:r>
+      </w:ins>
+    </w:p>
+
+    <!-- Unrevised paragraph -->
+    <w:p>
+      <w:r>
+        <w:t>No changes here</w:t>
+      </w:r>
+    </w:p>
+
+    <w:sectPr/>
+  </w:body>
+</w:document>

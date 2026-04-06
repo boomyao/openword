@@ -40,10 +40,26 @@ function snapshotRun(run: RunIR) {
             bold: run.properties.bold,
             italic: run.properties.italic,
             underline: run.properties.underline,
+            strike: run.properties.strike,
+            dstrike: run.properties.dstrike,
             color: run.properties.color,
+            highlight: run.properties.highlight,
             fontAscii: run.properties.fontAscii,
             fontEastAsia: run.properties.fontEastAsia,
+            fontHAnsi: run.properties.fontHAnsi,
+            fontCs: run.properties.fontCs,
             fontSizeHalfPoint: run.properties.fontSizeHalfPoint,
+            fontSizeCsHalfPoint: run.properties.fontSizeCsHalfPoint,
+            smallCaps: run.properties.smallCaps,
+            allCaps: run.properties.allCaps,
+            vanish: run.properties.vanish,
+            vertAlign: run.properties.vertAlign,
+            spacing: run.properties.spacing,
+            lang: run.properties.lang,
+            rtl: run.properties.rtl,
+            rPrChange: run.properties.rPrChange
+              ? omitUndefinedFields({ ...run.properties.rPrChange })
+              : undefined,
           })
         : undefined,
     breakType: run.breakType,
@@ -54,7 +70,22 @@ function snapshotRun(run: RunIR) {
     commentEndIds: run.commentEndIds,
     footnoteIds: run.footnoteIds,
     endnoteIds: run.endnoteIds,
-    drawing: run.drawing,
+    hyperlink: run.hyperlink ? omitUndefinedFields({ ...run.hyperlink }) : undefined,
+    drawing: run.drawing
+      ? omitUndefinedFields({
+          type: run.drawing.type,
+          description: run.drawing.description,
+          name: run.drawing.name,
+          relationshipId: run.drawing.relationshipId,
+          extentCx: run.drawing.extentCx,
+          extentCy: run.drawing.extentCy,
+          wrapType: run.drawing.wrapType,
+          positionH: run.drawing.positionH ? omitUndefinedFields({ ...run.drawing.positionH }) : undefined,
+          positionV: run.drawing.positionV ? omitUndefinedFields({ ...run.drawing.positionV }) : undefined,
+        })
+      : undefined,
+    math: run.math,
+    revision: run.revision ? omitUndefinedFields({ ...run.revision }) : undefined,
     unsupportedNodes: run.unsupportedNodes?.map(snapshotUnsupportedNode),
   });
 }
@@ -74,8 +105,12 @@ function snapshotBlock(block: BlockIR): unknown {
               keepLines: block.properties.keepLines,
               pageBreakBefore: block.properties.pageBreakBefore,
               sectionProperties: block.properties.sectionProperties,
+              pPrChange: block.properties.pPrChange
+                ? omitUndefinedFields({ ...block.properties.pPrChange })
+                : undefined,
             })
           : undefined,
+      bookmarks: block.bookmarks.length > 0 ? block.bookmarks : undefined,
       commentIds: block.commentIds,
       footnoteIds: block.footnoteIds,
       endnoteIds: block.endnoteIds,
@@ -87,15 +122,24 @@ function snapshotBlock(block: BlockIR): unknown {
   if (block.kind === "table") {
     return omitUndefinedFields({
       kind: block.kind,
-      properties: block.properties,
-      rows: block.rows.map((row) => ({
-        cells: row.cells.map((cell) =>
-          omitUndefinedFields({
-            gridSpan: cell.gridSpan,
-            verticalMerge: cell.verticalMerge,
-            blocks: cell.blocks.map(snapshotBlock),
-          })),
-      })),
+      properties: block.properties ? omitUndefinedFields({ ...block.properties }) : undefined,
+      rows: block.rows.map((row) =>
+        omitUndefinedFields({
+          properties: row.properties ? omitUndefinedFields({ ...row.properties }) : undefined,
+          cells: row.cells.map((cell) =>
+            omitUndefinedFields({
+              properties: cell.properties ? omitUndefinedFields({ ...cell.properties }) : undefined,
+              blocks: cell.blocks.map(snapshotBlock),
+            })),
+        })),
+    });
+  }
+
+  if (block.kind === "sdt") {
+    return omitUndefinedFields({
+      kind: block.kind,
+      properties: omitUndefinedFields({ ...block.properties }),
+      blocks: block.blocks.map(snapshotBlock),
     });
   }
 
@@ -141,6 +185,7 @@ export function createDocumentSnapshot(document: DocumentIR) {
       styleCount: document.styles.length,
       numberingCount: document.numbering.length,
       fontCount: document.fontTable.length,
+      fieldCount: document.fields.length,
       commentCount: document.comments.length,
       footnoteCount: document.footnotes.length,
       endnoteCount: document.endnotes.length,
@@ -203,6 +248,13 @@ export function createDocumentSnapshot(document: DocumentIR) {
       properties: section.properties,
       blocks: section.blocks.map(snapshotBlock),
     })),
+    fields: document.fields.map((field) =>
+      omitUndefinedFields({
+        instruction: field.instruction,
+        fieldType: field.fieldType,
+        result: field.result,
+      }),
+    ),
     comments: document.comments.map(snapshotComment),
     footnotes: document.footnotes.map(snapshotNote),
     endnotes: document.endnotes.map(snapshotNote),

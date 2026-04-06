@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <!-- Run with formatting change revision -->
+    <w:p>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:rPrChange w:id="10" w:author="Alice" w:date="2026-04-01T12:00:00Z">
+            <w:rPr/>
+          </w:rPrChange>
+        </w:rPr>
+        <w:t>Made bold by Alice</w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Paragraph with paragraph property change -->
+    <w:p>
+      <w:pPr>
+        <w:jc w:val="center"/>
+        <w:pPrChange w:id="11" w:author="Bob" w:date="2026-04-02T09:00:00Z">
+          <w:pPr>
+            <w:jc w:val="left"/>
+          </w:pPr>
+        </w:pPrChange>
+      </w:pPr>
+      <w:r><w:t>Centered by Bob (was left)</w:t></w:r>
+    </w:p>
+
+    <w:sectPr/>
+  </w:body>
+</w:document>

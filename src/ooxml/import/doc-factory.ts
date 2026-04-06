@@ -1,6 +1,7 @@
 import type {
   CommentIR,
   DocumentIR,
+  FieldIR,
   FontDefinitionIR,
   NoteIR,
   PartDocumentIR,
@@ -20,6 +21,7 @@ export interface CreateDocumentIRArgs {
   numbering?: NumberingDefinitionIR[];
   fontTable?: FontDefinitionIR[];
   theme?: ThemeDefinitionIR | null;
+  fields?: FieldIR[];
   comments?: CommentIR[];
   footnotes?: NoteIR[];
   endnotes?: NoteIR[];
@@ -40,6 +42,7 @@ export function createEmptyDocumentIR(mainPart: string): DocumentIR {
     numbering: [],
     fontTable: [],
     theme: null,
+    fields: [],
     comments: [],
     footnotes: [],
     endnotes: [],
@@ -59,6 +62,7 @@ export function createDocumentIR(args: CreateDocumentIRArgs): DocumentIR {
     numbering: args.numbering ?? [],
     fontTable: args.fontTable ?? [],
     theme: args.theme ?? null,
+    fields: args.fields ?? [],
     comments: args.comments ?? [],
     footnotes: args.footnotes ?? [],
     endnotes: args.endnotes ?? [],

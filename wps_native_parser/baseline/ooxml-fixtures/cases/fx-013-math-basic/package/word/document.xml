@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+  <w:body>
+    <!-- Inline fraction -->
+    <w:p>
+      <w:r><w:t>The formula is </w:t></w:r>
+      <m:oMath>
+        <m:f>
+          <m:fPr><m:type m:val="bar"/></m:fPr>
+          <m:num><m:r><m:t>a + b</m:t></m:r></m:num>
+          <m:den><m:r><m:t>c</m:t></m:r></m:den>
+        </m:f>
+      </m:oMath>
+    </w:p>
+
+    <!-- Display math paragraph with radical -->
+    <w:p>
+      <m:oMathPara>
+        <m:oMath>
+          <m:rad>
+            <m:radPr><m:degHide m:val="on"/></m:radPr>
+            <m:deg/>
+            <m:e><m:r><m:t>x + 1</m:t></m:r></m:e>
+          </m:rad>
+        </m:oMath>
+      </m:oMathPara>
+    </w:p>
+
+    <!-- Superscript equation -->
+    <w:p>
+      <m:oMath>
+        <m:sSup>
+          <m:e><m:r><m:t>x</m:t></m:r></m:e>
+          <m:sup><m:r><m:t>2</m:t></m:r></m:sup>
+        </m:sSup>
+      </m:oMath>
+    </w:p>
+
+    <w:sectPr/>
+  </w:body>
+</w:document>

@@ -6,6 +6,7 @@
     "styleCount": 0,
     "numberingCount": 0,
     "fontCount": 0,
+    "fieldCount": 3,
     "commentCount": 0,
     "footnoteCount": 0,
     "endnoteCount": 0,
@@ -103,6 +104,12 @@
         {
           "kind": "paragraph",
           "text": "Bookmarked text",
+          "bookmarks": [
+            {
+              "id": "0",
+              "name": "myBookmark"
+            }
+          ],
           "commentIds": [],
           "footnoteIds": [],
           "endnoteIds": [],
@@ -115,6 +122,23 @@
           ]
         }
       ]
+    }
+  ],
+  "fields": [
+    {
+      "instruction": "PAGE",
+      "fieldType": "PAGE",
+      "result": "1"
+    },
+    {
+      "instruction": "NUMPAGES",
+      "fieldType": "NUMPAGES",
+      "result": "5"
+    },
+    {
+      "instruction": "HYPERLINK \"https://example.com\"",
+      "fieldType": "HYPERLINK",
+      "result": "Example Link"
     }
   ],
   "comments": [],

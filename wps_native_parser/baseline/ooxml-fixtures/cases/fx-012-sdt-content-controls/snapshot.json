@@ -1,0 +1,106 @@
+{
+  "format": "docx",
+  "summary": {
+    "mainPart": "word/document.xml",
+    "sectionCount": 1,
+    "styleCount": 0,
+    "numberingCount": 0,
+    "fontCount": 0,
+    "fieldCount": 0,
+    "commentCount": 0,
+    "footnoteCount": 0,
+    "endnoteCount": 0,
+    "headerCount": 0,
+    "footerCount": 0,
+    "customXmlPartCount": 0,
+    "unsupportedNodeCount": 0
+  },
+  "metadata": {},
+  "settings": null,
+  "theme": null,
+  "fontTable": [],
+  "styles": [],
+  "numbering": [],
+  "sections": [
+    {
+      "sectionIndex": 0,
+      "properties": {
+        "headerReferences": [],
+        "footerReferences": []
+      },
+      "blocks": [
+        {
+          "kind": "sdt",
+          "properties": {
+            "alias": "Full Name",
+            "tag": "name_field",
+            "id": 12345,
+            "sdtType": "text"
+          },
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "text": "John Doe",
+              "commentIds": [],
+              "footnoteIds": [],
+              "endnoteIds": [],
+              "runs": [{ "kind": "run", "text": "John Doe", "tab": false }]
+            }
+          ]
+        },
+        {
+          "kind": "sdt",
+          "properties": {
+            "alias": "Department",
+            "tag": "dept",
+            "id": 12346,
+            "sdtType": "dropDownList"
+          },
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "text": "Engineering",
+              "commentIds": [],
+              "footnoteIds": [],
+              "endnoteIds": [],
+              "runs": [{ "kind": "run", "text": "Engineering", "tab": false }]
+            }
+          ]
+        },
+        {
+          "kind": "sdt",
+          "properties": {
+            "alias": "Description",
+            "lock": "sdtContentLocked"
+          },
+          "blocks": [
+            {
+              "kind": "paragraph",
+              "text": "First paragraph of description.",
+              "commentIds": [],
+              "footnoteIds": [],
+              "endnoteIds": [],
+              "runs": [{ "kind": "run", "text": "First paragraph of description.", "tab": false }]
+            },
+            {
+              "kind": "paragraph",
+              "text": "Second paragraph of description.",
+              "commentIds": [],
+              "footnoteIds": [],
+              "endnoteIds": [],
+              "runs": [{ "kind": "run", "text": "Second paragraph of description.", "tab": false }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fields": [],
+  "comments": [],
+  "footnotes": [],
+  "endnotes": [],
+  "headers": [],
+  "footers": [],
+  "customXmlParts": [],
+  "unsupportedNodes": []
+}

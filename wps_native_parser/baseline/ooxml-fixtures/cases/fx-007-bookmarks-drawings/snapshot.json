@@ -1,0 +1,131 @@
+{
+  "format": "docx",
+  "summary": {
+    "mainPart": "word/document.xml",
+    "sectionCount": 1,
+    "styleCount": 0,
+    "numberingCount": 0,
+    "fontCount": 0,
+    "fieldCount": 0,
+    "commentCount": 0,
+    "footnoteCount": 0,
+    "endnoteCount": 0,
+    "headerCount": 0,
+    "footerCount": 0,
+    "customXmlPartCount": 0,
+    "unsupportedNodeCount": 0
+  },
+  "metadata": {},
+  "settings": null,
+  "theme": null,
+  "fontTable": [],
+  "styles": [],
+  "numbering": [],
+  "sections": [
+    {
+      "sectionIndex": 0,
+      "properties": {
+        "headerReferences": [],
+        "footerReferences": []
+      },
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "Chapter 1",
+          "bookmarks": [
+            {
+              "id": "0",
+              "name": "_GoBack"
+            },
+            {
+              "id": "1",
+              "name": "chapter1"
+            }
+          ],
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "Chapter 1",
+              "properties": {
+                "bold": true
+              },
+              "tab": false
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start of cross-paragraph bookmark",
+          "bookmarks": [
+            {
+              "id": "2",
+              "name": "crossParagraph"
+            }
+          ],
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "Start of cross-paragraph bookmark",
+              "tab": false
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "text": "End of bookmark. ",
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "End of bookmark. ",
+              "tab": false
+            },
+            {
+              "kind": "run",
+              "text": "",
+              "tab": false,
+              "drawing": {
+                "type": "inline",
+                "description": "A sample image",
+                "name": "Picture 1",
+                "relationshipId": "rId1",
+                "extentCx": 914400,
+                "extentCy": 914400
+              }
+            }
+          ]
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plain paragraph",
+          "commentIds": [],
+          "footnoteIds": [],
+          "endnoteIds": [],
+          "runs": [
+            {
+              "kind": "run",
+              "text": "Plain paragraph",
+              "tab": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fields": [],
+  "comments": [],
+  "footnotes": [],
+  "endnotes": [],
+  "headers": [],
+  "footers": [],
+  "customXmlParts": [],
+  "unsupportedNodes": []
+}
