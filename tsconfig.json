@@ -1,9 +1,9 @@
 {
-  "include": ["src/ooxml/**/*", "test.ts"],
+  "include": ["src/ooxml/**/*", "src/viewer/**/*", "test.ts"],
   "exclude": ["reverse", "node_modules"],
   "compilerOptions": {
     // Environment setup & latest features
-    "lib": ["ESNext"],
+    "lib": ["ESNext", "DOM"],
     "target": "ESNext",
     "module": "Preserve",
     "moduleDetection": "force",
