@@ -9,6 +9,9 @@
 | [SVG_RENDERER_REVERSE.md](SVG_RENDERER_REVERSE.md) | Complete SVG renderer reverse engineering (Canvas2D-over-SVG, text pipeline, caching) |
 | [GLYPH_SYSTEM_REVERSE.md](GLYPH_SYSTEM_REVERSE.md) | Glyph/measurement system, property dispatch tables, style system |
 | [MODULE_DEPENDENCIES.md](MODULE_DEPENDENCIES.md) | Cross-chunk module dependency graph |
+| [DOCUMENT_MODEL_REVERSE.md](DOCUMENT_MODEL_REVERSE.md) | Document model layer (text stream, property tables, sections, fields, events) |
+| [SHARED_MODULES_REVERSE.md](SHARED_MODULES_REVERSE.md) | 18 universal shared modules forming the rendering API surface |
+| [STANDALONE_VIEWER_ARCHITECTURE.md](STANDALONE_VIEWER_ARCHITECTURE.md) | Architecture plan for standalone DOCX→SVG viewer |
 
 ## Chunk Files
 
