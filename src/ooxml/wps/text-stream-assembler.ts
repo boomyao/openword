@@ -46,6 +46,14 @@ import type { FontTableLookup } from "./font-table-builder";
 // Range collector — accumulates range data during text stream assembly
 // ---------------------------------------------------------------------------
 
+/** A deferred textbox whose blocks need to be emitted in a subdoc region. */
+interface PendingTextbox {
+  anchorRange: WpsAnchorRange;
+  blocks: import("../ir/document").BlockIR[];
+  /** "main" = textBox region; "hf" = headerTextBox region */
+  region: "main" | "hf";
+}
+
 export interface CollectedRanges {
   bookmarks: WpsBookmarkRange[];
   comments: WpsCommentRange[];
@@ -58,6 +66,7 @@ export interface CollectedRanges {
   endnoteBodies: WpsSubdocRange[];
   fields: WpsFieldRange[];
   headersFooters: WpsHdrFtrRange[];
+  textboxBodies: WpsSubdocRange[];
 }
 
 function createCollectedRanges(): CollectedRanges {
@@ -73,6 +82,7 @@ function createCollectedRanges(): CollectedRanges {
     endnoteBodies: [],
     fields: [],
     headersFooters: [],
+    textboxBodies: [],
   };
 }
 
@@ -95,6 +105,8 @@ class TextStreamBuilder {
 
   // Field tracking
   private fieldBeginPos: number | undefined;
+  private fieldSepPos: number | undefined;
+  private fieldInstrText = "";
 
   get pos(): number {
     return this.length;
@@ -156,13 +168,21 @@ class TextStreamBuilder {
   /** Insert a field begin char (\x13) */
   appendFieldBegin(chpx?: WpsChpxPropBag): void {
     this.fieldBeginPos = this.length;
+    this.fieldSepPos = undefined;
+    this.fieldInstrText = "";
     this.parts.push("\x13");
     this.length += 1;
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
   }
 
+  /** Append field instruction text (between begin and separate) */
+  appendFieldInstrText(text: string): void {
+    this.fieldInstrText += text;
+  }
+
   /** Insert a field separate char (\x14) */
   appendFieldSeparate(chpx?: WpsChpxPropBag): void {
+    this.fieldSepPos = this.length;
     this.parts.push("\x14");
     this.length += 1;
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
@@ -175,11 +195,21 @@ class TextStreamBuilder {
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
 
     if (this.fieldBeginPos !== undefined) {
+      // Extract field type from instruction text (first word after leading space)
+      const instr = this.fieldInstrText.trim();
+      const fieldType = instr.split(/\s+/)[0] || "";
+      const sepOffset = this.fieldSepPos !== undefined
+        ? this.fieldSepPos - this.fieldBeginPos
+        : -1;
       const range: WpsFieldRange = {
         pos: this.fieldBeginPos,
         len: this.length - this.fieldBeginPos,
+        fieldType: fieldType || undefined,
+        separatorOffset: sepOffset >= 0 ? sepOffset : undefined,
       };
       this.fieldBeginPos = undefined;
+      this.fieldSepPos = undefined;
+      this.fieldInstrText = "";
       return range;
     }
     return undefined;
@@ -539,6 +569,12 @@ interface ProcessContext {
   bookmarkNames: Map<string, string>;
   /** Auto-incrementing shape ID counter for drawings */
   nextShapeId: { value: number };
+  /** Auto-incrementing textbox refId counter */
+  nextTextboxRefId: { value: number };
+  /** Collected textbox drawings whose blocks need subdoc region processing */
+  pendingTextboxes: PendingTextbox[];
+  /** Current region being processed: "main" or "hf" (header/footer) */
+  currentRegion: "main" | "hf";
 }
 
 function processBlocks(blocks: BlockIR[], ctx: ProcessContext): void {
@@ -609,6 +645,11 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
       }
     }
 
+    // Track field instruction text (between begin and separate)
+    if (run.fieldInstruction) {
+      builder.appendFieldInstrText(run.fieldInstruction);
+    }
+
     // Hyperlink: open field on first run, then just emit text for subsequent runs
     if (run.hyperlink && !run.fieldCharType) {
       if (!activeHyperlink) {
@@ -618,6 +659,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
           : run.hyperlink.relationshipId ?? "";
         builder.appendFieldBegin({ special: true });
         builder.appendText(` HYPERLINK ${url} `, {});
+        builder.appendFieldInstrText(` HYPERLINK ${url} `);
         builder.appendFieldSeparate({ special: true });
       }
       // Emit the visible text of the hyperlink run
@@ -630,11 +672,12 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     if (run.drawing) {
       const d = run.drawing;
       ctx.nextShapeId.value++;
+      const hasTextbox = !!(d.textboxBlocks && d.textboxBlocks.length > 0);
       const shapeData: WpsAnchorRange["shapeData"] = {
         shapeId: ctx.nextShapeId.value,
         name: d.name,
-        shapeType: 75,        // msosptPictureFrame
-        shapeTreeType: 0,
+        shapeType: hasTextbox ? 202 : 75,  // 202=msosptTextBox, 75=msosptPictureFrame
+        shapeTreeType: ctx.currentRegion === "hf" ? 2 : 0,
         lock: 0,
         flags: 0,
       };
@@ -643,6 +686,16 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
           extentCx: d.extentCx ?? 0,
           extentCy: d.extentCy ?? 0,
         };
+      }
+      // Store textbox body padding on shapeData for the layout engine
+      if (hasTextbox) {
+        const tbp = d.textboxBodyProperties;
+        const sd = shapeData as Record<string, unknown>;
+        // Default OOXML bodyPr insets: left/right=91440 (1"), top/bottom=45720 (0.5")
+        sd.leftPadding = tbp?.paddingLeftEmu ?? 91440;
+        sd.topPadding = tbp?.paddingTopEmu ?? 45720;
+        sd.rightPadding = tbp?.paddingRightEmu ?? 91440;
+        sd.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
       }
       // Carry image data URL for the init-data-builder to create the shape object
       if (d.imageDataUrl) {
@@ -654,20 +707,30 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
       }
 
       if (d.type === "anchor") {
-        const pos = builder.appendDrawingAnchor(chpx);
-        const HREL: Record<string, number> = { margin: 0, page: 1, column: 2, character: 3, leftMargin: 4, rightMargin: 5 };
-        const VREL: Record<string, number> = { margin: 0, page: 1, paragraph: 2, line: 3, topMargin: 4, bottomMargin: 5 };
-        const WRAP: Record<string, number> = { none: 3, square: 0, tight: 1, topAndBottom: 4, behind: 3, inFrontOf: 3 };
-        const anchorData: WpsAnchorRange["anchorData"] = {
-          horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
-          vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
-          horzAlign: 0,
-          vertAlign: 0,
-          relHorzPos: d.positionH?.offset ?? 0,
-          relVertPos: d.positionV?.offset ?? 0,
-          wrapMode: d.wrapType ? (WRAP[d.wrapType] ?? 3) : 3,
-        };
-        ranges.anchors.push({ pos, len: 1, shapeData, anchorData });
+          const pos = builder.appendDrawingAnchor(chpx);
+          const HREL: Record<string, number> = { margin: 0, page: 1, column: 2, character: 3, leftMargin: 4, rightMargin: 5 };
+          const VREL: Record<string, number> = { margin: 0, page: 1, paragraph: 2, line: 3, topMargin: 4, bottomMargin: 5 };
+          const WRAP: Record<string, number> = { none: 3, square: 0, tight: 1, topAndBottom: 4, behind: 3, inFrontOf: 3 };
+          const anchorData: WpsAnchorRange["anchorData"] = {
+            horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
+            vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
+            horzAlign: 0,
+            vertAlign: 0,
+            relHorzPos: d.positionH?.offset ?? 0,
+            relVertPos: d.positionV?.offset ?? 0,
+            wrapMode: d.wrapType ? (WRAP[d.wrapType] ?? 3) : 3,
+          };
+          const anchorRange: WpsAnchorRange = { pos, len: 1, shapeData, anchorData };
+          ranges.anchors.push(anchorRange);
+
+          // Queue textbox content for later subdoc region processing
+          if (hasTextbox) {
+            ctx.pendingTextboxes.push({
+              anchorRange,
+              blocks: d.textboxBlocks!,
+              region: ctx.currentRegion,
+            });
+          }
       } else {
         const pos = builder.appendInlineAnchor(chpx);
         ranges.inlineAnchors.push({ pos, len: 1, shapeData, anchorData: {} });
@@ -794,6 +857,35 @@ function processComments(
 }
 
 // ---------------------------------------------------------------------------
+// Textbox region processor
+// ---------------------------------------------------------------------------
+
+function processTextboxRegion(
+  textboxes: PendingTextbox[],
+  ctx: ProcessContext,
+): void {
+  for (const tb of textboxes) {
+    ctx.nextTextboxRefId.value++;
+    const refId = ctx.nextTextboxRefId.value;
+    const start = ctx.builder.markPosition();
+    processBlocks(tb.blocks, ctx);
+    const end = ctx.builder.markPosition();
+    const bodyRange: WpsSubdocRange = { pos: start, len: end - start, refId };
+    ctx.ranges.textboxBodies.push(bodyRange);
+
+    // Tag the anchor's shapeData so the init-data-builder can emit hasTextbox + textRange
+    if (tb.anchorRange.shapeData) {
+      (tb.anchorRange.shapeData as Record<string, unknown>).hasTextbox = true;
+      (tb.anchorRange.shapeData as Record<string, unknown>).textRange = {
+        pos: start,
+        len: end - start,
+        refId,
+      };
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Main assembler
 // ---------------------------------------------------------------------------
 
@@ -815,7 +907,12 @@ export function assembleTextStream(
   const ranges = createCollectedRanges();
   const bookmarkNames = new Map<string, string>();
   const nextShapeId = { value: 0 };
-  const ctx: ProcessContext = { builder, fontLookup, ranges, bookmarkNames, nextShapeId };
+  const nextTextboxRefId = { value: 0 };
+  const pendingTextboxes: PendingTextbox[] = [];
+  const ctx: ProcessContext = {
+    builder, fontLookup, ranges, bookmarkNames, nextShapeId,
+    nextTextboxRefId, pendingTextboxes, currentRegion: "main",
+  };
   const subdocMap: Partial<WpsSubdocMap> = {};
 
   // 1. Main text body
@@ -840,6 +937,7 @@ export function assembleTextStream(
   subdocMap.footnote = { pos: fnStart, len: builder.markPosition() - fnStart };
 
   // 3. Headers/footers region
+  ctx.currentRegion = "hf";
   const hfStart = builder.markPosition();
   if (doc.headers.length > 0 || doc.footers.length > 0) {
     const headerRanges = processPartDocuments(doc.headers, ctx);
@@ -849,6 +947,7 @@ export function assembleTextStream(
     builder.appendParaMark(undefined, {});
   }
   subdocMap.headerFooter = { pos: hfStart, len: builder.markPosition() - hfStart };
+  ctx.currentRegion = "main";
 
   // 4. Macro region (always empty separator)
   const macroStart = builder.markPosition();
@@ -873,14 +972,24 @@ export function assembleTextStream(
   }
   subdocMap.endnote = { pos: enStart, len: builder.markPosition() - enStart };
 
-  // 7. Textbox region (empty for now)
+  // 7. Textbox region — process main-body textbox drawings
+  const mainTextboxes = pendingTextboxes.filter(t => t.region === "main");
   const tbStart = builder.markPosition();
-  builder.appendParaMark(undefined, {});
+  if (mainTextboxes.length > 0) {
+    processTextboxRegion(mainTextboxes, ctx);
+  } else {
+    builder.appendParaMark(undefined, {});
+  }
   subdocMap.textBox = { pos: tbStart, len: builder.markPosition() - tbStart };
 
-  // 8. Header textbox region (empty for now)
+  // 8. Header textbox region — process header/footer textbox drawings
+  const hfTextboxes = pendingTextboxes.filter(t => t.region === "hf");
   const htbStart = builder.markPosition();
-  builder.appendParaMark(undefined, {});
+  if (hfTextboxes.length > 0) {
+    processTextboxRegion(hfTextboxes, ctx);
+  } else {
+    builder.appendParaMark(undefined, {});
+  }
   subdocMap.headerTextBox = { pos: htbStart, len: builder.markPosition() - htbStart };
 
   return {

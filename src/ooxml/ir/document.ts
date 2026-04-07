@@ -151,6 +151,14 @@ export interface HyperlinkIR {
   tooltip?: string;
 }
 
+export interface TextboxBodyPropertiesIR {
+  paddingLeftEmu?: number;
+  paddingTopEmu?: number;
+  paddingRightEmu?: number;
+  paddingBottomEmu?: number;
+  verticalAlign?: string;
+}
+
 export interface DrawingIR {
   type: "inline" | "anchor";
   description?: string;
@@ -163,6 +171,10 @@ export interface DrawingIR {
   positionV?: { relativeFrom?: string; offset?: number };
   /** Base64 data URL of the embedded image (resolved from relationshipId). */
   imageDataUrl?: string;
+  /** Textbox content blocks (from wps:txbx > w:txbxContent). */
+  textboxBlocks?: BlockIR[];
+  /** Textbox body properties (from wps:bodyPr). */
+  textboxBodyProperties?: TextboxBodyPropertiesIR;
 }
 
 export interface RunIR {

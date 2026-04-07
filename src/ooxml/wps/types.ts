@@ -372,6 +372,7 @@ export interface WpsSectionRange {
 export interface WpsSubdocRange {
   pos: number;
   len: number;
+  refId?: number;
 }
 
 export interface WpsSubdocMap {
@@ -411,6 +412,8 @@ export interface WpsCommentBody {
 export interface WpsFieldRange {
   pos: number;
   len: number;
+  fieldType?: string;
+  separatorOffset?: number;
   data?: unknown;
 }
 

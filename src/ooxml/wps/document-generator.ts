@@ -407,7 +407,7 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
     endnote: ranges.endnotes,
     endnoteBody: ranges.endnoteBodies,
     field: ranges.fields,
-    textboxBody: [],
+    textboxBody: ranges.textboxBodies,
     headersFooters: ranges.headersFooters,
     contentControl: [],
     math: [],

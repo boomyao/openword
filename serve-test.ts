@@ -127,7 +127,7 @@ window.__owInitDataPromise=fetch("http://localhost:3210/init-data").then(functio
       var r=d.__objRefers[i];
       if(typeof r.parent==="number"){if(r.parent===OPS)r.parent=op;else{var p=m[r.parent];if(p)r.parent=p.data;}}
     }
-    var types1=["section","bookmark","comment","field"];
+    var types1=["section","bookmark","comment","field","headersFooters","textboxBody"];
     var types2=["anchor","inlineAnchor"];
     for(var vi=0;vi<d.versions.length;vi++){var v=d.versions[vi];for(var oi=0;oi<v.newObjs.length;oi++){
       var obj=v.newObjs[oi];var rc=obj.data&&obj.data.rangeClasses;
@@ -137,6 +137,8 @@ window.__owInitDataPromise=fetch("http://localhost:3210/init-data").then(functio
       }
       var ft=obj.data&&obj.data.fontTable;if(ft&&ft.fontsVectorId&&m[ft.fontsVectorId])d.__objRefers.push({parent:ft,field:"fonts",oid:ft.fontsVectorId});
     }}
+    // Section headerFooters refs (oddHeader/oddFooter) are kept as plain refId numbers.
+    // The SDK stores them in sepx and uses findRangeByRefId(refId) to resolve them.
     for(var vi=0;vi<d.versions.length;vi++){var v=d.versions[vi];for(var oi=0;oi<v.newObjs.length;oi++){
       var obj=v.newObjs[oi];
       if(obj.type===3&&obj.data&&Array.isArray(obj.data.childs)){var c=obj.data.childs;for(var ci=0;ci<c.length;ci++){var id=c[ci];if(typeof id==="number"&&m[id]){c[ci]=null;d.__objRefers.push({parent:c,index:ci,oid:id,isArr:true});}}}
@@ -207,6 +209,9 @@ window.__owInitDataPromise=fetch("http://localhost:3210/init-data").then(functio
           }
         }catch(e){console.warn("[ow] Image injection error:",e);}
         try{var ch=window.APP.view.workspace.canvasHandler;if(ch&&ch.onScroll)ch.onScroll();}catch(e){}
+        // Remove loading overlay — the SDK leaves it up because it expects
+        // a server-side "ready" signal that never comes when we block sync.
+        try{var lw=document.querySelector('.loading-wrap');var lm=document.querySelector('.loading-page-mask');if(lw)lw.style.display='none';if(lm)lm.style.display='none';console.log("[ow] Loading overlay removed");}catch(e){}
       }catch(e){console.error("[ow] Failed:",e);done=false;window.__owBlockSync=false;return orig(origData);}
     };
   }

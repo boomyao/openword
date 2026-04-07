@@ -2,6 +2,7 @@ import type {
   BlockIR,
   BookmarkIR,
   BorderDefIR,
+  DrawingIR,
   HeaderFooterReferenceIR,
   HyperlinkIR,
   MathElementIR,
@@ -17,6 +18,7 @@ import type {
   TabStopIR,
   TableCellIR,
   TableCellPropertiesIR,
+  TextboxBodyPropertiesIR,
   TableIR,
   TablePropertiesIR,
   TableRowIR,
@@ -497,7 +499,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           : undefined;
         const posH = anchorEl ? findDescendants(anchorEl, "positionH")[0] : undefined;
         const posV = anchorEl ? findDescendants(anchorEl, "positionV")[0] : undefined;
-        drawing = {
+        const drawingIR: DrawingIR = {
           type: anchorEl ? "anchor" : "inline",
           description: readStringAttribute(docProperties, "descr"),
           name: readStringAttribute(docProperties, "name"),
@@ -518,6 +520,31 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
               }
             : undefined,
         };
+        // Parse textbox content (wps:wsp > wps:txbx > w:txbxContent)
+        const wspNode = findDescendants(container ?? child, "wsp")[0];
+        if (wspNode) {
+          const txbxNode = findDescendants(wspNode, "txbx")[0];
+          const txbxContent = txbxNode ? findDescendants(txbxNode, "txbxContent")[0] : undefined;
+          if (txbxContent) {
+            drawingIR.textboxBlocks = readBlockList(txbxContent, context);
+          }
+          // Parse body properties (wps:bodyPr)
+          const bodyPrNode = findDescendants(wspNode, "bodyPr")[0];
+          if (bodyPrNode) {
+            const tbProps: TextboxBodyPropertiesIR = {};
+            const lIns = readIntegerAttribute(bodyPrNode, "lIns");
+            const tIns = readIntegerAttribute(bodyPrNode, "tIns");
+            const rIns = readIntegerAttribute(bodyPrNode, "rIns");
+            const bIns = readIntegerAttribute(bodyPrNode, "bIns");
+            if (lIns !== undefined) tbProps.paddingLeftEmu = lIns;
+            if (tIns !== undefined) tbProps.paddingTopEmu = tIns;
+            if (rIns !== undefined) tbProps.paddingRightEmu = rIns;
+            if (bIns !== undefined) tbProps.paddingBottomEmu = bIns;
+            tbProps.verticalAlign = readStringAttribute(bodyPrNode, "anchor");
+            drawingIR.textboxBodyProperties = tbProps;
+          }
+        }
+        drawing = drawingIR;
         break;
       }
       case "footnoteReference":

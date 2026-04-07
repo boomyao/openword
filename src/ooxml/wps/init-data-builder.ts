@@ -327,13 +327,43 @@ function registerAutoNumbers(
 function registerSections(
   builder: InitDataBuilder,
   _output: WpsDocumentOutput,
+  hfIds: number[],
 ): number[] {
   const sections = _output.document.rangeClasses.section;
-  const sectionIds: number[] = [];
+  const hfRanges = _output.document.rangeClasses.headersFooters;
 
+  // Build lookup: find the hfId for a given HF ref (matching pos+len)
+  function resolveHfRefId(ref: { pos: number; len: number } | undefined): number | undefined {
+    if (!ref) return undefined;
+    for (let i = 0; i < hfRanges.length; i++) {
+      if (hfRanges[i]!.pos === ref.pos && hfRanges[i]!.len === ref.len) {
+        return hfIds[i];
+      }
+    }
+    return undefined;
+  }
+
+  const sectionIds: number[] = [];
   for (const section of sections) {
+    // Transform headerFooters: replace { pos, len } objects with { refId } objects.
+    // The SDK's updateHeaderFooterRange reads e[t].refId to get the ID.
+    const hf = section.props.headerFooters;
+    const transformedHF: Record<string, { refId: number } | undefined> = {};
+    if (hf) {
+      const wrap = (ref: { pos: number; len: number } | undefined) => {
+        const id = resolveHfRefId(ref);
+        return id !== undefined ? { refId: id } : undefined;
+      };
+      if (hf.oddHeader) transformedHF.oddHeader = wrap(hf.oddHeader);
+      if (hf.oddFooter) transformedHF.oddFooter = wrap(hf.oddFooter);
+      if (hf.evenHeader) transformedHF.evenHeader = wrap(hf.evenHeader);
+      if (hf.evenFooter) transformedHF.evenFooter = wrap(hf.evenFooter);
+      if (hf.firstHeader) transformedHF.firstHeader = wrap(hf.firstHeader);
+      if (hf.firstFooter) transformedHF.firstFooter = wrap(hf.firstFooter);
+    }
+
     const secId = builder.addObject(OType.Data, {
-      props: section.props,
+      props: { ...section.props, headerFooters: transformedHF },
     });
     sectionIds.push(secId);
   }
@@ -361,6 +391,63 @@ function registerBookmarks(
   }
 
   return bookmarkIds;
+}
+
+/**
+ * Register field data objects. Each field range gets a Data object
+ * with `type` (field instruction keyword) and `sep` (separator offset).
+ */
+function registerFields(
+  builder: InitDataBuilder,
+  output: WpsDocumentOutput,
+): number[] {
+  const fields = output.document.rangeClasses.field;
+  const fieldIds: number[] = [];
+  for (const field of fields) {
+    const fieldId = builder.addObject(OType.Data, {
+      type: field.fieldType ?? "",
+      sep: field.separatorOffset ?? -1,
+      showCodes: false,
+      locked: false,
+      needUpdate: false,
+    });
+    fieldIds.push(fieldId);
+  }
+  return fieldIds;
+}
+
+/**
+ * Register header/footer data objects. Each HF range gets a Data object
+ * so the SDK can link sections to specific header/footer content via refId.
+ */
+function registerHeadersFooters(
+  builder: InitDataBuilder,
+  output: WpsDocumentOutput,
+): number[] {
+  const hfRanges = output.document.rangeClasses.headersFooters;
+  const hfIds: number[] = [];
+  for (const _hf of hfRanges) {
+    const hfId = builder.addObject(OType.Data, {});
+    hfIds.push(hfId);
+  }
+  return hfIds;
+}
+
+/**
+ * Register textbox body data objects. Each textboxBody range gets a Data object
+ * so the SDK can link anchors to their textbox content via refId.
+ */
+function registerTextboxBodies(
+  builder: InitDataBuilder,
+  output: WpsDocumentOutput,
+): number[] {
+  const tbRanges = output.document.rangeClasses.textboxBody;
+  const tbIds: number[] = [];
+  for (const _tb of tbRanges) {
+    const tbId = builder.addObject(OType.Data, {});
+    tbIds.push(tbId);
+  }
+  return tbIds;
 }
 
 /**
@@ -530,6 +617,9 @@ function buildDocumentData(
   output: WpsDocumentOutput,
   sectionIds: number[],
   bookmarkIds: number[],
+  hfIds: number[],
+  fieldIds: number[],
+  tbIds: number[],
   anchorDataIds: number[],
   anchorShapeIds: number[],
   inlineAnchorDataIds: number[],
@@ -555,6 +645,11 @@ function buildDocumentData(
   function cleanShapeData(sd: Record<string, unknown> | undefined) {
     if (!sd) return sd;
     const { imageDataUrl, ...rest } = sd;
+    // Remap textRange.refId from raw counter to actual Data object ID
+    const tr = rest.textRange as { refId?: number } | undefined;
+    if (tr && typeof tr.refId === "number") {
+      tr.refId = tbIds[tr.refId - 1]; // counter is 1-based
+    }
     return rest;
   }
 
@@ -596,9 +691,21 @@ function buildDocumentData(
       footnoteBody: rc.footnoteBody,
       endnote: rc.endnote,
       endnoteBody: rc.endnoteBody,
-      field: rc.field,
-      textboxBody: rc.textboxBody,
-      headersFooters: rc.headersFooters,
+      field: rc.field.map((f, i) => ({
+        pos: f.pos,
+        len: f.len,
+        refId: fieldIds[i],
+      })),
+      textboxBody: rc.textboxBody.map((tb, i) => ({
+        pos: tb.pos,
+        len: tb.len,
+        refId: tbIds[i],
+      })),
+      headersFooters: rc.headersFooters.map((hf, i) => ({
+        pos: hf.pos,
+        len: hf.len,
+        refId: hfIds[i],
+      })),
       contentControl: rc.contentControl,
       math: rc.math,
       documentField: [],
@@ -640,7 +747,10 @@ export function buildInitData(output: WpsDocumentOutput): WpsInitData {
   registerStyleSheet(builder, docDataId, output.document.styleSheet);
   const fontsVectorId = registerFontsVector(builder, output);
   registerAutoNumbers(builder, docDataId, output);
-  const sectionIds = registerSections(builder, output);
+  const hfIds = registerHeadersFooters(builder, output);
+  const fieldIds = registerFields(builder, output);
+  const tbIds = registerTextboxBodies(builder, output);
+  const sectionIds = registerSections(builder, output, hfIds);
   const bookmarkIds = registerBookmarks(builder, output);
   const anchorReg = registerAnchorsAndShapes(builder, output.document.rangeClasses.anchor);
   const inlineAnchorReg = registerAnchorsAndShapes(builder, output.document.rangeClasses.inlineAnchor);
@@ -651,7 +761,7 @@ export function buildInitData(output: WpsDocumentOutput): WpsInitData {
 
   // Build and register the document data object
   const docData = buildDocumentData(
-    output, sectionIds, bookmarkIds,
+    output, sectionIds, bookmarkIds, hfIds, fieldIds, tbIds,
     anchorReg.anchorDataIds, anchorReg.shapeObjIds,
     inlineAnchorReg.anchorDataIds, inlineAnchorReg.shapeObjIds,
     fontsVectorId,
