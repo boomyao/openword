@@ -1,5 +1,6 @@
-import type { DocumentIR, PartDocumentIR } from "../ir/document";
+import type { BlockIR, DocumentIR, DrawingIR, PartDocumentIR } from "../ir/document";
 import { readOpcPackage, readOpcPartText, type OpcPackage } from "../opc/package-reader";
+import { indexRelationshipsById, type Relationship } from "../opc/relationships";
 import type { ZipReader } from "../opc/zip-reader";
 import { createDocumentIR } from "./doc-factory";
 import { buildWordPartRegistry, type PartRegistry } from "./part-registry";
@@ -36,6 +37,80 @@ async function readPartDocumentArray(
     documents.push(reader(xml, partName));
   }
   return documents;
+}
+
+// ---------------------------------------------------------------------------
+// Image resolution helpers
+// ---------------------------------------------------------------------------
+
+const MIME_BY_EXT: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".bmp": "image/bmp",
+  ".tiff": "image/tiff",
+  ".tif": "image/tiff",
+  ".svg": "image/svg+xml",
+  ".emf": "image/x-emf",
+  ".wmf": "image/x-wmf",
+};
+
+function guessMimeType(partName: string): string {
+  const ext = partName.substring(partName.lastIndexOf(".")).toLowerCase();
+  return MIME_BY_EXT[ext] ?? "application/octet-stream";
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary);
+}
+
+/** Collect all DrawingIR references from blocks. */
+function collectDrawings(blocks: BlockIR[]): DrawingIR[] {
+  const drawings: DrawingIR[] = [];
+  for (const block of blocks) {
+    if (block.kind === "paragraph") {
+      for (const run of block.runs) {
+        if (run.drawing) drawings.push(run.drawing);
+      }
+    } else if (block.kind === "table") {
+      for (const row of block.rows) {
+        for (const cell of row.cells) {
+          drawings.push(...collectDrawings(cell.blocks));
+        }
+      }
+    }
+  }
+  return drawings;
+}
+
+/** Resolve drawing relationshipIds to base64 data URLs. */
+async function resolveDrawingImages(
+  doc: DocumentIR,
+  relsById: Map<string, Relationship>,
+  pkg: OpcPackage,
+): Promise<void> {
+  // Collect all drawings from all sections + headers/footers
+  const drawings: DrawingIR[] = [];
+  for (const section of doc.sections) {
+    drawings.push(...collectDrawings(section.blocks));
+  }
+  for (const hf of [...doc.headers, ...doc.footers]) {
+    drawings.push(...collectDrawings(hf.blocks));
+  }
+
+  // Resolve each drawing's image
+  for (const drawing of drawings) {
+    if (!drawing.relationshipId) continue;
+    const rel = relsById.get(drawing.relationshipId);
+    if (!rel?.partName) continue;
+    const bytes = await pkg.reader.readBytes(rel.partName);
+    if (!bytes) continue;
+    const mime = guessMimeType(rel.partName);
+    drawing.imageDataUrl = `data:${mime};base64,${uint8ToBase64(bytes)}`;
+  }
 }
 
 export async function importDocxPackage(
@@ -88,47 +163,53 @@ export async function importDocxPackage(
     }),
   );
 
+  const document = createDocumentIR({
+    mainPart: mainDocument.partName,
+    settings: settingsXml ? readSettingsPart(settingsXml, resolvedOptions) : null,
+    sections: mainDocument.document.sections,
+    fields: collectFields(mainDocument.document.sections),
+    styles: stylesXml ? readStylesPart(stylesXml, resolvedOptions) : [],
+    numbering: numberingXml ? readNumberingPart(numberingXml, resolvedOptions) : [],
+    fontTable: fontTableXml ? readFontTablePart(fontTableXml, resolvedOptions) : [],
+    theme: themeXml ? readThemePart(themeXml, resolvedOptions) : null,
+    comments: commentsXml
+      ? readCommentsPart(commentsXml, {
+          sourcePart: mainDocument.targets.comments!,
+          callback: resolvedOptions.contentCallback,
+          preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
+          xmlParser: resolvedOptions.xmlParser,
+        })
+      : [],
+    footnotes: footnotesXml
+      ? readNotesPart(footnotesXml, "footnotes", {
+          sourcePart: mainDocument.targets.footnotes!,
+          callback: resolvedOptions.contentCallback,
+          preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
+          xmlParser: resolvedOptions.xmlParser,
+        })
+      : [],
+    endnotes: endnotesXml
+      ? readNotesPart(endnotesXml, "endnotes", {
+          sourcePart: mainDocument.targets.endnotes!,
+          callback: resolvedOptions.contentCallback,
+          preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
+          xmlParser: resolvedOptions.xmlParser,
+        })
+      : [],
+    headers,
+    footers,
+    customXmlParts: mainDocument.targets.customXml,
+    unsupportedNodes: mainDocument.document.unsupportedNodes,
+  });
+
+  // Resolve drawing relationship IDs → embedded image data
+  const relsById = indexRelationshipsById(mainDocument.relationships);
+  await resolveDrawingImages(document, relsById, pkg);
+
   return {
     package: pkg,
     registry,
-    document: createDocumentIR({
-      mainPart: mainDocument.partName,
-      settings: settingsXml ? readSettingsPart(settingsXml, resolvedOptions) : null,
-      sections: mainDocument.document.sections,
-      fields: collectFields(mainDocument.document.sections),
-      styles: stylesXml ? readStylesPart(stylesXml, resolvedOptions) : [],
-      numbering: numberingXml ? readNumberingPart(numberingXml, resolvedOptions) : [],
-      fontTable: fontTableXml ? readFontTablePart(fontTableXml, resolvedOptions) : [],
-      theme: themeXml ? readThemePart(themeXml, resolvedOptions) : null,
-      comments: commentsXml
-        ? readCommentsPart(commentsXml, {
-            sourcePart: mainDocument.targets.comments!,
-            callback: resolvedOptions.contentCallback,
-            preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
-            xmlParser: resolvedOptions.xmlParser,
-          })
-        : [],
-      footnotes: footnotesXml
-        ? readNotesPart(footnotesXml, "footnotes", {
-            sourcePart: mainDocument.targets.footnotes!,
-            callback: resolvedOptions.contentCallback,
-            preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
-            xmlParser: resolvedOptions.xmlParser,
-          })
-        : [],
-      endnotes: endnotesXml
-        ? readNotesPart(endnotesXml, "endnotes", {
-            sourcePart: mainDocument.targets.endnotes!,
-            callback: resolvedOptions.contentCallback,
-            preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
-            xmlParser: resolvedOptions.xmlParser,
-          })
-        : [],
-      headers,
-      footers,
-      customXmlParts: mainDocument.targets.customXml,
-      unsupportedNodes: mainDocument.document.unsupportedNodes,
-    }),
+    document,
   };
 }
 

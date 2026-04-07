@@ -1,6 +1,7 @@
 import type {
   BlockIR,
   BookmarkIR,
+  BorderDefIR,
   HeaderFooterReferenceIR,
   HyperlinkIR,
   MathElementIR,
@@ -13,6 +14,7 @@ import type {
   SdtBlockIR,
   SdtPropertiesIR,
   SectionPropertiesIR,
+  TabStopIR,
   TableCellIR,
   TableCellPropertiesIR,
   TableIR,
@@ -46,6 +48,23 @@ function shouldPreserveUnsupportedNodes(context: PartReaderContext): boolean {
   return context.preserveUnsupportedNodes !== false;
 }
 
+/** Read an on/off attribute, returning undefined if the element doesn't exist. */
+function readOptionalOnOff(parent: XmlNode, childName: string): boolean | undefined {
+  const child = findChild(parent, childName);
+  return child ? readOnOffAttribute(child) : undefined;
+}
+
+/**
+ * Unwrap an mc:AlternateContent element.
+ * Returns the children of Choice (preferred) or Fallback.
+ */
+function resolveAlternateContent(node: XmlNode): XmlNode[] {
+  const choice = findChild(node, "Choice");
+  const fallback = findChild(node, "Fallback");
+  const source = choice ?? fallback;
+  return source ? childElements(source) : [];
+}
+
 function parseOffsetText(node: XmlNode | undefined): number | undefined {
   if (!node) {
     return undefined;
@@ -77,6 +96,8 @@ export function mergeSectionProperties(
     marginRightTwip: patch.marginRightTwip ?? base.marginRightTwip,
     marginBottomTwip: patch.marginBottomTwip ?? base.marginBottomTwip,
     marginLeftTwip: patch.marginLeftTwip ?? base.marginLeftTwip,
+    headerDistanceTwip: patch.headerDistanceTwip ?? base.headerDistanceTwip,
+    footerDistanceTwip: patch.footerDistanceTwip ?? base.footerDistanceTwip,
     headerReferences: patch.headerReferences.length > 0 ? patch.headerReferences : base.headerReferences,
     footerReferences: patch.footerReferences.length > 0 ? patch.footerReferences : base.footerReferences,
   };
@@ -115,12 +136,10 @@ function readReference(
   kind: "header" | "footer",
 ): HeaderFooterReferenceIR | null {
   const relationshipId = readStringAttribute(node, "id");
-  return relationshipId
-    ? {
-        kind,
-        relationshipId,
-      }
-    : null;
+  if (!relationshipId) return null;
+  const typeAttr = readStringAttribute(node, "type");
+  const hfType = typeAttr === "first" ? "first" : typeAttr === "even" ? "even" : "default";
+  return { kind, relationshipId, hfType };
 }
 
 export function readSectionProperties(node: XmlNode): SectionPropertiesIR {
@@ -135,6 +154,8 @@ export function readSectionProperties(node: XmlNode): SectionPropertiesIR {
     marginRightTwip: readIntegerAttribute(pgMar, "right"),
     marginBottomTwip: readIntegerAttribute(pgMar, "bottom"),
     marginLeftTwip: readIntegerAttribute(pgMar, "left"),
+    headerDistanceTwip: readIntegerAttribute(pgMar, "header"),
+    footerDistanceTwip: readIntegerAttribute(pgMar, "footer"),
     headerReferences: findChildren(node, "headerReference")
       .map((reference) => readReference(reference, "header"))
       .filter((reference): reference is HeaderFooterReferenceIR => reference !== null),
@@ -149,33 +170,139 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
     return {};
   }
 
-  const numPr = findChild(node, "numPr");
-  const numId = readStringAttribute(findChild(numPr, "numId"), "val");
-  const level = readIntegerAttribute(findChild(numPr, "ilvl"), "val");
+  const result: ParagraphPropertiesIR = {};
 
-  return {
-    styleId: readStringAttribute(findChild(node, "pStyle"), "val"),
-    numbering:
-      numId !== undefined
-        ? {
-            numId,
-            level: level ?? 0,
-          }
-        : undefined,
-    alignment: readStringAttribute(findChild(node, "jc"), "val"),
-    keepNext: findChild(node, "keepNext") ? readOnOffAttribute(findChild(node, "keepNext")) : undefined,
-    keepLines: findChild(node, "keepLines") ? readOnOffAttribute(findChild(node, "keepLines")) : undefined,
-    pageBreakBefore: findChild(node, "pageBreakBefore")
-      ? readOnOffAttribute(findChild(node, "pageBreakBefore"))
-      : undefined,
-    sectionProperties: findChild(node, "sectPr") ? readSectionProperties(findChild(node, "sectPr")!) : undefined,
-    pPrChange: findChild(node, "pPrChange")
-      ? {
-          author: readStringAttribute(findChild(node, "pPrChange"), "author"),
-          date: readStringAttribute(findChild(node, "pPrChange"), "date"),
-        }
-      : undefined,
-  };
+  // Style
+  result.styleId = readStringAttribute(findChild(node, "pStyle"), "val");
+
+  // Alignment
+  result.alignment = readStringAttribute(findChild(node, "jc"), "val");
+
+  // Numbering
+  const numPr = findChild(node, "numPr");
+  if (numPr) {
+    const numId = readStringAttribute(findChild(numPr, "numId"), "val");
+    if (numId !== undefined) {
+      result.numbering = {
+        numId,
+        level: readIntegerAttribute(findChild(numPr, "ilvl"), "val") ?? 0,
+      };
+    }
+  }
+
+  // Boolean flags
+  result.keepNext = readOptionalOnOff(node, "keepNext");
+  result.keepLines = readOptionalOnOff(node, "keepLines");
+  result.pageBreakBefore = readOptionalOnOff(node, "pageBreakBefore");
+  result.widowControl = readOptionalOnOff(node, "widowControl");
+  result.contextualSpacing = readOptionalOnOff(node, "contextualSpacing");
+  result.bidi = readOptionalOnOff(node, "bidi");
+  result.snapToGrid = readOptionalOnOff(node, "snapToGrid");
+  result.autoSpaceDN = readOptionalOnOff(node, "autoSpaceDN");
+  result.autoSpaceDE = readOptionalOnOff(node, "autoSpaceDE");
+  result.overflowPunct = readOptionalOnOff(node, "overflowPunct");
+  result.kinsoku = readOptionalOnOff(node, "kinsoku");
+  result.wordWrap = readOptionalOnOff(node, "wordWrap");
+  result.adjustRightInd = readOptionalOnOff(node, "adjustRightInd");
+  result.topLinePunct = readOptionalOnOff(node, "topLinePunct");
+  result.suppressAutoHyphens = readOptionalOnOff(node, "suppressAutoHyphens");
+  result.suppressLineNumbers = readOptionalOnOff(node, "suppressLineNumbers");
+
+  // Spacing
+  const spacing = findChild(node, "spacing");
+  if (spacing) {
+    result.spacingBeforeTwip = readIntegerAttribute(spacing, "before") ?? undefined;
+    result.spacingAfterTwip = readIntegerAttribute(spacing, "after") ?? undefined;
+    result.spacingLineTwip = readIntegerAttribute(spacing, "line") ?? undefined;
+    const lineRule = readStringAttribute(spacing, "lineRule");
+    if (lineRule) result.spacingLineRule = lineRule;
+    const beforeAuto = findChild(node, "spacing");
+    if (beforeAuto) {
+      const ba = readStringAttribute(spacing, "beforeAutospacing");
+      if (ba) result.spacingBeforeAutospacing = ba === "1" || ba === "true";
+      const aa = readStringAttribute(spacing, "afterAutospacing");
+      if (aa) result.spacingAfterAutospacing = aa === "1" || aa === "true";
+    }
+  }
+
+  // Indents
+  const ind = findChild(node, "ind");
+  if (ind) {
+    result.indentLeftTwip = readIntegerAttribute(ind, "left") ?? readIntegerAttribute(ind, "start") ?? undefined;
+    result.indentRightTwip = readIntegerAttribute(ind, "right") ?? readIntegerAttribute(ind, "end") ?? undefined;
+    const hanging = readIntegerAttribute(ind, "hanging");
+    const firstLine = readIntegerAttribute(ind, "firstLine");
+    if (hanging !== undefined) {
+      result.indentFirstLineTwip = -hanging;
+    } else if (firstLine !== undefined) {
+      result.indentFirstLineTwip = firstLine;
+    }
+    result.indentLeftChars = readIntegerAttribute(ind, "leftChars") ?? readIntegerAttribute(ind, "startChars") ?? undefined;
+    result.indentRightChars = readIntegerAttribute(ind, "rightChars") ?? readIntegerAttribute(ind, "endChars") ?? undefined;
+    result.indentFirstLineChars = readIntegerAttribute(ind, "firstLineChars") ?? undefined;
+  }
+
+  // Outline level
+  result.outlineLevel = readIntegerAttribute(findChild(node, "outlineLvl"), "val") ?? undefined;
+
+  // Text alignment
+  result.textAlignment = readStringAttribute(findChild(node, "textAlignment"), "val");
+
+  // Shading
+  const shd = findChild(node, "shd");
+  if (shd) result.shading = readStringAttribute(shd, "fill");
+
+  // Borders
+  const pBdr = findChild(node, "pBdr");
+  if (pBdr) {
+    const readBorder = (name: string): BorderDefIR | undefined => {
+      const b = findChild(pBdr!, name);
+      if (!b) return undefined;
+      return {
+        type: readStringAttribute(b, "val"),
+        color: readStringAttribute(b, "color"),
+        size: readIntegerAttribute(b, "sz"),
+        space: readIntegerAttribute(b, "space"),
+      };
+    };
+    result.borderTop = readBorder("top");
+    result.borderBottom = readBorder("bottom");
+    result.borderLeft = readBorder("left");
+    result.borderRight = readBorder("right");
+    result.borderBetween = readBorder("between");
+  }
+
+  // Tabs
+  const tabsNode = findChild(node, "tabs");
+  if (tabsNode) {
+    const stops: TabStopIR[] = [];
+    for (const tab of findChildren(tabsNode, "tab")) {
+      const pos = readIntegerAttribute(tab, "pos");
+      if (pos !== undefined) {
+        stops.push({
+          position: pos,
+          alignment: readStringAttribute(tab, "val"),
+          leader: readStringAttribute(tab, "leader"),
+        });
+      }
+    }
+    if (stops.length > 0) result.tabs = stops;
+  }
+
+  // Section properties
+  const sectPr = findChild(node, "sectPr");
+  if (sectPr) result.sectionProperties = readSectionProperties(sectPr);
+
+  // Property change revision
+  const pPrChange = findChild(node, "pPrChange");
+  if (pPrChange) {
+    result.pPrChange = {
+      author: readStringAttribute(pPrChange, "author"),
+      date: readStringAttribute(pPrChange, "date"),
+    };
+  }
+
+  return result;
 }
 
 function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefined {
@@ -183,36 +310,100 @@ function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefin
     return undefined;
   }
 
+  const result: RunPropertiesIR = {};
+
+  // Style
+  result.styleId = readStringAttribute(findChild(node, "rStyle"), "val");
+
+  // Boolean formatting
+  result.bold = readOptionalOnOff(node, "b");
+  result.boldCs = readOptionalOnOff(node, "bCs");
+  result.italic = readOptionalOnOff(node, "i");
+  result.italicCs = readOptionalOnOff(node, "iCs");
+  result.strike = readOptionalOnOff(node, "strike");
+  result.dstrike = readOptionalOnOff(node, "dstrike");
+  result.smallCaps = readOptionalOnOff(node, "smallCaps");
+  result.allCaps = readOptionalOnOff(node, "caps");
+  result.vanish = readOptionalOnOff(node, "vanish");
+  result.rtl = readOptionalOnOff(node, "rtl");
+  result.outline = readOptionalOnOff(node, "outline");
+  result.shadow = readOptionalOnOff(node, "shadow");
+  result.emboss = readOptionalOnOff(node, "emboss");
+  result.imprint = readOptionalOnOff(node, "imprint");
+  result.snapToGrid = readOptionalOnOff(node, "snapToGrid");
+  result.complexScript = readOptionalOnOff(node, "cs");
+
+  // Underline
+  const u = findChild(node, "u");
+  if (u) {
+    result.underline = readStringAttribute(u, "val") ?? "single";
+    result.underlineColor = readStringAttribute(u, "color");
+  }
+
+  // Color
+  result.color = readStringAttribute(findChild(node, "color"), "val");
+
+  // Highlight
+  result.highlight = readStringAttribute(findChild(node, "highlight"), "val");
+
+  // Fonts
   const rFonts = findChild(node, "rFonts");
-  return {
-    styleId: readStringAttribute(findChild(node, "rStyle"), "val"),
-    bold: findChild(node, "b") ? readOnOffAttribute(findChild(node, "b")) : undefined,
-    italic: findChild(node, "i") ? readOnOffAttribute(findChild(node, "i")) : undefined,
-    underline: readStringAttribute(findChild(node, "u"), "val"),
-    strike: findChild(node, "strike") ? readOnOffAttribute(findChild(node, "strike")) : undefined,
-    dstrike: findChild(node, "dstrike") ? readOnOffAttribute(findChild(node, "dstrike")) : undefined,
-    color: readStringAttribute(findChild(node, "color"), "val"),
-    highlight: readStringAttribute(findChild(node, "highlight"), "val"),
-    fontAscii: readStringAttribute(rFonts, "ascii"),
-    fontEastAsia: readStringAttribute(rFonts, "eastAsia"),
-    fontHAnsi: readStringAttribute(rFonts, "hAnsi"),
-    fontCs: readStringAttribute(rFonts, "cs"),
-    fontSizeHalfPoint: readIntegerAttribute(findChild(node, "sz"), "val"),
-    fontSizeCsHalfPoint: readIntegerAttribute(findChild(node, "szCs"), "val"),
-    smallCaps: findChild(node, "smallCaps") ? readOnOffAttribute(findChild(node, "smallCaps")) : undefined,
-    allCaps: findChild(node, "caps") ? readOnOffAttribute(findChild(node, "caps")) : undefined,
-    vanish: findChild(node, "vanish") ? readOnOffAttribute(findChild(node, "vanish")) : undefined,
-    vertAlign: readStringAttribute(findChild(node, "vertAlign"), "val"),
-    spacing: readIntegerAttribute(findChild(node, "spacing"), "val"),
-    lang: readStringAttribute(findChild(node, "lang"), "val"),
-    rtl: findChild(node, "rtl") ? readOnOffAttribute(findChild(node, "rtl")) : undefined,
-    rPrChange: findChild(node, "rPrChange")
-      ? {
-          author: readStringAttribute(findChild(node, "rPrChange"), "author"),
-          date: readStringAttribute(findChild(node, "rPrChange"), "date"),
-        }
-      : undefined,
-  };
+  if (rFonts) {
+    result.fontAscii = readStringAttribute(rFonts, "ascii");
+    result.fontEastAsia = readStringAttribute(rFonts, "eastAsia");
+    result.fontHAnsi = readStringAttribute(rFonts, "hAnsi");
+    result.fontCs = readStringAttribute(rFonts, "cs");
+    result.fontHint = readStringAttribute(rFonts, "hint");
+  }
+
+  // Font sizes
+  result.fontSizeHalfPoint = readIntegerAttribute(findChild(node, "sz"), "val") ?? undefined;
+  result.fontSizeCsHalfPoint = readIntegerAttribute(findChild(node, "szCs"), "val") ?? undefined;
+
+  // Kerning
+  result.kern = readIntegerAttribute(findChild(node, "kern"), "val") ?? undefined;
+
+  // Emphasis mark
+  result.emphasis = readStringAttribute(findChild(node, "em"), "val");
+
+  // Vertical alignment
+  result.vertAlign = readStringAttribute(findChild(node, "vertAlign"), "val");
+
+  // Spacing / positioning
+  result.spacing = readIntegerAttribute(findChild(node, "spacing"), "val") ?? undefined;
+  result.position = readIntegerAttribute(findChild(node, "position"), "val") ?? undefined;
+  result.characterScale = readIntegerAttribute(findChild(node, "w"), "val") ?? undefined;
+
+  // Language
+  const lang = findChild(node, "lang");
+  if (lang) {
+    result.lang = readStringAttribute(lang, "val");
+    result.langEastAsia = readStringAttribute(lang, "eastAsia");
+    result.langBidi = readStringAttribute(lang, "bidi");
+  }
+
+  // Shading
+  const shd = findChild(node, "shd");
+  if (shd) result.shadingColor = readStringAttribute(shd, "fill");
+
+  // Border
+  const bdr = findChild(node, "bdr");
+  if (bdr) {
+    result.borderType = readStringAttribute(bdr, "val");
+    result.borderColor = readStringAttribute(bdr, "color");
+    result.borderSize = readIntegerAttribute(bdr, "sz") ?? undefined;
+  }
+
+  // Property change revision
+  const rPrChange = findChild(node, "rPrChange");
+  if (rPrChange) {
+    result.rPrChange = {
+      author: readStringAttribute(rPrChange, "author"),
+      date: readStringAttribute(rPrChange, "date"),
+    };
+  }
+
+  return result;
 }
 
 /** Known OMML math element types mapped from the recovered 42-case KTxMathMgr switch. */
@@ -267,7 +458,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
   let tab = false;
   let drawing: RunIR["drawing"];
 
-  for (const child of childElements(node)) {
+  function processRunChild(child: XmlNode): void {
     switch (child.localName) {
       case "rPr":
         break;
@@ -350,12 +541,19 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           commentEndIds.push(readStringAttribute(child, "id")!);
         }
         break;
+      case "AlternateContent":
+        for (const ac of resolveAlternateContent(child)) processRunChild(ac);
+        break;
       default:
         if (shouldPreserveUnsupportedNodes(context)) {
           unsupportedNodes.push(buildUnsupportedNode(child, context, "unsupported-run-child"));
         }
         break;
     }
+  }
+
+  for (const child of childElements(node)) {
+    processRunChild(child);
   }
 
   return {
@@ -380,6 +578,7 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
   const unsupportedNodes: UnsupportedNodeIR[] = [];
   const bookmarks: BookmarkIR[] = [];
   const bookmarkIds = new Set<string>();
+  const bookmarkEndIds: string[] = [];
   const commentIds = new Set<string>();
   const footnoteIds = new Set<string>();
   const endnoteIds = new Set<string>();
@@ -478,7 +677,13 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
         }
         break;
       }
-      case "bookmarkEnd":
+      case "bookmarkEnd": {
+        const endId = readStringAttribute(child, "id");
+        if (endId) {
+          bookmarkEndIds.push(endId);
+        }
+        break;
+      }
       case "proofErr":
         break;
       case "oMathPara":
@@ -492,6 +697,21 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
         });
         break;
       }
+      case "AlternateContent":
+        // Unwrap mc:AlternateContent — re-process Choice/Fallback children as paragraph children
+        for (const ac of resolveAlternateContent(child)) {
+          // Re-read as a run if it's a "r" element, otherwise handle as paragraph child
+          if (ac.localName === "r") {
+            const run = readRun(ac, context);
+            runs.push(run);
+            run.commentStartIds?.forEach((commentId) => commentIds.add(commentId));
+            run.commentEndIds?.forEach((commentId) => commentIds.add(commentId));
+            run.footnoteIds?.forEach((noteId) => footnoteIds.add(noteId));
+            run.endnoteIds?.forEach((noteId) => endnoteIds.add(noteId));
+          }
+          // Other child types (bookmarkStart, etc.) could be handled here if needed
+        }
+        break;
       default:
         if (shouldPreserveUnsupportedNodes(context)) {
           unsupportedNodes.push(buildUnsupportedNode(child, context, "unsupported-paragraph-child"));
@@ -506,6 +726,7 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
     runs,
     properties: readParagraphProperties(findChild(node, "pPr")),
     bookmarks,
+    bookmarkEndIds,
     commentIds: [...commentIds],
     footnoteIds: [...footnoteIds],
     endnoteIds: [...endnoteIds],
@@ -641,6 +862,13 @@ export function readBlockList(node: XmlNode, context: PartReaderContext): BlockI
         break;
       case "sdt":
         blocks.push(readSdtBlock(child, context));
+        break;
+      case "AlternateContent":
+        for (const ac of resolveAlternateContent(child)) {
+          if (ac.localName === "p") blocks.push(readParagraph(ac, context));
+          else if (ac.localName === "tbl") blocks.push(readTable(ac, context));
+          else if (ac.localName === "sdt") blocks.push(readSdtBlock(ac, context));
+        }
         break;
       default:
         if (shouldPreserveUnsupportedNodes(context)) {

@@ -27,6 +27,10 @@ export function readThemePart(
         )
       : undefined,
     majorLatinFont: getAttribute(findDescendants(majorFontNode, "latin")[0], "typeface"),
+    majorEaFont: getAttribute(findDescendants(majorFontNode, "ea")[0], "typeface"),
+    majorCsFont: getAttribute(findDescendants(majorFontNode, "cs")[0], "typeface"),
     minorLatinFont: getAttribute(findDescendants(minorFontNode, "latin")[0], "typeface"),
+    minorEaFont: getAttribute(findDescendants(minorFontNode, "ea")[0], "typeface"),
+    minorCsFont: getAttribute(findDescendants(minorFontNode, "cs")[0], "typeface"),
   };
 }

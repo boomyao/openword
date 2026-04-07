@@ -6,6 +6,8 @@ export interface PartReferenceIR {
 
 export interface HeaderFooterReferenceIR extends PartReferenceIR {
   kind: "header" | "footer";
+  /** OOXML w:type attribute: "default" (odd), "first", "even" */
+  hfType?: "default" | "first" | "even";
 }
 
 export interface UnsupportedNodeIR {
@@ -24,6 +26,8 @@ export interface SectionPropertiesIR {
   marginRightTwip?: number;
   marginBottomTwip?: number;
   marginLeftTwip?: number;
+  headerDistanceTwip?: number;
+  footerDistanceTwip?: number;
   headerReferences: HeaderFooterReferenceIR[];
   footerReferences: HeaderFooterReferenceIR[];
 }
@@ -31,6 +35,19 @@ export interface SectionPropertiesIR {
 export interface ParagraphNumberingIR {
   numId: string;
   level: number;
+}
+
+export interface BorderDefIR {
+  type?: string;
+  color?: string;
+  size?: number;
+  space?: number;
+}
+
+export interface TabStopIR {
+  position: number;
+  alignment?: string;
+  leader?: string;
 }
 
 export interface ParagraphPropertiesIR {
@@ -42,6 +59,40 @@ export interface ParagraphPropertiesIR {
   pageBreakBefore?: boolean;
   sectionProperties?: SectionPropertiesIR;
   pPrChange?: PropertyChangeIR;
+  spacingBeforeTwip?: number;
+  spacingAfterTwip?: number;
+  spacingBeforeAutospacing?: boolean;
+  spacingAfterAutospacing?: boolean;
+  spacingLineTwip?: number;
+  spacingLineRule?: string;
+  indentLeftTwip?: number;
+  indentRightTwip?: number;
+  indentFirstLineTwip?: number;
+  indentLeftChars?: number;
+  indentRightChars?: number;
+  indentFirstLineChars?: number;
+  widowControl?: boolean;
+  contextualSpacing?: boolean;
+  bidi?: boolean;
+  outlineLevel?: number;
+  snapToGrid?: boolean;
+  autoSpaceDN?: boolean;
+  autoSpaceDE?: boolean;
+  overflowPunct?: boolean;
+  kinsoku?: boolean;
+  wordWrap?: boolean;
+  adjustRightInd?: boolean;
+  topLinePunct?: boolean;
+  suppressAutoHyphens?: boolean;
+  suppressLineNumbers?: boolean;
+  shading?: string;
+  borderTop?: BorderDefIR;
+  borderBottom?: BorderDefIR;
+  borderLeft?: BorderDefIR;
+  borderRight?: BorderDefIR;
+  borderBetween?: BorderDefIR;
+  tabs?: TabStopIR[];
+  textAlignment?: string;
 }
 
 export interface PropertyChangeIR {
@@ -72,6 +123,26 @@ export interface RunPropertiesIR {
   lang?: string;
   rtl?: boolean;
   rPrChange?: PropertyChangeIR;
+  boldCs?: boolean;
+  italicCs?: boolean;
+  kern?: number;
+  emphasis?: string;
+  outline?: boolean;
+  shadow?: boolean;
+  emboss?: boolean;
+  imprint?: boolean;
+  snapToGrid?: boolean;
+  complexScript?: boolean;
+  fontHint?: string;
+  underlineColor?: string;
+  position?: number;
+  characterScale?: number;
+  shadingColor?: string;
+  borderColor?: string;
+  borderSize?: number;
+  borderType?: string;
+  langEastAsia?: string;
+  langBidi?: string;
 }
 
 export interface HyperlinkIR {
@@ -90,6 +161,8 @@ export interface DrawingIR {
   wrapType?: string;
   positionH?: { relativeFrom?: string; offset?: number };
   positionV?: { relativeFrom?: string; offset?: number };
+  /** Base64 data URL of the embedded image (resolved from relationshipId). */
+  imageDataUrl?: string;
 }
 
 export interface RunIR {
@@ -117,6 +190,8 @@ export interface ParagraphIR {
   runs: RunIR[];
   properties: ParagraphPropertiesIR;
   bookmarks: BookmarkIR[];
+  /** IDs of bookmarks that end in this paragraph (from w:bookmarkEnd). */
+  bookmarkEndIds: string[];
   commentIds: string[];
   footnoteIds: string[];
   endnoteIds: string[];
@@ -248,7 +323,11 @@ export interface ThemeDefinitionIR {
   name?: string;
   colorScheme?: Record<string, string>;
   majorLatinFont?: string;
+  majorEaFont?: string;
+  majorCsFont?: string;
   minorLatinFont?: string;
+  minorEaFont?: string;
+  minorCsFont?: string;
 }
 
 export interface RevisionInfoIR {

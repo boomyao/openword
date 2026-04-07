@@ -111,6 +111,7 @@ function snapshotBlock(block: BlockIR): unknown {
             })
           : undefined,
       bookmarks: block.bookmarks.length > 0 ? block.bookmarks : undefined,
+      bookmarkEndIds: block.bookmarkEndIds.length > 0 ? block.bookmarkEndIds : undefined,
       commentIds: block.commentIds,
       footnoteIds: block.footnoteIds,
       endnoteIds: block.endnoteIds,

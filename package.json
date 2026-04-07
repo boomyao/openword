@@ -1,0 +1,14 @@
+{
+  "name": "openword",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.9",
+    "jszip": "^3.10.1"
+  }
+}

@@ -28,3 +28,4 @@ export * from "./import/doc-factory";
 export * from "./import/document-importer";
 export * from "./import/file-import";
 export * from "./bridge/to-doc-viewupdater";
+export * from "./wps/index";
