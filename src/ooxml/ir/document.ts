@@ -18,7 +18,20 @@ export interface UnsupportedNodeIR {
   attributes?: Record<string, string>;
 }
 
+export interface LineNumberingIR {
+  /** Count by (step) — every N-th line gets a number. 0 = disabled. */
+  countBy?: number;
+  /** Starting line number (0-based, so 0 means line 1). */
+  start?: number;
+  /** Distance from text in twips. */
+  distanceTwip?: number;
+  /** Restart mode: "newPage", "newSection", "continuous" */
+  restart?: string;
+}
+
 export interface SectionPropertiesIR {
+  /** Section break type: "nextPage" (default), "continuous", "evenPage", "oddPage", "nextColumn". */
+  sectionType?: string;
   pageWidthTwip?: number;
   pageHeightTwip?: number;
   orientation?: string;
@@ -28,8 +41,41 @@ export interface SectionPropertiesIR {
   marginLeftTwip?: number;
   headerDistanceTwip?: number;
   footerDistanceTwip?: number;
+  gutterTwip?: number;
   headerReferences: HeaderFooterReferenceIR[];
   footerReferences: HeaderFooterReferenceIR[];
+  lineNumbering?: LineNumberingIR;
+  /** Starting page number for this section (from w:pgNumType w:start). */
+  pageNumberStart?: number;
+  /** Different first page header/footer (from w:titlePg). */
+  titlePage?: boolean;
+  /** Column layout (from w:cols). */
+  columns?: {
+    count: number;         // w:num (default 1)
+    spaceTwip?: number;    // w:space (equal-width spacing)
+    equalWidth?: boolean;  // w:equalWidth
+    separator?: boolean;   // w:sep (draw lines between columns)
+  };
+  /** Document grid (from w:docGrid). */
+  docGrid?: {
+    /** Grid type: "lines", "linesAndChars", "snapToChars", or undefined (none). */
+    type?: string;
+    /** Line pitch in twips. */
+    linePitch?: number;
+    /** Character spacing in twips (charSpace attribute). */
+    charSpace?: number;
+  };
+  /** Page borders (from w:pgBorders). */
+  pageBorders?: {
+    top?: BorderDefIR;
+    bottom?: BorderDefIR;
+    left?: BorderDefIR;
+    right?: BorderDefIR;
+    /** 0=page edge, 1=text edge */
+    offsetFrom?: number;
+    /** 0=allPages, 1=firstPage, 2=notFirstPage */
+    display?: number;
+  };
 }
 
 export interface ParagraphNumberingIR {
@@ -50,9 +96,17 @@ export interface TabStopIR {
   leader?: string;
 }
 
+export interface DropCapIR {
+  /** "drop" = inside text area, "margin" = in left margin */
+  type: "drop" | "margin";
+  /** Number of lines the drop cap spans (default 3). */
+  lines: number;
+}
+
 export interface ParagraphPropertiesIR {
   styleId?: string;
   numbering?: ParagraphNumberingIR;
+  dropCap?: DropCapIR;
   alignment?: string;
   keepNext?: boolean;
   keepLines?: boolean;
@@ -65,6 +119,10 @@ export interface ParagraphPropertiesIR {
   spacingAfterAutospacing?: boolean;
   spacingLineTwip?: number;
   spacingLineRule?: string;
+  /** Line-unit spacing before paragraph (hundredths of a line). */
+  spacingBeforeLines?: number;
+  /** Line-unit spacing after paragraph (hundredths of a line). */
+  spacingAfterLines?: number;
   indentLeftTwip?: number;
   indentRightTwip?: number;
   indentFirstLineTwip?: number;
@@ -143,6 +201,24 @@ export interface RunPropertiesIR {
   borderType?: string;
   langEastAsia?: string;
   langBidi?: string;
+  /** East Asian layout: Two-Lines-In-One (combine) */
+  eastAsianCombine?: boolean;
+  eastAsianCombineBrackets?: string; // "round" | "square" | "angle" | "curly"
+  /** East Asian layout: Horizontal-in-Vertical text */
+  eastAsianVert?: boolean;
+}
+
+/** Ruby (phonetic guide) annotation data from w:ruby. */
+export interface RubyIR {
+  rubyText: string;              // phonetic text (from w:rt runs)
+  baseText: string;              // base text (from w:rubyBase runs)
+  rubyFontFamily?: string;       // ruby text font (from w:rubyPr rFonts)
+  rubyFontSizeHps?: number;      // ruby text font size in half-points (w:hps)
+  hpsRaise?: number;             // raise distance in half-points
+  hpsBaseText?: number;          // base text font size in half-points
+  alignment?: string;            // "center" | "left" | "right" | "distributeLetter" | "distributeSpace"
+  rubyProperties?: RunPropertiesIR;
+  baseProperties?: RunPropertiesIR;
 }
 
 export interface HyperlinkIR {
@@ -157,6 +233,42 @@ export interface TextboxBodyPropertiesIR {
   paddingRightEmu?: number;
   paddingBottomEmu?: number;
   verticalAlign?: string;
+}
+
+export interface GradientStopIR {
+  position: number;  // 0-100000 (percentage * 1000)
+  color: string;     // CSS color
+}
+
+export interface ShapeFillIR {
+  type: "solid" | "none" | "gradient";
+  color?: string;
+  /** Gradient stops (for type="gradient"). */
+  gradientStops?: GradientStopIR[];
+  /** Gradient angle in 60000ths of a degree (for linear gradients). */
+  gradientAngle?: number;
+  /** Gradient path type for radial/path gradients (e.g. "circle", "rect", "shape"). */
+  gradientPath?: string;
+}
+
+export interface ShapeOutlineIR {
+  widthEmu?: number;    // line width in EMU
+  color?: string;
+  dashType?: string;    // solid, dash, dot, dashDot, etc.
+  noFill?: boolean;     // true if outline has noFill
+  /** Line end arrow head type (from a:headEnd). */
+  headEndType?: string;  // none, triangle, stealth, diamond, oval, arrow
+  /** Line end arrow tail type (from a:tailEnd). */
+  tailEndType?: string;
+}
+
+/** Shape shadow effect (from a:effectLst > a:outerShdw). */
+export interface ShapeShadowIR {
+  blurRadEmu?: number;   // blur radius in EMU
+  distEmu?: number;      // distance in EMU
+  dir?: number;          // direction in 60000ths of a degree
+  color?: string;        // resolved CSS color
+  alpha?: number;        // opacity 0-1 (from a:alpha or color alpha)
 }
 
 export interface DrawingIR {
@@ -175,6 +287,36 @@ export interface DrawingIR {
   textboxBlocks?: BlockIR[];
   /** Textbox body properties (from wps:bodyPr). */
   textboxBodyProperties?: TextboxBodyPropertiesIR;
+  /** Shape fill (from wps:wsp > wps:spPr > a:solidFill). */
+  shapeFill?: ShapeFillIR;
+  /** Shape outline (from wps:wsp > wps:spPr > a:ln). */
+  shapeOutline?: ShapeOutlineIR;
+  /** Whether this is behind text (from anchor behindDoc). */
+  behindDoc?: boolean;
+  /** Shape rotation in degrees (from a:xfrm rot). */
+  rotationDeg?: number;
+  /** Horizontal flip (from a:xfrm flipH). */
+  flipH?: boolean;
+  /** Vertical flip (from a:xfrm flipV). */
+  flipV?: boolean;
+  /** Preset shape geometry name (from a:prstGeom prst). */
+  presetGeometry?: string;
+  /** Wrap distances in EMU (from wp:anchor distL/distR/distT/distB). */
+  wrapDistanceLeft?: number;
+  wrapDistanceRight?: number;
+  wrapDistanceTop?: number;
+  wrapDistanceBottom?: number;
+  /** Group shape children (from wpg:wgp). Each child has its own xfrm and fill/outline. */
+  groupChildren?: DrawingIR[];
+  /** Group shape coordinate space (from wpg:grpSpPr > a:xfrm).
+   *  childOffX/childOffY/childExtCx/childExtCy define the child coordinate space.
+   *  The parent extent (extentCx/extentCy) defines the actual rendered size.
+   *  Children are scaled from child space → parent space. */
+  groupChildOffset?: { x: number; y: number; cx: number; cy: number };
+  /** Shape shadow effect (from a:effectLst > a:outerShdw). */
+  shapeShadow?: ShapeShadowIR;
+  /** Font color from shape style fontRef (a:style > a:fontRef color). */
+  fontRefColor?: string;
 }
 
 export interface RunIR {
@@ -183,6 +325,12 @@ export interface RunIR {
   properties?: RunPropertiesIR;
   breakType?: string;
   tab?: boolean;
+  /** Absolute position tab (w:ptab): alignment (1=left, 2=center, 3=right). */
+  pTabAlignment?: number;
+  /** Absolute position tab: leader (0=none, 1=dot, 2=hyphen, 3=underscore, 4=middleDot). */
+  pTabLeader?: number;
+  /** Absolute position tab: relativeTo (0=margin, 1=indent). */
+  pTabRelativeTo?: number;
   fieldInstruction?: string;
   fieldCharType?: string;
   commentStartIds?: string[];
@@ -193,6 +341,7 @@ export interface RunIR {
   drawing?: DrawingIR;
   math?: MathIR;
   revision?: RevisionInfoIR;
+  ruby?: RubyIR;
   unsupportedNodes?: UnsupportedNodeIR[];
 }
 
@@ -219,6 +368,17 @@ export interface TablePropertiesIR {
   jc?: string;
   indentTwip?: number;
   cellSpacingTwip?: number;
+  borderTop?: BorderDefIR;
+  borderBottom?: BorderDefIR;
+  borderLeft?: BorderDefIR;
+  borderRight?: BorderDefIR;
+  borderInsideH?: BorderDefIR;
+  borderInsideV?: BorderDefIR;
+  /** Default cell margins for all cells in this table (from tblCellMar). */
+  cellMarginTop?: number;
+  cellMarginBottom?: number;
+  cellMarginLeft?: number;
+  cellMarginRight?: number;
 }
 
 export interface TableRowPropertiesIR {
@@ -236,8 +396,21 @@ export interface TableCellPropertiesIR {
   verticalMerge?: string;
   verticalAlign?: string;
   shading?: string;
+  shadingForeColor?: string;   // w:shd color (foreground/pattern color)
+  shadingVal?: string;         // w:shd val (texture type name, e.g. "pct10", "horzStripe")
   textDirection?: string;
   noWrap?: boolean;
+  borderTop?: BorderDefIR;
+  borderBottom?: BorderDefIR;
+  borderLeft?: BorderDefIR;
+  borderRight?: BorderDefIR;
+  borderInsideH?: BorderDefIR;
+  borderInsideV?: BorderDefIR;
+  /** Cell margins in twips (overrides table-level tblCellMar). */
+  marginTop?: number;
+  marginBottom?: number;
+  marginLeft?: number;
+  marginRight?: number;
 }
 
 export interface TableCellIR {
@@ -254,6 +427,8 @@ export interface TableIR {
   kind: "table";
   rows: TableRowIR[];
   properties?: TablePropertiesIR;
+  /** Column widths in twips from w:tblGrid/w:gridCol. */
+  gridColumnsTwip?: number[];
 }
 
 export interface UnsupportedBlockIR {
@@ -290,6 +465,34 @@ export interface SectionIR {
   blocks: BlockIR[];
 }
 
+export interface TableStylePropertyIR {
+  /** Conditional type: "firstRow", "lastRow", "firstCol", "lastCol", "band1Horz", "band2Horz", "band1Vert", "band2Vert", "wholeTable", etc. */
+  type: string;
+  cellShading?: string;
+  cellBorderTop?: BorderDefIR;
+  cellBorderBottom?: BorderDefIR;
+  cellBorderLeft?: BorderDefIR;
+  cellBorderRight?: BorderDefIR;
+  cellBorderInsideH?: BorderDefIR;
+  cellBorderInsideV?: BorderDefIR;
+  runProperties?: Record<string, string>;
+  paragraphProperties?: Record<string, string>;
+}
+
+/** Table-level properties embedded in a table style definition. */
+export interface TableStyleDefaultsIR {
+  borderTop?: BorderDefIR;
+  borderBottom?: BorderDefIR;
+  borderLeft?: BorderDefIR;
+  borderRight?: BorderDefIR;
+  borderInsideH?: BorderDefIR;
+  borderInsideV?: BorderDefIR;
+  cellMarginTop?: number;
+  cellMarginBottom?: number;
+  cellMarginLeft?: number;
+  cellMarginRight?: number;
+}
+
 export interface StyleDefinitionIR {
   id: string;
   type?: string;
@@ -301,6 +504,10 @@ export interface StyleDefinitionIR {
   runProperties?: Record<string, string>;
   resolvedParagraphProperties?: Record<string, string>;
   resolvedRunProperties?: Record<string, string>;
+  /** Conditional formatting variants for table styles (from w:tblStylePr). */
+  tblStyleProperties?: TableStylePropertyIR[];
+  /** Table-level defaults from the table style's tblPr (borders, cell margins). */
+  tableDefaults?: TableStyleDefaultsIR;
 }
 
 export interface NumberingLevelIR {
@@ -393,6 +600,7 @@ export interface SettingsDefinitionIR {
   defaultTabStopTwip?: number;
   evenAndOddHeaders?: boolean;
   trackRevisions?: boolean;
+  gutterAtTop?: boolean;
   raw: Record<string, string | number | boolean>;
 }
 
@@ -422,4 +630,6 @@ export interface DocumentIR {
   footers: PartDocumentIR[];
   customXmlParts: string[];
   unsupportedNodes: UnsupportedNodeIR[];
+  /** Document background color from w:background. */
+  backgroundColor?: string;
 }

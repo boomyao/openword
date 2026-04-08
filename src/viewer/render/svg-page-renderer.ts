@@ -1,78 +1,193 @@
 /**
- * SVG page renderer.
+ * SVG page renderer — matches WPS Web SDK output format.
  *
- * Converts LayoutPage objects into SVG elements.
- * Uses text batching (inspired by WPS TextBuffContext) to group characters
- * with the same font into single <text> elements with per-character x positions.
+ * WPS rendering pipeline (from doc_canvas_manager + app-ready-common):
+ * - SVG root: class="text-page", version=1.1, overflow=hidden, <defs>, root <g>
+ * - Positions: space-separated, toFixed(2), trailing space
+ * - Font-size: toFixFontSize (truncate to 2 decimal places)
+ * - Text batching: group chars with same font/color into single <text>
+ * - Bold CJK: stroke-based (stroke + stroke-width + custom-stroke-bold)
  */
 
-import type { LayoutLine, LayoutPage } from "../types";
-import { twipsToPixels } from "../types";
+import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutWatermark } from "../types";
+import { toFixFontSize } from "../types";
+import { SVG_NS, XLINK_NS, calcBoldStrokeWidth, escapeXml, fixFontFamilyName } from "./svg-utils";
+import { batchGlyphs, getRunExtent } from "./svg-text-run";
+import { renderUnderlineToString, renderStrikeToString, renderHighlightToString, renderShadingToString, renderEmphasisToString, renderEnclosureToString } from "./svg-decorations";
+import { renderBordersToString } from "./svg-borders";
 
-// SVG namespace
-const SVG_NS = "http://www.w3.org/2000/svg";
+// ---------------------------------------------------------------------------
+// WPS revision author color palette (app-ready-common line 48831)
+// ---------------------------------------------------------------------------
 
 /**
- * Render a single page as an SVG element.
+ * WPS 30-color revision palette. Authors are mapped to colors by hashing
+ * their name (sum of char codes modulo palette length).
+ * Default when no author: #fc0d1b (red).
  */
-export function renderPage(page: LayoutPage): SVGSVGElement {
-  const widthPx = twipsToPixels(page.pageWidth);
-  const heightPx = twipsToPixels(page.pageHeight);
+const REVISION_COLORS = [
+  "#0484DA", "#33A02C", "#FF7F00", "#6A3D9A", "#3D959A",
+  "#AE8B00", "#9A3D84", "#5B68D0", "#7BAE00", "#f15989",
+  "#155884", "#1C8015", "#9E5812", "#4E217F", "#21687F",
+  "#876800", "#7F2164", "#151B84", "#708700", "#A7191A",
+  "#1F78B4", "#0BBE00", "#CA6400", "#6003C3", "#009788",
+  "#C38D00", "#BD006C", "#1800CC", "#A0B200", "#D20002",
+];
 
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", "ow-page");
-  svg.setAttribute("width", `${widthPx}`);
-  svg.setAttribute("height", `${heightPx}`);
-  svg.setAttribute("viewBox", `0 0 ${widthPx} ${heightPx}`);
-
-  // Page background
-  const bg = document.createElementNS(SVG_NS, "rect");
-  bg.setAttribute("width", `${widthPx}`);
-  bg.setAttribute("height", `${heightPx}`);
-  bg.setAttribute("fill", "white");
-  svg.appendChild(bg);
-
-  // Content group
-  const contentG = document.createElementNS(SVG_NS, "g");
-  contentG.setAttribute("class", "ow-content");
-  svg.appendChild(contentG);
-
-  // Render lines
-  for (const line of page.lines) {
-    renderLine(contentG, line);
-  }
-
-  // Header lines
-  if (page.headerLines) {
-    for (const line of page.headerLines) {
-      renderLine(contentG, line);
-    }
-  }
-
-  // Footer lines
-  if (page.footerLines) {
-    for (const line of page.footerLines) {
-      renderLine(contentG, line);
-    }
-  }
-
-  return svg;
+function getRevisionColor(author: string | null): string {
+  if (!author) return "#fc0d1b";
+  let hash = 0;
+  for (let i = 0; i < author.length; i++) hash += author.charCodeAt(i);
+  return REVISION_COLORS[hash % REVISION_COLORS.length]!;
 }
 
+// ---------------------------------------------------------------------------
+// DOM-based renderer (browser)
+// ---------------------------------------------------------------------------
+
 /**
- * Render a page to an SVG string (for server-side rendering or export).
+ * Render a single page as an SVG element (browser DOM).
+ */
+export function renderPage(page: LayoutPage): SVGSVGElement {
+  // Use the full-featured string renderer, then parse into DOM via DOMParser.
+  // DOMParser with "image/svg+xml" correctly preserves SVG namespace for all elements.
+  const svgStr = renderPageToString(page);
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(svgStr, "image/svg+xml");
+  return document.adoptNode(doc.documentElement) as unknown as SVGSVGElement;
+}
+
+// ---------------------------------------------------------------------------
+// String-based renderer (server-side / export)
+// ---------------------------------------------------------------------------
+
+/**
+ * Render a page to an SVG string. Matches WPS SVG output format.
  */
 export function renderPageToString(page: LayoutPage): string {
-  const widthPx = twipsToPixels(page.pageWidth);
-  const heightPx = twipsToPixels(page.pageHeight);
+  const ceilW = Math.ceil(page.pageWidth);
+  const ceilH = Math.ceil(page.pageHeight);
 
   const parts: string[] = [];
-  parts.push(`<svg xmlns="${SVG_NS}" class="ow-page" width="${widthPx}" height="${heightPx}" viewBox="0 0 ${widthPx} ${heightPx}">`);
-  parts.push(`<rect width="${widthPx}" height="${heightPx}" fill="white"/>`);
-  parts.push('<g class="ow-content">');
+  parts.push(`<svg version="1.1" xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}" class="text-page" width="${ceilW}" height="${ceilH}" overflow="hidden" viewBox="0 0 ${ceilW} ${ceilH}">`);
+  // Watermark pattern in <defs> if present
+  if (page.watermark) {
+    parts.push(`<defs>`);
+    parts.push(buildWatermarkPattern(page.watermark, ceilW, ceilH));
+    parts.push(`</defs>`);
+  } else {
+    parts.push(`<defs/>`);
+  }
+  parts.push(`<g>`);
+  parts.push(`<rect width="${ceilW}" height="${ceilH}" fill="${page.backgroundColor ?? "white"}"/>`);
 
-  for (const line of page.lines) {
-    renderLineToString(parts, line);
+  // Watermark fill (behind all text, WPS renders in watermarkCtx layer)
+  if (page.watermark) {
+    parts.push(`<rect width="${ceilW}" height="${ceilH}" fill="url(#wmk-0)"/>`);
+  }
+
+  // Page borders (rendered above background, below content)
+  if (page.pageBorderSvg) {
+    for (const borderLine of page.pageBorderSvg) {
+      parts.push(borderLine);
+    }
+  }
+
+  // Behind-text floating images and shapes
+  if (page.floatingImages) {
+    for (const img of page.floatingImages) {
+      if (img.behindText) renderFloatingImageToString(parts, img);
+    }
+  }
+  if (page.floatingShapes) {
+    for (const shape of page.floatingShapes) {
+      if (shape.behindText) renderFloatingShapeToString(parts, shape);
+    }
+  }
+
+  // WPS layer order: cell-shd (0) → para-shd (1) → chp-shd (2) → highlight (3)
+  //   → para-border (10) → main-content (13) → embed (15)
+  //   → revision-lines (18) → table-border (24) → columnline (25) → line-numbering (26)
+
+  // Table cell shading (WPS cell-shd layer, behind text)
+  if (page.tableShading) {
+    for (const shd of page.tableShading) {
+      parts.push(shd);
+    }
+  }
+
+  // Text content: para shading/borders + char shading + highlights + text + decorations
+  // (these are rendered inline per-line in renderLineToString)
+  // WPS renders header/footer text at opacity 0.6 in web view mode
+  if (page.headerLines) {
+    parts.push(`<g opacity="0.6">`);
+    for (const line of page.headerLines) renderLineToString(parts, line);
+    parts.push(`</g>`);
+  }
+  renderLinesWithTransforms(parts, page.lines);
+  if (page.footerLines) {
+    parts.push(`<g opacity="0.6">`);
+    for (const line of page.footerLines) renderLineToString(parts, line);
+    parts.push(`</g>`);
+  }
+
+  // Footnotes at page bottom with separator line
+  if (page.footnoteLines && page.footnoteLines.length > 0) {
+    // WPS footnote separator: short horizontal line (doc_canvas_manager Sa class, line 9315)
+    if (page.hasFootnoteSeparator) {
+      const sepY = page.footnoteLines[0]!.rect.top - 4;
+      const sepX1 = page.footnoteLines[0]!.rect.left;
+      const sepX2 = sepX1 + Math.min(page.footnoteLines[0]!.rect.width * 0.33, 120);
+      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="0.67"/>`);
+    }
+    for (const line of page.footnoteLines) renderLineToString(parts, line);
+  }
+
+  // Endnotes at page bottom (similar to footnotes)
+  if (page.endnoteLines && page.endnoteLines.length > 0) {
+    if (page.hasEndnoteSeparator) {
+      const sepY = page.endnoteLines[0]!.rect.top - 4;
+      const sepX1 = page.endnoteLines[0]!.rect.left;
+      const sepX2 = sepX1 + Math.min(page.endnoteLines[0]!.rect.width * 0.33, 120);
+      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="0.67"/>`);
+    }
+    for (const line of page.endnoteLines) renderLineToString(parts, line);
+  }
+
+  // Table border lines (WPS table-border layer, ABOVE text — index 24)
+  if (page.tableBorders) {
+    for (const border of page.tableBorders) {
+      parts.push(border);
+    }
+  }
+
+  // Column separators (WPS columnline layer — index 25, above table borders)
+  if (page.columnSeparators) {
+    for (const sepLine of page.columnSeparators) {
+      parts.push(sepLine);
+    }
+  }
+
+  // Line numbers in left margin (WPS line-numbering layer — index 26, topmost)
+  if (page.lineNumbers && page.lineNumbers.length > 0) {
+    for (const ln of page.lineNumbers) {
+      parts.push(
+        `<text font-family="sans-serif" font-size="14" fill="#000000" ` +
+        `x="${ln.x.toFixed(2)} " y="${ln.y.toFixed(2)} ">${ln.number}</text>`
+      );
+    }
+  }
+
+  // In-front-of-text floating images and shapes
+  if (page.floatingImages) {
+    for (const img of page.floatingImages) {
+      if (!img.behindText) renderFloatingImageToString(parts, img);
+    }
+  }
+  if (page.floatingShapes) {
+    for (const shape of page.floatingShapes) {
+      if (!shape.behindText) renderFloatingShapeToString(parts, shape);
+    }
   }
 
   parts.push("</g></svg>");
@@ -80,169 +195,1041 @@ export function renderPageToString(page: LayoutPage): string {
 }
 
 // ---------------------------------------------------------------------------
-// Line rendering with text batching
+// Line rendering
 // ---------------------------------------------------------------------------
 
-interface TextRun {
-  fontFamily: string;
-  fontSizePx: number;
-  fontWeight: string;
-  fontStyle: string;
-  fill: string;
-  chars: string[];
-  xPositions: number[];
-  y: number;
-  underline: boolean;
-  strike: boolean;
-}
-
-function renderLine(parent: Element, line: LayoutLine): void {
-  if (line.glyphs.length === 0) return;
-
-  const runs = batchGlyphs(line);
-
-  for (const run of runs) {
-    // Create <text> element for this run
-    const text = document.createElementNS(SVG_NS, "text");
-    text.setAttribute("font-family", run.fontFamily);
-    text.setAttribute("font-size", `${run.fontSizePx}`);
-    if (run.fontWeight !== "normal") text.setAttribute("font-weight", run.fontWeight);
-    if (run.fontStyle !== "normal") text.setAttribute("font-style", run.fontStyle);
-    text.setAttribute("fill", run.fill);
-
-    // Set per-character x positions
-    text.setAttribute("x", run.xPositions.map(x => x.toFixed(1)).join(","));
-    text.setAttribute("y", run.y.toFixed(1));
-
-    text.textContent = run.chars.join("");
-    parent.appendChild(text);
-
-    // Underline
-    if (run.underline) {
-      const lineEl = document.createElementNS(SVG_NS, "line");
-      const x1 = run.xPositions[0]!;
-      const lastIdx = run.xPositions.length - 1;
-      const x2 = run.xPositions[lastIdx]! + twipsToPixels(line.glyphs[lastIdx]?.width ?? 0);
-      const underY = run.y + 2;
-      lineEl.setAttribute("x1", `${x1.toFixed(1)}`);
-      lineEl.setAttribute("y1", `${underY.toFixed(1)}`);
-      lineEl.setAttribute("x2", `${x2.toFixed(1)}`);
-      lineEl.setAttribute("y2", `${underY.toFixed(1)}`);
-      lineEl.setAttribute("stroke", run.fill);
-      lineEl.setAttribute("stroke-width", "0.8");
-      parent.appendChild(lineEl);
+/**
+ * Render lines, wrapping consecutive transposed cell lines in SVG transform groups.
+ * WPS transform2Local (app-ready-common line 47856):
+ *   tbRl: translate(cellX+cellW, cellY) rotate(90)
+ *   btLr: translate(cellX, cellY+cellH) rotate(-90)
+ */
+function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (!line.cellTransform) {
+      renderLineToString(parts, line);
+      i++;
+      continue;
     }
 
-    // Strikethrough
-    if (run.strike) {
-      const lineEl = document.createElementNS(SVG_NS, "line");
-      const x1 = run.xPositions[0]!;
-      const lastIdx = run.xPositions.length - 1;
-      const x2 = run.xPositions[lastIdx]! + twipsToPixels(line.glyphs[lastIdx]?.width ?? 0);
-      const strikeY = run.y - run.fontSizePx * 0.3;
-      lineEl.setAttribute("x1", `${x1.toFixed(1)}`);
-      lineEl.setAttribute("y1", `${strikeY.toFixed(1)}`);
-      lineEl.setAttribute("x2", `${x2.toFixed(1)}`);
-      lineEl.setAttribute("y2", `${strikeY.toFixed(1)}`);
-      lineEl.setAttribute("stroke", run.fill);
-      lineEl.setAttribute("stroke-width", "0.8");
-      parent.appendChild(lineEl);
+    // Collect consecutive lines with the same cellTransform origin
+    const ct = line.cellTransform;
+    const groupLines: LayoutLine[] = [line];
+    let j = i + 1;
+    while (j < lines.length) {
+      const next = lines[j]!;
+      if (next.cellTransform &&
+          next.cellTransform.cellX === ct.cellX &&
+          next.cellTransform.cellY === ct.cellY &&
+          next.cellTransform.type === ct.type) {
+        groupLines.push(next);
+        j++;
+      } else {
+        break;
+      }
     }
+
+    // Emit SVG <g> with rotation transform
+    if (ct.type === "tbRl") {
+      // translate(cellX+cellW, cellY) rotate(90)
+      parts.push(`<g transform="translate(${(ct.cellX + ct.cellW).toFixed(2)}, ${ct.cellY.toFixed(2)}) rotate(90)">`);
+    } else {
+      // btLr: translate(cellX, cellY+cellH) rotate(-90)
+      parts.push(`<g transform="translate(${ct.cellX.toFixed(2)}, ${(ct.cellY + ct.cellH).toFixed(2)}) rotate(-90)">`);
+    }
+
+    for (const gl of groupLines) {
+      renderLineToString(parts, gl);
+    }
+    parts.push("</g>");
+
+    i = j;
   }
 }
 
 function renderLineToString(parts: string[], line: LayoutLine): void {
+  // WPS isNeedClip (doc_canvas_manager line 3859): clip line content when exact
+  // line spacing is smaller than natural text height. Uses SVG nested viewport.
+  const needClip = line.clipHeight !== undefined && line.clipHeight > 0;
+  if (needClip) {
+    // Use a nested <svg> with overflow=hidden as clip container.
+    // Extend width to include possible left-hanging content (numbering, borders).
+    const clipX = line.rect.left - line.rect.width;
+    const clipW = line.rect.width * 3;
+    parts.push(`<svg x="${clipX.toFixed(2)}" y="${line.rect.top.toFixed(2)}" width="${clipW.toFixed(2)}" height="${line.clipHeight!.toFixed(2)}" overflow="hidden">`);
+    // Shift coordinate origin so children render at correct positions
+    parts.push(`<g transform="translate(${(-clipX).toFixed(2)}, ${(-line.rect.top).toFixed(2)})">`);
+  }
+
+  // Revision margin bar: WPS _renderRevisionLine (doc_canvas_manager line 7444)
+  // Draw a colored vertical bar in the left margin for lines containing tracked changes
+  if (line.glyphs.some(g => g.revisionType)) {
+    const barX = line.rect.left - 8;  // 8px left of content
+    const y1 = line.rect.top;
+    const y2 = line.rect.top + line.rect.height;
+    // Use the first revision glyph's author color, or default red
+    const revGlyph = line.glyphs.find(g => g.revisionType);
+    const barColor = revGlyph?.revisionAuthor
+      ? getRevisionColor(revGlyph.revisionAuthor)
+      : "#000000";
+    parts.push(`<line x1="${barX.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${barX.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${barColor}" stroke-width="1.33"/>`);
+  }
+
+  // Paragraph borders and shading (rendered behind text)
+  renderBordersToString(parts, line);
+
+  // Auto-numbering (bullets/numbered lists) — rendered before text
+  if (line.autoNum) {
+    renderAutoNumToString(parts, line);
+  }
+
   if (line.glyphs.length === 0) return;
+
+  // Render inline objects (images) first
+  for (const glyph of line.glyphs) {
+    if (glyph.isInlineObject && glyph.imageDataUrl && glyph.objectWidth && glyph.objectHeight) {
+      // WPS processEmbedDrawing: bottom alignment → image top = baseline - height
+      // WPS he.render / addImageNode: Math.round() for image positions
+      const imgX = Math.round(line.rect.left + glyph.x);
+      const imgY = Math.round(line.rect.top + line.baseline - glyph.objectHeight);
+      parts.push(`<image x="${imgX}" y="${imgY}" width="${Math.round(glyph.objectWidth)}" height="${Math.round(glyph.objectHeight)}" href="${escapeXml(glyph.imageDataUrl)}" preserveAspectRatio="none"/>`);
+    }
+  }
+
+  // Render tab leaders (dots/dashes filling tab space)
+  for (const glyph of line.glyphs) {
+    if (glyph.char === "\t" && glyph.tabLeader && glyph.tabLeader > 0) {
+      renderTabLeaderToString(parts, line, glyph);
+    }
+  }
 
   const runs = batchGlyphs(line);
 
   for (const run of runs) {
-    const attrs = [
-      `font-family="${escapeXml(run.fontFamily)}"`,
-      `font-size="${run.fontSizePx}"`,
-    ];
-    if (run.fontWeight !== "normal") attrs.push(`font-weight="${run.fontWeight}"`);
-    if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
-    attrs.push(`fill="${run.fill}"`);
-    attrs.push(`x="${run.xPositions.map(x => x.toFixed(1)).join(",")}"`);
-    attrs.push(`y="${run.y.toFixed(1)}"`);
-
-    parts.push(`<text ${attrs.join(" ")}>${escapeXml(run.chars.join(""))}</text>`);
-
-    if (run.underline) {
-      const x1 = run.xPositions[0]!;
-      const lastIdx = run.xPositions.length - 1;
-      // Approximate last char width
-      const x2 = run.xPositions[lastIdx]! + run.fontSizePx * 0.6;
-      const underY = run.y + 2;
-      parts.push(`<line x1="${x1.toFixed(1)}" y1="${underY.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${underY.toFixed(1)}" stroke="${run.fill}" stroke-width="0.8"/>`);
+    // Character shading background (rPr w:shd, rendered before highlight)
+    if (run.shadingColor || run.shadingPattern) {
+      renderShadingToString(parts, run);
+    }
+    // Highlight background (rendered before text, on top of shading)
+    if (run.highlightColor) {
+      renderHighlightToString(parts, run);
     }
 
-    if (run.strike) {
-      const x1 = run.xPositions[0]!;
-      const lastIdx = run.xPositions.length - 1;
-      const x2 = run.xPositions[lastIdx]! + run.fontSizePx * 0.6;
-      const strikeY = run.y - run.fontSizePx * 0.3;
-      parts.push(`<line x1="${x1.toFixed(1)}" y1="${strikeY.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${strikeY.toFixed(1)}" stroke="${run.fill}" stroke-width="0.8"/>`);
+    // WPS author-based revision colors (app-ready-common line 48874)
+    // Uses a 30-color palette indexed by author name hash
+    const revColor = (run.revisionType === "delete" || run.revisionType === "insert")
+      ? getRevisionColor(run.revisionAuthor)
+      : null;
+    const effectiveFill = revColor ?? run.fill;
+
+    const attrs: string[] = [];
+    attrs.push(`font-family="${escapeXml(fixFontFamilyName(run.fontFamily))}"`);
+    attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
+    if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
+
+    if (run.isCJKBold) {
+      attrs.push(`font-weight="normal"`);
+      attrs.push(`fill="${effectiveFill}"`);
+      attrs.push(`stroke="${effectiveFill}"`);
+      attrs.push(`stroke-width="${calcBoldStrokeWidth(run.fontSizePx)}"`);
+      attrs.push(`custom-stroke-bold="true"`);
+    } else {
+      // WPS Web uses font-weight="bold" for FangSong bold (no multi-pass offset in web mode)
+      if (run.fontWeight !== "normal") attrs.push(`font-weight="${run.fontWeight}"`);
+      attrs.push(`fill="${effectiveFill}"`);
+    }
+
+    // WPS: space-separated, toFixed(2), trailing space
+    const xStr = run.xPositions.map(x => x.toFixed(2) + " ").join("");
+    const yStr = run.yPositions.map(y => y.toFixed(2) + " ").join("");
+    attrs.push(`x="${xStr}"`);
+    attrs.push(`y="${yStr}"`);
+
+    // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
+    const horzScale = run.characterScale !== undefined ? run.characterScale / 100 : 1;
+    const needScale = horzScale !== 1;
+    const textContent = escapeXml(run.chars.join(""));
+
+    if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
+
+    // Text effects: shadow, outline, emboss, imprint
+    // WPS renders these as additional <text> elements or modified attributes
+    if (run.emboss || run.imprint) {
+      // Emboss/Imprint: dual-shadow technique
+      // WPS class Ue (doc_canvas_manager line 1395):
+      //   Emboss: highlight color offset top-left, shadow color offset bottom-right
+      //   Imprint: shadow color offset top-left, highlight color offset bottom-right
+      const offset = Math.max(run.fontSizePx / 24, 0.5);
+      const highlightColor = "#ffffff";
+      const shadowColor = "#808080";
+      const [topLeftColor, bottomRightColor] = run.emboss
+        ? [highlightColor, shadowColor]
+        : [shadowColor, highlightColor];
+
+      // Bottom-right offset layer (rendered first = behind)
+      const brX = run.xPositions.map(x => (x + offset).toFixed(2) + " ").join("");
+      const brY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
+      parts.push(`<text ${buildTextAttrs(run, brX, brY, bottomRightColor)}>${textContent}</text>`);
+      // Top-left offset layer
+      const tlX = run.xPositions.map(x => (x - offset).toFixed(2) + " ").join("");
+      const tlY = run.yPositions.map(y => (y - offset).toFixed(2) + " ").join("");
+      parts.push(`<text ${buildTextAttrs(run, tlX, tlY, topLeftColor)}>${textContent}</text>`);
+      // Main text in face color
+      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
+    } else if (run.outLine) {
+      // Outline: stroke only, no fill
+      // WPS: fill="none", stroke=color, stroke-width based on font size
+      const strokeWidth = Math.max(run.fontSizePx / 35, 0.4);
+      const outlineAttrs = attrs.map(a =>
+        a.startsWith('fill=') ? `fill="none"` : a
+      );
+      outlineAttrs.push(`stroke="${run.fill}"`);
+      outlineAttrs.push(`stroke-width="${strokeWidth.toFixed(2)}"`);
+      parts.push(`<text ${outlineAttrs.join(" ")}>${textContent}</text>`);
+    } else if (run.shadow) {
+      // Shadow: duplicate text offset by ~1px
+      // WPS (doc_canvas_manager): shadow offset = fontSize / 18, color = #808080
+      const offset = Math.max(run.fontSizePx / 18, 0.8);
+      const shadowX = run.xPositions.map(x => (x + offset).toFixed(2) + " ").join("");
+      const shadowY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
+      parts.push(`<text ${buildTextAttrs(run, shadowX, shadowY, "#808080")}>${textContent}</text>`);
+      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
+    } else {
+      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
+    }
+
+    if (needScale) parts.push(`</g>`);
+
+    // Underline
+    if (run.underline) {
+      renderUnderlineToString(parts, run);
+    }
+    // Strikethrough
+    if (run.strike || run.doubleStrike) {
+      renderStrikeToString(parts, run);
+    }
+    // Emphasis marks (dots/circles above/below characters)
+    if (run.emphasisType > 0) {
+      renderEmphasisToString(parts, run);
+    }
+    // Character border / enclosure
+    if (run.charBorderType > 0) {
+      renderEnclosureToString(parts, run);
+    }
+    // Revision marks: delete → strikethrough, insert → underline
+    if (run.revisionType === "delete") {
+      renderRevisionDeleteToString(parts, run);
+    } else if (run.revisionType === "insert") {
+      renderRevisionInsertToString(parts, run);
+    }
+  }
+
+  // Two-Lines-In-One combine zones
+  if (line.combineZones) {
+    for (const zone of line.combineZones) {
+      renderCombineZoneToString(parts, line, zone);
+    }
+  }
+
+  // Ruby (phonetic guide) annotations
+  if (line.rubyAnnotations) {
+    for (const ruby of line.rubyAnnotations) {
+      renderRubyAnnotationToString(parts, line, ruby);
+    }
+  }
+
+  // Close clip container if opened
+  if (needClip) {
+    parts.push(`</g></svg>`);
+  }
+}
+
+/**
+ * Render auto-numbering (bullets/lists) for a line.
+ * WPS renderAutoNum (doc_canvas_manager line 3945).
+ *
+ * Numbering text is positioned at the hanging indent area before the text.
+ */
+function renderAutoNumToString(parts: string[], line: LayoutLine): void {
+  const num = line.autoNum!;
+  if (!num.text) return;
+
+  // Filter out tab/space from display text
+  const chars: string[] = [];
+  const xArr: string[] = [];
+
+  const yPx = line.rect.top + line.baseline;
+  const yStr = yPx.toFixed(2) + " ";
+
+  for (let i = 0; i < num.text.length; i++) {
+    const ch = num.text[i]!;
+    if (ch === "\t" || ch === "\r" || ch === "\n") continue;
+    chars.push(ch);
+    xArr.push((num.xPositions[i] ?? 0).toFixed(2) + " ");
+  }
+
+  if (chars.length === 0) return;
+
+  const attrs: string[] = [];
+  attrs.push(`font-family="${escapeXml(fixFontFamilyName(num.fontFamily))}"`);
+  attrs.push(`font-size="${toFixFontSize(num.fontSizePx)}"`);
+  if (num.fontStyle !== "normal") attrs.push(`font-style="${num.fontStyle}"`);
+  if (num.fontWeight !== "normal") attrs.push(`font-weight="${num.fontWeight}"`);
+  attrs.push(`fill="${num.color}"`);
+
+  const xStr = xArr.join("");
+  const yFullStr = chars.map(() => yStr).join("");
+  attrs.push(`x="${xStr}"`);
+  attrs.push(`y="${yFullStr}"`);
+
+  parts.push(`<text ${attrs.join(" ")}>${escapeXml(chars.join(""))}</text>`);
+}
+
+/**
+ * Render ruby (phonetic guide) annotation above base text.
+ * WPS Zone type 9 (EQField), processPhonetic, canvas render line 1843.
+ *
+ * Ruby text is rendered above the base text line, positioned according to alignment.
+ * Font size is typically smaller (hps/2 * 4/3).
+ */
+function renderRubyAnnotationToString(
+  parts: string[], line: LayoutLine, ruby: import("../types").RubyAnnotation,
+): void {
+  const baseLeft = line.rect.left + ruby.x;
+  const baseCenterX = baseLeft + ruby.baseWidth / 2;
+  // Ruby text is positioned above the baseline
+  // WPS: ruby_y = baseline - ascent (so it sits above the text)
+  const rubyY = line.rect.top + line.baseline - line.ascent - ruby.fontSizePx * 0.2;
+
+  // Alignment
+  let textAnchor: string;
+  let rubyX: number;
+  switch (ruby.alignment) {
+    case 0: // left
+      textAnchor = "start";
+      rubyX = baseLeft;
+      break;
+    case 2: // right
+      textAnchor = "end";
+      rubyX = baseLeft + ruby.baseWidth;
+      break;
+    case 1: // center (default)
+    default:
+      textAnchor = "middle";
+      rubyX = baseCenterX;
+      break;
+  }
+
+  parts.push(
+    `<text font-family="${escapeXml(fixFontFamilyName(ruby.fontFamily))}" font-size="${toFixFontSize(ruby.fontSizePx)}" ` +
+    `fill="${ruby.color}" text-anchor="${textAnchor}" ` +
+    `x="${rubyX.toFixed(2)} " y="${rubyY.toFixed(2)} ">${escapeXml(ruby.text)}</text>`
+  );
+}
+
+/**
+ * Render Two-Lines-In-One combine zone.
+ * WPS tr.render (doc_canvas_manager line 3734-3768).
+ *
+ * Draws two sub-lines of text within a single line height, with optional brackets.
+ * First line is offset upward by -0.75 × secondLine.height;
+ * second line is offset downward by +0.2 × firstLine.height.
+ */
+function renderCombineZoneToString(
+  parts: string[], line: LayoutLine, zone: import("../types").CombineZone,
+): void {
+  const { firstLine, secondLine } = zone;
+  const zoneLeft = line.rect.left + zone.x;
+  const baseline = line.rect.top + line.baseline;
+  const fontSizePx = firstLine.font.sizePx;
+
+  // Build text attributes helper
+  const buildAttrs = (sub: typeof firstLine, xOff: number, y: number) => {
+    const xStr = sub.xPositions.map(x => (zoneLeft + (zone.leftBracket && zone.bracketFont ? zone.bracketFont.sizePx * 0.6 : 0) + x + xOff).toFixed(2) + " ").join("");
+    const yStr = sub.chars.map(() => y.toFixed(2) + " ").join("");
+    return `font-family="${escapeXml(fixFontFamilyName(sub.font.family))}" font-size="${toFixFontSize(sub.font.sizePx)}"${sub.font.bold ? ' font-weight="bold"' : ""}${sub.font.italic ? ' font-style="italic"' : ""} fill="${sub.color}" x="${xStr}" y="${yStr}"`;
+  };
+
+  const bracketOffset = zone.leftBracket && zone.bracketFont ? zone.bracketFont.sizePx * 0.6 : 0;
+
+  if (secondLine) {
+    // Two sub-lines: position with WPS vertical offsets
+    // WPS _getFirstLineVertOff = -0.75 * secondLineHeight
+    // WPS _getSecondLineVertOff = +0.2 * firstLineHeight
+    const subLineHeight = fontSizePx * 1.2; // approximate line height
+    const firstY = baseline + (-0.75 * subLineHeight);
+    const secondY = baseline + (0.2 * subLineHeight);
+
+    parts.push(`<text ${buildAttrs(firstLine, 0, firstY)}>${escapeXml(firstLine.chars.join(""))}</text>`);
+    parts.push(`<text ${buildAttrs(secondLine, 0, secondY)}>${escapeXml(secondLine.chars.join(""))}</text>`);
+
+    // Brackets at full font size, positioned at parent baseline
+    if (zone.leftBracket && zone.bracketFont) {
+      const bx = zoneLeft;
+      parts.push(`<text font-family="${escapeXml(fixFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.leftBracket)}</text>`);
+    }
+    if (zone.rightBracket && zone.bracketFont) {
+      const bx = zoneLeft + bracketOffset + zone.width - bracketOffset;
+      parts.push(`<text font-family="${escapeXml(fixFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.rightBracket)}</text>`);
+    }
+  } else {
+    // Single line: render at baseline
+    parts.push(`<text ${buildAttrs(firstLine, 0, baseline)}>${escapeXml(firstLine.chars.join(""))}</text>`);
+
+    // Brackets at halved font size (WPS _updateBracketsForOneLine)
+    if (zone.leftBracket && zone.bracketFont) {
+      const bx = zoneLeft;
+      parts.push(`<text font-family="${escapeXml(fixFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.leftBracket)}</text>`);
+    }
+    if (zone.rightBracket && zone.bracketFont) {
+      const bx = zoneLeft + bracketOffset + zone.width - bracketOffset;
+      parts.push(`<text font-family="${escapeXml(fixFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.rightBracket)}</text>`);
     }
   }
 }
 
 /**
- * Batch consecutive glyphs with the same font/color into text runs.
- * This dramatically reduces SVG element count.
+ * Render tab leader characters (dots/dashes filling tab space).
+ * WPS tab leader rendering (doc_canvas_manager line 162-236, module 37e5).
+ *
+ * Leader types: 0=none, 1=dot, 2=hyphen, 3=underscore, 4/5=middleDot
  */
-function batchGlyphs(line: LayoutLine): TextRun[] {
-  const runs: TextRun[] = [];
-  let current: TextRun | null = null;
+function renderTabLeaderToString(parts: string[], line: LayoutLine, glyph: import("../types").LayoutGlyph): void {
+  const leadType = glyph.tabLeader!;
 
-  for (const glyph of line.glyphs) {
-    // Skip non-renderable characters
-    if (glyph.char === "\t" || glyph.char === " " && current === null) continue;
-    if (glyph.char === "\x01") continue; // inline object placeholder
+  // Get leader character (module 37e5)
+  let leaderChar: string;
+  switch (leadType) {
+    case 1: leaderChar = "."; break;
+    case 2: leaderChar = "-"; break;
+    case 3: leaderChar = "_"; break;
+    case 4: case 5: leaderChar = "·"; break;
+    default: return;
+  }
 
-    const fontSizePx = glyph.font.sizePt;
-    const fontWeight = glyph.font.bold ? "bold" : "normal";
-    const fontStyle = glyph.font.italic ? "italic" : "normal";
-    const fill = glyph.color;
-    const fontFamily = glyph.font.family;
+  const tabX = line.rect.left + glyph.x;
+  const tabWidth = glyph.width;
+  const yPx = line.rect.top + line.baseline;
+  const fontSize = glyph.font.sizePx;
 
-    const xPx = twipsToPixels(line.rect.left + glyph.x);
-    const yPx = twipsToPixels(line.rect.top + line.baseline);
+  // Measure leader char width — approximate from font size
+  // WPS uses fontServer measurement; we approximate
+  const charWidth = leadType === 3
+    ? fontSize * 0.5  // underscore is wider
+    : fontSize * 0.35;
 
-    // Check if glyph continues the current run
-    if (current &&
-        current.fontFamily === fontFamily &&
-        current.fontSizePx === fontSizePx &&
-        current.fontWeight === fontWeight &&
-        current.fontStyle === fontStyle &&
-        current.fill === fill &&
-        Math.abs(current.y - yPx) < 0.1 &&
-        current.underline === !!glyph.underline &&
-        current.strike === !!glyph.strike) {
-      current.chars.push(glyph.char);
-      current.xPositions.push(xPx);
+  if (charWidth < 0.5 || tabWidth < charWidth) return;
+
+  // Fill tab space with leader characters
+  const chars: string[] = [];
+  const xPositions: string[] = [];
+  let x = tabX;
+  while (tabWidth - (x - tabX) > charWidth && tabWidth - (x - tabX) > 0.1) {
+    chars.push(leaderChar);
+    xPositions.push((x + charWidth).toFixed(2) + " ");
+    x += charWidth;
+  }
+
+  if (chars.length === 0) return;
+
+  const yStr = chars.map(() => yPx.toFixed(2) + " ").join("");
+  const fontFamily = glyph.font.family;
+  const color = glyph.color;
+
+  parts.push(
+    `<text font-family="${escapeXml(fixFontFamilyName(fontFamily))}" font-size="${toFixFontSize(fontSize)}" ` +
+    `fill="${color}" x="${xPositions.join("")}" y="${yStr}">${escapeXml(chars.join(""))}</text>`
+  );
+}
+
+/**
+ * Build common text attributes for shadow/emboss offset layers.
+ * Uses the same font attrs but with different x/y/fill.
+ */
+function buildTextAttrs(run: import("./svg-text-run").TextRun, xStr: string, yStr: string, fillColor: string, fontWeightOverride?: string): string {
+  const attrs: string[] = [];
+  attrs.push(`font-family="${escapeXml(fixFontFamilyName(run.fontFamily))}"`);
+  attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
+  if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
+  const weight = fontWeightOverride ?? run.fontWeight;
+  if (weight !== "normal") attrs.push(`font-weight="${weight}"`);
+  attrs.push(`fill="${fillColor}"`);
+  attrs.push(`x="${xStr}"`);
+  attrs.push(`y="${yStr}"`);
+  return attrs.join(" ");
+}
+
+/**
+ * Render revision delete mark — red strikethrough line.
+ * WPS renders deleted text with strikethrough in revision color.
+ */
+function renderRevisionDeleteToString(parts: string[], run: import("./svg-text-run").TextRun): void {
+  const { x1, x2 } = getRunExtent(run);
+  const strikeY = run.yPositions[0]! - run.fontSizePx * 0.3;
+  const w = Math.max(run.fontSizePx / 20, 0.8);
+  const color = getRevisionColor(run.revisionAuthor);
+  parts.push(
+    `<line x1="${x1.toFixed(2)}" y1="${strikeY.toFixed(2)}" ` +
+    `x2="${x2.toFixed(2)}" y2="${strikeY.toFixed(2)}" ` +
+    `stroke="${color}" stroke-width="${w.toFixed(2)}"/>`
+  );
+}
+
+/**
+ * Render revision insert mark — colored underline.
+ * WPS renders inserted text with underline in revision color.
+ */
+function renderRevisionInsertToString(parts: string[], run: import("./svg-text-run").TextRun): void {
+  const { x1, x2 } = getRunExtent(run);
+  const underY = run.yPositions[0]! + 2;
+  const w = Math.max(run.fontSizePx / 20, 0.8);
+  const color = getRevisionColor(run.revisionAuthor);
+  parts.push(
+    `<line x1="${x1.toFixed(2)}" y1="${underY.toFixed(2)}" ` +
+    `x2="${x2.toFixed(2)}" y2="${underY.toFixed(2)}" ` +
+    `stroke="${color}" stroke-width="${w.toFixed(2)}"/>`
+  );
+}
+
+/**
+ * WPS FangSong bold offset calculation (_calcFixInfo, doc_canvas_manager line 1524-1537).
+ *
+ * Returns offset pairs for multi-pass rendering, or null if fontSize too small.
+ * Algorithm: t = 0.02 * fontSize
+ *   t >= 1:    offsets at (±1, 0) and (0, 1)
+ *   t >= 0.56: offsets at (±max(1,t), 0) and (0, t)
+ *   else:      offsets at (±1, 0) and (±0.5, 0) — "round" mode
+ */
+/**
+ * Render a floating image as SVG <image>.
+ * WPS renderShape → _renderImage (doc_canvas_manager line 7971).
+ *
+ * Supports image cropping via nested <svg> with viewBox clipping.
+ * OOXML srcRect specifies crop percentages from each edge.
+ */
+function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage): void {
+  const hasCrop = img.cropLeft || img.cropTop || img.cropRight || img.cropBottom;
+  const hasRotation = img.rotationDeg && img.rotationDeg !== 0;
+  const hasFlip = img.flipH || img.flipV;
+  const hasTransform = hasRotation || hasFlip;
+
+  // Shadow filter for images
+  let shadowFilterId = "";
+  if (img.shadowColor && (img.shadowDx || img.shadowDy || img.shadowBlurPx)) {
+    shadowFilterId = `ishd-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
+    const dx = (img.shadowDx ?? 0).toFixed(2);
+    const dy = (img.shadowDy ?? 0).toFixed(2);
+    const blur = (img.shadowBlurPx ?? 0).toFixed(2);
+    const alpha = img.shadowAlpha ?? 0.5;
+    parts.push(
+      `<defs><filter id="${shadowFilterId}" x="-50%" y="-50%" width="200%" height="200%">` +
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="blur"/>` +
+      `<feOffset dx="${dx}" dy="${dy}" result="offsetBlur"/>` +
+      `<feFlood flood-color="${img.shadowColor}" flood-opacity="${alpha.toFixed(2)}"/>` +
+      `<feComposite in2="offsetBlur" operator="in" result="shadow"/>` +
+      `<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+      `</filter></defs>`
+    );
+  }
+
+  if (shadowFilterId) parts.push(`<g filter="url(#${shadowFilterId})">`);
+
+  // WPS shape transform: rotation + flip around center of bounding box
+  if (hasTransform) {
+    const cx = img.x + img.width / 2;
+    const cy = img.y + img.height / 2;
+    let transform = "";
+    if (hasRotation) {
+      transform += `rotate(${img.rotationDeg!.toFixed(2)}, ${cx.toFixed(2)}, ${cy.toFixed(2)})`;
+    }
+    if (hasFlip) {
+      const sx = img.flipH ? -1 : 1;
+      const sy = img.flipV ? -1 : 1;
+      transform += ` translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) scale(${sx}, ${sy}) translate(${(-cx).toFixed(2)}, ${(-cy).toFixed(2)})`;
+    }
+    parts.push(`<g transform="${transform.trim()}">`);
+  }
+
+  if (hasCrop) {
+    const cL = img.cropLeft ?? 0;
+    const cT = img.cropTop ?? 0;
+    const cR = img.cropRight ?? 0;
+    const cB = img.cropBottom ?? 0;
+
+    // The visible portion of the image after cropping
+    // We use a nested <svg> with overflow=hidden and position the <image> offset within it
+    const origW = img.width / (1 - cL - cR);
+    const origH = img.height / (1 - cT - cB);
+    const offsetX = -cL * origW;
+    const offsetY = -cT * origH;
+
+    // WPS addImageNode: Math.round() for image positions
+    parts.push(
+      `<svg x="${Math.round(img.x)}" y="${Math.round(img.y)}" ` +
+      `width="${Math.round(img.width)}" height="${Math.round(img.height)}" overflow="hidden">` +
+      `<image x="${Math.round(offsetX)}" y="${Math.round(offsetY)}" ` +
+      `width="${Math.round(origW)}" height="${Math.round(origH)}" ` +
+      `href="${escapeXml(img.imageDataUrl)}" preserveAspectRatio="none"/>` +
+      `</svg>`
+    );
+  } else {
+    // WPS addImageNode: Math.round() for image x, y, width, height
+    parts.push(
+      `<image x="${Math.round(img.x)}" y="${Math.round(img.y)}" ` +
+      `width="${Math.round(img.width)}" height="${Math.round(img.height)}" ` +
+      `href="${escapeXml(img.imageDataUrl)}" preserveAspectRatio="none"/>`
+    );
+  }
+
+  if (hasTransform) parts.push(`</g>`);
+  if (shadowFilterId) parts.push(`</g>`);
+}
+
+/**
+ * Render a non-image floating shape as SVG <rect>.
+ * WPS renders basic shapes (rectangles, etc.) with fill and stroke.
+ */
+function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape): void {
+  const hasRotation = shape.rotationDeg && shape.rotationDeg !== 0;
+  const hasFlip = shape.flipH || shape.flipV;
+  const hasTransform = hasRotation || hasFlip;
+
+  // WPS shape transform: rotation + flip around center of bounding box
+  if (hasTransform) {
+    const cx = shape.x + shape.width / 2;
+    const cy = shape.y + shape.height / 2;
+    let transform = "";
+    if (hasRotation) {
+      transform += `rotate(${shape.rotationDeg!.toFixed(2)}, ${cx.toFixed(2)}, ${cy.toFixed(2)})`;
+    }
+    if (hasFlip) {
+      const sx = shape.flipH ? -1 : 1;
+      const sy = shape.flipV ? -1 : 1;
+      transform += ` translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) scale(${sx}, ${sy}) translate(${(-cx).toFixed(2)}, ${(-cy).toFixed(2)})`;
+    }
+    parts.push(`<g transform="${transform.trim()}">`);
+  }
+
+  // Gradient fill: insert <defs> with <linearGradient> or <radialGradient>
+  let gradientId = "";
+  if (shape.gradientFill) {
+    gradientId = `grad-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+    const stopsStr = shape.gradientFill.stops
+      .map(s => `<stop offset="${(s.position * 100).toFixed(0)}%" stop-color="${s.color}"/>`)
+      .join("");
+
+    if (shape.gradientFill.pathType) {
+      // Radial/path gradient: SVG radialGradient centered
+      parts.push(
+        `<defs><radialGradient id="${gradientId}" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">` +
+        stopsStr + `</radialGradient></defs>`
+      );
     } else {
-      // Start new run
-      current = {
-        fontFamily,
-        fontSizePx,
-        fontWeight,
-        fontStyle,
-        fill,
-        chars: [glyph.char],
-        xPositions: [xPx],
-        y: yPx,
-        underline: !!glyph.underline,
-        strike: !!glyph.strike,
-      };
-      runs.push(current);
+      // Linear gradient
+      const ang = shape.gradientFill.angleDeg;
+      const rad = (ang * Math.PI) / 180;
+      const x1 = Math.round(50 - Math.cos(rad) * 50);
+      const y1 = Math.round(50 - Math.sin(rad) * 50);
+      const x2 = Math.round(50 + Math.cos(rad) * 50);
+      const y2 = Math.round(50 + Math.sin(rad) * 50);
+      parts.push(
+        `<defs><linearGradient id="${gradientId}" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">` +
+        stopsStr + `</linearGradient></defs>`
+      );
     }
   }
 
-  return runs;
+  // Picture fill: insert <defs> with <pattern> containing <image>
+  let patternId = "";
+  if (shape.pictureFillUrl) {
+    patternId = `picfill-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+    parts.push(
+      `<defs><pattern id="${patternId}" patternUnits="objectBoundingBox" width="1" height="1">` +
+      `<image href="${shape.pictureFillUrl}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" preserveAspectRatio="none"/>` +
+      `</pattern></defs>`
+    );
+  }
+
+  // Shadow filter (a:outerShdw → SVG feDropShadow)
+  let shadowFilterId = "";
+  if (shape.shadowColor && (shape.shadowDx || shape.shadowDy || shape.shadowBlurPx)) {
+    shadowFilterId = `shd-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+    const dx = (shape.shadowDx ?? 0).toFixed(2);
+    const dy = (shape.shadowDy ?? 0).toFixed(2);
+    const blur = (shape.shadowBlurPx ?? 0).toFixed(2);
+    const alpha = shape.shadowAlpha ?? 0.5;
+    // Use feGaussianBlur+feOffset+feFlood+feComposite for broad SVG compatibility
+    parts.push(
+      `<defs><filter id="${shadowFilterId}" x="-50%" y="-50%" width="200%" height="200%">` +
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="blur"/>` +
+      `<feOffset dx="${dx}" dy="${dy}" result="offsetBlur"/>` +
+      `<feFlood flood-color="${shape.shadowColor}" flood-opacity="${alpha.toFixed(2)}"/>` +
+      `<feComposite in2="offsetBlur" operator="in" result="shadow"/>` +
+      `<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+      `</filter></defs>`
+    );
+  }
+
+  if (shadowFilterId) parts.push(`<g filter="url(#${shadowFilterId})">`);
+
+  const attrs: string[] = [];
+  attrs.push(`x="${shape.x.toFixed(2)}"`);
+  attrs.push(`y="${shape.y.toFixed(2)}"`);
+  attrs.push(`width="${shape.width.toFixed(2)}"`);
+  attrs.push(`height="${shape.height.toFixed(2)}"`);
+  const fillAttr = patternId ? `url(#${patternId})` : gradientId ? `url(#${gradientId})` : (shape.fillColor ?? "none");
+  // WPS dash patterns (pc chunk lines 40347-40361)
+  const dashMap: Record<string, string> = {
+    dash: "4,3", dot: "1,3", dashDot: "4,3,1,3", lgDash: "8,3",
+    lgDashDot: "8,3,1,3", lgDashDotDot: "8,3,1,3,1,3", sysDash: "3,1",
+    sysDot: "1,1", sysDashDot: "3,1,1,1", sysDashDotDot: "3,1,1,1,1,1",
+  };
+  const dashArr = shape.strokeDashType ? dashMap[shape.strokeDashType] : undefined;
+  let strokeAttr = shape.strokeColor ? ` stroke="${shape.strokeColor}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"` : "";
+  if (dashArr && shape.strokeColor) strokeAttr += ` stroke-dasharray="${dashArr}"`;
+
+  // Render shape geometry based on preset type
+  const geo = shape.presetGeometry ?? "rect";
+  if (geo === "ellipse" || geo === "circle") {
+    const cx = shape.x + shape.width / 2;
+    const cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2;
+    const ry = shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "roundRect") {
+    const r = Math.min(shape.width, shape.height) * 0.1;
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "triangle" || geo === "isoscelesTriangle") {
+    const x1 = shape.x + shape.width / 2;
+    const y1 = shape.y;
+    const x2 = shape.x;
+    const y2 = shape.y + shape.height;
+    const x3 = shape.x + shape.width;
+    const y3 = shape.y + shape.height;
+    parts.push(`<polygon points="${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x3.toFixed(2)},${y3.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "line" || geo === "straightConnector1") {
+    // Line shape: render as SVG <line>
+    // Arrow head markers (WPS sr() function, pc chunk line 40364)
+    let markerAttr = "";
+    const sw = shape.strokeWidth ?? 0.67;
+    const sc = shape.strokeColor ?? "#000000";
+    if (shape.headEndType && shape.headEndType !== "none") {
+      const mid = `mh-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+      parts.push(renderArrowMarkerDef(mid, shape.headEndType, sw, sc, true));
+      markerAttr += ` marker-start="url(#${mid})"`;
+    }
+    if (shape.tailEndType && shape.tailEndType !== "none") {
+      const mid = `mt-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+      parts.push(renderArrowMarkerDef(mid, shape.tailEndType, sw, sc, false));
+      markerAttr += ` marker-end="url(#${mid})"`;
+    }
+    parts.push(`<line x1="${shape.x.toFixed(2)}" y1="${shape.y.toFixed(2)}" x2="${(shape.x + shape.width).toFixed(2)}" y2="${(shape.y + shape.height).toFixed(2)}"${strokeAttr || ` stroke="#000000" stroke-width="0.67"`}${markerAttr}/>`);
+  } else if (geo === "rightArrow" || geo === "leftArrow") {
+    const w = shape.width, h = shape.height;
+    const headW = Math.min(w * 0.4, h);
+    const bodyH = h * 0.4;
+    const bodyY1 = shape.y + (h - bodyH) / 2;
+    const bodyY2 = shape.y + (h + bodyH) / 2;
+    const isRight = geo === "rightArrow";
+    let points: string;
+    if (isRight) {
+      const arrowX = shape.x + w - headW;
+      points = `${shape.x.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${shape.x.toFixed(2)},${bodyY2.toFixed(2)}`;
+    } else {
+      const arrowX = shape.x + headW;
+      points = `${(shape.x+w).toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${shape.x.toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${(shape.x+w).toFixed(2)},${bodyY2.toFixed(2)}`;
+    }
+    parts.push(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "upArrow" || geo === "downArrow") {
+    const w = shape.width, h = shape.height;
+    const headH = Math.min(h * 0.4, w);
+    const bodyW = w * 0.4;
+    const bodyX1 = shape.x + (w - bodyW) / 2;
+    const bodyX2 = shape.x + (w + bodyW) / 2;
+    const isUp = geo === "upArrow";
+    let points: string;
+    if (isUp) {
+      const arrowY = shape.y + headH;
+      points = `${(shape.x+w/2).toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)}`;
+    } else {
+      const arrowY = shape.y + h - headH;
+      points = `${bodyX1.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w/2).toFixed(2)},${(shape.y+h).toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)}`;
+    }
+    parts.push(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "diamond") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y+shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "pentagon") {
+    const cx = shape.x + shape.width / 2;
+    const pts = [
+      `${cx.toFixed(2)},${shape.y.toFixed(2)}`,
+      `${(shape.x+shape.width).toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
+      `${(shape.x+shape.width*0.81).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
+      `${(shape.x+shape.width*0.19).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
+      `${shape.x.toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
+    ].join(" ");
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "hexagon") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const inset = w * 0.25;
+    const pts = `${(x+inset).toFixed(2)},${y.toFixed(2)} ${(x+w-inset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h/2).toFixed(2)} ${(x+w-inset).toFixed(2)},${(y+h).toFixed(2)} ${(x+inset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h/2).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "parallelogram") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const offset = w * 0.25;
+    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "trapezoid") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const offset = w * 0.2;
+    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "star5" || geo === "star4") {
+    // Simplified star shapes
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const outerR = Math.min(shape.width, shape.height) / 2;
+    const innerR = outerR * 0.4;
+    const points = geo === "star4" ? 8 : 10;
+    const angleOffset = -Math.PI / 2;
+    const starPts: string[] = [];
+    for (let i = 0; i < points; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = angleOffset + (2 * Math.PI * i) / points;
+      starPts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+    }
+    parts.push(`<polygon points="${starPts.join(" ")}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "plus" || geo === "cross") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const t = Math.min(w, h) * 0.3; // arm thickness
+    const pts = [
+      `${(x+(w-t)/2).toFixed(2)},${y.toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${y.toFixed(2)}`,
+      `${(x+(w+t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+w).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
+      `${(x+w).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
+      `${(x+(w+t)/2).toFixed(2)},${(y+h).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+h).toFixed(2)}`,
+      `${(x+(w-t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${x.toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
+      `${x.toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
+    ].join(" ");
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "bentConnector2" || geo === "bentConnector3" || geo === "curvedConnector3") {
+    // Bent connectors: L-shaped line
+    const x1 = shape.x, y1 = shape.y;
+    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
+    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
+    parts.push(`<polyline points="${x2.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x1.toFixed(2)},${y2.toFixed(2)}" fill="none"${s}/>`);
+  } else if (geo === "heart") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const cx = x + w / 2;
+    parts.push(`<path d="M ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} ` +
+      `C ${(x + w * 0.15).toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
+      `C ${x.toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${cx.toFixed(2)} ${(y + h).toFixed(2)} ` +
+      `C ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
+      `C ${(x + w).toFixed(2)} ${y.toFixed(2)}, ${(x + w * 0.85).toFixed(2)} ${y.toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "chevron") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const notch = Math.min(w * 0.25, h);
+    const pts = `${x.toFixed(2)},${y.toFixed(2)} ${(x + w - notch).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - notch).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + notch).toFixed(2)},${(y + h / 2).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "octagon") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const d = Math.min(w, h) * 0.29;
+    const pts = `${(x + d).toFixed(2)},${y.toFixed(2)} ${(x + w - d).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + d).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - d).toFixed(2)} ${(x + w - d).toFixed(2)},${(y + h).toFixed(2)} ${(x + d).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - d).toFixed(2)} ${x.toFixed(2)},${(y + d).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartProcess") {
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartDecision") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x + shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y + shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartTerminator") {
+    const rx = Math.min(shape.width * 0.2, shape.height / 2);
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartDelay") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    parts.push(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w * 0.6).toFixed(2)} ${y.toFixed(2)} ` +
+      `A ${(w * 0.4).toFixed(2)} ${(h / 2).toFixed(2)} 0 0 1 ${(x + w * 0.6).toFixed(2)} ${(y + h).toFixed(2)} ` +
+      `L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartAlternateProcess") {
+    const r = Math.min(shape.width, shape.height) * 0.15;
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartConnector") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "leftRightArrow") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const headW = Math.min(w * 0.25, h);
+    const bodyH = h * 0.4;
+    const by1 = y + (h - bodyH) / 2, by2 = y + (h + bodyH) / 2;
+    const pts = `${x.toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + headW).toFixed(2)},${y.toFixed(2)} ${(x + headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - headW).toFixed(2)},${(y + h).toFixed(2)} ${(x + w - headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${(y + h).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "upDownArrow") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const headH = Math.min(h * 0.25, w);
+    const bodyW = w * 0.4;
+    const bx1 = x + (w - bodyW) / 2, bx2 = x + (w + bodyW) / 2;
+    const pts = `${(x + w / 2).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w / 2).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + headH).toFixed(2)} ${x.toFixed(2)},${(y + headH).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "wedgeRoundRectCallout" || geo === "callout1" || geo === "callout2" || geo === "callout3") {
+    const r = Math.min(shape.width, shape.height) * 0.08;
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "wedgeEllipseCallout" || geo === "cloudCallout") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${(shape.width / 2).toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "smileyFace") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+    // Eyes and smile
+    const eyeR = Math.min(rx, ry) * 0.08;
+    parts.push(`<circle cx="${(cx - rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
+    parts.push(`<circle cx="${(cx + rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
+    parts.push(`<path d="M ${(cx - rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)} Q ${cx.toFixed(2)} ${(cy + ry * 0.65).toFixed(2)} ${(cx + rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)}" fill="none" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
+  } else if (geo === "lightningBolt") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const pts = `${(x + w * 0.37).toFixed(2)},${y.toFixed(2)} ${(x + w * 0.63).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.52).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.73).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.58).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.82).toFixed(2)},${(y + h).toFixed(2)} ${(x + w * 0.26).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.41).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.18).toFixed(2)},${(y + h * 0.34).toFixed(2)} ${(x + w * 0.33).toFixed(2)},${(y + h * 0.34).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "ribbon" || geo === "ribbon2") {
+    // Simplified ribbon: just a rounded rect
+    const r = Math.min(shape.width, shape.height) * 0.05;
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "cloud") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "rightTriangle") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const pts = `${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "noSmoking") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+    // Diagonal line
+    const sc = shape.strokeColor ?? "#000000";
+    const thick = Math.min(rx, ry) * 0.15;
+    const dx = rx * 0.707, dy = ry * 0.707;
+    parts.push(`<line x1="${(cx - dx).toFixed(2)}" y1="${(cy - dy).toFixed(2)}" x2="${(cx + dx).toFixed(2)}" y2="${(cy + dy).toFixed(2)}" stroke="${sc}" stroke-width="${thick.toFixed(2)}"/>`);
+  } else if (geo === "donut") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    const irx = rx * 0.5, iry = ry * 0.5;
+    parts.push(`<path d="M ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx - rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} Z M ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx - irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
+  } else if (geo === "blockArc" || geo === "arc") {
+    const cx = shape.x + shape.width / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    parts.push(`<path d="M ${cx.toFixed(2)} ${shape.y.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 1 ${cx.toFixed(2)} ${(shape.y + shape.height).toFixed(2)}" fill="${geo === "arc" ? "none" : fillAttr}" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
+  } else if (geo === "frame") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const t = Math.min(w, h) * 0.12;
+    parts.push(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${(y + h).toFixed(2)} L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z M ${(x + t).toFixed(2)} ${(y + t).toFixed(2)} L ${(x + t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + t).toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
+  } else {
+    // Default: rectangle
+    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  }
+
+  // Render textbox body text lines (WPS Ei class, doc_canvas_manager lines 7718-7805)
+  // Clip text to shape bounds using nested <svg> with overflow=hidden
+  if (shape.textLines && shape.textLines.length > 0) {
+    parts.push(`<svg x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" overflow="hidden">`);
+    parts.push(`<g transform="translate(${(-shape.x).toFixed(2)}, ${(-shape.y).toFixed(2)})">`);
+    for (const line of shape.textLines) {
+      renderLineToString(parts, line);
+    }
+    parts.push(`</g></svg>`);
+  }
+
+  if (shadowFilterId) parts.push(`</g>`);
+  if (hasTransform) parts.push(`</g>`);
 }
 
-function escapeXml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/**
+ * Build an SVG <pattern> element for a text watermark.
+ *
+ * WPS module f04d: creates a pattern with rotated text tiles.
+ * The pattern uses patternUnits="userSpaceOnUse" and patternTransform for rotation.
+ * Each tile contains centered text with the watermark string.
+ */
+function buildWatermarkPattern(wm: LayoutWatermark, _pageW: number, _pageH: number): string {
+  // Estimate text dimensions from font size
+  // Extract font size from CSS font shorthand (e.g. "bold 48px Serif" → 48)
+  const fontSizeMatch = wm.font.match(/(\d+)px/);
+  const fontSize = fontSizeMatch ? parseInt(fontSizeMatch[1]!) : 48;
+
+  // Approximate text width: ~0.6 * fontSize * charCount
+  const textWidth = wm.text.length * fontSize * 0.6;
+  const textHeight = fontSize * 1.2;
+
+  // Pattern tile size includes gaps
+  const tileW = textWidth + (wm.horizontalGap || 50);
+  const tileH = textHeight + (wm.verticalGap || 100);
+
+  const parts: string[] = [];
+  parts.push(
+    `<pattern id="wmk-0" width="${tileW}" height="${tileH}" ` +
+    `patternUnits="userSpaceOnUse" ` +
+    `patternTransform="rotate(${wm.rotateDeg} 0 0)">`
+  );
+  parts.push(
+    `<text style="font: ${escapeXml(wm.font)}; fill: ${wm.color}; ` +
+    `text-anchor: middle; dominant-baseline: text-before-edge; white-space: pre;" ` +
+    `x="${(tileW / 2).toFixed(1)}" y="${((tileH - textHeight) / 2).toFixed(1)}">${escapeXml(wm.text)}</text>`
+  );
+  parts.push(`</pattern>`);
+  return parts.join("");
+}
+
+// ---------------------------------------------------------------------------
+// Arrow marker definitions (WPS sr() function, pc chunk line 40364)
+// Arrow types: none=0, triangle=1, stealth=2, diamond=3, oval=4, arrow=5
+// Width/length use scale arrays [2, 3, 5] (default medium=index 1 → 3)
+// ---------------------------------------------------------------------------
+function renderArrowMarkerDef(
+  id: string, type: string, strokeWidth: number, color: string, isHead: boolean,
+): string {
+  const sz = Math.max(strokeWidth * 3, 3); // base size scaled by stroke width
+  switch (type) {
+    case "triangle": {
+      // Filled triangle: points (-0.5,-1),(0.5,-1),(0,0)
+      const w = sz, h = sz;
+      const orient = isHead ? "auto-start-reverse" : "auto";
+      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
+        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
+        `<polygon points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)}" fill="${color}"/></marker></defs>`;
+    }
+    case "stealth": {
+      // Stealth/notched arrow: (-0.5,-1),(0,-0.5),(0.5,-1),(0,0)
+      const w = sz, h = sz;
+      const orient = isHead ? "auto-start-reverse" : "auto";
+      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
+        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
+        `<polygon points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)} ${(w * 0.3).toFixed(2)},${(h / 2).toFixed(2)}" fill="${color}"/></marker></defs>`;
+    }
+    case "diamond": {
+      // Diamond: (-0.5,0),(0,-0.5),(0.5,0),(0,0.5)
+      const w = sz, h = sz;
+      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${(w / 2).toFixed(2)}" refY="${(h / 2).toFixed(2)}" ` +
+        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="auto">` +
+        `<polygon points="${(w / 2).toFixed(2)},0 ${w.toFixed(2)},${(h / 2).toFixed(2)} ${(w / 2).toFixed(2)},${h.toFixed(2)} 0,${(h / 2).toFixed(2)}" fill="${color}"/></marker></defs>`;
+    }
+    case "oval": {
+      // Oval/circle
+      const r = sz / 2;
+      return `<defs><marker id="${id}" viewBox="0 0 ${sz} ${sz}" refX="${r.toFixed(2)}" refY="${r.toFixed(2)}" ` +
+        `markerWidth="${sz.toFixed(2)}" markerHeight="${sz.toFixed(2)}" orient="auto">` +
+        `<circle cx="${r.toFixed(2)}" cy="${r.toFixed(2)}" r="${r.toFixed(2)}" fill="${color}"/></marker></defs>`;
+    }
+    case "arrow": {
+      // Open arrow (stroked, not filled): (-0.5,-1),(0,0),(0.5,-1)
+      const w = sz, h = sz;
+      const orient = isHead ? "auto-start-reverse" : "auto";
+      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
+        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
+        `<polyline points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)}" fill="none" stroke="${color}" stroke-width="1"/></marker></defs>`;
+    }
+    default:
+      return "";
+  }
 }

@@ -20,6 +20,7 @@ import type {
   WpsThemeFontLanguage,
   WpsRangeClasses,
   WpsAnchorRange,
+  WpsSubdocRange,
   WpsSubdocMap,
 } from "../../ooxml/wps/types";
 import type { SectionGeometry } from "../types";
@@ -41,6 +42,7 @@ export class LayoutDocument {
   readonly themeFontLang: WpsThemeFontLanguage;
   readonly rangeClasses: WpsRangeClasses;
   readonly subdocMap: WpsSubdocMap;
+  readonly backgroundColor?: string;
 
   constructor(output: WpsDocumentOutput) {
     this.text = output.textContent.text;
@@ -55,23 +57,45 @@ export class LayoutDocument {
     this.themeFontLang = output.document.themeFontLanguage;
     this.rangeClasses = output.document.rangeClasses;
     this.subdocMap = output.document.rangeClasses.subdocument;
+    this.backgroundColor = output.document.backgroundColor;
   }
 
   /** Get section geometry for the given section index. */
   getSectionGeometry(sectionIndex: number): SectionGeometry {
     const sec = this.sections[sectionIndex] ?? this.sections[0]!;
     const page = sec.props.page;
+    // Gutter margin: added to left margin (or top if gutterPos=1)
+    const gutterTw = page.gutterMargin ?? 0;
+    const gutterAtTop = (this.settings.gutterPos ?? 0) === 1;
+    const effectiveMarginLeft = page.margin.left + (gutterAtTop ? 0 : gutterTw);
+    const effectiveMarginTop = page.margin.top + (gutterAtTop ? gutterTw : 0);
+
     return {
       pageWidth: page.width,
       pageHeight: page.height,
-      marginLeft: page.margin.left,
+      marginLeft: effectiveMarginLeft,
       marginRight: page.margin.right,
-      marginTop: page.margin.top,
+      marginTop: effectiveMarginTop,
       marginBottom: page.margin.bottom,
       headerDistance: page.header2Top ?? 720,
       footerDistance: page.footer2Bottom ?? 720,
-      contentWidth: page.width - page.margin.left - page.margin.right,
-      contentHeight: page.height - page.margin.top - page.margin.bottom,
+      contentWidth: page.width - effectiveMarginLeft - page.margin.right,
+      contentHeight: page.height - effectiveMarginTop - page.margin.bottom,
+      gridHeightTw: sec.props.grid?.height ?? 0,
+      gridSnapMode: sec.props.grid?.snapMode ?? 0,
+      gridCharWidthTw: sec.props.grid?.width ?? 0,
+      lineNumbering: sec.props.lineNumbering ? {
+        step: sec.props.lineNumbering.step,
+        start: sec.props.lineNumbering.start,
+        restart: sec.props.lineNumbering.restart,
+        blankNoLineNumber: sec.props.lineNumbering.blankNoLineNumber,
+        distanceTw: sec.props.lineNumbering.distanceTw,
+      } : undefined,
+      pageNumberStart: sec.props.pageNumber?.start,
+      columnCount: sec.props.columns?.count ?? 1,
+      columnSpaceTw: sec.props.columns?.space ?? 425,
+      columnSeparator: sec.props.columns?.hasCompartLine ?? false,
+      breakType: sec.props.breakType ?? 0,
     };
   }
 
@@ -129,6 +153,17 @@ export class LayoutDocument {
     return this.fontTable.fonts[index]?.name;
   }
 
+  /** Get font metrics from the font table (WPS WpsFontMeasure data). */
+  getFontMetricsByName(fontName: string): { ascent: number; descent: number; emsize: number } | undefined {
+    const font = this.fontTable.fonts.find(f => f.name === fontName);
+    if (!font?.measure) return undefined;
+    return {
+      ascent: font.measure.ascent,
+      descent: font.measure.descent,
+      emsize: font.measure.emsize,
+    };
+  }
+
   /** Get the main text end position (excluding subdoc boundaries). */
   getMainTextEnd(): number {
     return this.subdocMap.mainText.pos + this.subdocMap.mainText.len;
@@ -149,6 +184,43 @@ export class LayoutDocument {
   /** Find the default (Normal) paragraph style. */
   getNormalStyle(): WpsStyleDef | undefined {
     return this.styles.find((s) => s.id === 0 && s.family === 1);
+  }
+
+  /** Get floating anchor at a given position. */
+  getFloatingAnchorAt(pos: number): WpsAnchorRange | undefined {
+    return this.rangeClasses.anchor.find((a) => a.pos === pos);
+  }
+
+  /** Get field info at a given position. */
+  getFieldAt(pos: number): { fieldType: string; separatorOffset: number } | undefined {
+    const field = this.rangeClasses.field.find(
+      (f) => pos >= f.pos && pos < f.pos + f.len,
+    );
+    if (!field) return undefined;
+    return { fieldType: field.fieldType ?? "", separatorOffset: field.separatorOffset ?? 0 };
+  }
+
+  /** Check if a position is in the result portion of a HYPERLINK field. */
+  isInHyperlinkResult(pos: number): boolean {
+    const field = this.rangeClasses.field.find(
+      (f) => f.fieldType?.startsWith("HYPERLINK") &&
+        f.separatorOffset !== undefined &&
+        pos >= f.pos + f.separatorOffset &&
+        pos < f.pos + f.len,
+    );
+    return !!field;
+  }
+
+  /** Get footnote reference ranges in a given text range. */
+  getFootnotesInRange(begin: number, end: number): WpsSubdocRange[] {
+    return (this.rangeClasses.footnote ?? []).filter(
+      (f) => f.pos >= begin && f.pos < end
+    );
+  }
+
+  /** Get footnote body range by index. */
+  getFootnoteBody(index: number): WpsSubdocRange | undefined {
+    return (this.rangeClasses.footnoteBody ?? [])[index];
   }
 }
 

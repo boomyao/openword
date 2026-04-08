@@ -3,6 +3,7 @@ import type {
   BookmarkIR,
   BorderDefIR,
   DrawingIR,
+  GradientStopIR,
   HeaderFooterReferenceIR,
   HyperlinkIR,
   MathElementIR,
@@ -15,6 +16,9 @@ import type {
   SdtBlockIR,
   SdtPropertiesIR,
   SectionPropertiesIR,
+  ShapeFillIR,
+  ShapeOutlineIR,
+  ShapeShadowIR,
   TabStopIR,
   TableCellIR,
   TableCellPropertiesIR,
@@ -44,6 +48,17 @@ export interface PartReaderContext {
   sourcePart: string;
   callback?: WordContentCallback;
   preserveUnsupportedNodes?: boolean;
+  /** Theme color scheme for resolving schemeClr references in drawings. */
+  colorScheme?: Record<string, string>;
+  /** Theme font mappings for resolving asciiTheme/eastAsiaTheme/hAnsiTheme/csTheme. */
+  themeFonts?: {
+    majorLatin?: string;
+    majorEa?: string;
+    majorCs?: string;
+    minorLatin?: string;
+    minorEa?: string;
+    minorCs?: string;
+  };
 }
 
 function shouldPreserveUnsupportedNodes(context: PartReaderContext): boolean {
@@ -54,6 +69,196 @@ function shouldPreserveUnsupportedNodes(context: PartReaderContext): boolean {
 function readOptionalOnOff(parent: XmlNode, childName: string): boolean | undefined {
   const child = findChild(parent, childName);
   return child ? readOnOffAttribute(child) : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// DrawingML color helpers — matches WPS _getThemeColor (module 56450)
+// ---------------------------------------------------------------------------
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.startsWith("#") ? hex.slice(1) : hex;
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+/** RGB (0-1) → HSL (0-1). Matches WPS rgbToHsl (line 56532). */
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const d = max - min;
+  const l = 0.5 * (max + min);
+  const s = d < 1e-6 ? 0 : (l < 0.5 ? d / (max + min) : d / (2 - max - min));
+  let h = 0;
+  if (d > 1e-6) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, s, l];
+}
+
+function hueToRgb(p: number, q: number, t: number): number {
+  if (t < 0) t += 1;
+  if (t > 1) t -= 1;
+  if (t < 1 / 6) return p + (q - p) * 6 * t;
+  if (t < 1 / 2) return q;
+  if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+  return p;
+}
+
+/** HSL (0-1) → RGB (0-1). Matches WPS hslToRgb (line 56555). */
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s < 1e-6) return [l, l, l];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [hueToRgb(p, q, h + 1 / 3), hueToRgb(p, q, h), hueToRgb(p, q, h - 1 / 3)];
+}
+
+/** Apply DrawingML color transforms (tint, shade, lumMod, lumOff, satMod, alpha) to a base #RRGGBB color. */
+function applyColorTransforms(baseColor: string, colorNode: XmlNode): string {
+  let [r, g, b] = hexToRgb(baseColor);
+
+  // Collect transforms from child elements
+  const tintNode = findDescendants(colorNode, "tint")[0];
+  const shadeNode = findDescendants(colorNode, "shade")[0];
+  const lumModNode = findDescendants(colorNode, "lumMod")[0];
+  const lumOffNode = findDescendants(colorNode, "lumOff")[0];
+  const satModNode = findDescendants(colorNode, "satMod")[0];
+  const alphaNode = findDescendants(colorNode, "alpha")[0];
+
+  const tintVal = tintNode ? readIntegerAttribute(tintNode, "val") : undefined;
+  const shadeVal = shadeNode ? readIntegerAttribute(shadeNode, "val") : undefined;
+  const lumModVal = lumModNode ? readIntegerAttribute(lumModNode, "val") : undefined;
+  const lumOffVal = lumOffNode ? readIntegerAttribute(lumOffNode, "val") : undefined;
+  const satModVal = satModNode ? readIntegerAttribute(satModNode, "val") : undefined;
+  const alphaVal = alphaNode ? readIntegerAttribute(alphaNode, "val") : undefined;
+
+  const hasMods = tintVal !== undefined || shadeVal !== undefined ||
+    lumModVal !== undefined || lumOffVal !== undefined || satModVal !== undefined;
+
+  if (hasMods) {
+    let [h, s, l] = rgbToHsl(r, g, b);
+
+    // Tint: blend luminance toward white. WPS: L = L*p + (1-p)
+    if (tintVal !== undefined) {
+      const p = tintVal / 100000;
+      l = l * p + (1 - p);
+    }
+    // Shade: darken luminance. WPS: L = L*p
+    if (shadeVal !== undefined) {
+      const p = shadeVal / 100000;
+      l = l * p;
+    }
+    // lumMod/lumOff: L = L * mod + off
+    if (lumModVal !== undefined) {
+      l = l * (lumModVal / 100000);
+    }
+    if (lumOffVal !== undefined) {
+      l = l + (lumOffVal / 100000);
+    }
+    // satMod: S = S * mod
+    if (satModVal !== undefined) {
+      s = s * (satModVal / 100000);
+    }
+    l = Math.max(0, Math.min(1, l));
+    s = Math.max(0, Math.min(1, s));
+    [r, g, b] = hslToRgb(h, s, l);
+  }
+
+  let result = rgbToHex(r, g, b);
+
+  // Alpha: append alpha hex
+  if (alphaVal !== undefined && alphaVal < 100000) {
+    result += Math.round((alphaVal / 100000) * 255).toString(16).padStart(2, "0");
+  }
+
+  return result;
+}
+
+/**
+ * Extract CSS color from an OOXML color container element.
+ * Supports <a:srgbClr val="RRGGBB"/>, <a:sysClr lastClr="RRGGBB"/>,
+ * <a:schemeClr val="accent1"/> (with optional theme color scheme).
+ * Applies DrawingML color transforms: tint, shade, lumMod, lumOff, satMod, alpha.
+ * Returns "#RRGGBB" or "#RRGGBBAA" (with alpha) or undefined.
+ */
+/**
+ * Resolve a theme color with optional tint/shade (WPS _getThemeColor pattern).
+ * Used for w:shd themeFill, w:u themeColor, border themeColor, etc.
+ */
+/**
+ * Map OOXML themeColor attribute names to color scheme element names.
+ * OOXML uses "text1"/"background1" etc. in w:themeColor attributes,
+ * but the color scheme XML uses "dk1"/"lt1" element names.
+ * Default mapping per ECMA-376 (matches WPS schemeColorMapping default).
+ */
+const themeColorNameMap: Record<string, string> = {
+  text1: "dk1",
+  background1: "lt1",
+  text2: "dk2",
+  background2: "lt2",
+};
+
+function resolveThemeColor(
+  colorScheme: Record<string, string>,
+  themeColorName: string,
+  tintHex?: string,
+  shadeHex?: string,
+): string | undefined {
+  const mappedName = themeColorNameMap[themeColorName] ?? themeColorName;
+  const raw = colorScheme[mappedName];
+  if (!raw) return undefined;
+  let baseColor = raw.startsWith("#") ? raw : `#${raw}`;
+  if (tintHex || shadeHex) {
+    let [r, g, b] = hexToRgb(baseColor);
+    let [h, s, l] = rgbToHsl(r, g, b);
+    if (shadeHex) l = Math.min(l * (parseInt(shadeHex, 16) / 255), 1);
+    if (tintHex) { const tv = parseInt(tintHex, 16) / 255; l = Math.min(l * tv + 1 - tv, 1); }
+    [r, g, b] = hslToRgb(h, s, Math.max(0, Math.min(1, l)));
+    baseColor = rgbToHex(r, g, b);
+  }
+  return baseColor;
+}
+
+function readDrawingColor(container: XmlNode, colorScheme?: Record<string, string>): string | undefined {
+  let colorNode: XmlNode | undefined;
+  let baseColor: string | undefined;
+
+  const srgb = findDescendants(container, "srgbClr")[0];
+  if (srgb) {
+    colorNode = srgb;
+    const val = readStringAttribute(srgb, "val");
+    baseColor = val ? `#${val}` : undefined;
+  }
+  if (!baseColor) {
+    const sysClr = findDescendants(container, "sysClr")[0];
+    if (sysClr) {
+      colorNode = sysClr;
+      const lastClr = readStringAttribute(sysClr, "lastClr");
+      baseColor = lastClr ? `#${lastClr}` : undefined;
+    }
+  }
+  if (!baseColor && colorScheme) {
+    const schemeClr = findDescendants(container, "schemeClr")[0];
+    if (schemeClr) {
+      colorNode = schemeClr;
+      const val = readStringAttribute(schemeClr, "val");
+      // DrawingML uses tx1/bg1/tx2/bg2 as short forms for dk1/lt1/dk2/lt2
+      const drawingSchemeMap: Record<string, string> = { tx1: "dk1", bg1: "lt1", tx2: "dk2", bg2: "lt2" };
+      const mapped = val ? (drawingSchemeMap[val] ?? themeColorNameMap[val] ?? val) : undefined;
+      if (mapped && colorScheme[mapped]) {
+        const c = colorScheme[mapped]!;
+        baseColor = c.startsWith("#") ? c : `#${c}`;
+      }
+    }
+  }
+  if (!baseColor) return undefined;
+  if (!colorNode) return baseColor;
+
+  return applyColorTransforms(baseColor, colorNode);
 }
 
 /**
@@ -144,11 +349,92 @@ function readReference(
   return { kind, relationshipId, hfType };
 }
 
-export function readSectionProperties(node: XmlNode): SectionPropertiesIR {
+export function readSectionProperties(node: XmlNode, colorScheme?: Record<string, string>): SectionPropertiesIR {
   const pgSz = findChild(node, "pgSz");
   const pgMar = findChild(node, "pgMar");
 
+  // Line numbering: <w:lnNumType w:countBy="1" w:start="0" w:restart="newPage" w:distance="720"/>
+  const lnNumType = findChild(node, "lnNumType");
+  let lineNumbering: import("../../ir/document").LineNumberingIR | undefined;
+  if (lnNumType) {
+    lineNumbering = {
+      countBy: readIntegerAttribute(lnNumType, "countBy"),
+      start: readIntegerAttribute(lnNumType, "start"),
+      distanceTwip: readIntegerAttribute(lnNumType, "distance"),
+      restart: readStringAttribute(lnNumType, "restart"),
+    };
+  }
+
+  // Page numbering: <w:pgNumType w:start="1"/>
+  const pgNumType = findChild(node, "pgNumType");
+  const pageNumberStart = pgNumType ? readIntegerAttribute(pgNumType, "start") : undefined;
+
+  // Columns: <w:cols w:num="2" w:space="425" w:equalWidth="1" w:sep="1"/>
+  const colsEl = findChild(node, "cols");
+  let columns: SectionPropertiesIR["columns"];
+  if (colsEl) {
+    const num = readIntegerAttribute(colsEl, "num") ?? 1;
+    if (num > 1) {
+      columns = {
+        count: num,
+        spaceTwip: readIntegerAttribute(colsEl, "space"),
+        equalWidth: readOptionalOnOff(colsEl, "equalWidth") ?? true,
+        separator: readOptionalOnOff(colsEl, "sep") ?? false,
+      };
+    }
+  }
+
+  // Page borders: <w:pgBorders w:offsetFrom="page|text" w:display="allPages|firstPage|notFirstPage">
+  const pgBordersEl = findChild(node, "pgBorders");
+  let pageBorders: SectionPropertiesIR["pageBorders"];
+  if (pgBordersEl) {
+    const readBorder = (name: string): import("../../ir/document").BorderDefIR | undefined => {
+      const b = findChild(pgBordersEl!, name);
+      if (!b) return undefined;
+      let bdrColor = readStringAttribute(b, "color");
+      if (colorScheme && (!bdrColor || bdrColor === "auto")) {
+        const tc = readStringAttribute(b, "themeColor");
+        if (tc) {
+          bdrColor = resolveThemeColor(colorScheme, tc,
+            readStringAttribute(b, "themeTint") ?? undefined,
+            readStringAttribute(b, "themeShade") ?? undefined) ?? bdrColor;
+        }
+      }
+      return {
+        type: readStringAttribute(b, "val"),
+        color: bdrColor,
+        size: readIntegerAttribute(b, "sz"),
+        space: readIntegerAttribute(b, "space"),
+      };
+    };
+    const offsetFromStr = readStringAttribute(pgBordersEl, "offsetFrom");
+    const displayStr = readStringAttribute(pgBordersEl, "display");
+    pageBorders = {
+      top: readBorder("top"),
+      bottom: readBorder("bottom"),
+      left: readBorder("left"),
+      right: readBorder("right"),
+      offsetFrom: offsetFromStr === "text" ? 1 : 0,
+      display: displayStr === "firstPage" ? 1 : displayStr === "notFirstPage" ? 2 : 0,
+    };
+  }
+
+  // Document grid: <w:docGrid w:type="lines" w:linePitch="312" w:charSpace="0"/>
+  const docGridEl = findChild(node, "docGrid");
+  let docGrid: SectionPropertiesIR["docGrid"];
+  if (docGridEl) {
+    docGrid = {
+      type: readStringAttribute(docGridEl, "type"),
+      linePitch: readIntegerAttribute(docGridEl, "linePitch"),
+      charSpace: readIntegerAttribute(docGridEl, "charSpace"),
+    };
+  }
+
+  // Section type: <w:type w:val="continuous|evenPage|oddPage|nextColumn"/>
+  const sectionType = readStringAttribute(findChild(node, "type"), "val");
+
   return {
+    sectionType: sectionType || undefined,
     pageWidthTwip: readIntegerAttribute(pgSz, "w"),
     pageHeightTwip: readIntegerAttribute(pgSz, "h"),
     orientation: readStringAttribute(pgSz, "orient"),
@@ -156,6 +442,7 @@ export function readSectionProperties(node: XmlNode): SectionPropertiesIR {
     marginRightTwip: readIntegerAttribute(pgMar, "right"),
     marginBottomTwip: readIntegerAttribute(pgMar, "bottom"),
     marginLeftTwip: readIntegerAttribute(pgMar, "left"),
+    gutterTwip: readIntegerAttribute(pgMar, "gutter"),
     headerDistanceTwip: readIntegerAttribute(pgMar, "header"),
     footerDistanceTwip: readIntegerAttribute(pgMar, "footer"),
     headerReferences: findChildren(node, "headerReference")
@@ -164,10 +451,16 @@ export function readSectionProperties(node: XmlNode): SectionPropertiesIR {
     footerReferences: findChildren(node, "footerReference")
       .map((reference) => readReference(reference, "footer"))
       .filter((reference): reference is HeaderFooterReferenceIR => reference !== null),
+    lineNumbering,
+    pageNumberStart: pageNumberStart ?? undefined,
+    titlePage: !!findChild(node, "titlePg") || undefined,
+    columns,
+    docGrid,
+    pageBorders,
   };
 }
 
-function readParagraphProperties(node: XmlNode | undefined): ParagraphPropertiesIR {
+function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>): ParagraphPropertiesIR {
   if (!node) {
     return {};
   }
@@ -218,13 +511,13 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
     result.spacingLineTwip = readIntegerAttribute(spacing, "line") ?? undefined;
     const lineRule = readStringAttribute(spacing, "lineRule");
     if (lineRule) result.spacingLineRule = lineRule;
-    const beforeAuto = findChild(node, "spacing");
-    if (beforeAuto) {
-      const ba = readStringAttribute(spacing, "beforeAutospacing");
-      if (ba) result.spacingBeforeAutospacing = ba === "1" || ba === "true";
-      const aa = readStringAttribute(spacing, "afterAutospacing");
-      if (aa) result.spacingAfterAutospacing = aa === "1" || aa === "true";
-    }
+    const ba = readStringAttribute(spacing, "beforeAutospacing");
+    if (ba) result.spacingBeforeAutospacing = ba === "1" || ba === "true";
+    const aa = readStringAttribute(spacing, "afterAutospacing");
+    if (aa) result.spacingAfterAutospacing = aa === "1" || aa === "true";
+    // Line-unit spacing (hundredths of a line)
+    result.spacingBeforeLines = readIntegerAttribute(spacing, "beforeLines") ?? undefined;
+    result.spacingAfterLines = readIntegerAttribute(spacing, "afterLines") ?? undefined;
   }
 
   // Indents
@@ -241,7 +534,13 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
     }
     result.indentLeftChars = readIntegerAttribute(ind, "leftChars") ?? readIntegerAttribute(ind, "startChars") ?? undefined;
     result.indentRightChars = readIntegerAttribute(ind, "rightChars") ?? readIntegerAttribute(ind, "endChars") ?? undefined;
-    result.indentFirstLineChars = readIntegerAttribute(ind, "firstLineChars") ?? undefined;
+    const hangingChars = readIntegerAttribute(ind, "hangingChars");
+    const firstLineChars = readIntegerAttribute(ind, "firstLineChars");
+    if (hangingChars !== undefined) {
+      result.indentFirstLineChars = -hangingChars;
+    } else if (firstLineChars !== undefined) {
+      result.indentFirstLineChars = firstLineChars;
+    }
   }
 
   // Outline level
@@ -250,19 +549,39 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
   // Text alignment
   result.textAlignment = readStringAttribute(findChild(node, "textAlignment"), "val");
 
-  // Shading
+  // Shading (with theme color resolution)
   const shd = findChild(node, "shd");
-  if (shd) result.shading = readStringAttribute(shd, "fill");
+  if (shd) {
+    let shdFill = readStringAttribute(shd, "fill");
+    if (!shdFill && colorScheme) {
+      const themeFill = readStringAttribute(shd, "themeFill");
+      if (themeFill) {
+        shdFill = resolveThemeColor(colorScheme, themeFill,
+          readStringAttribute(shd, "themeFillTint") ?? undefined,
+          readStringAttribute(shd, "themeFillShade") ?? undefined);
+      }
+    }
+    if (shdFill && shdFill !== "auto") result.shading = shdFill;
+  }
 
-  // Borders
+  // Borders (with theme color resolution)
   const pBdr = findChild(node, "pBdr");
   if (pBdr) {
     const readBorder = (name: string): BorderDefIR | undefined => {
       const b = findChild(pBdr!, name);
       if (!b) return undefined;
+      let bdrColor = readStringAttribute(b, "color");
+      if (colorScheme && (!bdrColor || bdrColor === "auto")) {
+        const tc = readStringAttribute(b, "themeColor");
+        if (tc) {
+          bdrColor = resolveThemeColor(colorScheme, tc,
+            readStringAttribute(b, "themeTint") ?? undefined,
+            readStringAttribute(b, "themeShade") ?? undefined) ?? bdrColor;
+        }
+      }
       return {
         type: readStringAttribute(b, "val"),
-        color: readStringAttribute(b, "color"),
+        color: bdrColor,
         size: readIntegerAttribute(b, "sz"),
         space: readIntegerAttribute(b, "space"),
       };
@@ -291,9 +610,21 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
     if (stops.length > 0) result.tabs = stops;
   }
 
+  // Frame properties (drop cap)
+  const framePr = findChild(node, "framePr");
+  if (framePr) {
+    const dropCapAttr = readStringAttribute(framePr, "dropCap");
+    if (dropCapAttr === "drop" || dropCapAttr === "margin") {
+      result.dropCap = {
+        type: dropCapAttr,
+        lines: readIntegerAttribute(framePr, "lines") ?? 3,
+      };
+    }
+  }
+
   // Section properties
   const sectPr = findChild(node, "sectPr");
-  if (sectPr) result.sectionProperties = readSectionProperties(sectPr);
+  if (sectPr) result.sectionProperties = readSectionProperties(sectPr, colorScheme);
 
   // Property change revision
   const pPrChange = findChild(node, "pPrChange");
@@ -307,7 +638,7 @@ function readParagraphProperties(node: XmlNode | undefined): ParagraphProperties
   return result;
 }
 
-function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefined {
+function readRunProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>, themeFonts?: PartReaderContext["themeFonts"]): RunPropertiesIR | undefined {
   if (!node) {
     return undefined;
   }
@@ -335,15 +666,35 @@ function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefin
   result.snapToGrid = readOptionalOnOff(node, "snapToGrid");
   result.complexScript = readOptionalOnOff(node, "cs");
 
-  // Underline
+  // Underline (with theme color resolution)
   const u = findChild(node, "u");
   if (u) {
     result.underline = readStringAttribute(u, "val") ?? "single";
-    result.underlineColor = readStringAttribute(u, "color");
+    let uColor = readStringAttribute(u, "color");
+    if (colorScheme) {
+      const uTC = readStringAttribute(u, "themeColor");
+      if (uTC) {
+        uColor = resolveThemeColor(colorScheme, uTC,
+          readStringAttribute(u, "themeTint") ?? undefined,
+          readStringAttribute(u, "themeShade") ?? undefined) ?? uColor;
+      }
+    }
+    result.underlineColor = uColor;
   }
 
-  // Color
-  result.color = readStringAttribute(findChild(node, "color"), "val");
+  // Color — resolve theme colors with tint/shade via HSL (matches WPS _getThemeColor)
+  const colorNode = findChild(node, "color");
+  let colorVal = readStringAttribute(colorNode, "val");
+  if (colorNode && colorScheme) {
+    const tc = readStringAttribute(colorNode, "themeColor");
+    if (tc) {
+      const resolved = resolveThemeColor(colorScheme, tc,
+        readStringAttribute(colorNode, "themeTint") ?? undefined,
+        readStringAttribute(colorNode, "themeShade") ?? undefined);
+      if (resolved) colorVal = resolved;
+    }
+  }
+  result.color = colorVal;
 
   // Highlight
   result.highlight = readStringAttribute(findChild(node, "highlight"), "val");
@@ -356,6 +707,25 @@ function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefin
     result.fontHAnsi = readStringAttribute(rFonts, "hAnsi");
     result.fontCs = readStringAttribute(rFonts, "cs");
     result.fontHint = readStringAttribute(rFonts, "hint");
+    // Resolve theme font names when explicit fonts are not set
+    if (themeFonts) {
+      const resolveThemeFont = (themeVal: string | undefined): string | undefined => {
+        if (!themeVal) return undefined;
+        switch (themeVal) {
+          case "majorHAnsi": case "majorAscii": return themeFonts.majorLatin;
+          case "majorEastAsia": return themeFonts.majorEa;
+          case "majorBidi": return themeFonts.majorCs;
+          case "minorHAnsi": case "minorAscii": return themeFonts.minorLatin;
+          case "minorEastAsia": return themeFonts.minorEa;
+          case "minorBidi": return themeFonts.minorCs;
+          default: return undefined;
+        }
+      };
+      if (!result.fontAscii) result.fontAscii = resolveThemeFont(readStringAttribute(rFonts, "asciiTheme") ?? undefined);
+      if (!result.fontEastAsia) result.fontEastAsia = resolveThemeFont(readStringAttribute(rFonts, "eastAsiaTheme") ?? undefined);
+      if (!result.fontHAnsi) result.fontHAnsi = resolveThemeFont(readStringAttribute(rFonts, "hAnsiTheme") ?? undefined);
+      if (!result.fontCs) result.fontCs = resolveThemeFont(readStringAttribute(rFonts, "cstheme") ?? undefined);
+    }
   }
 
   // Font sizes
@@ -384,9 +754,34 @@ function readRunProperties(node: XmlNode | undefined): RunPropertiesIR | undefin
     result.langBidi = readStringAttribute(lang, "bidi");
   }
 
-  // Shading
+  // East Asian Layout (Two-Lines-In-One and Horizontal-in-Vertical)
+  const eal = findChild(node, "eastAsianLayout");
+  if (eal) {
+    const combine = readStringAttribute(eal, "combine");
+    if (combine === "true" || combine === "on" || combine === "1") {
+      result.eastAsianCombine = true;
+      result.eastAsianCombineBrackets = readStringAttribute(eal, "combineBrackets");
+    }
+    const vert = readStringAttribute(eal, "vert");
+    if (vert === "true" || vert === "on" || vert === "1") {
+      result.eastAsianVert = true;
+    }
+  }
+
+  // Shading (with theme color resolution)
   const shd = findChild(node, "shd");
-  if (shd) result.shadingColor = readStringAttribute(shd, "fill");
+  if (shd) {
+    let shdFill = readStringAttribute(shd, "fill");
+    if (colorScheme && !shdFill) {
+      const themeFill = readStringAttribute(shd, "themeFill");
+      if (themeFill) {
+        shdFill = resolveThemeColor(colorScheme, themeFill,
+          readStringAttribute(shd, "themeFillTint") ?? undefined,
+          readStringAttribute(shd, "themeFillShade") ?? undefined);
+      }
+    }
+    if (shdFill && shdFill !== "auto") result.shadingColor = shdFill;
+  }
 
   // Border
   const bdr = findChild(node, "bdr");
@@ -446,8 +841,230 @@ function readMath(node: XmlNode): MathIR {
   return { elements };
 }
 
+/** Parse shape fill from an spPr node (a:solidFill, a:gradFill, a:noFill). */
+function readShapeFillFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeFillIR | undefined {
+  const solidFill = findDescendants(spPrNode, "solidFill")[0];
+  const gradFill = findDescendants(spPrNode, "gradFill")[0];
+  if (solidFill) {
+    const color = readDrawingColor(solidFill, colorScheme);
+    return { type: "solid", color };
+  } else if (gradFill) {
+    const gsLst = findDescendants(gradFill, "gsLst")[0];
+    const stops: GradientStopIR[] = [];
+    if (gsLst) {
+      for (const gs of findChildren(gsLst, "gs")) {
+        const pos = readIntegerAttribute(gs, "pos") ?? 0;
+        const color = readDrawingColor(gs, colorScheme);
+        if (color) stops.push({ position: pos, color });
+      }
+    }
+    const linNode = findDescendants(gradFill, "lin")[0];
+    const pathNode = findDescendants(gradFill, "path")[0];
+    const angle = linNode ? readIntegerAttribute(linNode, "ang") : undefined;
+    const gradientPath = pathNode ? readStringAttribute(pathNode, "path") : undefined;
+    return { type: "gradient", gradientStops: stops, gradientAngle: angle, gradientPath };
+  } else if (findDescendants(spPrNode, "noFill")[0]) {
+    return { type: "none" };
+  }
+  return undefined;
+}
+
+/** Parse shape outline from an spPr node (a:ln). */
+function readShapeOutlineFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeOutlineIR | undefined {
+  const lnNode = findDescendants(spPrNode, "ln")[0];
+  if (!lnNode) return undefined;
+  const lineWidth = readIntegerAttribute(lnNode, "w");
+  const noFillLn = !!findDescendants(lnNode, "noFill")[0];
+  const solidFillLn = findDescendants(lnNode, "solidFill")[0];
+  const lineColor = solidFillLn ? readDrawingColor(solidFillLn, colorScheme) : undefined;
+  const prstDash = findDescendants(lnNode, "prstDash")[0];
+  const dashVal = prstDash ? readStringAttribute(prstDash, "val") : undefined;
+  // Arrow head/tail end markers (a:headEnd, a:tailEnd)
+  const headEnd = findDescendants(lnNode, "headEnd")[0];
+  const tailEnd = findDescendants(lnNode, "tailEnd")[0];
+  const headEndType = headEnd ? readStringAttribute(headEnd, "type") : undefined;
+  const tailEndType = tailEnd ? readStringAttribute(tailEnd, "type") : undefined;
+  return { widthEmu: lineWidth, color: lineColor, dashType: dashVal, noFill: noFillLn,
+    headEndType: headEndType || undefined, tailEndType: tailEndType || undefined };
+}
+
+/** Parse a:effectLst > a:outerShdw from spPr. */
+function readShapeShadowFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeShadowIR | undefined {
+  const effectLst = findDescendants(spPrNode, "effectLst")[0];
+  if (!effectLst) return undefined;
+  const outerShdw = findDescendants(effectLst, "outerShdw")[0];
+  if (!outerShdw) return undefined;
+  const blurRad = readIntegerAttribute(outerShdw, "blurRad");
+  const dist = readIntegerAttribute(outerShdw, "dist");
+  const dir = readIntegerAttribute(outerShdw, "dir");
+  // Read shadow color from child fill (srgbClr, schemeClr, etc.)
+  const color = readDrawingColor(outerShdw, colorScheme);
+  // Read alpha from child color element (a:alpha within srgbClr/schemeClr)
+  let alpha: number | undefined;
+  const alphaNode = findDescendants(outerShdw, "alpha")[0];
+  if (alphaNode) {
+    const val = readIntegerAttribute(alphaNode, "val");
+    if (val !== undefined) alpha = val / 100000; // 100000 = fully opaque
+  }
+  if (!color && blurRad === undefined && dist === undefined) return undefined;
+  return {
+    blurRadEmu: blurRad,
+    distEmu: dist,
+    dir,
+    color: color ?? "#000000",
+    alpha,
+  };
+}
+
+/** Parse a wsp (WordprocessingShape) into DrawingIR shape properties. */
+function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: PartReaderContext): void {
+  const txbxNode = findDescendants(wspNode, "txbx")[0];
+  const txbxContent = txbxNode ? findDescendants(txbxNode, "txbxContent")[0] : undefined;
+  if (txbxContent) {
+    target.textboxBlocks = readBlockList(txbxContent, context);
+  }
+  const bodyPrNode = findDescendants(wspNode, "bodyPr")[0];
+  if (bodyPrNode) {
+    const tbProps: TextboxBodyPropertiesIR = {};
+    const lIns = readIntegerAttribute(bodyPrNode, "lIns");
+    const tIns = readIntegerAttribute(bodyPrNode, "tIns");
+    const rIns = readIntegerAttribute(bodyPrNode, "rIns");
+    const bIns = readIntegerAttribute(bodyPrNode, "bIns");
+    if (lIns !== undefined) tbProps.paddingLeftEmu = lIns;
+    if (tIns !== undefined) tbProps.paddingTopEmu = tIns;
+    if (rIns !== undefined) tbProps.paddingRightEmu = rIns;
+    if (bIns !== undefined) tbProps.paddingBottomEmu = bIns;
+    tbProps.verticalAlign = readStringAttribute(bodyPrNode, "anchor");
+    target.textboxBodyProperties = tbProps;
+  }
+  const spPrNode = findDescendants(wspNode, "spPr")[0];
+  if (spPrNode) {
+    const prstGeomNode = findDescendants(spPrNode, "prstGeom")[0];
+    if (prstGeomNode) {
+      const prst = readStringAttribute(prstGeomNode, "prst");
+      if (prst) target.presetGeometry = prst;
+    }
+    const xfrmNode = findDescendants(spPrNode, "xfrm")[0];
+    if (xfrmNode) {
+      const rot = readIntegerAttribute(xfrmNode, "rot");
+      if (rot !== undefined && rot !== 0) target.rotationDeg = rot / 60000;
+      const flipH = readStringAttribute(xfrmNode, "flipH");
+      const flipV = readStringAttribute(xfrmNode, "flipV");
+      if (flipH === "1" || flipH === "true") target.flipH = true;
+      if (flipV === "1" || flipV === "true") target.flipV = true;
+      // Child offset/extent for positioning within group
+      const offNode = findChild(xfrmNode, "off");
+      const extNode = findChild(xfrmNode, "ext");
+      if (offNode || extNode) {
+        target.extentCx = readIntegerAttribute(extNode, "cx");
+        target.extentCy = readIntegerAttribute(extNode, "cy");
+        // Store offset in positionH/V for group children
+        const offX = readIntegerAttribute(offNode, "x");
+        const offY = readIntegerAttribute(offNode, "y");
+        if (offX !== undefined || offY !== undefined) {
+          target.positionH = { relativeFrom: "group", offset: offX ?? 0 };
+          target.positionV = { relativeFrom: "group", offset: offY ?? 0 };
+        }
+      }
+    }
+    target.shapeFill = readShapeFillFromSpPr(spPrNode, context.colorScheme);
+    target.shapeOutline = readShapeOutlineFromSpPr(spPrNode, context.colorScheme);
+    target.shapeShadow = readShapeShadowFromSpPr(spPrNode, context.colorScheme);
+  }
+  // Parse shape style fontRef color (a:style > a:fontRef > color child)
+  // WPS: shapeData.private.style.fontColor → used as outFontColor for auto-color in textboxes
+  const styleNode = findChild(wspNode, "style");
+  if (styleNode) {
+    const fontRefNode = findChild(styleNode, "fontRef");
+    if (fontRefNode) {
+      const fontRefColor = readDrawingColor(fontRefNode, context.colorScheme);
+      if (fontRefColor) target.fontRefColor = fontRefColor;
+    }
+  }
+}
+
+/** Parse a wpg:wgp (group shape) into DrawingIR with groupChildren. */
+function readGroupShape(wgpNode: XmlNode, target: DrawingIR, context: PartReaderContext): void {
+  // Parse group shape properties (wpg:grpSpPr > a:xfrm)
+  const grpSpPrNode = findChild(wgpNode, "grpSpPr");
+  if (grpSpPrNode) {
+    const xfrmNode = findDescendants(grpSpPrNode, "xfrm")[0];
+    if (xfrmNode) {
+      const rot = readIntegerAttribute(xfrmNode, "rot");
+      if (rot !== undefined && rot !== 0) target.rotationDeg = rot / 60000;
+      const flipH = readStringAttribute(xfrmNode, "flipH");
+      const flipV = readStringAttribute(xfrmNode, "flipV");
+      if (flipH === "1" || flipH === "true") target.flipH = true;
+      if (flipV === "1" || flipV === "true") target.flipV = true;
+      // Child coordinate space: a:chOff and a:chExt
+      const chOffNode = findChild(xfrmNode, "chOff");
+      const chExtNode = findChild(xfrmNode, "chExt");
+      if (chOffNode && chExtNode) {
+        target.groupChildOffset = {
+          x: readIntegerAttribute(chOffNode, "x") ?? 0,
+          y: readIntegerAttribute(chOffNode, "y") ?? 0,
+          cx: readIntegerAttribute(chExtNode, "cx") ?? 0,
+          cy: readIntegerAttribute(chExtNode, "cy") ?? 0,
+        };
+      }
+    }
+  }
+  // Parse child shapes (wps:wsp, pic:pic, wpg:wgp)
+  const children: DrawingIR[] = [];
+  for (const childNode of childElements(wgpNode)) {
+    const name = childNode.localName;
+    if (name === "wsp") {
+      const childDraw: DrawingIR = { type: "anchor" };
+      readWspShapeProperties(childNode, childDraw, context);
+      // Get blip for image within the wsp
+      const blip = findDescendants(childNode, "blip")[0];
+      if (blip) childDraw.relationshipId = readStringAttribute(blip, "embed");
+      children.push(childDraw);
+    } else if (name === "pic") {
+      const childDraw: DrawingIR = { type: "anchor" };
+      const blip = findDescendants(childNode, "blip")[0];
+      if (blip) childDraw.relationshipId = readStringAttribute(blip, "embed");
+      // pic:spPr for position/size
+      const spPrNode = findDescendants(childNode, "spPr")[0];
+      if (spPrNode) {
+        const xfrmNode = findDescendants(spPrNode, "xfrm")[0];
+        if (xfrmNode) {
+          const offNode = findChild(xfrmNode, "off");
+          const extNode = findChild(xfrmNode, "ext");
+          if (offNode) {
+            childDraw.positionH = { relativeFrom: "group", offset: readIntegerAttribute(offNode, "x") ?? 0 };
+            childDraw.positionV = { relativeFrom: "group", offset: readIntegerAttribute(offNode, "y") ?? 0 };
+          }
+          if (extNode) {
+            childDraw.extentCx = readIntegerAttribute(extNode, "cx");
+            childDraw.extentCy = readIntegerAttribute(extNode, "cy");
+          }
+          const rot = readIntegerAttribute(xfrmNode, "rot");
+          if (rot !== undefined && rot !== 0) childDraw.rotationDeg = rot / 60000;
+          const flipH = readStringAttribute(xfrmNode, "flipH");
+          const flipV = readStringAttribute(xfrmNode, "flipV");
+          if (flipH === "1" || flipH === "true") childDraw.flipH = true;
+          if (flipV === "1" || flipV === "true") childDraw.flipV = true;
+        }
+      }
+      children.push(childDraw);
+    } else if (name === "wgp") {
+      // Nested group shape — recurse
+      const childDraw: DrawingIR = { type: "anchor" };
+      const nestedExtent = findDescendants(childNode, "ext")[0];
+      if (nestedExtent) {
+        childDraw.extentCx = readIntegerAttribute(nestedExtent, "cx");
+        childDraw.extentCy = readIntegerAttribute(nestedExtent, "cy");
+      }
+      readGroupShape(childNode, childDraw, context);
+      children.push(childDraw);
+    }
+  }
+  if (children.length > 0) target.groupChildren = children;
+}
+
 function readRun(node: XmlNode, context: PartReaderContext): RunIR {
-  const properties = readRunProperties(findChild(node, "rPr"));
+  const properties = readRunProperties(findChild(node, "rPr"), context.colorScheme, context.themeFonts);
   const textParts: string[] = [];
   const unsupportedNodes: UnsupportedNodeIR[] = [];
   const commentStartIds: string[] = [];
@@ -458,7 +1075,11 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
   let fieldInstruction: string | undefined;
   let fieldCharType: string | undefined;
   let tab = false;
+  let pTabAlignment: number | undefined;
+  let pTabLeader: number | undefined;
+  let pTabRelativeTo: number | undefined;
   let drawing: RunIR["drawing"];
+  let ruby: RunIR["ruby"];
 
   function processRunChild(child: XmlNode): void {
     switch (child.localName) {
@@ -476,10 +1097,29 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         tab = true;
         textParts.push("\t");
         break;
+      case "ptab": {
+        // Absolute position tab: <w:ptab w:alignment="center" w:relativeTo="margin" w:leader="none"/>
+        tab = true;
+        textParts.push("\t");
+        const ptabAlign = readStringAttribute(child, "alignment");
+        const ptabRelative = readStringAttribute(child, "relativeTo");
+        const ptabLeader = readStringAttribute(child, "leader");
+        pTabAlignment = ptabAlign === "center" ? 2 : ptabAlign === "right" ? 3 : 1;
+        pTabRelativeTo = ptabRelative === "indent" ? 1 : 0;
+        const leaderMap: Record<string, number> = { none: 0, dot: 1, hyphen: 2, underscore: 3, middleDot: 4 };
+        pTabLeader = leaderMap[ptabLeader ?? "none"] ?? 0;
+        break;
+      }
       case "br":
       case "cr":
         breakType = readStringAttribute(child, "type") ?? child.localName;
         textParts.push("\n");
+        break;
+      case "noBreakHyphen":
+        textParts.push("\u2011"); // non-breaking hyphen
+        break;
+      case "softHyphen":
+        textParts.push("\u00AD"); // soft hyphen (invisible unless line-break needed)
         break;
       case "fldChar":
         fieldCharType = readStringAttribute(child, "fldCharType");
@@ -520,29 +1160,30 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
               }
             : undefined,
         };
-        // Parse textbox content (wps:wsp > wps:txbx > w:txbxContent)
-        const wspNode = findDescendants(container ?? child, "wsp")[0];
-        if (wspNode) {
-          const txbxNode = findDescendants(wspNode, "txbx")[0];
-          const txbxContent = txbxNode ? findDescendants(txbxNode, "txbxContent")[0] : undefined;
-          if (txbxContent) {
-            drawingIR.textboxBlocks = readBlockList(txbxContent, context);
+        // Parse shape content: single shape (wps:wsp) or group shape (wpg:wgp)
+        const searchRoot = container ?? child;
+        const wspNode = findDescendants(searchRoot, "wsp")[0];
+        const wgpNode = findDescendants(searchRoot, "wgp")[0];
+        if (wgpNode) {
+          readGroupShape(wgpNode, drawingIR, context);
+        } else if (wspNode) {
+          readWspShapeProperties(wspNode, drawingIR, context);
+        }
+        // behindDoc attribute on anchor
+        if (anchorEl) {
+          const behindDoc = readStringAttribute(anchorEl, "behindDoc");
+          if (behindDoc === "1" || behindDoc === "true") {
+            drawingIR.behindDoc = true;
           }
-          // Parse body properties (wps:bodyPr)
-          const bodyPrNode = findDescendants(wspNode, "bodyPr")[0];
-          if (bodyPrNode) {
-            const tbProps: TextboxBodyPropertiesIR = {};
-            const lIns = readIntegerAttribute(bodyPrNode, "lIns");
-            const tIns = readIntegerAttribute(bodyPrNode, "tIns");
-            const rIns = readIntegerAttribute(bodyPrNode, "rIns");
-            const bIns = readIntegerAttribute(bodyPrNode, "bIns");
-            if (lIns !== undefined) tbProps.paddingLeftEmu = lIns;
-            if (tIns !== undefined) tbProps.paddingTopEmu = tIns;
-            if (rIns !== undefined) tbProps.paddingRightEmu = rIns;
-            if (bIns !== undefined) tbProps.paddingBottomEmu = bIns;
-            tbProps.verticalAlign = readStringAttribute(bodyPrNode, "anchor");
-            drawingIR.textboxBodyProperties = tbProps;
-          }
+          // Wrap distances (EMU) from anchor element
+          const distL = readIntegerAttribute(anchorEl, "distL");
+          const distR = readIntegerAttribute(anchorEl, "distR");
+          const distT = readIntegerAttribute(anchorEl, "distT");
+          const distB = readIntegerAttribute(anchorEl, "distB");
+          if (distL !== undefined) drawingIR.wrapDistanceLeft = distL;
+          if (distR !== undefined) drawingIR.wrapDistanceRight = distR;
+          if (distT !== undefined) drawingIR.wrapDistanceTop = distT;
+          if (distB !== undefined) drawingIR.wrapDistanceBottom = distB;
         }
         drawing = drawingIR;
         break;
@@ -568,6 +1209,147 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           commentEndIds.push(readStringAttribute(child, "id")!);
         }
         break;
+      case "ruby": {
+        // w:ruby contains rubyPr, rt (ruby text), rubyBase (base text)
+        const rubyPr = findChild(child, "rubyPr");
+        const rtNode = findChild(child, "rt");
+        const rubyBaseNode = findChild(child, "rubyBase");
+        const rubyTextParts: string[] = [];
+        const baseTextParts: string[] = [];
+        let rubyRunProps: RunPropertiesIR | undefined;
+        let baseRunProps: RunPropertiesIR | undefined;
+        if (rtNode) {
+          for (const rn of findChildren(rtNode, "r")) {
+            const rRun = readRun(rn, context);
+            rubyTextParts.push(rRun.text);
+            if (!rubyRunProps && rRun.properties) rubyRunProps = rRun.properties;
+          }
+        }
+        if (rubyBaseNode) {
+          for (const bn of findChildren(rubyBaseNode, "r")) {
+            const bRun = readRun(bn, context);
+            baseTextParts.push(bRun.text);
+            if (!baseRunProps && bRun.properties) baseRunProps = bRun.properties;
+          }
+        }
+        const hpsVal = readIntegerAttribute(findChild(rubyPr, "hps"), "val");
+        const hpsRaiseVal = readIntegerAttribute(findChild(rubyPr, "hpsRaise"), "val");
+        const hpsBaseVal = readIntegerAttribute(findChild(rubyPr, "hpsBaseText"), "val");
+        const rubyAlignNode = findChild(rubyPr, "rubyAlign");
+        const rubyFontsNode = findChild(rubyPr, "rFonts");
+        ruby = {
+          rubyText: rubyTextParts.join(""),
+          baseText: baseTextParts.join(""),
+          rubyFontFamily: readStringAttribute(rubyFontsNode, "ascii") ?? readStringAttribute(rubyFontsNode, "eastAsia"),
+          rubyFontSizeHps: hpsVal ?? undefined,
+          hpsRaise: hpsRaiseVal ?? undefined,
+          hpsBaseText: hpsBaseVal ?? undefined,
+          alignment: readStringAttribute(rubyAlignNode, "val"),
+          rubyProperties: rubyRunProps,
+          baseProperties: baseRunProps,
+        };
+        // Emit base text into the run's text stream
+        textParts.push(ruby.baseText);
+        break;
+      }
+      case "pict": {
+        // VML legacy drawing — extract shapes, textboxes, and images
+        const vShape = findDescendants(child, "shape")[0] ?? findDescendants(child, "rect")[0]
+          ?? findDescendants(child, "oval")[0] ?? findDescendants(child, "roundrect")[0];
+        const imageData = findDescendants(child, "imagedata")[0];
+        const vStyle = vShape ? readStringAttribute(vShape, "style") : undefined;
+        // Parse VML style attributes
+        let widthEmu: number | undefined;
+        let heightEmu: number | undefined;
+        let isAbsolute = false;
+        let leftPt = 0, topPt = 0;
+        if (vStyle) {
+          const wm = vStyle.match(/width:\s*([\d.]+)pt/);
+          const hm = vStyle.match(/height:\s*([\d.]+)pt/);
+          if (wm) widthEmu = Math.round(parseFloat(wm[1]!) * 12700);
+          if (hm) heightEmu = Math.round(parseFloat(hm[1]!) * 12700);
+          isAbsolute = /position\s*:\s*absolute/.test(vStyle);
+          const lm = vStyle.match(/(?:margin-left|left)\s*:\s*([\d.-]+)pt/);
+          const tm = vStyle.match(/(?:margin-top|top)\s*:\s*([\d.-]+)pt/);
+          if (lm) leftPt = parseFloat(lm[1]!);
+          if (tm) topPt = parseFloat(tm[1]!);
+        }
+        if (imageData) {
+          // VML image
+          const rId = readStringAttribute(imageData, "id");
+          drawing = {
+            type: isAbsolute ? "anchor" : "inline",
+            relationshipId: rId ?? undefined,
+            extentCx: widthEmu,
+            extentCy: heightEmu,
+            ...(isAbsolute ? {
+              positionH: { relativeFrom: "column", offset: Math.round(leftPt * 12700) },
+              positionV: { relativeFrom: "paragraph", offset: Math.round(topPt * 12700) },
+            } : {}),
+          };
+        } else if (vShape) {
+          // VML shape (textbox, rectangle, oval, etc.)
+          const vTextbox = findDescendants(child, "textbox")[0];
+          const txbxContent = vTextbox ? findDescendants(vTextbox, "txbxContent")[0] : undefined;
+          let textboxBlocks: BlockIR[] | undefined;
+          if (txbxContent) {
+            textboxBlocks = readBlockList(txbxContent, context);
+          }
+          // VML fill color
+          const fillColor = readStringAttribute(vShape, "fillcolor");
+          const filled = readStringAttribute(vShape, "filled");
+          const strokeColor = readStringAttribute(vShape, "strokecolor");
+          const stroked = readStringAttribute(vShape, "stroked");
+          const strokeWeight = readStringAttribute(vShape, "strokeweight");
+          // Map VML type to preset geometry
+          let presetGeometry = "rect";
+          const shapeName = vShape.localName;
+          if (shapeName === "oval") presetGeometry = "ellipse";
+          else if (shapeName === "roundrect") presetGeometry = "roundRect";
+          else if (shapeName === "line") presetGeometry = "line";
+
+          drawing = {
+            type: isAbsolute ? "anchor" : "inline",
+            extentCx: widthEmu,
+            extentCy: heightEmu,
+            textboxBlocks,
+            presetGeometry,
+            ...(isAbsolute ? {
+              positionH: { relativeFrom: "column", offset: Math.round(leftPt * 12700) },
+              positionV: { relativeFrom: "paragraph", offset: Math.round(topPt * 12700) },
+            } : {}),
+            ...(filled !== "f" && fillColor ? {
+              shapeFill: { type: "solid", color: fillColor.startsWith("#") ? fillColor : `#${fillColor}` },
+            } : filled === "f" ? {
+              shapeFill: { type: "none" },
+            } : {}),
+            ...(stroked !== "f" && strokeColor ? {
+              shapeOutline: {
+                color: strokeColor.startsWith("#") ? strokeColor : `#${strokeColor}`,
+                widthEmu: strokeWeight ? Math.round(parseFloat(strokeWeight) * 12700) : undefined,
+              },
+            } : {}),
+          };
+        }
+        break;
+      }
+      case "sym": {
+        // w:sym — symbol character insertion
+        // w:sym w:font="Symbol" w:char="F0B7" → emit the Unicode char with the specified font
+        const symFont = readStringAttribute(child, "font");
+        const symChar = readStringAttribute(child, "char");
+        if (symChar) {
+          const code = parseInt(symChar, 16);
+          if (!isNaN(code)) textParts.push(String.fromCodePoint(code));
+        }
+        // Override font in properties for this run
+        if (symFont && properties) {
+          properties.fontAscii = symFont;
+          properties.fontHAnsi = symFont;
+          properties.fontEastAsia = symFont;
+        }
+        break;
+      }
       case "AlternateContent":
         for (const ac of resolveAlternateContent(child)) processRunChild(ac);
         break;
@@ -589,9 +1371,13 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
     properties,
     breakType,
     tab,
+    pTabAlignment,
+    pTabLeader,
+    pTabRelativeTo,
     fieldInstruction,
     fieldCharType,
     drawing,
+    ruby,
     commentStartIds: commentStartIds.length > 0 ? commentStartIds : undefined,
     commentEndIds: commentEndIds.length > 0 ? commentEndIds : undefined,
     footnoteIds: footnoteIds.length > 0 ? footnoteIds : undefined,
@@ -751,7 +1537,7 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
     kind: "paragraph",
     text: runs.map((run) => run.text).join(""),
     runs,
-    properties: readParagraphProperties(findChild(node, "pPr")),
+    properties: readParagraphProperties(findChild(node, "pPr"), context.colorScheme),
     bookmarks,
     bookmarkEndIds,
     commentIds: [...commentIds],
@@ -763,12 +1549,28 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
   return paragraph;
 }
 
-function readTableCellProperties(node: XmlNode | undefined): TableCellPropertiesIR | undefined {
+function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>): TableCellPropertiesIR | undefined {
   if (!node) {
     return undefined;
   }
   const tcW = findChild(node, "tcW");
-  return {
+  // Resolve cell shading with theme color
+  const cellShd = findChild(node, "shd");
+  let cellShading = readStringAttribute(cellShd, "fill");
+  if (!cellShading && colorScheme && cellShd) {
+    const themeFill = readStringAttribute(cellShd, "themeFill");
+    if (themeFill) {
+      cellShading = resolveThemeColor(colorScheme, themeFill,
+        readStringAttribute(cellShd, "themeFillTint") ?? undefined,
+        readStringAttribute(cellShd, "themeFillShade") ?? undefined);
+    }
+  }
+  if (cellShading === "auto") cellShading = undefined;
+  // Cell shading foreground color and texture type
+  let cellShadingForeColor = readStringAttribute(cellShd, "color");
+  if (cellShadingForeColor === "auto") cellShadingForeColor = undefined;
+  const cellShadingVal = readStringAttribute(cellShd, "val");
+  const result: TableCellPropertiesIR = {
     width: readIntegerAttribute(tcW, "w"),
     widthType: readStringAttribute(tcW, "type"),
     gridSpan: readIntegerAttribute(findChild(node, "gridSpan"), "val"),
@@ -776,10 +1578,53 @@ function readTableCellProperties(node: XmlNode | undefined): TableCellProperties
       ? (readStringAttribute(findChild(node, "vMerge"), "val") ?? "continue")
       : undefined,
     verticalAlign: readStringAttribute(findChild(node, "vAlign"), "val"),
-    shading: readStringAttribute(findChild(node, "shd"), "fill"),
+    shading: cellShading,
+    shadingForeColor: cellShadingForeColor ?? undefined,
+    shadingVal: cellShadingVal ?? undefined,
     textDirection: readStringAttribute(findChild(node, "textDirection"), "val"),
     noWrap: findChild(node, "noWrap") ? readOnOffAttribute(findChild(node, "noWrap")) : undefined,
   };
+
+  // Cell borders (tcBorders) with theme color resolution
+  const tcBorders = findChild(node, "tcBorders");
+  if (tcBorders) {
+    const readBorder = (name: string): BorderDefIR | undefined => {
+      const b = findChild(tcBorders!, name);
+      if (!b) return undefined;
+      let bdrColor = readStringAttribute(b, "color");
+      if (colorScheme && (!bdrColor || bdrColor === "auto")) {
+        const tc = readStringAttribute(b, "themeColor");
+        if (tc) {
+          bdrColor = resolveThemeColor(colorScheme, tc,
+            readStringAttribute(b, "themeTint") ?? undefined,
+            readStringAttribute(b, "themeShade") ?? undefined) ?? bdrColor;
+        }
+      }
+      return {
+        type: readStringAttribute(b, "val"),
+        color: bdrColor,
+        size: readIntegerAttribute(b, "sz"),
+        space: readIntegerAttribute(b, "space"),
+      };
+    };
+    result.borderTop = readBorder("top");
+    result.borderBottom = readBorder("bottom");
+    result.borderLeft = readBorder("left") ?? readBorder("start");
+    result.borderRight = readBorder("right") ?? readBorder("end");
+    result.borderInsideH = readBorder("insideH");
+    result.borderInsideV = readBorder("insideV");
+  }
+
+  // Cell margins: <w:tcMar> → <w:top w:w="..." w:type="dxa"/>
+  const tcMar = findChild(node, "tcMar");
+  if (tcMar) {
+    result.marginTop = readIntegerAttribute(findChild(tcMar, "top"), "w");
+    result.marginBottom = readIntegerAttribute(findChild(tcMar, "bottom"), "w");
+    result.marginLeft = readIntegerAttribute(findChild(tcMar, "left") ?? findChild(tcMar, "start"), "w");
+    result.marginRight = readIntegerAttribute(findChild(tcMar, "right") ?? findChild(tcMar, "end"), "w");
+  }
+
+  return result;
 }
 
 function readTableRowProperties(node: XmlNode | undefined): TableRowPropertiesIR | undefined {
@@ -796,21 +1641,81 @@ function readTableRowProperties(node: XmlNode | undefined): TableRowPropertiesIR
   };
 }
 
-function readTableProperties(node: XmlNode | undefined): TablePropertiesIR | undefined {
+/**
+ * Build tblLook hex string from individual OOXML attributes.
+ * w:firstRow="1" w:lastRow="0" w:firstColumn="1" ... → hex string.
+ */
+function buildTblLookFromAttrs(node: XmlNode | undefined): string | undefined {
+  if (!node) return undefined;
+  const fr = readStringAttribute(node, "firstRow");
+  if (fr === undefined && readStringAttribute(node, "lastRow") === undefined) return undefined;
+  let val = 0;
+  if (fr === "1" || fr === "true") val |= 0x0020;
+  if (readStringAttribute(node, "lastRow") === "1") val |= 0x0040;
+  if (readStringAttribute(node, "firstColumn") === "1") val |= 0x0080;
+  if (readStringAttribute(node, "lastColumn") === "1") val |= 0x0100;
+  if (readStringAttribute(node, "noHBand") === "1") val |= 0x0200;
+  if (readStringAttribute(node, "noVBand") === "1") val |= 0x0400;
+  return val.toString(16).padStart(4, "0");
+}
+
+function readTableProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>): TablePropertiesIR | undefined {
   if (!node) {
     return undefined;
   }
   const tblW = findChild(node, "tblW");
-  return {
+  const result: TablePropertiesIR = {
     style: readStringAttribute(findChild(node, "tblStyle"), "val"),
     width: readIntegerAttribute(tblW, "w"),
     widthType: readStringAttribute(tblW, "type"),
     layout: readStringAttribute(findChild(node, "tblLayout"), "type"),
-    look: readStringAttribute(findChild(node, "tblLook"), "val"),
+    look: readStringAttribute(findChild(node, "tblLook"), "val")
+      ?? buildTblLookFromAttrs(findChild(node, "tblLook")),
     jc: readStringAttribute(findChild(node, "jc"), "val"),
     indentTwip: readIntegerAttribute(findChild(node, "tblInd"), "w"),
     cellSpacingTwip: readIntegerAttribute(findChild(node, "tblCellSpacing"), "w"),
   };
+
+  // Table borders (tblBorders) with theme color resolution
+  const tblBorders = findChild(node, "tblBorders");
+  if (tblBorders) {
+    const readBorder = (name: string): BorderDefIR | undefined => {
+      const b = findChild(tblBorders!, name);
+      if (!b) return undefined;
+      let bdrColor = readStringAttribute(b, "color");
+      if (colorScheme && (!bdrColor || bdrColor === "auto")) {
+        const tc = readStringAttribute(b, "themeColor");
+        if (tc) {
+          bdrColor = resolveThemeColor(colorScheme, tc,
+            readStringAttribute(b, "themeTint") ?? undefined,
+            readStringAttribute(b, "themeShade") ?? undefined) ?? bdrColor;
+        }
+      }
+      return {
+        type: readStringAttribute(b, "val"),
+        color: bdrColor,
+        size: readIntegerAttribute(b, "sz"),
+        space: readIntegerAttribute(b, "space"),
+      };
+    };
+    result.borderTop = readBorder("top");
+    result.borderBottom = readBorder("bottom");
+    result.borderLeft = readBorder("left") ?? readBorder("start");
+    result.borderRight = readBorder("right") ?? readBorder("end");
+    result.borderInsideH = readBorder("insideH");
+    result.borderInsideV = readBorder("insideV");
+  }
+
+  // Table-level default cell margins: <w:tblCellMar>
+  const tblCellMar = findChild(node, "tblCellMar");
+  if (tblCellMar) {
+    result.cellMarginTop = readIntegerAttribute(findChild(tblCellMar, "top"), "w");
+    result.cellMarginBottom = readIntegerAttribute(findChild(tblCellMar, "bottom"), "w");
+    result.cellMarginLeft = readIntegerAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
+    result.cellMarginRight = readIntegerAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
+  }
+
+  return result;
 }
 
 function readTableCell(node: XmlNode, context: PartReaderContext): TableCellIR {
@@ -824,7 +1729,7 @@ function readTableCell(node: XmlNode, context: PartReaderContext): TableCellIR {
   );
   return {
     blocks,
-    properties: readTableCellProperties(cellPr),
+    properties: readTableCellProperties(cellPr, context.colorScheme),
   };
 }
 
@@ -836,10 +1741,21 @@ function readTableRow(node: XmlNode, context: PartReaderContext): TableRowIR {
 }
 
 export function readTable(node: XmlNode, context: PartReaderContext): TableIR {
+  // Parse tblGrid for column widths: <w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/>...</w:tblGrid>
+  const tblGrid = findChild(node, "tblGrid");
+  let gridColumnsTwip: number[] | undefined;
+  if (tblGrid) {
+    const cols = findChildren(tblGrid, "gridCol");
+    if (cols.length > 0) {
+      gridColumnsTwip = cols.map(col => readIntegerAttribute(col, "w") ?? 0);
+    }
+  }
+
   const table: TableIR = {
     kind: "table",
     rows: findChildren(node, "tr").map((row) => readTableRow(row, context)),
-    properties: readTableProperties(findChild(node, "tblPr")),
+    properties: readTableProperties(findChild(node, "tblPr"), context.colorScheme),
+    gridColumnsTwip,
   };
   context.callback?.onTable(table, context.sourcePart);
   return table;

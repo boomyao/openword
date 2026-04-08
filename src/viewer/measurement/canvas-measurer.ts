@@ -9,18 +9,22 @@
  */
 
 import type { FontMeasurer, ResolvedFont } from "../types";
-import { TWIPS_PER_PT } from "../types";
 
 // ---------------------------------------------------------------------------
 // Cache key
 // ---------------------------------------------------------------------------
 
 function fontKey(font: ResolvedFont): string {
-  return `${font.italic ? "i" : ""}${font.bold ? "b" : ""}${font.sizePt}|${font.family}`;
+  return `${font.italic ? "i" : ""}${font.bold ? "b" : ""}${font.sizePx}|${font.family}`;
 }
 
-function fontCssString(font: ResolvedFont): string {
-  return `${font.italic ? "italic " : ""}${font.bold ? "bold " : ""}${font.sizePt}px ${font.family}`;
+/**
+ * Build Canvas2D font string.
+ * WPS measures at 256px base, then scales: measured/256*sizePx.
+ * We use 256px for measurement, matching WPS exactly.
+ */
+function fontCssString256(font: ResolvedFont): string {
+  return `${font.italic ? "italic " : ""}${font.bold ? "bold " : ""}256px ${font.family}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -40,25 +44,29 @@ export class CanvasFontMeasurer implements FontMeasurer {
     this.ctx = canvas.getContext("2d")!;
   }
 
-  private setFont(font: ResolvedFont): void {
+  private setFont256(font: ResolvedFont): void {
     const key = fontKey(font);
     if (key !== this.currentFontKey) {
-      this.ctx.font = fontCssString(font);
+      this.ctx.font = fontCssString256(font);
       this.currentFontKey = key;
     }
   }
 
+  /**
+   * Measure character width in CSS pixels.
+   * Matches WPS: measure at 256px, scale to actual size.
+   */
   measureChar(char: string, font: ResolvedFont): number {
     const cacheKey = `${fontKey(font)}|${char}`;
     const cached = this.widthCache.get(cacheKey);
     if (cached !== undefined) return cached;
 
-    this.setFont(font);
+    this.setFont256(font);
     const m = this.ctx.measureText(char);
-    // Convert pixels to twips: pixels * (1440 / 96) = pixels * 15
-    const widthTwips = m.width * 15;
-    this.widthCache.set(cacheKey, widthTwips);
-    return widthTwips;
+    // WPS: width_at_256 / 256 * actualSizePx → CSS pixels
+    const widthPx = m.width / 256 * font.sizePx;
+    this.widthCache.set(cacheKey, widthPx);
+    return widthPx;
   }
 
   getFontMetrics(font: ResolvedFont): { ascent: number; descent: number } {
@@ -66,10 +74,16 @@ export class CanvasFontMeasurer implements FontMeasurer {
     const cached = this.metricsCache.get(key);
     if (cached) return cached;
 
-    this.setFont(font);
+    this.setFont256(font);
     const m = this.ctx.measureText("Mg");
-    const ascent = m.actualBoundingBoxAscent * 15;  // px to twips
-    const descent = m.actualBoundingBoxDescent * 15;
+    // WPS uses tmAscent/tmDescent from font's OS/2 table for consistent metrics
+    // regardless of which characters are measured. Browser's fontBoundingBox* maps to
+    // the same OS/2 table data. Fall back to actualBoundingBox* for older browsers.
+    const rawAscent = (m as any).fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;
+    const rawDescent = (m as any).fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
+    // Scale from 256px measurement to actual size
+    const ascent = rawAscent / 256 * font.sizePx;
+    const descent = rawDescent / 256 * font.sizePx;
     const result = { ascent, descent };
     this.metricsCache.set(key, result);
     return result;
@@ -82,35 +96,72 @@ export class CanvasFontMeasurer implements FontMeasurer {
 
 /**
  * Estimation-based font measurer for environments without Canvas.
- * Uses average character width ratios (Latin ≈ 0.5em, CJK ≈ 1.0em).
+ * Returns widths in CSS pixels (matching WPS coordinate system).
+ * WPS: CJK chars = 1em = sizePx. Latin ≈ 0.5em.
+ *
+ * Optionally uses WPS font table metrics (emsize, ascent, descent) for
+ * accurate ascent/descent ratios when available.
  */
 export class EstimationFontMeasurer implements FontMeasurer {
+  private fontMetricsLookup?: (name: string) => { ascent: number; descent: number; emsize: number } | undefined;
+  private metricsCache = new Map<string, { ascent: number; descent: number }>();
+
+  /**
+   * Provide a lookup function to resolve font metrics from the WPS font table.
+   * This enables accurate ascent/descent based on the document's font definitions.
+   */
+  setFontMetricsLookup(fn: (name: string) => { ascent: number; descent: number; emsize: number } | undefined): void {
+    this.fontMetricsLookup = fn;
+  }
+
   measureChar(char: string, font: ResolvedFont): number {
-    const emTwips = font.sizePt * TWIPS_PER_PT;
+    const sizePx = font.sizePx;
     const code = char.charCodeAt(0);
 
-    // CJK characters are roughly 1em wide
+    // CJK characters: exactly 1em wide (matches WPS optimization)
     if (code >= 0x2E80 && code <= 0x9FFF || code >= 0xF900 && code <= 0xFAFF ||
         code >= 0x3000 && code <= 0x30FF || code >= 0xAC00 && code <= 0xD7AF ||
         code >= 0xFF00 && code <= 0xFFEF) {
-      return emTwips;
+      return sizePx;
     }
 
     // Space
-    if (code === 0x20) return emTwips * 0.25;
+    if (code === 0x20) return sizePx * 0.25;
 
     // Tab (will be handled specially by layout, but provide a default)
-    if (code === 0x09) return emTwips * 2;
+    if (code === 0x09) return sizePx * 2;
 
     // Latin characters average about 0.5em
-    return emTwips * 0.5;
+    return sizePx * 0.5;
   }
 
   getFontMetrics(font: ResolvedFont): { ascent: number; descent: number } {
-    const emTwips = font.sizePt * TWIPS_PER_PT;
-    return {
-      ascent: emTwips * 0.8,
-      descent: emTwips * 0.2,
+    const key = fontKey(font);
+    const cached = this.metricsCache.get(key);
+    if (cached) return cached;
+
+    // Try WPS font table metrics first
+    if (this.fontMetricsLookup) {
+      const fm = this.fontMetricsLookup(font.family);
+      if (fm && fm.emsize > 0) {
+        // Scale font table metrics (measured at emsize) to actual font size
+        const scale = font.sizePx / (fm.emsize / 15); // emsize is in twips
+        const result = {
+          ascent: fm.ascent / 15 * scale / (fm.emsize / 15),
+          descent: fm.descent / 15 * scale / (fm.emsize / 15),
+        };
+        this.metricsCache.set(key, result);
+        return result;
+      }
+    }
+
+    // Fallback: ratio-based estimation
+    const sizePx = font.sizePx;
+    const result = {
+      ascent: sizePx * 0.8,
+      descent: sizePx * 0.2,
     };
+    this.metricsCache.set(key, result);
+    return result;
   }
 }

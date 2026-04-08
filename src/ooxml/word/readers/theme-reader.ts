@@ -20,10 +20,16 @@ export function readThemePart(
     name: getAttribute(root, "name"),
     colorScheme: colorSchemeNode
       ? Object.fromEntries(
-          childElements(colorSchemeNode).map((child) => [
-            child.localName,
-            getAttribute(child.children[0], "val") ?? getAttribute(child.children[0], "lastClr") ?? "",
-          ]),
+          childElements(colorSchemeNode).map((child) => {
+            const colorNode = child.children[0];
+            const localName = colorNode?.localName ?? "";
+            // a:sysClr uses lastClr for the resolved hex color;
+            // a:srgbClr uses val for the hex color directly
+            const color = localName === "sysClr"
+              ? (getAttribute(colorNode, "lastClr") ?? getAttribute(colorNode, "val") ?? "")
+              : (getAttribute(colorNode, "val") ?? "");
+            return [child.localName, color];
+          }),
         )
       : undefined,
     majorLatinFont: getAttribute(findDescendants(majorFontNode, "latin")[0], "typeface"),

@@ -5,7 +5,7 @@
  * (with range tracking), sections, settings, theme → WpsDocumentOutput.
  */
 
-import type { DocumentIR, HeaderFooterReferenceIR, NumberingDefinitionIR, StyleDefinitionIR, ThemeDefinitionIR } from "../ir/document";
+import type { BorderDefIR, DocumentIR, HeaderFooterReferenceIR, NumberingDefinitionIR, SectionPropertiesIR, StyleDefinitionIR, ThemeDefinitionIR } from "../ir/document";
 import { FontTableBuilder } from "./font-table-builder";
 import { assembleTextStream } from "./text-stream-assembler";
 import type {
@@ -27,6 +27,8 @@ import type {
   WpsTheme,
   WpsThemeColorScheme,
   WpsThemeFontScheme,
+  WpsPageBorderDef,
+  WpsPageBorderSide,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -138,7 +140,18 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
     chpx.fontColor = raw["color"].startsWith("#") ? raw["color"] : `#${raw["color"]}`;
   }
 
-  if (raw["u"] && raw["u"] !== "none") chpx.underline = 1;
+  if (raw["u"] && raw["u"] !== "none") {
+    chpx.underline = 1;
+    // Map OOXML underline string to UnderlineType enum (same as text-stream-assembler utMap)
+    const uType: Record<string, number> = {
+      single: 1, words: 2, double: 3, dotted: 4, thick: 6, dash: 7,
+      dotDash: 9, dotDotDash: 10, wave: 11, dottedHeavy: 12, dashedHeavy: 13,
+      dashLong: 14, dashLongHeavy: 15, dashDotHeavy: 16, dashDotDotHeavy: 17,
+      wavyHeavy: 18, wavyDouble: 19,
+    };
+    if (uType[raw["u"]] !== undefined) chpx.underlineType = uType[raw["u"]];
+    else chpx.underlineType = 1; // default to single
+  }
   if (raw["strike"]) chpx.strike = raw["strike"] === "1" || raw["strike"] === "true" ? 1 : 0;
   if (raw["dstrike"]) chpx.doubleStrike = raw["dstrike"] === "1" || raw["dstrike"] === "true" ? 1 : 0;
   if (raw["caps"]) chpx.caps = raw["caps"] === "1" || raw["caps"] === "true" ? 1 : 0;
@@ -148,6 +161,38 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
   if (raw["lang.val"]) chpx.language = raw["lang.val"];
   if (raw["lang.eastAsia"]) chpx.eastAsiaLanguage = raw["lang.eastAsia"];
   if (raw["lang.bidi"]) chpx.complexLanguage = raw["lang.bidi"];
+
+  // Text effects
+  if (raw["outline"]) chpx.outLine = raw["outline"] === "1" || raw["outline"] === "true" ? 1 : 0;
+  if (raw["shadow"]) chpx.shadow = raw["shadow"] === "1" || raw["shadow"] === "true" ? 1 : 0;
+  if (raw["emboss"]) chpx.emboss = raw["emboss"] === "1" || raw["emboss"] === "true" ? 1 : 0;
+  if (raw["imprint"]) chpx.imprint = raw["imprint"] === "1" || raw["imprint"] === "true" ? 1 : 0;
+
+  // Emphasis, position, scale
+  if (raw["em"]) {
+    const EM_MAP: Record<string, number> = { dot: 1, circle: 2, underDot: 3, comma: 4 };
+    chpx.emphasisType = EM_MAP[raw["em"]] ?? 0;
+  }
+  if (raw["position"]) chpx.position = parseInt(raw["position"], 10);
+  if (raw["w"]) chpx.characterScale = parseInt(raw["w"], 10);
+  if (raw["vertAlign"]) {
+    chpx.scriptPos = raw["vertAlign"] === "superscript" ? 1 : raw["vertAlign"] === "subscript" ? 2 : 0;
+  }
+
+  // Highlight and shading
+  if (raw["highlight"] && raw["highlight"] !== "none") {
+    const hlMap: Record<string, string> = {
+      yellow: "#ffff00", green: "#00ff00", cyan: "#00ffff", magenta: "#ff00ff",
+      blue: "#0000ff", red: "#ff0000", darkBlue: "#00008b", darkCyan: "#008b8b",
+      darkGreen: "#006400", darkMagenta: "#8b008b", darkRed: "#8b0000",
+      darkYellow: "#8b8b00", darkGray: "#a9a9a9", lightGray: "#d3d3d3",
+      black: "#000000", white: "#ffffff",
+    };
+    chpx.highlightColor = hlMap[raw["highlight"]] ?? raw["highlight"];
+  }
+  if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
+    chpx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
 
   return chpx;
 }
@@ -194,6 +239,44 @@ function convertNumberFormatCode(format: string | undefined): number {
 }
 
 // ---------------------------------------------------------------------------
+// Page border conversion
+// ---------------------------------------------------------------------------
+
+// WPS 968d module border style IDs
+const PAGE_BORDER_STYLE_MAP: Record<string, number> = {
+  single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
+  dotDotDash: 6, double: 7, triple: 8,
+  thickThinSmallGap: 9, thinThickSmallGap: 10,
+  thinThickThinSmallGap: 11, thickThinMediumGap: 12,
+  thinThickMediumGap: 13, thinThickThinMediumGap: 14,
+  thickThinLargeGap: 15, thinThickLargeGap: 16,
+  thinThickThinLargeGap: 17, wave: 18, doubleWave: 19,
+  dashSmallGap: 20, dashDotStroked: 21,
+  threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,
+};
+
+function convertPageBorders(pb?: SectionPropertiesIR["pageBorders"]): WpsPageBorderDef {
+  if (!pb) return {};
+  const mapSide = (b?: BorderDefIR): WpsPageBorderSide | undefined => {
+    if (!b || !b.type || b.type === "none" || b.type === "nil") return undefined;
+    return {
+      style: PAGE_BORDER_STYLE_MAP[b.type] ?? 1,
+      color: b.color && b.color !== "auto" ? (b.color.startsWith("#") ? b.color : `#${b.color}`) : undefined,
+      width: b.size,
+      space: b.space,
+    };
+  };
+  return {
+    top: mapSide(pb.top),
+    bottom: mapSide(pb.bottom),
+    left: mapSide(pb.left),
+    right: mapSide(pb.right),
+    distanceFrom: pb.offsetFrom,
+    applyTo: pb.display,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Section conversion
 // ---------------------------------------------------------------------------
 
@@ -210,19 +293,44 @@ function convertSections(doc: DocumentIR): WpsSectionRange[] {
           right: sp.marginRightTwip ?? 1440,
           bottom: sp.marginBottomTwip ?? 1440,
         },
-        gutterMargin: 0,
+        gutterMargin: sp.gutterTwip ?? 0,
         header2Top: sp.headerDistanceTwip ?? 720,
         footer2Bottom: sp.footerDistanceTwip ?? 720,
       },
-      columns: { count: 1, equalWidth: true, space: 425 },
+      columns: {
+        count: sp.columns?.count ?? 1,
+        equalWidth: sp.columns?.equalWidth ?? true,
+        space: sp.columns?.spaceTwip ?? 425,
+        hasCompartLine: sp.columns?.separator,
+      },
       headerFooters: {},
-      grid: { snapMode: 1, width: 0, height: 312 },
+      titlePage: sp.titlePage,
+      grid: {
+        // WPS: 0=None, 1=CharAndLine, 2=LineOnly, 3=SnapText
+        snapMode: ({ lines: 2, linesAndChars: 1, snapToChars: 3 } as Record<string, number>)[sp.docGrid?.type ?? ""] ?? (sp.docGrid?.linePitch ? 2 : 0),
+        // OOXML charSpace is in 4096ths of a point → convert to twips (× 20/4096)
+        width: Math.round((sp.docGrid?.charSpace ?? 0) * 20 / 4096),
+        height: sp.docGrid?.linePitch ?? 312,
+      },
       footnote: {},
       endnote: {},
-      pageNumber: { numberFormat: 0, start: 0, appendPrevSec: true, withSecIndex: false },
+      pageNumber: { numberFormat: 0, start: sp.pageNumberStart ?? 0, appendPrevSec: !sp.pageNumberStart, withSecIndex: false },
       genko: {},
-      pageBorder: {},
+      pageBorder: convertPageBorders(sp.pageBorders),
+      breakType: ({ continuous: 1, evenPage: 2, oddPage: 3, nextColumn: 4 } as Record<string, number>)[sp.sectionType ?? ""],
     };
+
+    // Line numbering: <w:lnNumType> → WpsLineNumberingDef
+    if (sp.lineNumbering && sp.lineNumbering.countBy) {
+      const restartMap: Record<string, number> = { newSection: 0, newPage: 1, continuous: 2 };
+      props.lineNumbering = {
+        step: sp.lineNumbering.countBy ?? 1,
+        start: sp.lineNumbering.start ?? 0,
+        restart: restartMap[sp.lineNumbering.restart ?? "newPage"] ?? 1,
+        blankNoLineNumber: false,
+        distanceTw: sp.lineNumbering.distanceTwip ?? 0,
+      };
+    }
 
     return { pos: 0, len: 1, props };
   });
@@ -242,9 +350,8 @@ function convertSettings(doc: DocumentIR): WpsSettings {
     farEastLineBreakLevel: 0,
   };
   if (doc.settings?.defaultTabStopTwip) settings.defaultTabWidth = doc.settings.defaultTabStopTwip;
-  if (doc.settings?.evenAndOddHeaders !== undefined) {
-    // pass through for section header binding
-  }
+  if (doc.settings?.evenAndOddHeaders) settings.evenAndOddHeaders = true;
+  if (doc.settings?.gutterAtTop) settings.gutterPos = 1;
   return settings;
 }
 
@@ -431,6 +538,7 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
       trackingChanges: doc.settings?.trackRevisions ? { trackRevisions: true } : undefined,
     },
     rangeClasses,
+    backgroundColor: doc.backgroundColor,
   };
 
   return { document: documentData, textContent };

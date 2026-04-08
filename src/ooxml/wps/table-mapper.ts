@@ -3,6 +3,7 @@ import type {
   TableRowPropertiesIR,
   TableCellPropertiesIR,
 } from "../ir/document";
+import { OOXML_SHD_VAL_MAP } from "./shading-texture";
 
 // ---------------------------------------------------------------------------
 // WPS table property interfaces
@@ -21,6 +22,19 @@ export interface WpsTableProperties {
   jc?: number;               // 0=left, 1=center, 2=right
   indent?: number;           // twips
   cellSpacing?: number;      // twips
+  borderTop?: WpsCellBorder;
+  borderBottom?: WpsCellBorder;
+  borderLeft?: WpsCellBorder;
+  borderRight?: WpsCellBorder;
+  borderInsideH?: WpsCellBorder;
+  borderInsideV?: WpsCellBorder;
+  /** Default cell margins in twips. */
+  cellMarginTop?: number;
+  cellMarginBottom?: number;
+  cellMarginLeft?: number;
+  cellMarginRight?: number;
+  /** Column widths in twips from tblGrid (authoritative source for column widths). */
+  gridColumnsTwip?: number[];
 }
 
 export interface WpsRowHeight {
@@ -35,14 +49,32 @@ export interface WpsTableRowProperties {
   jc?: number;               // 0=left, 1=center, 2=right
 }
 
+export interface WpsCellBorder {
+  type: number;    // 0=none, 1=single, etc.
+  size: number;    // eighths of a point
+  color: string;
+  space: number;
+}
+
 export interface WpsTableCellProperties {
   width?: WpsTableWidth;
   gridSpan?: number;
   vertMerge?: number;        // 0=none, 1=restart, 2=continue
   vertAlign?: number;        // 0=top, 1=center, 2=bottom
   shading?: string;
+  shadingTexture?: number;
+  shadingFillColor?: string;   // foreground/pattern color (WPS "fill")
   textDirection?: number;
   autoWrap?: boolean;
+  borderTop?: WpsCellBorder;
+  borderBottom?: WpsCellBorder;
+  borderLeft?: WpsCellBorder;
+  borderRight?: WpsCellBorder;
+  /** Per-cell margin overrides in twips. */
+  marginTop?: number;
+  marginBottom?: number;
+  marginLeft?: number;
+  marginRight?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -103,6 +135,33 @@ const HEIGHT_RULE_MAP: Record<string, "auto" | "exact" | "atLeast"> = {
 };
 
 // ---------------------------------------------------------------------------
+// Border style mapping (same as paragraph border styles)
+// ---------------------------------------------------------------------------
+
+// WPS 968d module border style IDs (verified from WPS UI: pc.d51969ce line 93940-93953)
+const BORDER_STYLE_MAP: Record<string, number> = {
+  none: 0, nil: 0, single: 1, thick: 1, dotted: 3,
+  dashed: 4, dotDash: 5, dotDotDash: 6, double: 7,
+  triple: 8, thickThinSmallGap: 9, thinThickSmallGap: 10,
+  thinThickThinSmallGap: 11, thickThinMediumGap: 12,
+  thinThickMediumGap: 13, thinThickThinMediumGap: 14,
+  thickThinLargeGap: 15, thinThickLargeGap: 16,
+  thinThickThinLargeGap: 17, wave: 18, doubleWave: 19,
+  dashSmallGap: 20, dashDotStroked: 21,
+  threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,
+};
+
+function convertBorder(b: import("../ir/document").BorderDefIR | undefined): WpsCellBorder | undefined {
+  if (!b || !b.type || b.type === "none" || b.type === "nil") return undefined;
+  return {
+    type: BORDER_STYLE_MAP[b.type] ?? 1,
+    size: b.size ?? 4,
+    color: (b.color && b.color !== "auto") ? `#${b.color}` : "#000000",
+    space: b.space ?? 0,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Conversion functions
 // ---------------------------------------------------------------------------
 
@@ -156,6 +215,26 @@ export function convertTableProperties(
   if (props.cellSpacingTwip !== undefined) {
     result.cellSpacing = props.cellSpacingTwip;
   }
+
+  // Table-level borders
+  const bt = convertBorder(props.borderTop);
+  if (bt) result.borderTop = bt;
+  const bb = convertBorder(props.borderBottom);
+  if (bb) result.borderBottom = bb;
+  const bl = convertBorder(props.borderLeft);
+  if (bl) result.borderLeft = bl;
+  const br = convertBorder(props.borderRight);
+  if (br) result.borderRight = br;
+  const bih = convertBorder(props.borderInsideH);
+  if (bih) result.borderInsideH = bih;
+  const biv = convertBorder(props.borderInsideV);
+  if (biv) result.borderInsideV = biv;
+
+  // Table-level default cell margins
+  if (props.cellMarginTop !== undefined) result.cellMarginTop = props.cellMarginTop;
+  if (props.cellMarginBottom !== undefined) result.cellMarginBottom = props.cellMarginBottom;
+  if (props.cellMarginLeft !== undefined) result.cellMarginLeft = props.cellMarginLeft;
+  if (props.cellMarginRight !== undefined) result.cellMarginRight = props.cellMarginRight;
 
   return result;
 }
@@ -221,6 +300,13 @@ export function convertTableCellProperties(
   if (props.shading !== undefined) {
     result.shading = props.shading;
   }
+  if (props.shadingVal && OOXML_SHD_VAL_MAP[props.shadingVal] !== undefined) {
+    result.shadingTexture = OOXML_SHD_VAL_MAP[props.shadingVal];
+  }
+  if (props.shadingForeColor) {
+    result.shadingFillColor = props.shadingForeColor.startsWith("#")
+      ? props.shadingForeColor : `#${props.shadingForeColor}`;
+  }
 
   if (props.textDirection !== undefined) {
     const mapped = TEXT_DIRECTION_MAP[props.textDirection];
@@ -232,6 +318,22 @@ export function convertTableCellProperties(
   if (props.noWrap !== undefined) {
     result.autoWrap = !props.noWrap;
   }
+
+  // Cell-level borders
+  const cbt = convertBorder(props.borderTop);
+  if (cbt) result.borderTop = cbt;
+  const cbb = convertBorder(props.borderBottom);
+  if (cbb) result.borderBottom = cbb;
+  const cbl = convertBorder(props.borderLeft);
+  if (cbl) result.borderLeft = cbl;
+  const cbr = convertBorder(props.borderRight);
+  if (cbr) result.borderRight = cbr;
+
+  // Per-cell margin overrides
+  if (props.marginTop !== undefined) result.marginTop = props.marginTop;
+  if (props.marginBottom !== undefined) result.marginBottom = props.marginBottom;
+  if (props.marginLeft !== undefined) result.marginLeft = props.marginLeft;
+  if (props.marginRight !== undefined) result.marginRight = props.marginRight;
 
   return result;
 }

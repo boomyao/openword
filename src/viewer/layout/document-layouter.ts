@@ -1,47 +1,152 @@
 /**
- * Document layout engine.
+ * Document layout engine — matches WPS DOCViewUpdater/PackUpdater.
  *
- * Orchestrates the layout of a document into pages:
- *   1. Iterate through document text
- *   2. Break text into lines (via LineBreaker)
- *   3. Apply paragraph spacing, line spacing
- *   4. Assign lines to pages with pagination
- *   5. Handle section breaks (page geometry changes)
+ * WPS operates entirely in CSS pixels (twips / 15).
+ * All geometry is converted to CSS px at entry, then everything flows in px.
  *
- * Produces an array of LayoutPage objects ready for SVG rendering.
+ * Produces LayoutPage objects with all coordinates in CSS px.
  */
 
 import type { LayoutDocument } from "../document/layout-document";
-import { PropertyResolver, type ResolvedPapx } from "../document/property-resolver";
-import type { FontMeasurer, LayoutPage, SectionGeometry } from "../types";
+import { PropertyResolver, type ResolvedPapx, type ResolvedBorder } from "../document/property-resolver";
+import type { FontMeasurer, LayoutBorder, LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LineNumberingDef, SectionGeometry } from "../types";
+import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
-import { resolveLineSpacing } from "./line-spacing";
+import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid } from "./line-spacing";
+import { createNumberingState, resolveNumbering, type NumberingState } from "./numbering-resolver";
+import { getTableRowAt, lookAheadForTable, scanTable, layoutTableRow, renderRowBorders, getTableLeft, getHeaderRowIndices } from "./table-layouter";
+import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
+import { resolveShading } from "../../ooxml/wps/shading-texture";
+
+/**
+ * WPS AUTO_DEFUALT_SPACING = 280 twips (note: WPS typo "DEFUALT").
+ * From doc_viewupdater line 3589.
+ */
+const AUTO_DEFAULT_SPACING_TW = 280;
+
+/**
+ * Default grid height in twips when no section grid is defined.
+ * From doc_viewupdater line 3589: DEFAULT_GRID_HEIGHT = 240.
+ */
+const DEFAULT_GRID_HEIGHT_TW = 240;
+
+/** Section geometry in CSS px (converted from twips). */
+interface GeoPx {
+  pageWidth: number;
+  pageHeight: number;
+  marginLeft: number;
+  marginRight: number;
+  marginTop: number;
+  marginBottom: number;
+  contentWidth: number;
+  contentHeight: number;
+  /** Grid height in twips (passed through for grid snapping). 0 = no grid. */
+  gridHeightTw: number;
+  /** Grid snap mode: 0=none, 1=charAndLine, 2=lineOnly, 3=snapText */
+  gridSnapMode: number;
+  /** Grid character width in CSS px. 0 = no char grid. */
+  gridCharWidthPx: number;
+  /** Line numbering configuration. */
+  lineNumbering?: LineNumberingDef;
+  /** Starting page number for this section (from pgNumType). */
+  pageNumberStart?: number;
+  /** Multi-column layout. */
+  columnCount: number;
+  columnSpacePx: number;
+  columnWidthPx: number;     // per-column content width
+  columnSeparator: boolean;
+}
+
+function geoToPx(geo: SectionGeometry): GeoPx {
+  const contentWidth = twipsToPixels(geo.contentWidth);
+  const colCount = geo.columnCount;
+  const colSpacePx = twipsToPixels(geo.columnSpaceTw);
+  // Equal-width columns: columnWidth = (contentWidth - (N-1)*space) / N
+  const colWidthPx = colCount > 1
+    ? (contentWidth - (colCount - 1) * colSpacePx) / colCount
+    : contentWidth;
+  return {
+    pageWidth: twipsToPixels(geo.pageWidth),
+    pageHeight: twipsToPixels(geo.pageHeight),
+    marginLeft: twipsToPixels(geo.marginLeft),
+    marginRight: twipsToPixels(geo.marginRight),
+    marginTop: twipsToPixels(geo.marginTop),
+    marginBottom: twipsToPixels(geo.marginBottom),
+    contentWidth,
+    contentHeight: twipsToPixels(geo.contentHeight),
+    gridHeightTw: geo.gridHeightTw,
+    gridSnapMode: geo.gridSnapMode,
+    gridCharWidthPx: twipsToPixels(geo.gridCharWidthTw),
+    lineNumbering: geo.lineNumbering,
+    pageNumberStart: geo.pageNumberStart,
+    columnCount: colCount,
+    columnSpacePx: colSpacePx,
+    columnWidthPx: colWidthPx,
+    columnSeparator: geo.columnSeparator,
+  };
+}
+
+/**
+ * A pre-resolved floating object for text wrapping calculations.
+ * Positions are in CSS px, absolute from page origin.
+ */
+interface WrapFloat {
+  anchorPos: number;       // document text position of the anchor
+  x: number;               // left edge (CSS px from page left)
+  y: number;               // top edge (CSS px from page top)
+  width: number;           // CSS px
+  height: number;          // CSS px
+  distLeft: number;        // wrap distance left (CSS px)
+  distRight: number;       // wrap distance right (CSS px)
+  distTop: number;         // wrap distance top (CSS px)
+  distBottom: number;      // wrap distance bottom (CSS px)
+  wrapMode: number;        // 0=square, 1=tight, 4=topBottom
+  horzRel: number;         // horizontal relative position type
+  vertRel: number;         // vertical relative position type
+}
 
 export class DocumentLayouter {
   private doc: LayoutDocument;
   private resolver: PropertyResolver;
   private lineBreaker: LineBreaker;
+  private measurer: FontMeasurer;
+  private numState: NumberingState;
 
   constructor(doc: LayoutDocument, measurer: FontMeasurer) {
     this.doc = doc;
     this.resolver = new PropertyResolver(doc);
+    this.resolver.autoColorContext.pageBackgroundColor = doc.backgroundColor;
     this.lineBreaker = new LineBreaker(doc, this.resolver, measurer);
+    this.measurer = measurer;
+    this.numState = createNumberingState();
   }
 
   /**
    * Layout the entire document, returning all pages.
+   * All coordinates in CSS px.
    */
   layoutAll(): LayoutPage[] {
     const pages: LayoutPage[] = [];
     const mainEnd = this.doc.getMainTextEnd();
     let pos = 0;
     let sectionIndex = 0;
-    let geo = this.doc.getSectionGeometry(sectionIndex);
+    let geo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
+    const wrapFloats = this.preResolveWrapFloats(geo);
     let page = this.createPage(pages.length, sectionIndex, geo);
-    let currentY = 0; // Y offset within page content area
+    let currentY = 0;
+    let currentCol = 0;       // current column index (0-based) for multi-column layout
     let prevPapx: ResolvedPapx | null = null;
+    let prevAfterSpace = 0;   // WPS: tracks previous para's after-space for merge logic
     let isFirstLineInPara = true;
+    // Drop cap state: when a drop cap paragraph is encountered, store its layout
+    // info so subsequent paragraph lines can wrap around it.
+    let activeDropCap: {
+      widthPx: number;    // width of the drop cap character(s) + gap
+      heightPx: number;   // height (spans N lines)
+      linesRemaining: number; // how many lines of the next para still need indent
+      line: LayoutLine;   // the drop cap layout line (already placed)
+    } | null = null;
 
     while (pos < mainEnd) {
       const char = this.doc.text[pos];
@@ -52,88 +157,553 @@ export class DocumentLayouter {
         continue;
       }
 
-      // Resolve paragraph properties at current position
+      // Table detection: if this paragraph has tableRow, lay out row-by-row with page splitting.
+      // For multi-paragraph cells, only the last papx has tableRow, so also look ahead
+      // for \x07 (cell-end) marks to detect tables from the first paragraph.
+      let tableRow = getTableRowAt(this.doc, pos);
+      if (!tableRow) {
+        tableRow = lookAheadForTable(this.doc, pos, mainEnd);
+      }
+      if (tableRow) {
+        const table = scanTable(this.doc, pos, mainEnd, geo.columnWidthPx);
+        if (table) {
+          const headerIndices = getHeaderRowIndices(table);
+
+          // Helper: layout header rows at current position, returns total header height
+          const layoutHeaders = (tblLeft: number, topY: number): number => {
+            let hdrY = topY;
+            for (const hi of headerIndices) {
+              const hdrRow = table.rows[hi]!;
+              layoutTableRow(hdrRow, table, this.doc, this.resolver, this.measurer, tblLeft, hdrY);
+              for (const cell of hdrRow.cells) {
+                page.lines.push(...cell.lines);
+                if (cell.nestedShadings && cell.nestedShadings.length > 0) {
+                  if (!page.tableShading) page.tableShading = [];
+                  page.tableShading.push(...cell.nestedShadings);
+                }
+                if (cell.nestedBorders && cell.nestedBorders.length > 0) {
+                  if (!page.tableBorders) page.tableBorders = [];
+                  page.tableBorders.push(...cell.nestedBorders);
+                }
+              }
+              const rowResult = renderRowBorders(hdrRow, hi, table, tblLeft, hi === headerIndices[0], false);
+              if (rowResult.shadings.length > 0) {
+                if (!page.tableShading) page.tableShading = [];
+                page.tableShading.push(...rowResult.shadings);
+              }
+              if (rowResult.borders.length > 0) {
+                if (!page.tableBorders) page.tableBorders = [];
+                page.tableBorders.push(...rowResult.borders);
+              }
+              hdrY += hdrRow.heightPx;
+            }
+            return hdrY - topY;
+          };
+
+          // Helper: start a new page/column for the table
+          const advancePageOrColumn = () => {
+            if (currentCol < geo.columnCount - 1) {
+              currentCol++;
+              currentY = 0;
+              prevPapx = null;
+              prevAfterSpace = 0;
+            } else {
+              pages.push(page);
+              const nextSI = this.doc.getSectionIndex(pos);
+              if (nextSI !== sectionIndex) {
+                sectionIndex = nextSI;
+                geo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
+              }
+              page = this.createPage(pages.length, sectionIndex, geo);
+              currentY = 0;
+              currentCol = 0;
+              prevPapx = null;
+              prevAfterSpace = 0;
+            }
+          };
+
+          // Layout rows one at a time, splitting across pages
+          let isFirstRowOnPage = true;
+          let ri = headerIndices.length > 0 ? headerIndices.length : 0; // skip header rows in main loop
+
+          // Layout initial header rows on the first page
+          if (headerIndices.length > 0) {
+            const tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+            const tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+            const tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
+            const hdrH = layoutHeaders(tblLeft, geo.marginTop + currentY);
+            currentY += hdrH;
+          }
+
+          while (ri < table.rows.length) {
+            const row = table.rows[ri]!;
+            const tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+            const tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+            const tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
+
+            // Layout the row to determine its height
+            layoutTableRow(row, table, this.doc, this.resolver, this.measurer, tblLeft, geo.marginTop + currentY);
+
+            const remainingHeight = geo.contentHeight - currentY;
+
+            // Check if row fits on current page
+            if (row.heightPx > remainingHeight && (page.lines.length > 0 || !isFirstRowOnPage)) {
+              // Row doesn't fit — move to next page/column
+              advancePageOrColumn();
+              isFirstRowOnPage = true;
+
+              // Repeat header rows on the new page
+              if (headerIndices.length > 0) {
+                const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+                const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+                const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+                const hdrH = layoutHeaders(newTblLeft, geo.marginTop + currentY);
+                currentY += hdrH;
+              }
+
+              // Re-layout the row at the new position
+              const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+              const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+              const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+              layoutTableRow(row, table, this.doc, this.resolver, this.measurer, newTblLeft, geo.marginTop + currentY);
+            }
+
+            // Add row lines and nested table borders to current page
+            for (const cell of row.cells) {
+              page.lines.push(...cell.lines);
+              if (cell.nestedShadings && cell.nestedShadings.length > 0) {
+                if (!page.tableShading) page.tableShading = [];
+                page.tableShading.push(...cell.nestedShadings);
+              }
+              if (cell.nestedBorders && cell.nestedBorders.length > 0) {
+                if (!page.tableBorders) page.tableBorders = [];
+                page.tableBorders.push(...cell.nestedBorders);
+              }
+            }
+
+            const isLastRow = ri === table.rows.length - 1;
+            const rowResult = renderRowBorders(row, ri, table,
+              getTableLeft(table, geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx),
+                geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth),
+              isFirstRowOnPage, isLastRow);
+            if (rowResult.shadings.length > 0) {
+              if (!page.tableShading) page.tableShading = [];
+              page.tableShading.push(...rowResult.shadings);
+            }
+            if (rowResult.borders.length > 0) {
+              if (!page.tableBorders) page.tableBorders = [];
+              page.tableBorders.push(...rowResult.borders);
+            }
+
+            currentY += row.heightPx;
+            isFirstRowOnPage = false;
+            ri++;
+          }
+
+          pos = table.endPos;
+          isFirstLineInPara = true;
+          prevPapx = null;
+          prevAfterSpace = 0;
+          continue;
+        }
+      }
+
       const papx = this.resolver.resolvePapx(pos);
+
+      // Drop cap paragraph: render at enlarged size, store for next para wrapping
+      if (isFirstLineInPara && papx.dropCap) {
+        const dc = papx.dropCap;
+        // Find the paragraph end
+        let dcEnd = pos;
+        while (dcEnd < mainEnd && this.doc.text[dcEnd] !== "\r") dcEnd++;
+
+        // Extract the drop cap text (usually 1-3 characters)
+        let dcText = "";
+        for (let i = pos; i < dcEnd; i++) {
+          const ch = this.doc.text[i];
+          if (ch && ch !== "\r" && ch !== "\n") dcText += ch;
+        }
+
+        if (dcText.length > 0) {
+          // Resolve font for the drop cap character
+          const dcChpx = this.resolver.resolveChpx(pos);
+
+          // Calculate the enlarged font size to span N lines
+          // WPS: drop cap height = N * line height of the following paragraph
+          // Approximate: N * default line height (~20px per line)
+          const normalLineH = resolveLineHeight(papx.lineSpacing, dcChpx.font.sizePx * 1.2);
+          const dcHeightPx = normalLineH * dc.lines;
+          // Scale the font to fill that height (roughly fontSize ≈ 0.85 * height for ascent)
+          const dcFontSizePx = dcHeightPx * 0.85;
+
+          const dcFont = { ...dcChpx.font, sizePx: dcFontSizePx };
+
+          // Measure the drop cap text width
+          let dcWidthPx = 0;
+          for (const ch of dcText) {
+            dcWidthPx += this.measurer.measureChar(ch, dcFont);
+          }
+          const dcGapPx = dcFontSizePx * 0.1; // small gap after drop cap
+
+          // Create a layout line for the drop cap
+          const dcGlyphs = [];
+          let dcX = 0;
+          for (const ch of dcText) {
+            const w = this.measurer.measureChar(ch, dcFont);
+            dcGlyphs.push({
+              position: pos,
+              char: ch,
+              x: dcX,
+              width: w,
+              font: dcFont,
+              color: dcChpx.color,
+            });
+            dcX += w;
+          }
+
+          const spaceBefore = this.calcSpaceBefore(papx, prevPapx, prevAfterSpace, true, currentY === 0, geo.gridHeightTw);
+          const dcLeft = dc.position === 2 ? geo.marginLeft - dcWidthPx - dcGapPx : geo.marginLeft;
+
+          const dcLine: LayoutLine = {
+            range: { begin: pos, end: dcEnd },
+            rect: { left: dcLeft, top: geo.marginTop + currentY + spaceBefore, width: dcWidthPx, height: dcHeightPx },
+            baseline: dcHeightPx * 0.85,
+            ascent: dcHeightPx * 0.85,
+            descent: dcHeightPx * 0.15,
+            glyphs: dcGlyphs,
+            isParaFirst: true,
+            isParaLast: true,
+            alignment: 0,
+            beforeSpace: spaceBefore,
+            afterSpace: 0,
+          };
+
+          page.lines.push(dcLine);
+
+          // Store the active drop cap state for the next paragraph
+          activeDropCap = {
+            widthPx: dc.position === 2 ? 0 : dcWidthPx + dcGapPx,
+            heightPx: dcHeightPx,
+            linesRemaining: dc.lines,
+            line: dcLine,
+          };
+
+          // Skip past the drop cap paragraph
+          pos = dcEnd + 1;
+          isFirstLineInPara = true;
+          prevPapx = papx;
+          prevAfterSpace = 0;
+          // Don't add currentY for drop cap — the next para overlaps it
+          continue;
+        }
+      }
 
       // Page break before paragraph
       if (isFirstLineInPara && papx.pageBreakBefore && page.lines.length > 0) {
         pages.push(page);
         page = this.createPage(pages.length, sectionIndex, geo);
         currentY = 0;
+        currentCol = 0;
         prevPapx = null;
+        prevAfterSpace = 0;
+        activeDropCap = null;
       }
 
-      // Paragraph spacing before
-      const spaceBefore = this.calcSpaceBefore(papx, prevPapx, isFirstLineInPara, currentY === 0);
+      // Paragraph spacing before (in CSS px) — WPS merge logic
+      const spaceBefore = this.calcSpaceBefore(papx, prevPapx, prevAfterSpace, isFirstLineInPara, currentY === 0, geo.gridHeightTw);
 
-      // Break one line
+      // Multi-column: compute column-specific offsets
+      const colContentWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+      const colMarginLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+
+      // Drop cap wrapping: reduce content width and shift left for the first N lines
+      let effectiveContentWidth = colContentWidth;
+      let effectiveMarginLeft = colMarginLeft;
+      if (activeDropCap && activeDropCap.linesRemaining > 0) {
+        effectiveContentWidth -= activeDropCap.widthPx;
+        effectiveMarginLeft += activeDropCap.widthPx;
+      }
+
+      // Floating object text wrapping: adjust available width
+      // Resolve paragraph-relative floats now that we know the paragraph Y position
+      const lineTopAbs = geo.marginTop + currentY + spaceBefore;
+      for (const wf of wrapFloats) {
+        if (wf.y < -1e8 && wf.vertRel === 2) {
+          // Paragraph-relative: resolve when anchor pos falls within current paragraph range
+          if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
+            const storedOffset = wf.y + 1e9; // recover vertPx that was stored as -1e9 + vertPx
+            wf.y = lineTopAbs + storedOffset;
+          }
+        }
+      }
+      const estLineBottom = lineTopAbs + 20; // rough estimate of line height for initial query
+      const wrapAdj = this.calcWrapAdjustment(wrapFloats, lineTopAbs, estLineBottom, effectiveMarginLeft, effectiveMarginLeft + effectiveContentWidth);
+
+      // topAndBottom: skip past the float — advance currentY and retry this position
+      if (wrapAdj.skipToY > 0 && wrapAdj.skipToY > lineTopAbs) {
+        currentY = wrapAdj.skipToY - geo.marginTop;
+        continue;
+      }
+
+      if (wrapAdj.leftAdj > 0) {
+        effectiveMarginLeft += wrapAdj.leftAdj;
+        effectiveContentWidth -= wrapAdj.leftAdj;
+      }
+      if (wrapAdj.rightAdj > 0) {
+        effectiveContentWidth -= wrapAdj.rightAdj;
+      }
+      if (effectiveContentWidth < 10) effectiveContentWidth = 10; // safety minimum
+
+      // Break one line — all values in CSS px
+      // Character grid snapping: pass grid width when snapMode=CharAndLine (1)
+      // WPS charAndLineGridSpacingMeasurer: gridMode == Typo_GridMode_CharAndLine
+      const charGridPx = geo.gridSnapMode === 1 ? geo.gridCharWidthPx : 0;
       const result = this.lineBreaker.breakLine(
         pos,
         mainEnd,
-        geo.contentWidth,
+        effectiveContentWidth,
         geo.marginTop + currentY + spaceBefore,
-        geo.marginLeft,
+        effectiveMarginLeft,
         isFirstLineInPara,
         papx,
+        charGridPx,
       );
 
       const line = result.line;
 
-      // Apply line spacing
-      const lineSpacingExtra = resolveLineSpacing(papx.lineSpacing, line.ascent + line.descent);
-      const totalLineHeight = line.rect.height + lineSpacingExtra;
-      line.rect.height = totalLineHeight;
+      // Apply line spacing — returns target line height in CSS px
+      // WPS grid snapping: when gridMode != None and snapToGrid, pass gridHeight
+      const naturalHeight = line.ascent + line.descent;
+      const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0;
+      let targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
+        useGrid ? geo.gridHeightTw : undefined, line.baseHeight);
+      // WPS updateChannelByAlignGrid: snap non-exact heights to grid
+      if (useGrid && papx.lineSpacing?.rule !== "exact") {
+        targetHeight = snapToGrid(targetHeight, geo.gridHeightTw);
+      }
+      line.rect.height = targetHeight;
 
-      // Set before/after spacing on line
+      // WPS _doRenderColorBlock highlight Y range: bFixedOrMin (line 92476) → only exact uses full line rect.
+      // atLeast and auto both clamp highlight bottom to text extent.
+      if (papx.lineSpacing?.rule === "exact") {
+        line.isFixedSpacing = true;
+      }
+
+      // WPS isNeedClip (doc_canvas_manager line 3859): clip when exact spacing < natural height
+      // or auto spacing with value < single spacing (value < 100 in 240ths → < 100/240 * natural)
+      if (papx.lineSpacing?.rule === "exact" && targetHeight < naturalHeight) {
+        line.clipHeight = targetHeight;
+      } else if (papx.lineSpacing?.rule === "auto" && papx.lineSpacing.value < 100 && targetHeight < naturalHeight) {
+        line.clipHeight = targetHeight;
+      }
+
+      // Calculate baseline position (WPS 7 alignment modes)
+      const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+      line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
+
       line.beforeSpace = spaceBefore;
 
-      // Check if line fits on current page
-      if (currentY + spaceBefore + totalLineHeight > geo.contentHeight && page.lines.length > 0) {
-        // Doesn't fit — start new page
-        pages.push(page);
+      // WPS getPageBottomAdjHeight (app-ready-common line 79665):
+      // For exact spacing: use full line height for overflow check.
+      // For auto/atLeast spacing: use text content height (baseline + descent from top),
+      //   allowing extra auto-spacing to hang below page margin.
+      const overflowHeight = (papx.lineSpacing?.rule === "exact")
+        ? targetHeight
+        : Math.min(targetHeight, naturalHeight);
 
-        // Check for section break (section pos is at paragraph mark)
-        const nextSectionIndex = this.doc.getSectionIndex(pos);
-        if (nextSectionIndex !== sectionIndex) {
-          sectionIndex = nextSectionIndex;
-          geo = this.doc.getSectionGeometry(sectionIndex);
+      // Check if line fits on current page
+      if (currentY + spaceBefore + overflowHeight > geo.contentHeight && page.lines.length > 0) {
+        // Widow/orphan control & keep-with-next/keep-lines-together
+        // WPS onPackBroken (doc_viewupdater line 10440)
+        let reflowCount = 0;
+
+        // WPS dealOrphanLine (line 10470): if widowControl, prevent orphan
+        // (a single first line of a paragraph stranded at page bottom)
+        if (papx.widowControl && page.lines.length > 0) {
+          const lastLine = page.lines[page.lines.length - 1]!;
+          if (lastLine.isParaFirst && !lastLine.isParaLast) {
+            // Last line on page is first line of a para — orphan; move it
+            reflowCount = 1;
+            // If moving it reveals another orphan (first line = prev para's first), move that too
+            if (page.lines.length >= 2) {
+              const prevLine = page.lines[page.lines.length - 2]!;
+              if (prevLine.isParaFirst && !prevLine.isParaLast) {
+                reflowCount = 2;
+              }
+            }
+          }
         }
 
-        page = this.createPage(pages.length, sectionIndex, geo);
-        currentY = 0;
-        prevPapx = null;
+        if (papx.keepLines) {
+          // Keep lines together: move entire current paragraph to next page
+          reflowCount = Math.max(reflowCount, this.countParaLinesOnPage(page));
+        } else if (isFirstLineInPara && prevPapx?.keepNext) {
+          // Keep-with-next: previous paragraph wants to stay with this one
+          // Move the previous paragraph's lines to the next page
+          reflowCount = Math.max(reflowCount, this.countPrevParaLinesOnPage(page));
+        }
 
-        // Re-layout the line with new page position
-        line.rect.top = geo.marginTop;
+        // Move reflowed lines from current page to next column/page
+        const reflowedLines: LayoutLine[] = [];
+        if (reflowCount > 0 && reflowCount < page.lines.length) {
+          for (let i = 0; i < reflowCount; i++) {
+            reflowedLines.unshift(page.lines.pop()!);
+          }
+        }
+
+        // Multi-column: advance to next column before creating new page
+        if (currentCol < geo.columnCount - 1) {
+          currentCol++;
+          currentY = 0;
+          prevPapx = null;
+          prevAfterSpace = 0;
+          activeDropCap = null;
+        } else {
+          pages.push(page);
+
+          const nextSectionIndex = this.doc.getSectionIndex(pos);
+          if (nextSectionIndex !== sectionIndex) {
+            sectionIndex = nextSectionIndex;
+            geo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
+          }
+
+          page = this.createPage(pages.length, sectionIndex, geo);
+          currentY = 0;
+          currentCol = 0;
+          prevPapx = null;
+          prevAfterSpace = 0;
+          activeDropCap = null;
+        }
+
+        // Recompute column-specific left margin for reflowed lines
+        const newColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+
+        // Re-add reflowed lines to new column/page
+        if (reflowedLines.length > 0) {
+          for (const rl of reflowedLines) {
+            rl.rect.left = newColLeft + (rl.rect.left - colMarginLeft); // adjust left for new column
+            rl.rect.top = geo.marginTop + currentY;
+            rl.beforeSpace = 0;
+            page.lines.push(rl);
+            currentY += rl.rect.height;
+          }
+        }
+
+        line.rect.top = geo.marginTop + currentY;
         line.beforeSpace = 0;
       }
 
       // Update line Y position
       line.rect.top = geo.marginTop + currentY + line.beforeSpace;
 
+      // Auto-numbering (first line of paragraph only)
+      if (isFirstLineInPara) {
+        const rawPapx = this.doc.getPapxAt(pos === result.nextPos ? pos : result.line.range.begin);
+        const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer);
+        if (numInfo) {
+          // Offset x positions by line's effective left (numbering goes before text indent)
+          const numXOffset = line.rect.left;
+          line.autoNum = {
+            text: numInfo.text,
+            xPositions: numInfo.xPositions.map(x => numXOffset + x),
+            fontFamily: numInfo.fontFamily,
+            fontSizePx: numInfo.fontSizePx,
+            fontWeight: numInfo.fontWeight,
+            fontStyle: numInfo.fontStyle,
+            color: numInfo.color,
+            isBullet: numInfo.isBullet,
+          };
+        }
+      }
+
       // Apply horizontal alignment
       applyAlignment(line);
 
-      page.lines.push(line);
-      currentY += line.beforeSpace + totalLineHeight;
+      // Apply paragraph borders & shading
+      this.applyBorders(line, papx, prevPapx);
 
-      // Paragraph spacing after (applied as part of next line's before space calculation)
+      page.lines.push(line);
+      currentY += line.beforeSpace + targetHeight;
+
+      // Decrement drop cap lines remaining
+      if (activeDropCap && activeDropCap.linesRemaining > 0) {
+        activeDropCap.linesRemaining--;
+        if (activeDropCap.linesRemaining <= 0) {
+          activeDropCap = null;
+        }
+      }
+
+      // Manual page break: force a new page after this line
+      if (result.isPageBreak) {
+        pages.push(page);
+        const nextSectionIndex = this.doc.getSectionIndex(pos);
+        if (nextSectionIndex !== sectionIndex) {
+          sectionIndex = nextSectionIndex;
+          geo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
+        }
+        page = this.createPage(pages.length, sectionIndex, geo);
+        currentY = 0;
+        currentCol = 0;
+        prevPapx = null;
+        prevAfterSpace = 0;
+        activeDropCap = null;
+        // Don't update isFirstLineInPara — we're still in the same paragraph
+        pos = result.nextPos;
+        continue;
+      }
+
+      // Paragraph spacing after
       if (result.isParaEnd) {
-        line.afterSpace = papx.paraMarginAfter;
-        currentY += papx.paraMarginAfter;
+        // Look ahead to next paragraph for contextual spacing check
+        let nextPapx: ResolvedPapx | null = null;
+        if (result.nextPos < mainEnd) {
+          nextPapx = this.resolver.resolvePapx(result.nextPos);
+        }
+
+        const afterSpacePx = this.calcSpaceAfter(papx, nextPapx, geo.gridHeightTw);
+        line.afterSpace = afterSpacePx;
+        currentY += afterSpacePx;
         prevPapx = papx;
+        prevAfterSpace = afterSpacePx;
         isFirstLineInPara = true;
 
         // Check for section break at paragraph end
         if (result.nextPos < mainEnd) {
           const nextSectionIndex = this.doc.getSectionIndex(result.nextPos);
           if (nextSectionIndex !== sectionIndex) {
-            pages.push(page);
-            sectionIndex = nextSectionIndex;
-            geo = this.doc.getSectionGeometry(sectionIndex);
-            page = this.createPage(pages.length, sectionIndex, geo);
-            currentY = 0;
-            prevPapx = null;
+            const nextGeo = this.doc.getSectionGeometry(nextSectionIndex);
+            // Continuous section break: content flows on same page without page break
+            // Only if page dimensions match (same page size); otherwise force new page.
+            const curGeo = this.doc.getSectionGeometry(sectionIndex);
+            if (nextGeo.breakType === 1 &&
+                nextGeo.pageWidth === curGeo.pageWidth && nextGeo.pageHeight === curGeo.pageHeight) {
+              sectionIndex = nextSectionIndex;
+              geo = geoToPx(nextGeo);
+              page.sectionIndex = sectionIndex;
+              // Reset column to 0 for new section geometry
+              currentCol = 0;
+              prevPapx = null;
+              prevAfterSpace = 0;
+            } else {
+              pages.push(page);
+              sectionIndex = nextSectionIndex;
+              geo = geoToPx(nextGeo);
+              // evenPage/oddPage: insert blank page if needed so section starts on correct parity
+              if (nextGeo.breakType === 2 || nextGeo.breakType === 3) {
+                const nextPageNum = pages.length + 1; // 1-based
+                const needEven = nextGeo.breakType === 2 && nextPageNum % 2 !== 0;
+                const needOdd = nextGeo.breakType === 3 && nextPageNum % 2 === 0;
+                if (needEven || needOdd) {
+                  // Insert a blank page
+                  pages.push(this.createPage(pages.length, sectionIndex, geo));
+                }
+              }
+              page = this.createPage(pages.length, sectionIndex, geo);
+              currentY = 0;
+              currentCol = 0;
+              prevPapx = null;
+              prevAfterSpace = 0;
+            }
           }
         }
       } else {
@@ -148,15 +718,294 @@ export class DocumentLayouter {
       }
     }
 
-    // Push final page
     if (page.lines.length > 0) {
       pages.push(page);
     }
 
+    // Layout headers and footers for each page
+    this.layoutHeadersFooters(pages);
+
+    // Layout footnotes for each page
+    this.layoutFootnotes(pages);
+
+    // Layout endnotes at section ends
+    this.layoutEndnotes(pages);
+
+    // Compute line numbers for each page
+    this.layoutLineNumbers(pages);
+
+    // Resolve floating images for each page
+    this.resolveFloatingImages(pages);
+
+    // Render page borders
+    this.layoutPageBorders(pages);
+
+    // Generate column separator lines for multi-column sections
+    this.layoutColumnSeparators(pages);
+
     return pages;
   }
 
-  private createPage(pageIndex: number, sectionIndex: number, geo: SectionGeometry): LayoutPage {
+  /**
+   * Layout header/footer content for each page.
+   * WPS renders header at header2Top and footer at (pageHeight - footer2Bottom).
+   */
+  private layoutHeadersFooters(pages: LayoutPage[]): void {
+    // Build a map of section → first page index (for pageNumberStart offset)
+    const sectionFirstPage = new Map<number, number>();
+    for (const page of pages) {
+      if (!sectionFirstPage.has(page.sectionIndex)) {
+        sectionFirstPage.set(page.sectionIndex, page.pageIndex);
+      }
+    }
+
+    for (const page of pages) {
+      const sectionIdx = page.sectionIndex;
+      const section = this.doc.sections[sectionIdx];
+      if (!section?.props?.headerFooters) continue;
+
+      const geo = geoToPx(this.doc.getSectionGeometry(sectionIdx));
+      const hfs = section.props.headerFooters;
+      const pageDef = section.props.page;
+
+      // Compute actual page number considering section pageNumberStart
+      const pgStart = geo.pageNumberStart;
+      const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
+      const pageInSection = page.pageIndex - sectionFirstPageIdx;
+      const actualPageNum = pgStart !== undefined && pgStart > 0
+        ? pgStart + pageInSection
+        : page.pageIndex + 1;
+
+      // Determine which header/footer to use:
+      // 1. First page of section + titlePage → firstHeader/firstFooter
+      // 2. Even page + evenAndOddHeaders → evenHeader/evenFooter
+      // 3. Otherwise → oddHeader/oddFooter (default)
+      const isFirstPageOfSection = pageInSection === 0;
+      const hasTitlePage = section.props.titlePage ?? false;
+      const hasEvenAndOdd = this.doc.settings?.evenAndOddHeaders ?? false;
+      const isEvenPage = actualPageNum % 2 === 0;
+
+      let headerRef = hfs.oddHeader;
+      let footerRef = hfs.oddFooter;
+
+      if (isFirstPageOfSection && hasTitlePage) {
+        headerRef = hfs.firstHeader ?? undefined;
+        footerRef = hfs.firstFooter ?? undefined;
+      } else if (hasEvenAndOdd && isEvenPage) {
+        headerRef = hfs.evenHeader ?? hfs.oddHeader;
+        footerRef = hfs.evenFooter ?? hfs.oddFooter;
+      }
+
+      // Header: use header2Top as Y offset (twips → px)
+      if (headerRef && headerRef.len > 0) {
+        const headerTopPx = twipsToPixels(pageDef.header2Top ?? 720);
+        const headerLines = this.layoutSubdocLines(
+          headerRef.pos,
+          headerRef.pos + headerRef.len,
+          geo.contentWidth,
+          headerTopPx,
+          geo.marginLeft,
+        );
+        if (headerLines.length > 0) {
+          page.headerLines = headerLines;
+        }
+      }
+
+      // Footer: position from bottom
+      if (footerRef && footerRef.len > 0) {
+        const footerBottomPx = twipsToPixels(pageDef.footer2Bottom ?? 720);
+        const footerTopPx = geo.pageHeight - footerBottomPx;
+
+        // Check for textbox anchors in footer (use section-aware page number)
+        const footerLines = this.layoutFooterWithTextboxes(
+          footerRef.pos,
+          footerRef.pos + footerRef.len,
+          geo.contentWidth,
+          footerTopPx,
+          geo.marginLeft,
+          actualPageNum,
+        );
+        if (footerLines.length > 0) {
+          page.footerLines = footerLines;
+        }
+      }
+    }
+  }
+
+  /**
+   * Layout lines for a subdocument range (header, footer, etc).
+   * Returns an array of laid-out lines with absolute page coordinates.
+   */
+  private layoutSubdocLines(
+    startPos: number,
+    endPos: number,
+    contentWidth: number,
+    startY: number,
+    contentLeft: number,
+  ): import("../types").LayoutLine[] {
+    const lines: import("../types").LayoutLine[] = [];
+    let pos = startPos;
+    let currentY = 0;
+    let isFirstLineInPara = true;
+    let prevPapxSub: ResolvedPapx | null = null;
+
+    while (pos < endPos) {
+      const char = this.doc.text[pos];
+      // Skip subdocument boundary markers
+      if (char === "\x0C" || char === "\b") { pos++; continue; }
+
+      const papx = this.resolver.resolvePapx(pos);
+      const result = this.lineBreaker.breakLine(
+        pos, endPos, contentWidth,
+        startY + currentY,
+        contentLeft,
+        isFirstLineInPara, papx,
+      );
+
+      const line = result.line;
+      const naturalHeight = line.ascent + line.descent;
+      const targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
+        undefined, line.baseHeight);
+      line.rect.height = targetHeight;
+      line.rect.top = startY + currentY;
+
+      if (papx.lineSpacing?.rule === "exact") {
+        line.isFixedSpacing = true;
+      }
+      if (papx.lineSpacing?.rule === "exact" && targetHeight < naturalHeight) {
+        line.clipHeight = targetHeight;
+      }
+
+      const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+      line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
+
+      applyAlignment(line);
+      this.applyBorders(line, papx, prevPapxSub);
+      lines.push(line);
+      currentY += targetHeight;
+
+      if (result.isParaEnd) {
+        currentY += twipsToPixels(papx.paraMarginAfter);
+        isFirstLineInPara = true;
+        prevPapxSub = papx;
+      } else {
+        isFirstLineInPara = false;
+      }
+
+      pos = result.nextPos;
+      if (pos === result.line.range.begin && !result.isParaEnd) { pos++; }
+    }
+
+    return lines;
+  }
+
+  /**
+   * Layout footer content, resolving textbox anchors inline.
+   *
+   * When a \x08 character is found in the footer text, look up the floating
+   * anchor at that position. If it has a textbox with a text range, lay out
+   * the textbox body text and include it as footer lines.
+   *
+   * For PAGE fields, substitute the actual page number.
+   */
+  private layoutFooterWithTextboxes(
+    startPos: number,
+    endPos: number,
+    contentWidth: number,
+    startY: number,
+    contentLeft: number,
+    pageNumber: number,
+  ): import("../types").LayoutLine[] {
+    const lines: import("../types").LayoutLine[] = [];
+
+    // Scan for textbox anchors (\x08) in the footer range
+    for (let i = startPos; i < endPos; i++) {
+      if (this.doc.text[i] === "\b") {
+        const anchor = this.doc.getFloatingAnchorAt(i);
+        if (anchor?.shapeData?.hasTextbox && anchor.shapeData.textRange) {
+          const tr = anchor.shapeData.textRange;
+          // Replace PAGE field results with actual page number
+          const tbLines = this.layoutTextboxBody(
+            tr.pos, tr.pos + tr.len,
+            contentWidth, startY, contentLeft, pageNumber,
+          );
+          lines.push(...tbLines);
+        }
+      }
+    }
+
+    // If no textbox found, fall back to normal subdoc layout
+    if (lines.length === 0) {
+      return this.layoutSubdocLines(startPos, endPos, contentWidth, startY, contentLeft);
+    }
+
+    return lines;
+  }
+
+  /**
+   * Layout textbox body text, substituting PAGE field results.
+   */
+  private layoutTextboxBody(
+    startPos: number,
+    endPos: number,
+    contentWidth: number,
+    startY: number,
+    contentLeft: number,
+    pageNumber: number,
+  ): import("../types").LayoutLine[] {
+    // Temporarily replace PAGE field result in the text
+    // The field structure is: \x13...code...\x14...result...\x15
+    // We need to find the field result and check if it's a PAGE field
+    const text = this.doc.text;
+    let pageFieldResultPos = -1;
+    let pageFieldResultEnd = -1;
+
+    for (let i = startPos; i < endPos; i++) {
+      if (text[i] === "\x13") {
+        // Check if this is a PAGE field
+        const field = this.doc.getFieldAt(i);
+        if (field && field.fieldType === "PAGE") {
+          // Find separator (\x14) and end (\x15)
+          const sepPos = i + field.separatorOffset;
+          let endFieldPos = -1;
+          for (let j = sepPos + 1; j < endPos; j++) {
+            if (text[j] === "\x15") { endFieldPos = j; break; }
+          }
+          if (endFieldPos > sepPos) {
+            pageFieldResultPos = sepPos + 1;
+            pageFieldResultEnd = endFieldPos;
+          }
+        }
+      }
+    }
+
+    // Layout the lines, with PAGE field substitution in line-breaker
+    // For now, layout normally and then patch the page number glyph
+    const lines = this.layoutSubdocLines(startPos, endPos, contentWidth, startY, contentLeft);
+
+    // Substitute PAGE field result glyphs with actual page number
+    if (pageFieldResultPos >= 0 && pageFieldResultEnd > pageFieldResultPos) {
+      const pageStr = String(pageNumber);
+      for (const line of lines) {
+        for (const glyph of line.glyphs) {
+          if (glyph.position >= pageFieldResultPos && glyph.position < pageFieldResultEnd) {
+            // Replace the character with the actual page digit
+            const digitIdx = glyph.position - pageFieldResultPos;
+            if (digitIdx < pageStr.length) {
+              glyph.char = pageStr[digitIdx]!;
+            } else {
+              glyph.char = ""; // hide extra chars
+              glyph.width = 0;
+            }
+          }
+        }
+      }
+    }
+
+    return lines;
+  }
+
+  private createPage(pageIndex: number, sectionIndex: number, geo: GeoPx): LayoutPage {
     return {
       pageIndex,
       sectionIndex,
@@ -169,29 +1018,905 @@ export class DocumentLayouter {
         height: geo.contentHeight,
       },
       lines: [],
+      backgroundColor: this.doc.backgroundColor,
     };
   }
 
+  /**
+   * Compute before-space for a line. Matches WPS _initParaSpacing + onLineBegin merge logic.
+   *
+   * WPS flow (doc_viewupdater lines 3528-3549, 3480-3503):
+   * 1. _initParaSpacing: compute raw beforeSpace / afterSpace in CSS px
+   *    - auto: isMerge ? AUTO_DEFAULT(280tw) : actual value
+   *    - abs: twips→px
+   * 2. Contextual spacing: if same basestyle, zero out beforeSpace
+   * 3. onLineBegin merge: beforeSpace = max(0, beforeSpace - prevAfterSpace)
+   */
   private calcSpaceBefore(
     papx: ResolvedPapx,
     prevPapx: ResolvedPapx | null,
+    prevAfterSpace: number,
     isFirstLineInPara: boolean,
     isPageTop: boolean,
+    gridHeightTw: number = 0,
   ): number {
     if (!isFirstLineInPara) return 0;
-
-    // No spacing at page top
     if (isPageTop) return 0;
 
-    let space = papx.paraMarginBefore;
-
-    // Contextual spacing: collapse spacing between paragraphs of same style
-    if (papx.contextualSpacing && prevPapx?.contextualSpacing) {
-      // Collapse: use max of after and before
-      const prevAfter = prevPapx.paraMarginAfter;
-      space = Math.max(0, space - prevAfter);
+    // Step 1: _initParaSpacing — compute raw beforeSpace (CSS px)
+    // WPS (line 3557): lineunit takes priority over absolute
+    let beforeSpace: number;
+    if (papx.paraMarginBeforeAuto) {
+      // WPS: auto + merge → AUTO_DEFUALT_SPACING; auto + no merge → actual value
+      beforeSpace = twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+    } else if (papx.paraLineUnitMarginBefore) {
+      // WPS (line 3546): lineunit → value * gridHeight / 100 (twips)
+      const gh = gridHeightTw > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
+      beforeSpace = twipsToPixels(papx.paraLineUnitMarginBefore * gh / 100);
+    } else {
+      beforeSpace = twipsToPixels(papx.paraMarginBefore);
     }
 
-    return space;
+    // Step 2: Contextual spacing — zero out if same basestyle
+    // WPS (line 3450): contextual_spacing && _isObjectValueEqual(s.basestyle, r.basestyle)
+    if (papx.contextualSpacing && prevPapx &&
+        prevPapx.baseStyleId !== undefined && papx.baseStyleId !== undefined &&
+        prevPapx.baseStyleId === papx.baseStyleId) {
+      beforeSpace = 0;
+    }
+
+    // Step 3: Merge spacing (default on) — subtract previous after-space
+    // WPS (line 3500): beforeSpace > prevAfterSpace → before_space = beforeSpace - prevAfterSpace
+    if (prevPapx) {
+      if (beforeSpace > prevAfterSpace) {
+        beforeSpace = beforeSpace - prevAfterSpace;
+      } else {
+        beforeSpace = 0;
+      }
+    }
+
+    return beforeSpace;
   }
+
+  /**
+   * Compute after-space for a paragraph. Matches WPS _initParaSpacing + onLineEnd.
+   *
+   * WPS (doc_viewupdater lines 3546-3548, 3519):
+   * 1. auto: isMerge ? AUTO_DEFAULT(280tw) : actual value
+   * 2. Contextual spacing: if same basestyle with next para, zero out
+   * 3. Assigned to line.after_space
+   */
+  private calcSpaceAfter(
+    papx: ResolvedPapx,
+    nextPapx: ResolvedPapx | null,
+    gridHeightTw: number = 0,
+  ): number {
+    let afterSpace: number;
+    if (papx.paraMarginAfterAuto) {
+      afterSpace = twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+    } else if (papx.paraLineUnitMarginAfter) {
+      // WPS (line 3548): lineunit → value * gridHeight / 100 (twips)
+      const gh = gridHeightTw > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
+      afterSpace = twipsToPixels(papx.paraLineUnitMarginAfter * gh / 100);
+    } else {
+      afterSpace = twipsToPixels(papx.paraMarginAfter);
+    }
+
+    // Contextual spacing: zero out if same basestyle with next para
+    // WPS (line 3519): contextual_spacing && _isObjectValueEqual(s.prop.basestyle, r.prop.basestyle)
+    if (nextPapx && papx.contextualSpacing &&
+        nextPapx.baseStyleId !== undefined && papx.baseStyleId !== undefined &&
+        nextPapx.baseStyleId === papx.baseStyleId) {
+      afterSpace = 0;
+    }
+
+    return afterSpace;
+  }
+
+  /**
+   * Apply paragraph borders and shading to a layout line.
+   * Borders are set on the appropriate first/last lines of the paragraph.
+   * Left/right borders and shading apply to every line.
+   */
+  private applyBorders(line: LayoutLine, papx: ResolvedPapx, prevPapx: ResolvedPapx | null): void {
+    const hasBorder = papx.borderTop || papx.borderBottom ||
+                      papx.borderLeft || papx.borderRight || papx.borderBetween;
+    const hasShading = papx.shadingFillColor || papx.shadingTexture !== undefined;
+
+    if (!hasBorder && !hasShading) return;
+
+    if (line.isParaFirst) {
+      // borderBetween: if previous paragraph also had matching borders, draw
+      // borderBetween instead of borderTop (they share a border group).
+      if (papx.borderBetween && prevPapx && prevPapx.borderBetween) {
+        line.borderTop = toBorderPx(papx.borderBetween);
+      } else if (papx.borderTop) {
+        line.borderTop = toBorderPx(papx.borderTop);
+      }
+    }
+    if (line.isParaLast) {
+      // Bottom border: use borderBetween if set (the next paragraph will check
+      // if it should replace its top border with borderBetween too).
+      // If this is the last paragraph in the border group, borderBottom applies.
+      // We optimistically use borderBottom; if the next paragraph also has
+      // borderBetween, its first line will override the between-gap.
+      if (papx.borderBottom) {
+        line.borderBottom = toBorderPx(papx.borderBottom);
+      }
+    }
+    if (papx.borderLeft) {
+      line.borderLeft = toBorderPx(papx.borderLeft);
+    }
+    if (papx.borderRight) {
+      line.borderRight = toBorderPx(papx.borderRight);
+    }
+    if (hasShading) {
+      const shd = resolveShading(
+        papx.shadingFillColor,
+        papx.shadingBackColor,
+        papx.shadingTexture,
+        true, // isPapx
+      );
+      if (shd) {
+        if (shd.isPattern) {
+          line.shadingPattern = { texture: shd.texture, back: shd.patternBack, fill: shd.patternFill };
+        } else if (shd.color) {
+          line.shadingColor = shd.color;
+        }
+      }
+    }
+  }
+
+  /**
+   * Count how many lines of the current paragraph are on the page.
+   * Used for keep-lines-together: move entire paragraph to next page.
+   */
+  private countParaLinesOnPage(page: LayoutPage): number {
+    const lines = page.lines;
+    let count = 0;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      count++;
+      if (lines[i]!.isParaFirst) break;
+    }
+    return count;
+  }
+
+  /**
+   * Count how many lines the PREVIOUS paragraph has on the current page.
+   * Used for keep-with-next: move previous paragraph to next page.
+   */
+  private countPrevParaLinesOnPage(page: LayoutPage): number {
+    const lines = page.lines;
+    if (lines.length === 0) return 0;
+    // Find the last line of the previous paragraph (should be isParaLast)
+    // Then count backwards from there to its isParaFirst
+    let count = 0;
+    let i = lines.length - 1;
+    // The last line should be the previous para's last line
+    if (!lines[i]!.isParaLast) return 0;
+    for (; i >= 0; i--) {
+      count++;
+      if (lines[i]!.isParaFirst) break;
+    }
+    return count;
+  }
+
+  /**
+   * Layout footnotes for each page.
+   * WPS renders footnotes at the page bottom with a separator line.
+   * Footnote references in main text → footnote body text at page bottom.
+   */
+  private layoutFootnotes(pages: LayoutPage[]): void {
+    const footnoteRefs = this.doc.rangeClasses.footnote;
+    const footnoteBodies = this.doc.rangeClasses.footnoteBody;
+    if (!footnoteRefs || footnoteRefs.length === 0 || !footnoteBodies || footnoteBodies.length === 0) return;
+
+    for (const page of pages) {
+      if (page.lines.length === 0) continue;
+
+      const pageBegin = page.lines[0]!.range.begin;
+      const pageEnd = page.lines[page.lines.length - 1]!.range.end;
+      const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
+
+      // Find footnote references on this page
+      const pageFootnotes: { refIndex: number; bodyRange: { pos: number; len: number } }[] = [];
+      for (let i = 0; i < footnoteRefs.length; i++) {
+        const ref = footnoteRefs[i]!;
+        if (ref.pos >= pageBegin && ref.pos < pageEnd) {
+          const body = footnoteBodies[i];
+          if (body && body.len > 0) {
+            pageFootnotes.push({ refIndex: i, bodyRange: { pos: body.pos, len: body.len } });
+          }
+        }
+      }
+
+      if (pageFootnotes.length === 0) continue;
+
+      // Layout footnote body text at page bottom
+      const footnoteLines: import("../types").LayoutLine[] = [];
+
+      // First pass: layout all footnote bodies to measure total height
+      const allFnLines: import("../types").LayoutLine[][] = [];
+      for (const fn of pageFootnotes) {
+        const lines = this.layoutSubdocLines(
+          fn.bodyRange.pos,
+          fn.bodyRange.pos + fn.bodyRange.len,
+          geo.contentWidth,
+          0, // temp Y, repositioned below
+          geo.marginLeft,
+        );
+        allFnLines.push(lines);
+      }
+
+      // Calculate total footnote height
+      let totalFnHeight = 0;
+      for (const lines of allFnLines) {
+        for (const line of lines) {
+          totalFnHeight += line.rect.height;
+        }
+      }
+
+      // Add separator line space (WPS: about 8px)
+      const separatorSpace = 8;
+      totalFnHeight += separatorSpace;
+
+      // Position footnotes from bottom
+      let fnY = geo.pageHeight - geo.marginBottom - totalFnHeight + separatorSpace;
+      for (const lines of allFnLines) {
+        for (const line of lines) {
+          line.rect.top = fnY;
+          fnY += line.rect.height;
+          footnoteLines.push(line);
+        }
+      }
+
+      if (footnoteLines.length > 0) {
+        page.footnoteLines = footnoteLines;
+        page.hasFootnoteSeparator = true;
+      }
+    }
+  }
+
+  /**
+   * Layout endnotes at the end of the document (or section).
+   * Similar to footnotes but positioned at the document end.
+   * Endnote references in main text → endnote body text at last page.
+   */
+  private layoutEndnotes(pages: LayoutPage[]): void {
+    const endnoteRefs = this.doc.rangeClasses.endnote;
+    const endnoteBodies = this.doc.rangeClasses.endnoteBody;
+    if (!endnoteRefs || endnoteRefs.length === 0 || !endnoteBodies || endnoteBodies.length === 0) return;
+
+    // Collect all endnote bodies that have refs in the main text
+    const endnotesToLayout: { bodyRange: { pos: number; len: number } }[] = [];
+    for (let i = 0; i < endnoteRefs.length; i++) {
+      const body = endnoteBodies[i];
+      if (body && body.len > 0) {
+        endnotesToLayout.push({ bodyRange: { pos: body.pos, len: body.len } });
+      }
+    }
+
+    if (endnotesToLayout.length === 0) return;
+
+    // Layout all endnote bodies on the last page
+    const lastPage = pages[pages.length - 1];
+    if (!lastPage) return;
+
+    const geo = geoToPx(this.doc.getSectionGeometry(lastPage.sectionIndex));
+    const endnoteLines: import("../types").LayoutLine[] = [];
+
+    // First pass: layout all endnote bodies to measure total height
+    const allEnLines: import("../types").LayoutLine[][] = [];
+    for (const en of endnotesToLayout) {
+      const lines = this.layoutSubdocLines(
+        en.bodyRange.pos,
+        en.bodyRange.pos + en.bodyRange.len,
+        geo.contentWidth,
+        0, // temp Y, repositioned below
+        geo.marginLeft,
+      );
+      allEnLines.push(lines);
+    }
+
+    // Calculate total endnote height
+    let totalEnHeight = 0;
+    for (const lines of allEnLines) {
+      for (const line of lines) {
+        totalEnHeight += line.rect.height;
+      }
+    }
+
+    // Add separator line space
+    const separatorSpace = 8;
+    totalEnHeight += separatorSpace;
+
+    // Position endnotes from bottom of content area
+    let enY = geo.pageHeight - geo.marginBottom - totalEnHeight + separatorSpace;
+
+    // If footnotes exist, position above them
+    if (lastPage.footnoteLines && lastPage.footnoteLines.length > 0) {
+      const fnTop = lastPage.footnoteLines[0]!.rect.top;
+      enY = fnTop - totalEnHeight;
+    }
+
+    for (const lines of allEnLines) {
+      for (const line of lines) {
+        line.rect.top = enY;
+        enY += line.rect.height;
+        endnoteLines.push(line);
+      }
+    }
+
+    if (endnoteLines.length > 0) {
+      lastPage.endnoteLines = endnoteLines;
+      lastPage.hasEndnoteSeparator = true;
+    }
+  }
+
+  /**
+   * Compute line numbers for each page.
+   * WPS ai.render (doc_canvas_manager line 6220):
+   * - For each line in the textpage, if line is a TextLine and not suppressed,
+   *   increment count. If count % step === 0, render the number.
+   * - Position: left of content area, offset by ~21px (315 twips / 15).
+   * - Font: sans-serif 14px.
+   * - Restart modes: 0=newSection (reset at section), 1=newPage, 2=continuous.
+   */
+  private layoutLineNumbers(pages: LayoutPage[]): void {
+    let count = 1;  // Running line counter
+    let lastSectionIndex = -1;
+
+    for (const page of pages) {
+      const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
+      const ln = geo.lineNumbering;
+      if (!ln || ln.step === 0) {
+        // No line numbering for this section — reset for continuous mode
+        lastSectionIndex = page.sectionIndex;
+        continue;
+      }
+
+      // Handle restart modes
+      // WPS Kr: 0=newSection, 1=newPage, 2=continuous
+      if (ln.restart === 1) {
+        // newPage: restart each page
+        count = Math.max(1, ln.start + 1);
+      } else if (ln.restart === 0 && page.sectionIndex !== lastSectionIndex) {
+        // newSection: restart at section boundary
+        count = Math.max(1, ln.start + 1);
+      }
+      // restart === 2 (continuous): count carries over
+
+      lastSectionIndex = page.sectionIndex;
+
+      // WPS constants: offset from content left = 315 twips → 21px
+      const offsetPx = ln.distanceTw > 0 ? twipsToPixels(ln.distanceTw) : 21;
+
+      const lineNums: { number: number; x: number; y: number }[] = [];
+
+      for (const line of page.lines) {
+        // WPS ii(e, t): only count TextLines, skip suppressed lines
+        // Skip blank lines if blankNoLineNumber is set
+        if (ln.blankNoLineNumber && line.glyphs.length === 0) {
+          continue;
+        }
+        // Skip lines in paragraphs with suppressLineNumbers (papx.supLineNum)
+        const linePapx = this.doc.getPapxAt(line.range.begin);
+        if (linePapx.supLineNum) {
+          continue;
+        }
+
+        if (count % ln.step === 0) {
+          // WPS: x = -offset - textWidth, y = line.rect.top + line.baseline
+          const numStr = String(count);
+          // Approximate text width: ~7px per digit at 14px sans-serif
+          const textWidth = numStr.length * 7;
+          lineNums.push({
+            number: count,
+            x: geo.marginLeft - offsetPx - textWidth,
+            y: line.rect.top + line.baseline,
+          });
+        }
+        count++;
+      }
+
+      if (lineNums.length > 0) {
+        page.lineNumbers = lineNums;
+      }
+    }
+  }
+
+  /**
+   * Render page borders for each page.
+   * WPS (doc_application_pc line 2937): pageBorder = { left, top, right, bottom, distanceFrom }
+   * distanceFrom: 0=page edge, 1=text (content) edge.
+   * Each side: { style, color, width (eighths of point), space (points) }.
+   */
+  private layoutPageBorders(pages: LayoutPage[]): void {
+    for (const page of pages) {
+      const section = this.doc.sections[page.sectionIndex];
+      if (!section?.props?.pageBorder) continue;
+
+      const pb = section.props.pageBorder;
+      if (!pb.top && !pb.bottom && !pb.left && !pb.right) continue;
+
+      // WPS _calcLayoutBorder: check applyTo (0=allPages, 1=firstPage, 2=notFirstPage)
+      if (pb.applyTo) {
+        const isSecFirstPage = page.pageIndex === 0 ||
+          pages[page.pageIndex - 1]?.sectionIndex !== page.sectionIndex;
+        if (isSecFirstPage && pb.applyTo === 2) continue;  // notFirstPage → skip first
+        if (!isSecFirstPage && pb.applyTo === 1) continue;  // firstPage → skip others
+      }
+
+      const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
+      // distanceFrom: 0=page edge (default), 1=text edge
+      const fromText = pb.distanceFrom === 1;
+      const lines: string[] = [];
+
+      const renderSide = (side: typeof pb.top, x1: number, y1: number, x2: number, y2: number) => {
+        if (!side || !side.style || side.style === 0) return;
+        const widthPx = Math.max(((side.width ?? 4) / 8) * (96 / 72), 0.67);
+        const color = side.color ?? "#000000";
+        const border: LayoutBorder = { style: side.style, widthPx, color, spacePx: 0 };
+        const isHoriz = Math.abs(y2 - y1) < 0.01;
+        if (isHoriz) {
+          renderHorizontalBorder(lines, border, x1, x2, y1);
+        } else {
+          renderVerticalBorder(lines, border, x1, y1, y2);
+        }
+      };
+
+      if (fromText) {
+        // Borders relative to content area
+        const l = geo.marginLeft - (pb.left?.space ?? 0) * (96 / 72);
+        const t = geo.marginTop - (pb.top?.space ?? 0) * (96 / 72);
+        const r = geo.marginLeft + geo.contentWidth + (pb.right?.space ?? 0) * (96 / 72);
+        const b = geo.marginTop + geo.contentHeight + (pb.bottom?.space ?? 0) * (96 / 72);
+        renderSide(pb.top, l, t, r, t);
+        renderSide(pb.bottom, l, b, r, b);
+        renderSide(pb.left, l, t, l, b);
+        renderSide(pb.right, r, t, r, b);
+      } else {
+        // Borders relative to page edge
+        const l = (pb.left?.space ?? 24) * (96 / 72);
+        const t = (pb.top?.space ?? 24) * (96 / 72);
+        const r = geo.pageWidth - (pb.right?.space ?? 24) * (96 / 72);
+        const b = geo.pageHeight - (pb.bottom?.space ?? 24) * (96 / 72);
+        renderSide(pb.top, l, t, r, t);
+        renderSide(pb.bottom, l, b, r, b);
+        renderSide(pb.left, l, t, l, b);
+        renderSide(pb.right, r, t, r, b);
+      }
+
+      if (lines.length > 0) {
+        page.pageBorderSvg = lines;
+      }
+    }
+  }
+
+  /**
+   * Generate column separator SVG lines for multi-column sections.
+   * Draws vertical lines between each pair of adjacent columns.
+   */
+  private layoutColumnSeparators(pages: LayoutPage[]): void {
+    for (const page of pages) {
+      const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
+      if (geo.columnCount <= 1 || !geo.columnSeparator) continue;
+
+      const lines: string[] = [];
+      const y1 = geo.marginTop;
+      const y2 = geo.marginTop + geo.contentHeight;
+
+      for (let c = 0; c < geo.columnCount - 1; c++) {
+        // Separator line is at the midpoint of the gap between column c and c+1
+        const colRight = geo.marginLeft + (c + 1) * geo.columnWidthPx + c * geo.columnSpacePx;
+        const x = colRight + geo.columnSpacePx / 2;
+        lines.push(
+          `<line x1="${x.toFixed(2)}" y1="${y1.toFixed(2)}" ` +
+          `x2="${x.toFixed(2)}" y2="${y2.toFixed(2)}" ` +
+          `stroke="#000000" stroke-width="0.67"/>`
+        );
+      }
+
+      if (lines.length > 0) {
+        page.columnSeparators = lines;
+      }
+    }
+  }
+
+  /**
+   * Pre-resolve floating objects that use text wrapping (square/tight/topAndBottom).
+   * Returns WrapFloat[] with absolute page positions for non-"none" wrap modes.
+   *
+   * Called before the main layout loop so that line-breaking can query
+   * which floats overlap a given Y range and adjust available width.
+   */
+  private preResolveWrapFloats(geo: GeoPx): WrapFloat[] {
+    const anchors = this.doc.rangeClasses.anchor;
+    if (!anchors || anchors.length === 0) return [];
+
+    const result: WrapFloat[] = [];
+    for (const anchor of anchors) {
+      const ad = anchor.anchorData;
+      if (!ad) continue;
+
+      // Only care about wrapping modes: 0=square, 1=tight, 4=topAndBottom
+      const wm = ad.wrapMode ?? 3;
+      if (wm === 3) continue; // none — no wrapping
+
+      const shape = anchor.shapeData;
+      if (!shape?.transform2D) continue;
+
+      const t2d = shape.transform2D;
+      const widthEmu = t2d.extentCx ?? 0;
+      const heightEmu = t2d.extentCy ?? 0;
+      if (widthEmu === 0 || heightEmu === 0) continue;
+
+      const widthPx = widthEmu / 914400 * 96;
+      const heightPx = heightEmu / 914400 * 96;
+
+      // Resolve position (simplified: relative to page/margin)
+      const horzRel = ad.relHorzPos ?? 3;
+      const vertRel = ad.relVertPos ?? 3;
+      const horzPosEmu = ad.sizeHorz ?? 0;
+      const vertPosEmu = ad.sizeVert ?? 0;
+      const horzPx = horzPosEmu / 914400 * 96;
+      const vertPx = vertPosEmu / 914400 * 96;
+
+      let x: number;
+      if (horzRel === 3 || horzRel === 5) {
+        x = horzPx; // page-relative
+      } else {
+        x = geo.marginLeft + horzPx; // column/margin-relative
+      }
+
+      // Y is tricky: paragraph-relative requires knowing paragraph position (deferred).
+      // For page/margin-relative, we can resolve now.
+      let y: number;
+      if (vertRel === 3 || vertRel === 5) {
+        y = vertPx; // page-relative
+      } else if (vertRel === 2) {
+        // paragraph-relative: store offset as -1e9 + vertPx, resolve later
+        y = -1e9 + vertPx;
+      } else {
+        y = geo.marginTop + vertPx; // margin-relative
+      }
+
+      const emuToPx = (emu: number) => emu / 914400 * 96;
+
+      result.push({
+        anchorPos: anchor.pos,
+        x, y,
+        width: widthPx,
+        height: heightPx,
+        distLeft: emuToPx(ad.distanceLeft ?? 0),
+        distRight: emuToPx(ad.distanceRight ?? 0),
+        distTop: emuToPx(ad.distanceTop ?? 0),
+        distBottom: emuToPx(ad.distanceBottom ?? 0),
+        wrapMode: wm,
+        horzRel,
+        vertRel,
+      });
+    }
+    return result;
+  }
+
+  /**
+   * Given the current line's Y range, find wrapping adjustments.
+   * Returns the effective left margin addition and content width reduction.
+   */
+  private calcWrapAdjustment(
+    wrapFloats: WrapFloat[],
+    lineTop: number,
+    lineBottom: number,
+    marginLeft: number,
+    contentRight: number,
+  ): { leftAdj: number; rightAdj: number; skipToY: number } {
+    let leftAdj = 0;
+    let rightAdj = 0;
+    let skipToY = 0;
+
+    for (const wf of wrapFloats) {
+      if (wf.y < -1e8) continue; // unresolved paragraph-relative, skip
+
+      // Float effective bounds including wrap distances
+      const floatTop = wf.y - wf.distTop;
+      const floatBottom = wf.y + wf.height + wf.distBottom;
+      const floatLeft = wf.x - wf.distLeft;
+      const floatRight = wf.x + wf.width + wf.distRight;
+
+      // Check vertical overlap
+      if (lineTop >= floatBottom || lineBottom <= floatTop) continue;
+
+      // topAndBottom: skip Y past the float
+      if (wf.wrapMode === 4) {
+        const newSkip = floatBottom;
+        if (newSkip > skipToY) skipToY = newSkip;
+        continue;
+      }
+
+      // Square/tight: determine if float is on the left or right side of the content area
+      const contentCenter = (marginLeft + contentRight) / 2;
+      const floatCenter = wf.x + wf.width / 2;
+
+      if (floatCenter <= contentCenter) {
+        // Float is on the left — push text right
+        const adj = floatRight - marginLeft;
+        if (adj > 0 && adj > leftAdj) leftAdj = adj;
+      } else {
+        // Float is on the right — reduce content width from the right
+        const adj = contentRight - floatLeft;
+        if (adj > 0 && adj > rightAdj) rightAdj = adj;
+      }
+    }
+
+    return { leftAdj, rightAdj, skipToY };
+  }
+
+  /**
+   * Resolve floating images/shapes for each page.
+   * Floating anchors are positioned relative to page/margin/paragraph.
+   *
+   * WPS resolves anchor positions during layout (ViewUpdater), then
+   * the renderer reads shape.viewRect for absolute page coordinates.
+   */
+  private resolveFloatingImages(pages: LayoutPage[]): void {
+    const anchors = this.doc.rangeClasses.anchor;
+    if (!anchors || anchors.length === 0) return;
+
+    // Build page range map: which text positions belong to which page
+    const pageRanges: { begin: number; end: number; page: LayoutPage; geo: GeoPx }[] = [];
+    for (const page of pages) {
+      if (page.lines.length === 0) continue;
+      const begin = page.lines[0]!.range.begin;
+      const end = page.lines[page.lines.length - 1]!.range.end;
+      const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
+      pageRanges.push({ begin, end, page, geo });
+    }
+
+    for (const anchor of anchors) {
+      const shape = anchor.shapeData;
+      if (!shape?.transform2D) continue;
+
+      const t2d = shape.transform2D;
+      const widthEmu = t2d.extentCx ?? 0;
+      const heightEmu = t2d.extentCy ?? 0;
+      if (widthEmu === 0 || heightEmu === 0) continue;
+
+      // Convert EMU to CSS px: 1 EMU = 1/914400 inch, 96 DPI → px = emu / 914400 * 96
+      const widthPx = widthEmu / 914400 * 96;
+      const heightPx = heightEmu / 914400 * 96;
+
+      // Find the page containing this anchor position
+      const pageEntry = pageRanges.find(pr => anchor.pos >= pr.begin && anchor.pos < pr.end)
+                     ?? pageRanges[0];
+      if (!pageEntry) continue;
+
+      const { page, geo } = pageEntry;
+
+      // Resolve position from anchor data
+      const ad = anchor.anchorData;
+      let x = 0;
+      let y = 0;
+
+      if (ad) {
+        const horzPosEmu = ad.sizeHorz ?? 0;
+        const vertPosEmu = ad.sizeVert ?? 0;
+        const horzRel = ad.relHorzPos ?? 3;
+        const vertRel = ad.relVertPos ?? 3;
+
+        const horzPx = horzPosEmu / 914400 * 96;
+        if (horzRel === 3 || horzRel === 5) {
+          x = horzPx;
+        } else if (horzRel === 2) {
+          x = geo.marginLeft + horzPx;
+        } else if (horzRel === 1) {
+          x = geo.marginLeft + horzPx;
+        } else {
+          x = geo.marginLeft + horzPx;
+        }
+
+        const vertPx = vertPosEmu / 914400 * 96;
+        if (vertRel === 3 || vertRel === 5) {
+          y = vertPx;
+        } else if (vertRel === 2) {
+          y = geo.marginTop + vertPx;
+        } else if (vertRel === 1) {
+          const paraLine = page.lines.find(l => l.range.begin <= anchor.pos && l.range.end > anchor.pos);
+          y = (paraLine?.rect.top ?? geo.marginTop) + vertPx;
+        } else {
+          y = geo.marginTop + vertPx;
+        }
+      }
+
+      const zOrder = ad?.zorder ?? 0;
+      const behindText = (ad?.layer ?? 0) === 0;
+
+      if (shape.imageDataUrl) {
+        // Image shape
+        const floatImg: LayoutFloatingImage = {
+          x, y, width: widthPx, height: heightPx,
+          imageDataUrl: shape.imageDataUrl,
+          zOrder, behindText,
+        };
+        // Image cropping: percentages from each edge (0-100000 → 0-1 fraction)
+        if (shape.cropRect) {
+          const cr = shape.cropRect;
+          if (cr.l) floatImg.cropLeft = cr.l / 100000;
+          if (cr.t) floatImg.cropTop = cr.t / 100000;
+          if (cr.r) floatImg.cropRight = cr.r / 100000;
+          if (cr.b) floatImg.cropBottom = cr.b / 100000;
+        }
+        // Shape rotation and flip from a:xfrm
+        if (t2d.rotationDeg) floatImg.rotationDeg = t2d.rotationDeg as number;
+        if (t2d.flipH) floatImg.flipH = true;
+        if (t2d.flipV) floatImg.flipV = true;
+        // Image shadow effect (a:outerShdw)
+        if (shape.shadow) {
+          const sh = shape.shadow;
+          const emuToPx = (v: number) => v / 914400 * 96;
+          const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
+          const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
+          floatImg.shadowDx = dist * Math.cos(dirRad);
+          floatImg.shadowDy = dist * Math.sin(dirRad);
+          floatImg.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
+          floatImg.shadowColor = sh.color ?? "#000000";
+          floatImg.shadowAlpha = sh.alpha ?? 0.5;
+        }
+        if (!page.floatingImages) page.floatingImages = [];
+        page.floatingImages.push(floatImg);
+      } else {
+        // Non-image shape (rectangle, line, etc.)
+        const fill = shape.fill;
+        let fillColor: string | undefined;
+        let gradientFill: import("../types").LayoutFloatingShape["gradientFill"];
+        if (fill && fill.type === 1) {
+          // Solid fill — color stored in blipSrc for solid fills
+          fillColor = fill.blipSrc ?? "#c0c0c0";
+        } else if (fill && fill.type === 2 && fill.blipSrc) {
+          // Picture/texture fill — pass image URL to renderer
+        } else if (fill && fill.type === 3) {
+          // Gradient fill
+          const rawStops = (fill as any).gradientStops;
+          const rawAngle = (fill as any).gradientAngle;
+          const rawPath = (fill as any).gradientPath;
+          if (rawStops && rawStops.length >= 2) {
+            gradientFill = {
+              stops: rawStops.map((s: any) => ({ position: s.position / 100000, color: s.color })),
+              angleDeg: rawAngle ? rawAngle / 60000 : 0,
+              pathType: rawPath ?? undefined,
+            };
+          }
+        }
+
+        // Resolve outline from shape data
+        // WPS: stroke width = Ti2Px(width/635, scale) with 0.75px minimum
+        let strokeColor: string | undefined;
+        let strokeWidth = 0.67;
+        const outline = shape.outline;
+        if (outline) {
+          if (outline.noFill) {
+            strokeColor = undefined; // no stroke
+          } else {
+            strokeColor = outline.color ?? "#000000";
+            if (outline.widthEmu) {
+              strokeWidth = Math.max(outline.widthEmu / 914400 * 96, 0.75);
+            }
+          }
+        } else {
+          strokeColor = "#000000"; // default
+        }
+
+        // Picture fill: data URL from fill.blipSrc
+        let pictureFillUrl: string | undefined;
+        if (fill && fill.type === 2 && fill.blipSrc) {
+          pictureFillUrl = fill.blipSrc;
+        }
+
+        const floatShape: LayoutFloatingShape = {
+          x, y, width: widthPx, height: heightPx,
+          fillColor,
+          gradientFill,
+          strokeColor,
+          strokeWidth,
+          strokeDashType: outline?.dashType,
+          zOrder, behindText,
+          rotationDeg: t2d.rotationDeg as number | undefined,
+          flipH: t2d.flipH ? true : undefined,
+          flipV: t2d.flipV ? true : undefined,
+          presetGeometry: (shape.geometry2D as any)?.preset,
+          pictureFillUrl,
+          headEndType: outline?.headEndType,
+          tailEndType: outline?.tailEndType,
+        };
+
+        // Shape shadow effect (a:outerShdw)
+        if (shape.shadow) {
+          const sh = shape.shadow;
+          const emuToPx = (v: number) => v / 914400 * 96;
+          const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
+          const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
+          floatShape.shadowDx = dist * Math.cos(dirRad);
+          floatShape.shadowDy = dist * Math.sin(dirRad);
+          // WPS: blurRadius = Emu2Ti(blurRad) * ltd * 0.5; for SVG feGaussianBlur stdDeviation ≈ blur/2
+          floatShape.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
+          floatShape.shadowColor = sh.color ?? "#000000";
+          floatShape.shadowAlpha = sh.alpha ?? 0.5;
+        }
+
+        // Layout textbox body text if this shape has a textbox
+        if (shape.hasTextbox && shape.textRange) {
+          const tr = shape.textRange;
+          // Internal padding (EMU → px), defaults from WPS: 91440 EMU ≈ 0.1in ≈ 9.6px
+          const padL = (shape.leftPadding ?? 91440) / 914400 * 96;
+          const padT = (shape.topPadding ?? 45720) / 914400 * 96;
+          const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
+          const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
+          const tbWidth = widthPx - padL - padR;
+          if (tbWidth > 0) {
+            // Set auto-color context for textbox (WPS typoContext.outShd + outFontColor)
+            const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
+            const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
+            if (fillColor) {
+              this.resolver.autoColorContext.outerShadingColor = fillColor;
+            }
+            if (shape.fontRefColor) {
+              this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
+            }
+            const tbLines = this.layoutSubdocLines(
+              tr.pos, tr.pos + tr.len,
+              tbWidth, y + padT, x + padL,
+            );
+            if (tbLines.length > 0) {
+              // Textbox vertical alignment: t=top (default), ctr=center, b=bottom
+              const vAlign = shape.textboxVerticalAlign;
+              if (vAlign === "ctr" || vAlign === "b") {
+                const lastLine = tbLines[tbLines.length - 1]!;
+                const contentBottom = lastLine.rect.top + lastLine.rect.height;
+                const contentHeight = contentBottom - (y + padT);
+                const availableHeight = heightPx - padT - padB;
+                if (contentHeight < availableHeight) {
+                  const shift = vAlign === "ctr"
+                    ? (availableHeight - contentHeight) / 2
+                    : (availableHeight - contentHeight);
+                  for (const tl of tbLines) {
+                    tl.rect.top += shift;
+                  }
+                }
+              }
+              floatShape.textLines = tbLines;
+            }
+            // Restore auto-color context after textbox layout
+            this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
+            this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
+          }
+        }
+
+        if (!page.floatingShapes) page.floatingShapes = [];
+        page.floatingShapes.push(floatShape);
+      }
+    }
+
+    // Sort by z-order
+    for (const page of pages) {
+      if (page.floatingImages) {
+        page.floatingImages.sort((a, b) => a.zOrder - b.zOrder);
+      }
+      if (page.floatingShapes) {
+        page.floatingShapes.sort((a, b) => a.zOrder - b.zOrder);
+      }
+    }
+  }
+}
+
+/** Convert ResolvedBorder → LayoutBorder (px). */
+function toBorderPx(b: ResolvedBorder): LayoutBorder {
+  // OOXML border size is in eighths of a point. 1pt = 1.333px at 96 DPI.
+  const widthPx = Math.max((b.width / 8) * (96 / 72), 0.67);
+  const spacePx = b.space * (96 / 72);
+  return {
+    style: b.style,
+    widthPx,
+    color: b.color,
+    spacePx,
+  };
 }

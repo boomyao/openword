@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.9",
+    "bidi-js": "^1.0.3",
     "jszip": "^3.10.1"
   }
 }

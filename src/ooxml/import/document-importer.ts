@@ -1,6 +1,6 @@
 import type { BlockIR, DocumentIR, DrawingIR, PartDocumentIR } from "../ir/document";
-import { readOpcPackage, readOpcPartText, type OpcPackage } from "../opc/package-reader";
-import { indexRelationshipsById, type Relationship } from "../opc/relationships";
+import { readOpcPackage, readOpcPartRelationships, readOpcPartText, type OpcPackage } from "../opc/package-reader";
+import { findRelationshipByTypeSuffix, indexRelationshipsById, WORD_RELATIONSHIP_SUFFIX, type Relationship } from "../opc/relationships";
 import type { ZipReader } from "../opc/zip-reader";
 import { createDocumentIR } from "./doc-factory";
 import { buildWordPartRegistry, type PartRegistry } from "./part-registry";
@@ -73,7 +73,13 @@ function collectDrawings(blocks: BlockIR[]): DrawingIR[] {
   for (const block of blocks) {
     if (block.kind === "paragraph") {
       for (const run of block.runs) {
-        if (run.drawing) drawings.push(run.drawing);
+        if (run.drawing) {
+          drawings.push(run.drawing);
+          // Also collect group shape children (they may have images)
+          if (run.drawing.groupChildren) {
+            collectGroupChildren(run.drawing.groupChildren, drawings);
+          }
+        }
       }
     } else if (block.kind === "table") {
       for (const row of block.rows) {
@@ -86,19 +92,26 @@ function collectDrawings(blocks: BlockIR[]): DrawingIR[] {
   return drawings;
 }
 
+function collectGroupChildren(children: DrawingIR[], drawings: DrawingIR[]): void {
+  for (const child of children) {
+    drawings.push(child);
+    if (child.groupChildren) {
+      collectGroupChildren(child.groupChildren, drawings);
+    }
+  }
+}
+
 /** Resolve drawing relationshipIds to base64 data URLs. */
 async function resolveDrawingImages(
   doc: DocumentIR,
   relsById: Map<string, Relationship>,
   pkg: OpcPackage,
 ): Promise<void> {
-  // Collect all drawings from all sections + headers/footers
+  // Collect drawings from main document sections only.
+  // Headers/footers/footnotes/endnotes have their own .rels files and are resolved separately.
   const drawings: DrawingIR[] = [];
   for (const section of doc.sections) {
     drawings.push(...collectDrawings(section.blocks));
-  }
-  for (const hf of [...doc.headers, ...doc.footers]) {
-    drawings.push(...collectDrawings(hf.blocks));
   }
 
   // Resolve each drawing's image
@@ -118,7 +131,32 @@ export async function importDocxPackage(
   options: DocumentImportOptions = {},
 ): Promise<ImportedDocxDocument> {
   const resolvedOptions = resolveDocumentImportOptions(options);
-  const mainDocument = await readMainWordDocument(pkg, resolvedOptions);
+
+  // Pre-discover theme colorScheme from relationships so it can be threaded into all part readers
+  // for resolving <a:schemeClr> references in shape fills/outlines.
+  let colorScheme: Record<string, string> | undefined;
+  let themeFonts: { majorLatin?: string; majorEa?: string; majorCs?: string; minorLatin?: string; minorEa?: string; minorCs?: string } | undefined;
+  if (pkg.mainDocumentPart) {
+    const preRels = await readOpcPartRelationships(pkg, pkg.mainDocumentPart, resolvedOptions);
+    const themePath = findRelationshipByTypeSuffix(preRels, WORD_RELATIONSHIP_SUFFIX.theme)?.partName;
+    if (themePath) {
+      const themeXmlEarly = await readOpcPartText(pkg, themePath);
+      if (themeXmlEarly) {
+        const themeDef = readThemePart(themeXmlEarly, resolvedOptions);
+        colorScheme = themeDef.colorScheme;
+        themeFonts = {
+          majorLatin: themeDef.majorLatinFont,
+          majorEa: themeDef.majorEaFont,
+          majorCs: themeDef.majorCsFont,
+          minorLatin: themeDef.minorLatinFont,
+          minorEa: themeDef.minorEaFont,
+          minorCs: themeDef.minorCsFont,
+        };
+      }
+    }
+  }
+
+  const mainDocument = await readMainWordDocument(pkg, { ...resolvedOptions, colorScheme, themeFonts });
   const registry = buildWordPartRegistry(mainDocument.targets);
 
   const stylesXml = mainDocument.targets.styles
@@ -152,6 +190,8 @@ export async function importDocxPackage(
       callback: resolvedOptions.contentCallback,
       preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
       xmlParser: resolvedOptions.xmlParser,
+      colorScheme,
+      themeFonts,
     }),
   );
   const footers = await readPartDocumentArray(pkg, mainDocument.targets.footers, (xml, partName) =>
@@ -160,6 +200,8 @@ export async function importDocxPackage(
       callback: resolvedOptions.contentCallback,
       preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
       xmlParser: resolvedOptions.xmlParser,
+      colorScheme,
+      themeFonts,
     }),
   );
 
@@ -178,6 +220,8 @@ export async function importDocxPackage(
           callback: resolvedOptions.contentCallback,
           preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
           xmlParser: resolvedOptions.xmlParser,
+          colorScheme,
+          themeFonts,
         })
       : [],
     footnotes: footnotesXml
@@ -186,6 +230,8 @@ export async function importDocxPackage(
           callback: resolvedOptions.contentCallback,
           preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
           xmlParser: resolvedOptions.xmlParser,
+          colorScheme,
+          themeFonts,
         })
       : [],
     endnotes: endnotesXml
@@ -194,17 +240,62 @@ export async function importDocxPackage(
           callback: resolvedOptions.contentCallback,
           preserveUnsupportedNodes: resolvedOptions.preserveUnsupportedNodes,
           xmlParser: resolvedOptions.xmlParser,
+          colorScheme,
+          themeFonts,
         })
       : [],
     headers,
     footers,
     customXmlParts: mainDocument.targets.customXml,
     unsupportedNodes: mainDocument.document.unsupportedNodes,
+    backgroundColor: mainDocument.document.backgroundColor,
   });
 
   // Resolve drawing relationship IDs → embedded image data
+  // Main document drawings use the main document's .rels
   const relsById = indexRelationshipsById(mainDocument.relationships);
   await resolveDrawingImages(document, relsById, pkg);
+
+  // Header/footer images use their own per-part .rels files (e.g. word/_rels/header1.xml.rels)
+  for (const hf of [...document.headers, ...document.footers]) {
+    const drawings = collectDrawings(hf.blocks);
+    if (drawings.length === 0) continue;
+    const partRels = await readOpcPartRelationships(pkg, hf.partName, resolvedOptions);
+    const partRelsById = indexRelationshipsById(partRels);
+    for (const drawing of drawings) {
+      if (!drawing.relationshipId || drawing.imageDataUrl) continue;
+      const rel = partRelsById.get(drawing.relationshipId);
+      if (!rel?.partName) continue;
+      const bytes = await pkg.reader.readBytes(rel.partName);
+      if (!bytes) continue;
+      const mime = guessMimeType(rel.partName);
+      drawing.imageDataUrl = `data:${mime};base64,${uint8ToBase64(bytes)}`;
+    }
+  }
+
+  // Footnote/endnote images use their part's .rels file (e.g. word/_rels/footnotes.xml.rels)
+  for (const [partName, notes] of [
+    [mainDocument.targets.footnotes, document.footnotes] as const,
+    [mainDocument.targets.endnotes, document.endnotes] as const,
+  ]) {
+    if (!partName || notes.length === 0) continue;
+    const allDrawings: DrawingIR[] = [];
+    for (const note of notes) {
+      allDrawings.push(...collectDrawings(note.blocks));
+    }
+    if (allDrawings.length === 0) continue;
+    const partRels = await readOpcPartRelationships(pkg, partName, resolvedOptions);
+    const partRelsById = indexRelationshipsById(partRels);
+    for (const drawing of allDrawings) {
+      if (!drawing.relationshipId || drawing.imageDataUrl) continue;
+      const rel = partRelsById.get(drawing.relationshipId);
+      if (!rel?.partName) continue;
+      const bytes = await pkg.reader.readBytes(rel.partName);
+      if (!bytes) continue;
+      const mime = guessMimeType(rel.partName);
+      drawing.imageDataUrl = `data:${mime};base64,${uint8ToBase64(bytes)}`;
+    }
+  }
 
   return {
     package: pkg,

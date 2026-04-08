@@ -10,7 +10,8 @@ import { importDocxFromZip } from "../../ooxml/import/document-importer";
 import { createLayoutDocument } from "../document/layout-document";
 import { DocumentLayouter } from "../layout/document-layouter";
 import { CanvasFontMeasurer } from "../measurement/canvas-measurer";
-import { renderPage } from "../render/svg-page-renderer";
+import { renderPageToString } from "../render/svg-page-renderer";
+
 import type { LayoutPage } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -76,6 +77,10 @@ async function loadAndRender(file: File | ArrayBuffer) {
     const layouter = new DocumentLayouter(layoutDoc, measurer);
     const pages = layouter.layoutAll();
 
+    // Debug: expose pages for inspection
+    (window as any).__owPages = pages;
+    (window as any).__owDoc = layoutDoc;
+
     statusEl.textContent = `Rendering ${pages.length} page(s)...`;
     renderPages(viewerEl, pages);
 
@@ -90,8 +95,12 @@ function renderPages(container: HTMLElement, pages: LayoutPage[]): void {
   for (const page of pages) {
     const wrapper = document.createElement("div");
     wrapper.className = "ow-page-wrapper";
-    const svg = renderPage(page);
-    wrapper.appendChild(svg);
+    // Use string renderer → innerHTML for full-featured SVG output.
+    // innerHTML on a <div> parses as HTML which handles SVG correctly
+    // when the full <svg> tag with xmlns is present.
+    const svgStr = renderPageToString(page);
+    wrapper.innerHTML = svgStr;
+    const svg = wrapper.firstElementChild!;
     container.appendChild(wrapper);
   }
 }

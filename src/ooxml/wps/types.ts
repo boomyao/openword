@@ -76,7 +76,7 @@ export interface WpsChpxPropBag {
   language?: string;             // BCP47 "en-US"
   eastAsiaLanguage?: string;     // "zh-CN"
   complexLanguage?: string;      // "ar-SA"
-  aisanLayout?: unknown;
+  aisanLayout?: { type: number; combine: boolean; brackets?: number } | null;
   fitText?: unknown;
   fitTextId?: number;
   caps?: number;
@@ -101,6 +101,14 @@ export interface WpsChpxPropBag {
   pTabAlignment?: number;
   pTabLeader?: number;
   pTabRelativeTo?: number;
+  /** Ruby (phonetic guide) annotation data. */
+  rubyData?: {
+    rubyText: string;
+    rubyFontFamily?: string;
+    rubyFontSizePx?: number;     // CSS px (hps / 2 * 4/3)
+    alignment?: number;           // 0=left, 1=center, 2=right, 3=distributed
+    baseTextLen: number;          // length of base text this ruby covers
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -130,9 +138,17 @@ export interface WpsBorderDef {
   space?: number;
 }
 
+/** Drop cap definition (from w:framePr with dropCap attribute). */
+export interface WpsDropCapDef {
+  /** 0=none, 1=drop (inside text), 2=margin (in left margin) */
+  position: number;
+  /** Number of lines the drop cap spans (default 3). */
+  lines: number;
+}
+
 export interface WpsPapxPropBag {
   baseStyle?: WpsObjRef;
-  dropCap?: unknown;
+  dropCap?: WpsDropCapDef;
   lineSpacing?: WpsLineSpacing;
   paraMarginBefore?: number;     // twips
   paraMarginBeforeAuto?: boolean;
@@ -347,6 +363,37 @@ export interface WpsPageNumberDef {
   withSecIndex?: boolean;
 }
 
+export interface WpsPageBorderSide {
+  style?: number;
+  color?: string;
+  width?: number;     // eighths of a point
+  space?: number;     // points
+}
+
+export interface WpsPageBorderDef {
+  top?: WpsPageBorderSide;
+  bottom?: WpsPageBorderSide;
+  left?: WpsPageBorderSide;
+  right?: WpsPageBorderSide;
+  /** 0=page edge, 1=text (content) edge */
+  distanceFrom?: number;
+  depth?: number;
+  applyTo?: number;
+}
+
+export interface WpsLineNumberingDef {
+  /** Display every N-th line number (step). 0 = disabled. */
+  step: number;
+  /** Starting line number (0-based). */
+  start: number;
+  /** Restart mode: 0=newSection, 1=newPage, 2=continuous */
+  restart: number;
+  /** Whether blank (empty) lines should be excluded from numbering. */
+  blankNoLineNumber: boolean;
+  /** Distance from text in twips. */
+  distanceTw: number;
+}
+
 export interface WpsSectionProps {
   page: WpsPageDef;
   columns: WpsColumnsDef;
@@ -356,7 +403,12 @@ export interface WpsSectionProps {
   endnote?: Record<string, unknown>;
   pageNumber?: WpsPageNumberDef;
   genko?: Record<string, unknown>;
-  pageBorder?: Record<string, unknown>;
+  pageBorder?: WpsPageBorderDef;
+  lineNumbering?: WpsLineNumberingDef;
+  /** Different first page header/footer. */
+  titlePage?: boolean;
+  /** Section break type: 0=nextPage (default), 1=continuous, 2=evenPage, 3=oddPage, 4=nextColumn. */
+  breakType?: number;
 }
 
 export interface WpsSectionRange {
@@ -436,16 +488,41 @@ export interface WpsShapeData {
   geometry2D?: unknown;
   style?: unknown;
   fill?: WpsShapeFill;
-  outline?: unknown;
+  outline?: { widthEmu?: number; color?: string; dashType?: string; noFill?: boolean; headEndType?: string; tailEndType?: string };
+  /** Outer shadow effect (from a:effectLst > a:outerShdw). */
+  shadow?: { blurRadEmu?: number; distEmu?: number; dir?: number; color?: string; alpha?: number };
   clientData?: Record<string, unknown>;
   /** Base64 data URL for images (carried from DOCX, used in init-data-builder). */
   imageDataUrl?: string;
+  /** Padding inside textbox (EMU). */
+  leftPadding?: number;
+  topPadding?: number;
+  rightPadding?: number;
+  bottomPadding?: number;
+  /** Textbox body vertical alignment (from wps:bodyPr anchor): "t" | "ctr" | "b". */
+  textboxVerticalAlign?: string;
+  /** Whether this shape contains a textbox. */
+  hasTextbox?: boolean;
+  /** Text range for textbox body. */
+  textRange?: { pos: number; len: number; refId?: number };
+  /** Font color from shape style fontRef (WPS outFontColor for auto-color). */
+  fontRefColor?: string;
+  /** Image crop rectangle (percentages 0-100000). */
+  cropRect?: WpsSrcRect;
+}
+
+/** Crop rectangle: percentages from each edge (0-100000, where 100000 = 100%). */
+export interface WpsSrcRect {
+  l?: number;  // left crop %
+  t?: number;  // top crop %
+  r?: number;  // right crop %
+  b?: number;  // bottom crop %
 }
 
 export interface WpsShapeFill {
   type: number;               // 0=none, 1=solid, 2=picture/texture, 3=gradient, 4=pattern
   blipSrc?: string;           // image URL or data URL for picture fill
-  srcRect?: unknown;
+  srcRect?: WpsSrcRect;
   stretch?: unknown;
 }
 
@@ -522,6 +599,8 @@ export interface WpsSettings {
   footnotePr?: Record<string, unknown>;
   endnotePr?: Record<string, unknown>;
   mathPtr?: Record<string, unknown>;
+  /** Different even/odd page headers and footers. */
+  evenAndOddHeaders?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -612,6 +691,8 @@ export interface WpsDocumentData {
   docsettings: WpsSettings;
   textStream: WpsTextStreamData;
   rangeClasses: WpsRangeClasses;
+  /** Document background color from w:background. */
+  backgroundColor?: string;
 }
 
 // ---------------------------------------------------------------------------

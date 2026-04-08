@@ -9,6 +9,17 @@ import type { WordContentCallback } from "./callbacks/content-callback";
 export interface ReadMainWordDocumentOptions extends PackageReaderOptions {
   contentCallback?: WordContentCallback;
   preserveUnsupportedNodes?: boolean;
+  /** Theme color scheme for resolving schemeClr in drawings. */
+  colorScheme?: Record<string, string>;
+  /** Theme font mappings for resolving asciiTheme/eastAsiaTheme/hAnsiTheme/csTheme. */
+  themeFonts?: {
+    majorLatin?: string;
+    majorEa?: string;
+    majorCs?: string;
+    minorLatin?: string;
+    minorEa?: string;
+    minorCs?: string;
+  };
 }
 
 export interface MainWordDocumentSnapshot {
@@ -54,6 +65,8 @@ export async function readMainWordDocument(
     callback: options.contentCallback,
     preserveUnsupportedNodes: options.preserveUnsupportedNodes,
     xmlParser: options.xmlParser,
+    colorScheme: options.colorScheme,
+    themeFonts: options.themeFonts,
   });
   const relationshipsById = indexRelationshipsById(relationships);
   for (const section of document.sections) {

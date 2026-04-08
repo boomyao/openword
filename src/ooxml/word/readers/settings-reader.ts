@@ -25,6 +25,7 @@ export function readSettingsPart(
     defaultTabStopTwip: readIntegerAttribute(findChild(root, "defaultTabStop"), "val"),
     evenAndOddHeaders: !!findChild(root, "evenAndOddHeaders"),
     trackRevisions: !!findChild(root, "trackRevisions"),
+    gutterAtTop: !!findChild(root, "gutterAtTop") || undefined,
     raw,
   };
 }

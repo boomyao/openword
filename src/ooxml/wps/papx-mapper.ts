@@ -28,6 +28,9 @@ const TAB_TYPE_MAP: Record<string, number> = {
   clear: 5,
 };
 
+// OOXML w:shd val → WPS texture type (module 6e69)
+import { OOXML_SHD_VAL_MAP } from "./shading-texture";
+
 function ooxmlColorToHex(val: string | undefined): string | undefined {
   if (!val || val === "auto") return undefined;
   if (/^[0-9a-fA-F]{6}$/.test(val)) {
@@ -291,8 +294,13 @@ export function readPapxFromPPr(
       case "shd": {
         const fill = ooxmlColorToHex(readStringAttribute(child, "fill"));
         const color = ooxmlColorToHex(readStringAttribute(child, "color"));
+        const shdVal = readStringAttribute(child, "val");
         if (fill) { bag.shadingFillColor = fill; hasAny = true; }
         if (color) { bag.shadingBackColor = color; hasAny = true; }
+        if (shdVal && OOXML_SHD_VAL_MAP[shdVal] !== undefined) {
+          bag.shadingTexture = OOXML_SHD_VAL_MAP[shdVal];
+          hasAny = true;
+        }
         break;
       }
 
@@ -312,9 +320,12 @@ export function readPapxFromPPr(
 
       case "framePr": {
         // picTextFrame / dropCap
-        const dropCap = readStringAttribute(child, "dropCap");
-        if (dropCap) {
-          bag.dropCap = dropCap;
+        const dropCapAttr = readStringAttribute(child, "dropCap");
+        if (dropCapAttr) {
+          // dropCap="drop" → position 1, dropCap="margin" → position 2
+          const position = dropCapAttr === "margin" ? 2 : 1;
+          const lines = readIntegerAttribute(child, "lines") ?? 3;
+          bag.dropCap = { position, lines };
           hasAny = true;
         }
         break;

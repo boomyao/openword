@@ -7,46 +7,35 @@ import type { XmlNode } from "../xml/xml-reader";
 import { childElements } from "../xml/node-cursor";
 import { readIntegerAttribute, readOnOffAttribute, readStringAttribute } from "../xml/values";
 import type { FontTableLookup } from "./font-table-builder";
+import { OOXML_SHD_VAL_MAP } from "./shading-texture";
 
-// OOXML highlight color names → WPS hex color strings
+// OOXML highlight color names → CSS hex color strings
 const HIGHLIGHT_COLORS: Record<string, string> = {
-  yellow: "#ffffff00ff000000",
-  green: "#ff00ff00ff000000",
-  cyan: "#ff00ffffff000000",
-  magenta: "#ffff00ffff000000",
-  blue: "#ff0000ffff000000",
-  red: "#ffff0000ff000000",
-  darkBlue: "#ff00008bff000000",
-  darkCyan: "#ff008b8bff000000",
-  darkGreen: "#ff006400ff000000",
-  darkMagenta: "#ff8b008bff000000",
-  darkRed: "#ff8b0000ff000000",
-  darkYellow: "#ff8b8b00ff000000",
-  darkGray: "#ffa9a9a9ff000000",
-  lightGray: "#ffd3d3d3ff000000",
-  black: "#ff000000ff000000",
-  white: "#ffffffffff000000",
+  yellow: "#ffff00",
+  green: "#00ff00",
+  cyan: "#00ffff",
+  magenta: "#ff00ff",
+  blue: "#0000ff",
+  red: "#ff0000",
+  darkBlue: "#00008b",
+  darkCyan: "#008b8b",
+  darkGreen: "#006400",
+  darkMagenta: "#8b008b",
+  darkRed: "#8b0000",
+  darkYellow: "#8b8b00",
+  darkGray: "#a9a9a9",
+  lightGray: "#d3d3d3",
+  black: "#000000",
+  white: "#ffffff",
 };
 
-// OOXML underline val → WPS underlineType numeric
+// OOXML underline val → UnderlineType enum (matches text-stream-assembler utMap & svg-decorations switch)
 const UNDERLINE_TYPE_MAP: Record<string, number> = {
-  single: 0,
-  words: 1,
-  double: 3,
-  thick: 6,
-  dotted: 4,
-  dottedHeavy: 18,
-  dash: 7,
-  dashedHeavy: 9,
-  dashLong: 10,
-  dashLongHeavy: 11,
-  dotDash: 12,
-  dashDotHeavy: 13,
-  dotDotDash: 14,
-  dashDotDotHeavy: 15,
-  wave: 16,
-  wavyHeavy: 17,
-  wavyDouble: 19,
+  single: 1, words: 2, double: 3, dotted: 4, thick: 6,
+  dash: 7, dotDash: 9, dashDot: 9, dotDotDash: 10, dashDotDot: 10,
+  wave: 11, dottedHeavy: 12, dashedHeavy: 13,
+  dashLong: 14, dashLongHeavy: 15, dashDotHeavy: 16,
+  dashDotDotHeavy: 17, wavyHeavy: 18, wavyDouble: 19,
 };
 
 // OOXML w:vertAlign superscript/subscript → WPS scriptPos
@@ -333,8 +322,13 @@ export function readChpxFromRPr(
       case "shd": {
         const fill = ooxmlColorToHex(readStringAttribute(child, "fill"));
         const color = ooxmlColorToHex(readStringAttribute(child, "color"));
+        const shdVal = readStringAttribute(child, "val");
         if (fill) { bag.shadingFillColor = fill; hasAny = true; }
         if (color) { bag.shadingBackColor = color; hasAny = true; }
+        if (shdVal && OOXML_SHD_VAL_MAP[shdVal] !== undefined) {
+          bag.shadingTexture = OOXML_SHD_VAL_MAP[shdVal];
+          hasAny = true;
+        }
         break;
       }
 
@@ -353,6 +347,21 @@ export function readChpxFromRPr(
         const char = readStringAttribute(child, "char");
         if (font) { bag.symbolFontName = font; hasAny = true; }
         if (char) { bag.symbolChar = char; hasAny = true; }
+        break;
+      }
+
+      case "eastAsianLayout": {
+        const combine = readStringAttribute(child, "combine");
+        if (combine === "true" || combine === "on" || combine === "1") {
+          const BRACKET_MAP: Record<string, number> = { round: 1, square: 2, angle: 3, curly: 4 };
+          const brackets = readStringAttribute(child, "combineBrackets");
+          bag.aisanLayout = {
+            type: 5,
+            combine: true,
+            brackets: brackets ? BRACKET_MAP[brackets] : undefined,
+          };
+          hasAny = true;
+        }
         break;
       }
 

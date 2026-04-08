@@ -29,6 +29,7 @@ export interface CreateDocumentIRArgs {
   footers?: PartDocumentIR[];
   customXmlParts?: string[];
   unsupportedNodes?: UnsupportedNodeIR[];
+  backgroundColor?: string;
 }
 
 export function createEmptyDocumentIR(mainPart: string): DocumentIR {
@@ -70,5 +71,6 @@ export function createDocumentIR(args: CreateDocumentIRArgs): DocumentIR {
     footers: args.footers ?? [],
     customXmlParts: args.customXmlParts ?? [],
     unsupportedNodes: args.unsupportedNodes ?? [],
+    backgroundColor: args.backgroundColor,
   };
 }

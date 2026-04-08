@@ -1,54 +1,210 @@
 /**
- * Line spacing calculation.
+ * Line spacing & baseline calculation — matches WPS cd3d module.
  *
- * Word supports three line spacing rules:
- *   - "auto": proportional (value in 240ths of a line, 240 = single, 480 = double)
- *   - "exact": fixed height in twips
- *   - "atLeast": minimum height in twips
+ * WPS line spacing system (from doc_viewupdater lines 2143-2254):
+ *   - "auto" (proportional): value in 240ths. 240 = single, 480 = double.
+ *   - "exact": fixed height = value / 15 (twips → CSS px).
+ *   - "atLeast": minimum height = max(naturalHeight, value / 15).
  *
- * Returns extra height to add beyond the natural ascent+descent height.
+ * WPS baseline alignment (from calcBaseLinePos, 7 modes):
+ *   - Top (default): baseline = maxAscent
+ *   - Middle: baseline = maxAscent + 0.5 * (lineHeight - charHeight)
+ *   - Bottom: baseline = maxAscent + 0.8 * (lineHeight - charHeight)
+ *   - FixedTop: baseline = 0.2 * lineHeight
+ *   - FixedMiddle: baseline = 0.5 * lineHeight
+ *   - FixedBottom: baseline = 0.8 * lineHeight
+ *   - MinBottom: baseline = maxAscent + (lineHeight - charHeight)
+ *
+ * All values in CSS px.
  */
 
 import type { WpsLineSpacing } from "../../ooxml/wps/types";
+import { twipsToPixels } from "../types";
+
+/** WPS baseline alignment modes (Typo_ca* constants). */
+export const enum BaselineAlign {
+  Top = 0,
+  Middle = 2,
+  Bottom = 3,
+  FixedTop = 4,
+  FixedMiddle = 5,
+  FixedBottom = 6,
+  MinBottom = 7,
+}
 
 /**
- * Calculate extra line height based on line spacing settings.
+ * Calculate the final line height based on spacing settings.
  *
- * @param spacing - The line spacing definition (rule + value)
- * @param naturalHeight - The natural line height (ascent + descent) in twips
- * @returns Extra twips to add to the line height
+ * @param gridHeightTw - Optional grid height in twips (from section.grid.height).
+ *   When provided and > 0, auto line spacing snaps to grid units.
+ *   WPS (app-ready-common line 79637): gridHeight > 0 → height = gridHeight * (value/240)
+ * @param baseHeight - Optional text-only height (excludes inline images).
+ *   WPS formula: height = maxCharHeight + baseHeight * (spacing/240 - 1)
+ *   When undefined, falls back to naturalHeight (equivalent for text-only lines).
+ */
+export function resolveLineHeight(
+  spacing: WpsLineSpacing | undefined | null,
+  naturalHeight: number,
+  gridHeightTw?: number,
+  baseHeight?: number,
+): number {
+  if (!spacing) {
+    return naturalHeight * 1.15;
+  }
+
+  switch (spacing.rule) {
+    case "auto": {
+      // WPS grid-aligned auto spacing (line 79637):
+      // If grid enabled and gridHeight > 0: height = gridHeightPx * (value / 240)
+      if (gridHeightTw && gridHeightTw > 0) {
+        const gridHeightPx = twipsToPixels(gridHeightTw);
+        return gridHeightPx * (spacing.value / 240);
+      }
+      // WPS formula (app-ready-common line 79637):
+      //   240 (single): height = maxCharHeight
+      //   Other: height = maxCharHeight + baseHeight * (value/240 - 1)
+      // When baseHeight is provided and differs from naturalHeight (line has inline images),
+      // the extra spacing is applied only to text height, not image height.
+      if (baseHeight !== undefined && baseHeight < naturalHeight) {
+        if (spacing.value === 240) return naturalHeight;
+        return naturalHeight + baseHeight * (spacing.value / 240 - 1);
+      }
+      const multiplier = spacing.value / 240;
+      return naturalHeight * multiplier;
+    }
+    case "exact": {
+      return twipsToPixels(spacing.value);
+    }
+    case "atLeast": {
+      const minHeightPx = twipsToPixels(spacing.value);
+      return Math.max(naturalHeight, minHeightPx);
+    }
+    default:
+      return naturalHeight * 1.15;
+  }
+}
+
+/**
+ * Snap a line height to grid units.
+ * WPS updateChannelByAlignGrid (app-ready-common line 79650):
+ *   r = ceil(height / gridHeightPx); return gridHeightPx * r
+ */
+export function snapToGrid(height: number, gridHeightTw: number): number {
+  if (gridHeightTw <= 0) return height;
+  const gridHeightPx = twipsToPixels(gridHeightTw);
+  if (gridHeightPx <= 0) return height;
+  const r = Math.ceil(height / gridHeightPx);
+  return gridHeightPx * r;
+}
+
+/**
+ * Resolve vertAlignMode string from textAlign papx value.
+ * WPS (module 64899): auto/0 → "alphabetic" (non-transposed), explicit → "top"/"middle"/"bottom"/"alphabetic".
+ */
+function resolveVertAlignMode(textAlign: number): string {
+  switch (textAlign) {
+    case 1: return "top";
+    case 2: return "middle";
+    case 3: return "bottom";
+    case 4: return "alphabetic";
+    default: return "alphabetic"; // 0 = auto → "alphabetic" for non-transposed
+  }
+}
+
+/**
+ * Determine baseline alignment mode from line spacing rule and textAlign.
+ *
+ * WPS Web SDK logic (app-ready-common lines 79575-79640):
+ *   - exact: Fixed variants based on vertAlignMode (default → FixedBottom)
+ *   - atLeast: always MinBottom
+ *   - auto (web mode): always Middle
+ *   - no spacing + bNeedSetAlign: Fixed variants based on vertAlignMode
+ */
+export function getBaselineAlign(
+  spacing: WpsLineSpacing | undefined | null,
+  textAlign: number = 0,
+): BaselineAlign {
+  const vam = resolveVertAlignMode(textAlign);
+
+  if (!spacing) {
+    // No spacing defined — WPS sets initial align then getChannelAlignByVertAlign overrides to Fixed
+    return vam === "middle" ? BaselineAlign.FixedMiddle
+      : vam === "top" ? BaselineAlign.FixedTop
+      : BaselineAlign.FixedBottom;
+  }
+
+  switch (spacing.rule) {
+    case "auto":
+      // WPS Web mode: always Middle (line 79637: window.APP.isWebMode() override)
+      return BaselineAlign.Middle;
+
+    case "exact":
+      // WPS getChannelAlignByVertAlign (line 79616): Fixed variants based on vertAlignMode
+      return vam === "middle" ? BaselineAlign.FixedMiddle
+        : vam === "top" ? BaselineAlign.FixedTop
+        : BaselineAlign.FixedBottom;
+
+    case "atLeast":
+      // WPS (line 79628): always MinBottom
+      return BaselineAlign.MinBottom;
+
+    default:
+      return BaselineAlign.Middle;
+  }
+}
+
+/**
+ * Calculate baseline position within a line.
+ * Matches WPS calcBaseLinePos (doc_viewupdater lines 2222-2254).
+ *
+ * @param align - Baseline alignment mode
+ * @param lineHeight - Total line height (CSS px)
+ * @param maxAscent - Maximum ascent of chars in line (CSS px)
+ * @param maxDescent - Maximum descent of chars in line (CSS px)
+ * @returns Baseline offset from line top (CSS px)
+ */
+export function calcBaselinePos(
+  align: BaselineAlign,
+  lineHeight: number,
+  maxAscent: number,
+  maxDescent: number,
+): number {
+  const charHeight = maxAscent + maxDescent;
+
+  switch (align) {
+    case BaselineAlign.Top:
+      return maxAscent;
+
+    case BaselineAlign.Middle:
+      return maxAscent + 0.5 * (lineHeight - charHeight);
+
+    case BaselineAlign.Bottom:
+      return maxAscent + 0.8 * (lineHeight - charHeight);
+
+    case BaselineAlign.FixedTop:
+      return 0.2 * lineHeight;
+
+    case BaselineAlign.FixedMiddle:
+      return 0.5 * lineHeight;
+
+    case BaselineAlign.FixedBottom:
+      return 0.8 * lineHeight;
+
+    case BaselineAlign.MinBottom:
+      return maxAscent + (lineHeight - charHeight);
+
+    default:
+      return maxAscent;
+  }
+}
+
+/**
+ * Legacy compatibility: returns extra height to add.
  */
 export function resolveLineSpacing(
   spacing: WpsLineSpacing | undefined | null,
   naturalHeight: number,
 ): number {
-  if (!spacing) {
-    // Default: single spacing (no extra height, but Word adds ~15% leading)
-    return Math.round(naturalHeight * 0.15);
-  }
-
-  switch (spacing.rule) {
-    case "auto": {
-      // Value is in 240ths of a line. 240 = single, 360 = 1.5, 480 = double
-      const multiplier = spacing.value / 240;
-      const targetHeight = naturalHeight * multiplier;
-      return Math.max(0, targetHeight - naturalHeight);
-    }
-
-    case "exact": {
-      // Fixed height in twips — the line height IS this value
-      return Math.max(0, spacing.value - naturalHeight);
-    }
-
-    case "atLeast": {
-      // Minimum height in twips — use natural height if larger
-      if (spacing.value > naturalHeight) {
-        return spacing.value - naturalHeight;
-      }
-      return 0;
-    }
-
-    default:
-      return Math.round(naturalHeight * 0.15);
-  }
+  const targetHeight = resolveLineHeight(spacing, naturalHeight);
+  return Math.max(0, targetHeight - naturalHeight);
 }

@@ -1,5 +1,6 @@
 import type { SectionIR, UnsupportedNodeIR } from "../../ir/document";
 import { childElements, findChild } from "../../xml/node-cursor";
+import { readStringAttribute } from "../../xml/values";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
 import {
   buildUnsupportedNode,
@@ -19,6 +20,7 @@ export interface DocumentPartIR {
   partName: string;
   sections: SectionIR[];
   unsupportedNodes: UnsupportedNodeIR[];
+  backgroundColor?: string;
 }
 
 export function readDocumentPart(
@@ -41,7 +43,7 @@ export function readDocumentPart(
 
   for (const child of childElements(body)) {
     if (child.localName === "sectPr") {
-      currentProperties = mergeSectionProperties(currentProperties, readSectionProperties(child));
+      currentProperties = mergeSectionProperties(currentProperties, readSectionProperties(child, options.colorScheme));
       continue;
     }
 
@@ -89,9 +91,25 @@ export function readDocumentPart(
 
   options.callback?.leaveDocument(options.sourcePart);
 
+  // Parse background color: <w:background w:color="RRGGBB" w:themeColor="..." w:themeTint="..."/>
+  const bgEl = findChild(root, "background");
+  let bgColor = bgEl ? readStringAttribute(bgEl, "color") : undefined;
+  if (bgEl && options.colorScheme) {
+    const tc = readStringAttribute(bgEl, "themeColor");
+    if (tc) {
+      // Import resolveThemeColor from shared.ts is not available here,
+      // but we can do a simple lookup via the colorScheme + themeColorNameMap
+      const themeMap: Record<string, string> = { text1: "dk1", background1: "lt1", text2: "dk2", background2: "lt2" };
+      const mapped = themeMap[tc] ?? tc;
+      const resolved = options.colorScheme[mapped];
+      if (resolved) bgColor = resolved.startsWith("#") ? resolved.slice(1) : resolved;
+    }
+  }
+
   return {
     partName: options.sourcePart,
     sections,
     unsupportedNodes,
+    backgroundColor: bgColor && bgColor !== "auto" ? `#${bgColor}` : undefined,
   };
 }

@@ -1,7 +1,7 @@
-import type { StyleDefinitionIR } from "../../ir/document";
+import type { BorderDefIR, StyleDefinitionIR, TableStyleDefaultsIR, TableStylePropertyIR } from "../../ir/document";
 import { childElements, findChild, findChildren } from "../../xml/node-cursor";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
-import { readStringAttribute } from "../../xml/values";
+import { readIntegerAttribute, readStringAttribute } from "../../xml/values";
 
 export interface StylesReaderOptions {
   xmlParser?: XmlParser;
@@ -72,6 +72,98 @@ function resolveStyleInheritance(styles: StyleDefinitionIR[]): StyleDefinitionIR
   return styles.map(resolveStyle);
 }
 
+// ---------------------------------------------------------------------------
+// Table style conditional formatting (w:tblStylePr)
+// ---------------------------------------------------------------------------
+
+function readBorderDef(node: ReturnType<typeof findChild>): BorderDefIR | undefined {
+  if (!node) return undefined;
+  const val = readStringAttribute(node, "val");
+  if (!val || val === "none" || val === "nil") return undefined;
+  return {
+    type: val,
+    color: readStringAttribute(node, "color"),
+    size: readIntegerAttribute(node, "sz"),
+    space: readIntegerAttribute(node, "space"),
+  };
+}
+
+function readTblStylePrList(styleNode: ReturnType<typeof findChild>): TableStylePropertyIR[] | undefined {
+  const prNodes = findChildren(styleNode!, "tblStylePr");
+  if (prNodes.length === 0) return undefined;
+
+  return prNodes.map((prNode) => {
+    const entry: TableStylePropertyIR = {
+      type: readStringAttribute(prNode, "type") ?? "",
+    };
+
+    // Cell properties (tcPr) — shading & borders
+    const tcPr = findChild(prNode, "tcPr");
+    if (tcPr) {
+      const shd = findChild(tcPr, "shd");
+      if (shd) {
+        const fill = readStringAttribute(shd, "fill");
+        if (fill && fill !== "auto") {
+          entry.cellShading = fill.startsWith("#") ? fill : `#${fill}`;
+        }
+      }
+      const tcBorders = findChild(tcPr, "tcBorders");
+      if (tcBorders) {
+        entry.cellBorderTop = readBorderDef(findChild(tcBorders, "top"));
+        entry.cellBorderBottom = readBorderDef(findChild(tcBorders, "bottom"));
+        entry.cellBorderLeft = readBorderDef(findChild(tcBorders, "left")) ?? readBorderDef(findChild(tcBorders, "start"));
+        entry.cellBorderRight = readBorderDef(findChild(tcBorders, "right")) ?? readBorderDef(findChild(tcBorders, "end"));
+        entry.cellBorderInsideH = readBorderDef(findChild(tcBorders, "insideH"));
+        entry.cellBorderInsideV = readBorderDef(findChild(tcBorders, "insideV"));
+      }
+    }
+
+    // Run properties (rPr) and paragraph properties (pPr)
+    entry.runProperties = readPropertyMap(findChild(prNode, "rPr"));
+    entry.paragraphProperties = readPropertyMap(findChild(prNode, "pPr"));
+
+    return entry;
+  });
+}
+
+function readTableStyleDefaults(styleNode: ReturnType<typeof findChild>): TableStyleDefaultsIR | undefined {
+  const tblPr = findChild(styleNode!, "tblPr");
+  if (!tblPr) return undefined;
+
+  const result: TableStyleDefaultsIR = {};
+  let hasAny = false;
+
+  // Borders from tblBorders
+  const tblBorders = findChild(tblPr, "tblBorders");
+  if (tblBorders) {
+    result.borderTop = readBorderDef(findChild(tblBorders, "top"));
+    result.borderBottom = readBorderDef(findChild(tblBorders, "bottom"));
+    result.borderLeft = readBorderDef(findChild(tblBorders, "left")) ?? readBorderDef(findChild(tblBorders, "start"));
+    result.borderRight = readBorderDef(findChild(tblBorders, "right")) ?? readBorderDef(findChild(tblBorders, "end"));
+    result.borderInsideH = readBorderDef(findChild(tblBorders, "insideH"));
+    result.borderInsideV = readBorderDef(findChild(tblBorders, "insideV"));
+    if (result.borderTop || result.borderBottom || result.borderLeft || result.borderRight ||
+        result.borderInsideH || result.borderInsideV) {
+      hasAny = true;
+    }
+  }
+
+  // Default cell margins from tblCellMar
+  const tblCellMar = findChild(tblPr, "tblCellMar");
+  if (tblCellMar) {
+    result.cellMarginTop = readIntegerAttribute(findChild(tblCellMar, "top"), "w");
+    result.cellMarginBottom = readIntegerAttribute(findChild(tblCellMar, "bottom"), "w");
+    result.cellMarginLeft = readIntegerAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
+    result.cellMarginRight = readIntegerAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
+    if (result.cellMarginTop !== undefined || result.cellMarginBottom !== undefined ||
+        result.cellMarginLeft !== undefined || result.cellMarginRight !== undefined) {
+      hasAny = true;
+    }
+  }
+
+  return hasAny ? result : undefined;
+}
+
 export function readStylesPart(
   xml: string,
   options: StylesReaderOptions = {},
@@ -83,9 +175,10 @@ export function readStylesPart(
       if (!id) {
         return null;
       }
-      return {
+      const styleType = readStringAttribute(styleNode, "type");
+      const result: StyleDefinitionIR = {
         id,
-        type: readStringAttribute(styleNode, "type"),
+        type: styleType,
         name: readStringAttribute(findChild(styleNode, "name"), "val"),
         basedOn: readStringAttribute(findChild(styleNode, "basedOn"), "val"),
         next: readStringAttribute(findChild(styleNode, "next"), "val"),
@@ -93,6 +186,12 @@ export function readStylesPart(
         paragraphProperties: readPropertyMap(findChild(styleNode, "pPr")),
         runProperties: readPropertyMap(findChild(styleNode, "rPr")),
       };
+      // Parse conditional formatting and table-level defaults for table styles
+      if (styleType === "table") {
+        result.tblStyleProperties = readTblStylePrList(styleNode);
+        result.tableDefaults = readTableStyleDefaults(styleNode);
+      }
+      return result;
     })
     .filter((style): style is StyleDefinitionIR => style !== null);
 

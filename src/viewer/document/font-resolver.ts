@@ -14,7 +14,9 @@ import type { WpsTheme, WpsThemeFontLanguage } from "../../ooxml/wps/types";
 const DEFAULT_LATIN = "Calibri";
 const DEFAULT_EA = "宋体";
 const DEFAULT_CS = "Arial";
-const FALLBACK = "sans-serif";
+const FALLBACK_LATIN = "sans-serif";
+const FALLBACK_EA = "SimSun, 宋体, STSong, Songti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";
+const FALLBACK_CS = "Arial, sans-serif";
 
 /**
  * Determine if a character code falls in the CJK range.
@@ -81,17 +83,17 @@ export function resolveFontFamily(
   _themeFontLang: WpsThemeFontLanguage | undefined,
 ): string {
   if (isCJK(charCode)) {
-    return pickFont(eastAsiaFont, getThemeFont("eastAsia", theme), DEFAULT_EA);
+    return pickFont(eastAsiaFont, getThemeFont("eastAsia", theme), DEFAULT_EA, FALLBACK_EA);
   }
   if (isComplexScript(charCode)) {
-    return pickFont(complexFont, getThemeFont("cs", theme), DEFAULT_CS);
+    return pickFont(complexFont, getThemeFont("cs", theme), DEFAULT_CS, FALLBACK_CS);
   }
   // Latin / ASCII / default
-  return pickFont(asciiFont, getThemeFont("latin", theme), DEFAULT_LATIN);
+  return pickFont(asciiFont, getThemeFont("latin", theme), DEFAULT_LATIN, FALLBACK_LATIN);
 }
 
-function pickFont(direct: string | undefined, themeFont: string | undefined, defaultFont: string): string {
-  if (direct && direct.length > 0) return `${direct}, ${FALLBACK}`;
-  if (themeFont && themeFont.length > 0) return `${themeFont}, ${FALLBACK}`;
-  return `${defaultFont}, ${FALLBACK}`;
+function pickFont(direct: string | undefined, themeFont: string | undefined, defaultFont: string, fallback: string): string {
+  if (direct && direct.length > 0) return `${direct}, ${fallback}`;
+  if (themeFont && themeFont.length > 0) return `${themeFont}, ${fallback}`;
+  return `${defaultFont}, ${fallback}`;
 }

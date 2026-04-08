@@ -1,23 +1,69 @@
 /**
- * Line breaking algorithm.
+ * Line breaking algorithm — matches WPS PackUpdater.
  *
- * Given a text range and available width, produces a single LayoutLine
- * by consuming characters until the line is full.
- *
- * Inspired by the WPS PackUpdater state machine but simplified for read-only rendering:
- *   - Word wrap at word boundaries and CJK character boundaries
- *   - Basic CJK punctuation rules (no break before closing, no break after opening)
- *   - No incremental relayout, no lookaheads, no compression (Phase 2)
+ * All coordinates and widths in CSS pixels (twips / 15).
+ * Document-level values (indents, spacing, tab stops) are converted from twips at use.
  */
 
 import type { LayoutDocument } from "../document/layout-document";
 import type { PropertyResolver } from "../document/property-resolver";
-import type { FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont } from "../types";
+import type { CombineZone, FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont, RubyAnnotation } from "../types";
+import { twipsToPixels } from "../types";
+import bidiFactory from "bidi-js";
 
-// Characters that should not start a line (CJK closing punctuation)
-const NO_START_CHARS = new Set("!),.:;?]}、。〉》」』】〕〗〙〛！），．：；？｝）".split(""));
-// Characters that should not end a line (CJK opening punctuation)
-const NO_END_CHARS = new Set("([{〈《「『【〔〖〘〚（｛（".split(""));
+// Initialize bidi-js singleton (factory returns reusable instance)
+const bidi = bidiFactory();
+
+/**
+ * WPS kinsoku / line break rules (app-ready-common lines 14588-14656).
+ *
+ * typoIsLineBreakBefore(charCode, ctx):
+ *   if (settings.noLineBreakBefore) return indexOf(char) > -1
+ *   else return isTailPunc(charCode)
+ *
+ * typoIsLineBreakAfter(charCode, ctx):
+ *   if (settings.noLineBreakAfter) return indexOf(char) > -1
+ *   else return isHeadPunc(charCode)
+ *
+ * isTailPunc: chars that should NOT start a new line (closing punct)
+ * isHeadPunc: chars that should NOT end a line (opening punct)
+ */
+
+// WPS isTailPunc (line 14598) — chars that should NOT start a new line
+// "!%),.:;>?]}..." + full-width variants + CJK punctuation
+const TAIL_PUNC_STR = "!%),.:;>?]}\u00A2\u00A8\u00B0\u00B7\u02C7\u02C9\u2015\u2016\u2019\u201D\u2026\u2030\u2032\u2033\u203A\u2103\u2236\u3001\u3002\u3003\u3005\u3009\u300B\u300D\u300F\u3011\u3015\u3017\u301E\uFE36\uFE3A\uFE3E\uFE40\uFE44\uFE5A\uFE5C\uFE5E\uFF01\uFF02\uFF05\uFF07\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF40\uFF5C\uFF5D\uFF5E\uFFE0";
+const TAIL_PUNC = new Set(TAIL_PUNC_STR.split(""));
+
+// WPS isHeadPunc (line 14593) — chars that should NOT end a line
+const HEAD_PUNC_STR = "$([{\u00A3\u00A5\u00B7\u2018\u201C\u3008\u300A\u300C\u300E\u3010\u3014\u3016\u301D\uFE59\uFE5B\uFE5D\uFF04\uFF08\uFF0E\uFF3B\uFF5B\uFFE1\uFFE5";
+const HEAD_PUNC = new Set(HEAD_PUNC_STR.split(""));
+
+// WPS isHangPunc (app-ready-common line 14608):
+// Language-specific hanging punctuation sets:
+//   JPN: ",.!),:;?]}、，。"
+//   KOR: ",.!),:;?]}，"
+//   CHS: FE11 → ",.!),:;?]}", else → includes more CJK closing punct
+//   Default (FELineBreak11=true): ",.!),:;?]}"
+// We use the union of common CJK hanging punct across all EA languages.
+const DEFAULT_HANG_PUNC_STR = ",.!),.:;?]}\u3001\uFF0C\u3002";  // + 、，。
+const DEFAULT_HANG_PUNC = new Set(DEFAULT_HANG_PUNC_STR.split(""));
+
+// WPS isHeadCompressPunc (app-ready-common line 14640):
+// Opening CJK punctuation that can be compressed to half-width at line start.
+// '\u2018\u201C\u3008\u300A\u300C\u300E\u3010\u3014\u3016\uFF08\uFF3B\uFF5B
+const HEAD_COMPRESS_PUNC = new Set([
+  "\u2018", "\u201C", "\u3008", "\u300A", "\u300C", "\u300E",
+  "\u3010", "\u3014", "\u3016", "\uFF08", "\uFF3B", "\uFF5B",
+]);
+
+// WPS isTailCompressPunc (app-ready-common line 14645):
+// Closing CJK punctuation that can be compressed to half-width at line end.
+const TAIL_COMPRESS_PUNC = new Set([
+  "\u00B7", "\u2019", "\u201D", "\u2236", "\u3001", "\u3002",
+  "\u3003", "\u3009", "\u300B", "\u300D", "\u300F", "\u3011",
+  "\u3015", "\u3017", "\uFF01", "\uFF5D", "\uFF3D", "\uFF07",
+  "\uFF09", "\uFF0C", "\uFF0E", "\uFF1A", "\uFF1B",
+]);
 
 const PARA_MARK = "\r";
 const TAB = "\t";
@@ -26,23 +72,17 @@ const FIELD_BEGIN = "\x13";
 const FIELD_SEP = "\x14";
 const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
+const PAGE_BREAK_CHAR = "\x0B";
 
-/**
- * Check if a character is a word separator (space, punctuation, etc.)
- */
 function isWordSeparator(code: number): boolean {
   if (code === 0x20 || code === 0x09 || code === 0x0D || code === 0x0A) return true;
-  // Common punctuation
-  if (code >= 0x21 && code <= 0x2F) return true;  // !"#$%&'()*+,-./
-  if (code >= 0x3A && code <= 0x40) return true;  // :;<=>?@
-  if (code >= 0x5B && code <= 0x60) return true;  // [\]^_`
-  if (code >= 0x7B && code <= 0x7E) return true;  // {|}~
+  if (code >= 0x21 && code <= 0x2F) return true;
+  if (code >= 0x3A && code <= 0x40) return true;
+  if (code >= 0x5B && code <= 0x60) return true;
+  if (code >= 0x7B && code <= 0x7E) return true;
   return false;
 }
 
-/**
- * Check if character is CJK (can break after)
- */
 function isCJKChar(code: number): boolean {
   return (
     (code >= 0x2E80 && code <= 0x9FFF) ||
@@ -54,11 +94,70 @@ function isCJKChar(code: number): boolean {
   );
 }
 
+/**
+ * Apply CJK 15% leading to font metrics.
+ * WPS (app-ready-common line 28010): for CJK fonts, leading = 0.15 * (tmAscent + tmDescent).
+ * WPS rounds in font-unit space (Math.floor(leading + 0.5)) where the error is negligible.
+ * We must NOT round in CSS px space (would cause ~0.5px/line error at small font sizes).
+ * Leading is added to BOTH ascent and descent (total height grows by 2×leading).
+ */
+function applyCJKLeading(
+  ascent: number, descent: number,
+): { ascent: number; descent: number } {
+  const leading = 0.15 * (ascent + descent);
+  return { ascent: ascent + leading, descent: descent + leading };
+}
+
+/**
+ * Check if a font is a CJK font based on its name.
+ * WPS textHeightMeasurer applies CJK 15% leading based on the FONT being CJK,
+ * not the character. This matters for paragraph marks (\r) which are ASCII but
+ * may use a CJK font (e.g. 仿宋_GB2312 in the ASCII slot).
+ */
+// WPS module 9f1c: English-named CJK fonts (subset of WPS CJKSupported set)
+const CJK_ENGLISH_FONTS = new Set([
+  "SimSun", "SimHei", "FangSong", "KaiTi", "NSimSun",
+  "FangSong_GB2312", "KaiTi_GB2312",
+  "Microsoft YaHei", "Microsoft YaHei UI", "Microsoft JhengHei",
+  "MingLiU", "PMingLiU", "MingLiU_HKSCS",
+  "MS Mincho", "MS PMincho", "MS Gothic", "MS PGothic", "MS UI Gothic",
+  "Malgun Gothic", "BatangChe", "DFKai-SB",
+  "STSong", "STHeiti", "STKaiti", "STFangsong", "STHupo",
+  "Arial Unicode MS", "Yu Gothic", "Yu Mincho", "Meiryo",
+  "Hiragino Sans GB", "PingFang SC", "Apple LiGothic", "Apple LiSung",
+  "Noto Sans CJK SC", "Noto Sans CJK TC", "Noto Sans CJK JP", "Noto Sans CJK KR",
+  "Noto Serif CJK SC", "Noto Serif CJK TC", "Noto Serif CJK JP", "Noto Serif CJK KR",
+  "Source Han Sans CN", "Source Han Serif CN",
+]);
+// WPS module 9f1c: CJK name fragments for partial matching
+const CJK_NAME_FRAGMENTS = ["仿宋", "楷体", "黑体", "华文", "汉仪", "简体", "繁体", "宋体"];
+
+function isCJKFont(fontFamily: string): boolean {
+  // Extract primary font name (before comma fallback chain)
+  const name = (fontFamily.split(",")[0] ?? "").replace(/'/g, "").trim();
+  if (!name) return false;
+  // Check by first character (CJK Unicode range)
+  const code = name.charCodeAt(0);
+  if (
+    (code >= 0x4E00 && code <= 0x9FFF) ||  // CJK Unified Ideographs (Chinese)
+    (code >= 0x3040 && code <= 0x30FF) ||  // Hiragana + Katakana (Japanese)
+    (code >= 0xAC00 && code <= 0xD7AF) ||  // Hangul Syllables (Korean)
+    (code >= 0x3400 && code <= 0x4DBF)     // CJK Extension A
+  ) return true;
+  // Check English-named CJK fonts (WPS CJKSupported set)
+  if (CJK_ENGLISH_FONTS.has(name)) return true;
+  // Check CJK name fragments (WPS partial match)
+  for (const frag of CJK_NAME_FRAGMENTS) {
+    if (name.includes(frag)) return true;
+  }
+  return false;
+}
+
 export interface LineBreakResult {
   line: LayoutLine;
-  nextPos: number;        // position to start next line
-  isParaEnd: boolean;     // true if line ends at paragraph mark
-  isPageBreak: boolean;   // true if paragraph has pageBreakBefore
+  nextPos: number;
+  isParaEnd: boolean;
+  isPageBreak: boolean;
 }
 
 export class LineBreaker {
@@ -69,100 +168,160 @@ export class LineBreaker {
   ) {}
 
   /**
-   * Break one line of text starting at `startPos` within `availableWidth` (twips).
-   * Returns the line and the position where the next line should start.
+   * Break one line of text.
+   * All parameters and return values in CSS px.
    */
   breakLine(
     startPos: number,
     endPos: number,
-    availableWidth: number,
-    lineTop: number,
-    contentLeft: number,
+    availableWidth: number,   // CSS px
+    lineTop: number,          // CSS px
+    contentLeft: number,      // CSS px
     isFirstLineInPara: boolean,
     papx: import("../document/property-resolver").ResolvedPapx,
+    gridCharWidthPx: number = 0,  // character grid width (CSS px), 0 = no char grid
   ): LineBreakResult {
     const text = this.doc.text;
     const glyphs: LayoutGlyph[] = [];
+    // Track original (uncompressed) widths to prevent compounding compression.
+    // WPS minWidth ensures glyphs never compress below their floor (50% for punc, 75% for CJK).
+    const origWidths: number[] = [];
 
-    // Calculate indentation
-    let leftIndent = papx.leftIndent;
-    let rightIndent = papx.rightIndent;
-    let firstLineIndent = isFirstLineInPara ? papx.firstLineIndent : 0;
+    // Convert indentation from twips to CSS px
+    // WPS updateRectByIndent (line 1046): bidi swaps left↔right indent
+    const isRTL = papx.bidi;
+    const leftIndent = twipsToPixels(isRTL ? papx.rightIndent : papx.leftIndent);
+    const rightIndent = twipsToPixels(isRTL ? papx.leftIndent : papx.rightIndent);
+    const firstLineIndent = isFirstLineInPara ? twipsToPixels(papx.firstLineIndent) : 0;
 
-    const lineLeft = contentLeft + leftIndent + (firstLineIndent > 0 ? firstLineIndent : 0);
     const hangingIndent = firstLineIndent < 0 ? -firstLineIndent : 0;
-    const effectiveLeft = contentLeft + leftIndent - hangingIndent;
-    const effectiveWidth = availableWidth - leftIndent - rightIndent -
-      (firstLineIndent > 0 ? firstLineIndent : 0) + hangingIndent;
+    const positiveIndent = firstLineIndent > 0 ? firstLineIndent : 0;
+    const effectiveLeft = contentLeft + leftIndent + positiveIndent - hangingIndent;
+    const effectiveWidth = availableWidth - leftIndent - rightIndent - positiveIndent + hangingIndent;
 
     let currentX = 0;
     let pos = startPos;
-    let lastBreakPos = -1;       // last valid break position
-    let lastBreakX = 0;          // X at last break position
-    let lastBreakGlyphCount = 0; // glyph count at last break
+    let lastBreakPos = -1;
+    let lastBreakGlyphCount = 0;
     let maxAscent = 0;
     let maxDescent = 0;
+    // WPS baseHeight tracking: text-only height (excludes inline images/embeds).
+    // Used in auto spacing: height = maxCharHeight + baseHeight * (spacing/240 - 1)
+    let textMaxAscent = 0;
+    let textMaxDescent = 0;
+    let hasInlineImage = false;
     let isParaEnd = false;
-    let inFieldCode = false;     // inside field instruction (between \x13 and \x14 or \x15)
+    let inFieldCode = false;
+    // CJK auto-spacing: 0=unknown, 1=CJK, 2=Latin, 3=Digit
+    let prevCharType = 0;
+    // Two-Lines-In-One zones
+    let combineZones: CombineZone[] | undefined;
+    let nextCombineZoneId = 1;
+    // Ruby (phonetic guide) annotations
+    let rubyAnnotations: RubyAnnotation[] | undefined;
+    const doAutoSpaceDE = papx.autoSpaceDE;
+    const doAutoSpaceDn = papx.autoSpaceDn;
+
+    // Paragraph-level CJK layout flags (WPS papx defaults: kinsoku=true, overflowPunct=true, wordWrap=false)
+    // WPS (line 1849): bidi disables hanging punct and overflow punct
+    const useKinsoku = papx.kinsoku;
+    const useOverflowPunct = isRTL ? false : papx.overflowPunct;
+    const allowWordWrap = papx.wordWrap;
+
+    // Tab width in CSS px
+    const tabWidthPx = twipsToPixels(this.doc.settings.defaultTabWidth ?? 420);
+
+    // Kinsoku line break char sets (resolved from settings or defaults)
+    const noStartChars = useKinsoku ? this.getNoStartChars() : new Set<string>();
+    const noEndChars = useKinsoku ? this.getNoEndChars() : new Set<string>();
 
     while (pos < endPos) {
       const char = text[pos]!;
       const code = char.charCodeAt(0);
 
-      // Paragraph mark — end of line
-      if (char === PARA_MARK) {
+      if (char === PARA_MARK || char === "\x07") {
+        // \r = paragraph end, \x07 = cell-end mark (both terminate a paragraph)
+        // WPS: paragraph mark's chpx determines empty line height
+        if (maxAscent === 0 && maxDescent === 0) {
+          const paraMarkChpx = this.resolver.resolveChpx(pos);
+          let pmMetrics = this.measurer.getFontMetrics(paraMarkChpx.font);
+          // WPS applies CJK leading based on FONT being CJK, not character.
+          // Para mark \r is ASCII but may use a CJK font (e.g. 仿宋_GB2312).
+          if (isCJKFont(paraMarkChpx.font.family)) {
+            pmMetrics = applyCJKLeading(pmMetrics.ascent, pmMetrics.descent);
+          }
+          maxAscent = pmMetrics.ascent;
+          maxDescent = pmMetrics.descent;
+        }
         isParaEnd = true;
         pos++;
         break;
       }
 
-      // Field characters — skip field codes, show field results
-      if (char === FIELD_BEGIN) {
-        inFieldCode = true;
+      // Soft line break: \n from <w:br/> → end current line, continue paragraph
+      if (char === "\n") {
         pos++;
-        continue;
-      }
-      if (char === FIELD_SEP) {
-        inFieldCode = false;
-        pos++;
-        continue;
-      }
-      if (char === FIELD_END) {
-        inFieldCode = false;
-        pos++;
-        continue;
-      }
-      if (inFieldCode) {
-        pos++;
-        continue;
+        break;
       }
 
-      // Object placeholder (inline images, etc.) — treat as fixed-width
+      // Manual page break: \x0B within paragraph text → end line + force new page
+      if (char === PAGE_BREAK_CHAR) {
+        // Use paragraph mark formatting for empty lines
+        if (maxAscent === 0 && maxDescent === 0) {
+          const pbChpx = this.resolver.resolveChpx(pos);
+          let pbm = this.measurer.getFontMetrics(pbChpx.font);
+          if (isCJKFont(pbChpx.font.family)) {
+            pbm = applyCJKLeading(pbm.ascent, pbm.descent);
+          }
+          maxAscent = pbm.ascent;
+          maxDescent = pbm.descent;
+        }
+        pos++;
+        const lh = maxAscent + maxDescent;
+        const pbLine: LayoutLine = {
+          range: { begin: startPos, end: pos },
+          rect: { left: effectiveLeft, top: lineTop, width: effectiveWidth, height: lh },
+          baseline: maxAscent, ascent: maxAscent, descent: maxDescent,
+          glyphs, isParaFirst: isFirstLineInPara, isParaLast: false,
+          alignment: papx.alignMode, beforeSpace: 0, afterSpace: 0,
+          firstLineIndentPx: firstLineIndent,
+          baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
+        };
+        return { line: pbLine, nextPos: pos, isParaEnd: false, isPageBreak: true };
+      }
+
+      // Field characters
+      if (char === FIELD_BEGIN) { inFieldCode = true; pos++; continue; }
+      if (char === FIELD_SEP) { inFieldCode = false; pos++; continue; }
+      if (char === FIELD_END) { inFieldCode = false; pos++; continue; }
+      if (inFieldCode) { pos++; continue; }
+
+      // Inline objects (images, drawings)
       if (char === OBJECT_CHAR) {
-        // Check for inline anchor at this position
         const anchors = this.doc.getInlineAnchorsInRange(pos, pos + 1);
         if (anchors.length > 0) {
           const anchor = anchors[0]!;
           const t2d = anchor.shapeData?.transform2D;
           if (t2d) {
-            const widthTwips = Math.round((t2d.extentCx ?? 0) / 635);
-            const heightTwips = Math.round((t2d.extentCy ?? 0) / 635);
-            if (currentX + widthTwips > effectiveWidth && glyphs.length > 0) {
-              // Doesn't fit — break before image
-              break;
-            }
-            // We record the glyph but rendering will handle it as an image
+            const widthPx = twipsToPixels(Math.round((t2d.extentCx ?? 0) / 635));
+            const heightPx = twipsToPixels(Math.round((t2d.extentCy ?? 0) / 635));
+            if (currentX + widthPx > effectiveWidth && glyphs.length > 0) break;
             glyphs.push({
-              position: pos,
-              char: OBJECT_CHAR,
-              x: currentX,
-              width: widthTwips,
-              font: { family: "sans-serif", sizePt: 12, bold: false, italic: false },
+              position: pos, char: OBJECT_CHAR,
+              x: currentX, width: widthPx,
+              font: { family: "sans-serif", sizePx: 12, bold: false, italic: false },
               color: "#000000",
+              isInlineObject: true,
+              objectWidth: widthPx,
+              objectHeight: heightPx,
+              imageDataUrl: anchor.shapeData?.imageDataUrl,
             });
-            if (heightTwips * 0.8 > maxAscent) maxAscent = heightTwips * 0.8;
-            if (heightTwips * 0.2 > maxDescent) maxDescent = heightTwips * 0.2;
-            currentX += widthTwips;
+            origWidths.push(widthPx);
+            // WPS processEmbedDrawing: default (bottom) alignment → ascent=height, descent=0
+            if (heightPx > maxAscent) maxAscent = heightPx;
+            hasInlineImage = true;
+            // descent stays 0 for bottom-aligned inline images
+            currentX += widthPx;
             pos++;
             continue;
           }
@@ -173,119 +332,506 @@ export class LineBreaker {
 
       // Resolve character properties
       const resolved = this.resolver.resolveChpx(pos);
+      if (resolved.vanish) { pos++; continue; }
 
-      // Skip hidden text
-      if (resolved.vanish) {
-        pos++;
-        continue;
-      }
-
-      const font = resolved.font;
-
-      // Measure character
-      let charWidth: number;
-      if (char === TAB) {
-        // Tab: advance to next default tab stop (every 420 twips ≈ 0.29in)
-        const tabWidth = this.doc.settings.defaultTabWidth ?? 420;
-        const tabPos = Math.ceil((currentX + 1) / tabWidth) * tabWidth;
-        charWidth = tabPos - currentX;
-      } else {
-        charWidth = this.measurer.measureChar(char, font);
-        // Apply character spacing
-        if (resolved.spacing) {
-          charWidth += resolved.spacing;
+      // Two-Lines-In-One: collect the entire combine zone as one atomic unit
+      if (resolved.combine) {
+        const zoneResult = this.measureCombineZone(pos, endPos);
+        if (zoneResult) {
+          const zoneWidth = zoneResult.totalWidth;
+          if (currentX + zoneWidth > effectiveWidth && glyphs.length > 0) {
+            // Zone doesn't fit — break before it
+            if (lastBreakPos > startPos) {
+              glyphs.length = lastBreakGlyphCount;
+              pos = lastBreakPos;
+            }
+            break;
+          }
+          // Assign zone ID
+          const zoneId = nextCombineZoneId++;
+          const zone: CombineZone = {
+            id: zoneId,
+            x: currentX,
+            width: zoneResult.totalWidth,
+            firstLine: zoneResult.firstLine,
+            secondLine: zoneResult.secondLine,
+            leftBracket: zoneResult.leftBracket,
+            rightBracket: zoneResult.rightBracket,
+            bracketFont: zoneResult.bracketFont,
+          };
+          if (!combineZones) combineZones = [];
+          combineZones.push(zone);
+          // Emit placeholder glyphs for each char in the zone (for range tracking)
+          for (let ci = 0; ci < zoneResult.charCount; ci++) {
+            const ch = text[pos + ci]!;
+            const zw = ci === 0 ? zoneWidth : 0;
+            glyphs.push({
+              position: pos + ci, char: ch,
+              x: currentX, width: zw,
+              font: zoneResult.firstLine.font,
+              color: zoneResult.firstLine.color,
+              combineZoneId: zoneId,
+              combineSubLine: ci < zoneResult.firstLineLen ? 0 : 1,
+            });
+            origWidths.push(zw);
+          }
+          // Update line metrics: zone height = firstLineHeight + secondLineHeight
+          const zoneAscent = zoneResult.zoneHeight * 0.75;
+          const zoneDescent = zoneResult.zoneHeight * 0.25;
+          if (zoneAscent > maxAscent) maxAscent = zoneAscent;
+          if (zoneDescent > maxDescent) maxDescent = zoneDescent;
+          if (zoneAscent > textMaxAscent) textMaxAscent = zoneAscent;
+          if (zoneDescent > textMaxDescent) textMaxDescent = zoneDescent;
+          currentX += zoneWidth;
+          pos += zoneResult.charCount;
+          lastBreakPos = pos;
+          lastBreakGlyphCount = glyphs.length;
+          continue;
         }
       }
 
-      // Update font metrics
-      const metrics = this.measurer.getFontMetrics(font);
+      let font = resolved.font;
+
+      // WPS superscript/subscript: font size *= 0.6
+      const scriptPos = resolved.scriptPos;
+      if (scriptPos === 1 || scriptPos === 2) {
+        font = { ...font, sizePx: font.sizePx * 0.6 };
+      }
+
+      // Symbol character substitution (WPS: special + symbol_char/symbol_fontname)
+      // w:sym replaces the text character with a symbol from a specific font.
+      let displayChar = char;
+      if (resolved.symbolChar) {
+        const symCode = parseInt(resolved.symbolChar, 16);
+        if (!isNaN(symCode) && symCode > 0) {
+          displayChar = String.fromCharCode(symCode);
+        }
+        if (resolved.symbolFontFamily) {
+          font = { ...font, family: resolved.symbolFontFamily };
+        }
+      }
+
+      // Caps/SmallCaps transform
+      if (resolved.caps && char >= "a" && char <= "z") {
+        displayChar = char.toUpperCase();
+      } else if (resolved.smallCaps && char >= "a" && char <= "z") {
+        displayChar = char.toUpperCase();
+        // SmallCaps: use uppercase at smaller size
+        font = { ...font, sizePx: font.sizePx * 0.8 };
+      }
+
+      // Measure character (measurer returns CSS px)
+      let charWidth: number;
+      let tabLeader: number | undefined;
+      let tabStopType: number | undefined;
+      let tabStopX: number | undefined;
+      if (char === TAB) {
+        // Check for absolute position tab (pTab) from chpx
+        const rawChpx = this.doc.getChpxAt(pos);
+        const pTabAlign = rawChpx.pTabAlignment;
+
+        let tabTargetX = -1;
+        if (pTabAlign !== undefined && pTabAlign > 0) {
+          // Absolute position tab: positions relative to page margins
+          // alignment: 1=left, 2=center, 3=right
+          // relativeTo: 0=margin (content area), 1=indent
+          tabLeader = rawChpx.pTabLeader;
+          if (pTabAlign === 2) {
+            // Center: tab at center of content area
+            tabTargetX = availableWidth / 2;
+            tabStopType = 1;  // center
+          } else if (pTabAlign === 3) {
+            // Right: tab at right margin
+            tabTargetX = availableWidth;
+            tabStopType = 2;  // right
+          } else {
+            // Left: tab at left edge
+            tabTargetX = 0;
+            tabStopType = 0;
+          }
+        } else {
+          // Look up tab stops from raw papx for position & leader
+          const rawPapx = this.doc.getPapxAt(pos);
+          const stops = rawPapx.tabStops?.stops;
+          if (stops) {
+            for (const stop of stops) {
+              const stopPx = twipsToPixels(stop.pos);
+              if (stopPx > currentX + 0.5) {
+                tabTargetX = stopPx;
+                tabLeader = stop.leadType;
+                tabStopType = stop.type;  // 0=left, 1=center, 2=right, 3=decimal
+                break;
+              }
+            }
+          }
+        }
+        if (tabTargetX < 0) {
+          tabTargetX = Math.ceil((currentX + 1) / tabWidthPx) * tabWidthPx;
+        }
+        tabStopX = tabTargetX;
+        // For non-left tab stops (center/right/decimal), use width=0 during layout.
+        // adjustNonLeftTabs() will position the segment correctly post-layout.
+        // This prevents overflow-triggered line breaks from splitting text that
+        // should remain on the same line (e.g., right-aligned pTab in headers).
+        if (tabStopType !== undefined && tabStopType !== 0) {
+          charWidth = 0;
+        } else {
+          charWidth = tabTargetX - currentX;
+        }
+      } else {
+        charWidth = this.measurer.measureChar(displayChar, font);
+        // WPS measurement order (app-ready-common line 29043):
+        // charScaleMeasurer runs BEFORE charSpacingMeasurer.
+        // Scale multiplies width first, then spacing is added as flat amount.
+        // Character scale (WPS charScaleMeasurer)
+        if (resolved.characterScale && resolved.characterScale !== 100) {
+          charWidth *= resolved.characterScale / 100;
+        }
+        // Character spacing (twips → px) (WPS charSpacingMeasurer)
+        if (resolved.spacing) {
+          charWidth += twipsToPixels(resolved.spacing);
+        }
+        // Character grid snapping (WPS charAndLineGridSpacingMeasurer, app-ready-common line 28768)
+        // When gridMode=charAndLine (1), adds grid width to each character width.
+        // CJK chars get full grid width, Latin chars get half grid width (bDiffSBMB).
+        if (gridCharWidthPx > 0) {
+          const isCJKGridChar = isCJKChar(code);
+          charWidth += isCJKGridChar ? gridCharWidthPx : gridCharWidthPx * 0.5;
+        }
+        // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
+        // Head compress: first char on line, if topline_punct enabled
+        // WPS: lineHeaderWidth *= 0.5 → half-width at line start
+        if (glyphs.length === 0 && papx.topLinePunct && HEAD_COMPRESS_PUNC.has(char)) {
+          charWidth = charWidth * 0.5;
+        }
+        // Adjacent punctuation kerning (WPS adjPuncMeasurer kerning path):
+        // When two CJK punctuation chars are adjacent (e.g., ）（ or 。「), the second
+        // one is compressed to half-width. WPS only does this when bKerningPunc is true
+        // and kerning is enabled. We simplify by always applying to adjacent punc pairs.
+        if (glyphs.length > 0) {
+          const prevChar = glyphs[glyphs.length - 1]!.char;
+          const isPrevPunc = HEAD_COMPRESS_PUNC.has(prevChar) || TAIL_COMPRESS_PUNC.has(prevChar);
+          if (isPrevPunc && HEAD_COMPRESS_PUNC.has(char)) {
+            // Head punc preceded by punc → compress current to half-width
+            charWidth = charWidth * 0.5;
+          } else if (isPrevPunc && TAIL_COMPRESS_PUNC.has(char)) {
+            // Tail punc preceded by punc → compress current to half-width
+            charWidth = charWidth * 0.5;
+          }
+        }
+      }
+
+      // CJK auto-spacing: gap at CJK↔Latin/digit boundaries
+      // WPS asiaAnsiGapMeasurer (app-ready-common line 28405-28449):
+      //   autoSpaceDE (bAdjAsiaAnsiSpace): gap at CJK↔Alpha boundaries
+      //   autoSpaceDn (bAdjAsiaNumSpace): gap at CJK↔Digit boundaries
+      // Gap size: fontSize / getAdjCalcFactor() ≈ fontSize/4 (25%) for typical fonts
+      if (char !== TAB && char !== SPACE) {
+        const curIsCJK = isCJKChar(code);
+        const curIsDigit = code >= 0x30 && code <= 0x39;
+        // OOXML autoSpaceDE = "Latin and East Asian" — Latin means alphabetic only (A-Z, a-z),
+        // NOT symbols/punctuation like * / ( ). WPS CC_Ansi classification is font-based;
+        // our simplified check uses Unicode ranges for Latin letters.
+        const curIsLatin = (code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A);
+        // 1=CJK, 2=Latin, 3=Digit, 0=other
+        const curCharType = curIsCJK ? 1 : curIsLatin ? 2 : curIsDigit ? 3 : 0;
+        if (prevCharType !== 0 && curCharType !== 0 && prevCharType !== curCharType) {
+          const prevIsCJK = prevCharType === 1;
+          const curIsCJKChar = curCharType === 1;
+          // CJK↔Alpha boundary (autoSpaceDE)
+          const isAlphaBoundary = (prevIsCJK && curCharType === 2) || (curIsCJKChar && prevCharType === 2);
+          // CJK↔Digit boundary (autoSpaceDn)
+          const isDigitBoundary = (prevIsCJK && curCharType === 3) || (curIsCJKChar && prevCharType === 3);
+          if ((doAutoSpaceDE && isAlphaBoundary) || (doAutoSpaceDn && isDigitBoundary)) {
+            const autoGap = font.sizePx * 0.25;
+            currentX += autoGap;
+          }
+        }
+        if (curCharType !== 0) prevCharType = curCharType;
+      }
+
+      // Font metrics (measurer returns CSS px)
+      // WPS (line 28010): CJK fonts get 15% leading added to ascent and descent
+      let metrics = this.measurer.getFontMetrics(font);
+      if (isCJKChar(code)) {
+        metrics = applyCJKLeading(metrics.ascent, metrics.descent);
+      }
+      // WPS calcGlyphMeasure (line 48374): CJK font descent × 1.03616 in non-coreTypo mode
+      if (isCJKFont(font.family)) {
+        metrics = { ascent: metrics.ascent, descent: metrics.descent * 1.03616 };
+      }
       if (metrics.ascent > maxAscent) maxAscent = metrics.ascent;
       if (metrics.descent > maxDescent) maxDescent = metrics.descent;
+      // Track text-only metrics for baseHeight (WPS: strong char height)
+      if (metrics.ascent > textMaxAscent) textMaxAscent = metrics.ascent;
+      if (metrics.descent > textMaxDescent) textMaxDescent = metrics.descent;
+
+      // WPS processSpace (doc_viewupdater line 2885): spaces are allowed to
+      // exceed the line end without triggering a break. The break only happens
+      // when a non-space character exceeds. This is critical for correct Latin
+      // text line-breaking where trailing spaces should not cause line breaks.
+      // WPS (line 2892): RTL disables space overflow (isRTL → s=false).
+      const isSpaceOrTab = char === SPACE || char === TAB;
+      const canSpaceExceed = isSpaceOrTab && !isRTL;
 
       // Check if character fits
-      if (currentX + charWidth > effectiveWidth && glyphs.length > 0) {
-        // Line is full — try to break at last valid break position
-        if (lastBreakPos > startPos) {
-          // Trim glyphs back to break point
-          glyphs.length = lastBreakGlyphCount;
-          pos = lastBreakPos;
+      if (currentX + charWidth > effectiveWidth && glyphs.length > 0 && !canSpaceExceed) {
+        // WPS line compression on overflow (doc_viewupdater He.doCompress, line 2415):
+        // Three priority tiers: spaces → CJK punctuation → other chars.
+        // Each tier is compressed proportionally before falling through to the next.
+        const overflowAmount = currentX + charWidth - effectiveWidth;
+
+        // Classify current char's compressibility
+        let curCharSavings = 0;
+        let curCharTier: 0 | 1 | 2 | -1 = -1; // 0=space, 1=punct, 2=other
+        if (TAIL_COMPRESS_PUNC.has(char) || HEAD_COMPRESS_PUNC.has(char)) {
+          curCharSavings = charWidth * 0.5;
+          curCharTier = 1;
+        }
+
+        // Scan existing glyphs and classify into 3 tiers (WPS calcInitSpacing, line 2341)
+        // Use ORIGINAL widths to compute min floors, preventing compounding compression.
+        // WPS tracks minWidth per glyph: punc min = 50% original, CJK min = 75% original.
+        let spaceMax = 0, puncMax = 0;
+        for (let gi = 0; gi < glyphs.length; gi++) {
+          const g = glyphs[gi]!;
+          const gc = g.char;
+          const ow = origWidths[gi]!;
+          if (gc === SPACE) {
+            // Spaces: full width is compressible (minWidth ≈ 0)
+            spaceMax += g.width;
+          } else if (TAIL_COMPRESS_PUNC.has(gc) || HEAD_COMPRESS_PUNC.has(gc)) {
+            // CJK punct: can compress to half of ORIGINAL width
+            const minW = ow * 0.5;
+            puncMax += Math.max(0, g.width - minW);
+          }
+          // WPS calcInitSpacing for other CJK: leftComSpace = (fontWidth - width) / 2
+          // Since CJK chars are ~1em wide (measuredWidth ≈ fontSize), this is near zero.
+          // Non-CJK Latin chars: slight excess above their metrics, but also negligible.
+          // So "other" tier contributes essentially zero compression in WPS.
+        }
+        // Add current char's contribution to its tier
+        if (curCharTier === 1) puncMax += curCharSavings;
+        const totalAvailable = spaceMax + puncMax;
+
+        if (totalAvailable >= overflowAmount) {
+          // Distribute compression across tiers in priority order (WPS doCompress)
+          let remaining = overflowAmount;
+          const spaceCompress = Math.min(remaining, spaceMax);
+          remaining -= spaceCompress;
+          const puncCompress = Math.min(remaining, puncMax);
+
+          // Apply compression to existing glyphs (bounded by original-width floors)
+          let xOffset = 0;
+          for (let gi = 0; gi < glyphs.length; gi++) {
+            const g = glyphs[gi]!;
+            g.x -= xOffset;
+            const gc = g.char;
+            const ow = origWidths[gi]!;
+            if (gc === SPACE && spaceMax > 0 && spaceCompress > 0) {
+              const save = g.width * (spaceCompress / spaceMax);
+              g.width -= save;
+              xOffset += save;
+            } else if ((TAIL_COMPRESS_PUNC.has(gc) || HEAD_COMPRESS_PUNC.has(gc)) && puncMax > 0 && puncCompress > 0) {
+              const avail = Math.max(0, g.width - ow * 0.5);
+              const save = avail * (puncCompress / puncMax);
+              g.width -= save;
+              xOffset += save;
+            }
+          }
+          currentX -= xOffset;
+          // Compress current char if applicable
+          if (curCharTier === 1 && puncMax > 0 && puncCompress > 0) {
+            charWidth -= curCharSavings * (puncCompress / puncMax);
+          }
+        }
+        // Re-check if character now fits after compression
+        if (currentX + charWidth > effectiveWidth) {
+          // WPS hanging punctuation (app-ready-common isHangPunc, line 14608):
+          // Allow certain punctuation to extend past the right margin.
+          // Controlled by papx.overflowPunct (default: true = allow hanging).
+          if (useOverflowPunct && DEFAULT_HANG_PUNC.has(char)) {
+            // Include this char but break after it
+            glyphs.push({
+              position: pos, char: displayChar,
+              x: currentX, width: charWidth,
+              font, color: resolved.color,
+              underline: resolved.underline,
+              underlineType: resolved.underlineType,
+              underlineColor: resolved.underlineColor,
+              strike: resolved.strike,
+              doubleStrike: resolved.doubleStrike,
+              bold: resolved.font.bold,
+              italic: resolved.font.italic,
+              highlightColor: resolved.highlightColor,
+              shadingColor: resolved.shadingColor,
+              shadingPattern: resolved.shadingTexture !== undefined
+                ? { texture: resolved.shadingTexture, back: resolved.shadingColor ?? "#ffffff", fill: resolved.shadingBackColor ?? "#000000" }
+                : undefined,
+              scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+              caps: resolved.caps || undefined,
+              smallCaps: resolved.smallCaps || undefined,
+              characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
+              emphasisType: resolved.emphasisType || undefined,
+              eastAsiaLanguage: resolved.eastAsiaLanguage,
+              shadow: resolved.shadow || undefined,
+              outLine: resolved.outLine || undefined,
+              emboss: resolved.emboss || undefined,
+              imprint: resolved.imprint || undefined,
+              revisionType: resolved.revisionType || undefined,
+              revisionAuthor: resolved.revisionAuthor || undefined,
+              charBorderType: resolved.borderType || undefined,
+              charBorderColor: resolved.borderColor || undefined,
+              charBorderSize: resolved.borderSize || undefined,
+              verticalShift: resolved.position ? -(resolved.position / 15) : undefined,
+              tabLeader: tabLeader || undefined,
+            });
+            origWidths.push(charWidth);
+            currentX += charWidth;
+            pos++;
+            break;
+          }
+          if (lastBreakPos > startPos) {
+            glyphs.length = lastBreakGlyphCount;
+            origWidths.length = lastBreakGlyphCount;
+            pos = lastBreakPos;
+            break;
+          }
           break;
         }
-        // No valid break point — break here (emergency break)
-        break;
+        // Compression succeeded — fall through to normal glyph processing
       }
 
-      // Record glyph
       glyphs.push({
-        position: pos,
-        char,
-        x: currentX,
-        width: charWidth,
-        font,
-        color: resolved.color,
+        position: pos, char: displayChar,
+        x: currentX, width: charWidth,
+        font, color: resolved.color,
         underline: resolved.underline,
-        strike: resolved.strike || resolved.doubleStrike,
+        underlineType: resolved.underlineType,
+        underlineColor: resolved.underlineColor,
+        strike: resolved.strike,
+        doubleStrike: resolved.doubleStrike,
         bold: resolved.font.bold,
         italic: resolved.font.italic,
+        highlightColor: resolved.highlightColor,
+        shadingColor: resolved.shadingColor,
+        scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+        caps: resolved.caps || undefined,
+        smallCaps: resolved.smallCaps || undefined,
+        characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
+        emphasisType: resolved.emphasisType || undefined,
+        eastAsiaLanguage: resolved.eastAsiaLanguage,
+        shadow: resolved.shadow || undefined,
+        outLine: resolved.outLine || undefined,
+        emboss: resolved.emboss || undefined,
+        imprint: resolved.imprint || undefined,
+        revisionType: resolved.revisionType || undefined,
+        revisionAuthor: resolved.revisionAuthor || undefined,
+        charBorderType: resolved.borderType || undefined,
+        charBorderColor: resolved.borderColor || undefined,
+        charBorderSize: resolved.borderSize || undefined,
+        verticalShift: resolved.position ? -(resolved.position / 15) : undefined,
+        tabLeader: tabLeader || undefined,
+        tabStopType: tabStopType,
+        tabStopX: tabStopX,
+        rubyText: resolved.rubyData?.rubyText,
+        rubyFontFamily: resolved.rubyData?.rubyFontFamily,
+        rubyFontSizePx: resolved.rubyData?.rubyFontSizePx,
+        rubyAlignment: resolved.rubyData?.alignment,
       });
+      origWidths.push(charWidth);
       currentX += charWidth;
       pos++;
 
-      // Update break opportunities
+      // Break opportunities — WPS kinsoku rules
       if (char === SPACE || char === TAB) {
         lastBreakPos = pos;
-        lastBreakX = currentX;
         lastBreakGlyphCount = glyphs.length;
-      } else if (isCJKChar(code)) {
-        // Can break after CJK characters (unless next char is no-start)
+      } else if (isCJKChar(code) || isWordSeparator(code)) {
+        // Check next char: don't break if next char can't start a line (isTailPunc)
         const nextChar = pos < endPos ? text[pos]! : "";
-        if (!NO_START_CHARS.has(nextChar)) {
+        const nextIsNoStart = noStartChars.has(nextChar);
+        // Check current char: don't break after opening punctuation (isHeadPunc)
+        const curIsNoEnd = noEndChars.has(char);
+
+        if (!nextIsNoStart && !curIsNoEnd) {
           lastBreakPos = pos;
-          lastBreakX = currentX;
           lastBreakGlyphCount = glyphs.length;
         }
-      } else if (isWordSeparator(code) && !NO_START_CHARS.has(char)) {
+      } else if (allowWordWrap && code > 0x20 && code < 0x7F) {
+        // wordWrap=true: allow Latin text to break mid-word (WPS bWordWrap)
         lastBreakPos = pos;
-        lastBreakX = currentX;
         lastBreakGlyphCount = glyphs.length;
-      }
-      // Check if previous char was CJK and current is not a no-start char
-      if (pos >= startPos + 2) {
-        const prevCode = text.charCodeAt(pos - 2);
-        if (isCJKChar(prevCode) && !NO_END_CHARS.has(char)) {
-          // Already handled above
-        }
       }
     }
 
-    // If no characters were consumed and we're not at paragraph end,
-    // force at least one character
+    // Force at least one character
     if (glyphs.length === 0 && !isParaEnd && pos < endPos) {
       const char = text[pos]!;
       const resolved = this.resolver.resolveChpx(pos);
       const font = resolved.font;
       const w = this.measurer.measureChar(char, font);
-      const metrics = this.measurer.getFontMetrics(font);
+      let metrics = this.measurer.getFontMetrics(font);
+      if (isCJKChar(char.charCodeAt(0))) {
+        metrics = applyCJKLeading(metrics.ascent, metrics.descent);
+      }
       glyphs.push({
-        position: pos,
-        char,
-        x: 0,
-        width: w,
-        font,
-        color: resolved.color,
+        position: pos, char,
+        x: 0, width: w,
+        font, color: resolved.color,
       });
+      origWidths.push(w);
       maxAscent = metrics.ascent;
       maxDescent = metrics.descent;
       pos++;
     }
 
-    // Ensure minimum line height
+    // Default line height for empty lines — use paragraph mark formatting
     if (maxAscent === 0 && maxDescent === 0) {
-      // Empty line — use default font metrics
-      const defaultFont: ResolvedFont = { family: "Calibri, sans-serif", sizePt: 10, bold: false, italic: false };
-      const metrics = this.measurer.getFontMetrics(defaultFont);
-      maxAscent = metrics.ascent;
-      maxDescent = metrics.descent;
+      const paraMarkPos = Math.max(startPos, pos - 1);
+      const emptyChpx = this.resolver.resolveChpx(paraMarkPos);
+      let emptyMetrics = this.measurer.getFontMetrics(emptyChpx.font);
+      if (isCJKFont(emptyChpx.font.family)) {
+        emptyMetrics = applyCJKLeading(emptyMetrics.ascent, emptyMetrics.descent);
+      }
+      maxAscent = emptyMetrics.ascent;
+      maxDescent = emptyMetrics.descent;
+    }
+
+    // Collect ruby annotations from glyphs
+    for (let gi = 0; gi < glyphs.length; gi++) {
+      const g = glyphs[gi]!;
+      if (g.rubyText) {
+        // Find the span of base text covered by this ruby annotation
+        // The rubyData is on the first char of the base span
+        let baseWidth = g.width;
+        const rubyBaseLen = this.resolver.resolveChpx(g.position).rubyData?.baseTextLen ?? 1;
+        for (let j = gi + 1; j < gi + rubyBaseLen && j < glyphs.length; j++) {
+          baseWidth += glyphs[j]!.width;
+        }
+        if (!rubyAnnotations) rubyAnnotations = [];
+        rubyAnnotations.push({
+          text: g.rubyText,
+          x: g.x,
+          baseWidth,
+          fontFamily: g.rubyFontFamily ?? g.font.family,
+          fontSizePx: g.rubyFontSizePx ?? g.font.sizePx * 0.5,
+          color: g.color,
+          alignment: g.rubyAlignment ?? 1,
+        });
+      }
+    }
+
+    // Post-adjust center/right/decimal tab stops
+    // WPS: center tab → text after tab is centered at stop position
+    //       right tab  → text after tab ends at stop position
+    //       decimal tab → align decimal point at stop position
+    this.adjustNonLeftTabs(glyphs);
+
+    // Bidi reordering: compute embedding levels and visually reorder glyph positions.
+    // WPS __calcBidiLevelForPara (app-ready-common line 80943) + orderByBidiLevel (line 95751).
+    if (glyphs.length > 0) {
+      this.applyBidiReorder(glyphs, isRTL);
     }
 
     const lineHeight = maxAscent + maxDescent;
@@ -307,13 +853,319 @@ export class LineBreaker {
       alignment: papx.alignMode,
       beforeSpace: 0,
       afterSpace: 0,
+      firstLineIndentPx: firstLineIndent,
+      combineZones,
+      rubyAnnotations,
+      isRTL: isRTL || undefined,
+      baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
     };
 
+    return { line, nextPos: pos, isParaEnd, isPageBreak: false };
+  }
+
+  /**
+   * Adjust positions of glyphs between non-left tab stops.
+   * For center tabs (type=1): text is centered at the stop position.
+   * For right tabs (type=2): text ends at the stop position.
+   * For decimal tabs (type=3): decimal point aligns at the stop position.
+   */
+  private adjustNonLeftTabs(glyphs: LayoutGlyph[]): void {
+    for (let i = 0; i < glyphs.length; i++) {
+      const g = glyphs[i]!;
+      if (g.char !== TAB || !g.tabStopType || g.tabStopType === 0) continue;
+
+      const stopX = g.tabStopX ?? 0;
+      const type = g.tabStopType;
+
+      // Find the range of glyphs after this tab (until next tab or end)
+      const segStart = i + 1;
+      let segEnd = glyphs.length;
+      for (let j = segStart; j < glyphs.length; j++) {
+        if (glyphs[j]!.char === TAB) {
+          segEnd = j;
+          break;
+        }
+      }
+      if (segStart >= segEnd) continue;
+
+      // Compute width of text in this segment
+      const firstGlyph = glyphs[segStart]!;
+      const lastGlyph = glyphs[segEnd - 1]!;
+      const segWidth = (lastGlyph.x + lastGlyph.width) - firstGlyph.x;
+
+      let shift = 0;
+      if (type === 1) {
+        // Center: text centered at stop position
+        shift = stopX - firstGlyph.x - segWidth / 2;
+      } else if (type === 2) {
+        // Right: text ends at stop position
+        shift = stopX - firstGlyph.x - segWidth;
+      } else if (type === 3) {
+        // Decimal: find decimal point, align it at stop position
+        let decimalX = firstGlyph.x + segWidth; // default: align end (like right)
+        for (let j = segStart; j < segEnd; j++) {
+          if (glyphs[j]!.char === "." || glyphs[j]!.char === ",") {
+            decimalX = glyphs[j]!.x;
+            break;
+          }
+        }
+        shift = stopX - decimalX;
+      }
+
+      if (Math.abs(shift) < 0.01) continue;
+
+      // Adjust tab glyph width and shift segment glyphs
+      g.width += shift;
+      if (g.width < 0) g.width = 0;
+      for (let j = segStart; j < segEnd; j++) {
+        glyphs[j]!.x += shift;
+      }
+    }
+  }
+
+  /**
+   * Apply Unicode Bidirectional Algorithm to reorder glyph visual positions.
+   *
+   * WPS uses its own bidi implementation (__calcBidiLevelForPara, line 80943)
+   * that computes per-glyph bidi levels, then orderByBidiLevel (line 95751)
+   * applies the L2 rule: reverse runs at each level from max down to 1.
+   *
+   * We use bidi-js which implements the full UBA (UAX #9).
+   *
+   * For RTL base direction, after bidi reordering the glyphs' X positions
+   * are mirrored: the first visual glyph starts at the right margin.
+   */
+  private applyBidiReorder(glyphs: LayoutGlyph[], isRTL: boolean): void {
+    // Build the string from glyphs for bidi analysis
+    const chars = glyphs.map(g => g.char).join("");
+    if (chars.length === 0) return;
+
+    const baseDir = isRTL ? "rtl" as const : "ltr" as const;
+    const embeddingResult = bidi.getEmbeddingLevels(chars, baseDir);
+    const levels = embeddingResult.levels;
+
+    // Check if any reordering is needed (any level > 0 for LTR, or mixed levels for RTL)
+    let maxLevel = 0;
+    let hasReorder = false;
+    for (let i = 0; i < levels.length; i++) {
+      const lvl = levels[i]!;
+      if (lvl > maxLevel) maxLevel = lvl;
+      if (lvl > 0) hasReorder = true;
+    }
+
+    // For LTR paragraphs with no RTL chars, nothing to do
+    if (!isRTL && !hasReorder) return;
+
+    // Store bidi level on each glyph (used by renderer for direction attribute)
+    for (let i = 0; i < glyphs.length; i++) {
+      glyphs[i]!.bidiLevel = levels[i]!;
+    }
+
+    // Apply mirrored characters (brackets swap: ( ↔ ), [ ↔ ], etc.)
+    // WPS (line 80919): getBidiMirror for odd-level (RTL) chars
+    const mirrorMap = bidi.getMirroredCharactersMap(chars, levels);
+    if (mirrorMap.size > 0) {
+      for (const [idx, mirroredChar] of mirrorMap) {
+        glyphs[idx]!.char = mirroredChar;
+      }
+    }
+
+    // Get visual reorder indices from bidi-js
+    const reorderedIndices = bidi.getReorderedIndices(chars, embeddingResult);
+
+    // Reorder glyph positions: assign new X positions based on visual order.
+    // We keep glyphs in logical order (for text rendering) but reassign X positions
+    // so they appear in visual order.
+    //
+    // reorderedIndices[visualPos] = logicalIndex
+    // So reorderedIndices tells us: at visual position `v`, render logical glyph `reorderedIndices[v]`.
+
+    // Collect widths in logical order
+    const widths = glyphs.map(g => g.width);
+
+    // Build visual-order X positions:
+    // Walk visual positions left-to-right, accumulate X, assign to logical glyphs
+    let x = 0;
+    for (let v = 0; v < reorderedIndices.length; v++) {
+      const logIdx = reorderedIndices[v]!;
+      glyphs[logIdx]!.x = x;
+      x += widths[logIdx]!;
+    }
+  }
+
+  /**
+   * Get the "no line break before" character set.
+   * WPS typoIsLineBreakBefore: if settings.noLineBreakBefore is set, use it;
+   * otherwise use default TAIL_PUNC set (chars that should not start a line).
+   */
+  private getNoStartChars(): Set<string> {
+    const custom = this.doc.settings.noLineBreakBefore;
+    if (custom) return new Set(custom.split(""));
+    return TAIL_PUNC;
+  }
+
+  /**
+   * Get the "no line break after" character set.
+   * WPS typoIsLineBreakAfter: if settings.noLineBreakAfter is set, use it;
+   * otherwise use default HEAD_PUNC set (chars that should not end a line).
+   */
+  private getNoEndChars(): Set<string> {
+    const custom = this.doc.settings.noLineBreakAfter;
+    if (custom) return new Set(custom.split(""));
+    return HEAD_PUNC;
+  }
+
+  /**
+   * Measure a Two-Lines-In-One combine zone starting at `pos`.
+   * WPS updateZone logic (doc_viewupdater line 8438):
+   *   1. Collect all consecutive chars with combine=true
+   *   2. Measure total text width, split at midpoint
+   *   3. Return two sub-lines with width = max(line1, line2)
+   */
+  private measureCombineZone(pos: number, endPos: number): {
+    charCount: number;
+    firstLineLen: number;
+    totalWidth: number;
+    zoneHeight: number;
+    firstLine: { chars: string[]; xPositions: number[]; font: ResolvedFont; color: string };
+    secondLine?: { chars: string[]; xPositions: number[]; font: ResolvedFont; color: string };
+    leftBracket?: string;
+    rightBracket?: string;
+    bracketFont?: ResolvedFont;
+  } | null {
+    const text = this.doc.text;
+    // Collect all consecutive chars with combine=true
+    const chars: string[] = [];
+    const widths: number[] = [];
+    let zoneEnd = pos;
+    let font: ResolvedFont | null = null;
+    let color = "#000000";
+    let brackets = 0;
+    while (zoneEnd < endPos) {
+      const ch = text[zoneEnd]!;
+      if (ch === "\r" || ch === "\n") break;
+      const r = this.resolver.resolveChpx(zoneEnd);
+      if (!r.combine) break;
+      if (!font) {
+        font = r.font;
+        color = r.color;
+        brackets = r.combineBrackets;
+      }
+      const w = this.measurer.measureChar(ch, r.font);
+      chars.push(ch);
+      widths.push(w);
+      zoneEnd++;
+    }
+    if (chars.length === 0 || !font) return null;
+
+    // Total text width
+    let totalTextWidth = 0;
+    for (const w of widths) totalTextWidth += w;
+
+    // WPS splits at the midpoint: find optimal split position
+    const halfWidth = totalTextWidth / 2;
+    let accum = 0;
+    let splitIdx = chars.length; // default: all on first line (one-line case)
+    for (let i = 0; i < chars.length; i++) {
+      accum += widths[i]!;
+      if (accum >= halfWidth) {
+        // WPS: if closer to include this char or not
+        const withoutThis = accum - widths[i]!;
+        splitIdx = (halfWidth - withoutThis < accum - halfWidth) ? i : i + 1;
+        break;
+      }
+    }
+
+    // If split is at boundary (0 or len), render as one line
+    if (splitIdx <= 0 || splitIdx >= chars.length) {
+      // One line only
+      let x = 0;
+      const xPositions: number[] = [];
+      for (let i = 0; i < chars.length; i++) {
+        xPositions.push(x);
+        x += widths[i]!;
+      }
+      const lineWidth = x;
+      // Bracket sizing: for one-line case, WPS halves bracket size
+      const bracketInfo = this.resolveCombineBrackets(brackets, font, true);
+      const bracketWidth = bracketInfo ? bracketInfo.width : 0;
+      const metrics = this.measurer.getFontMetrics(font);
+      return {
+        charCount: chars.length,
+        firstLineLen: chars.length,
+        totalWidth: lineWidth + bracketWidth * ((bracketInfo?.left ? 1 : 0) + (bracketInfo?.right ? 1 : 0)),
+        zoneHeight: metrics.ascent + metrics.descent,
+        firstLine: { chars, xPositions, font, color },
+        leftBracket: bracketInfo?.left,
+        rightBracket: bracketInfo?.right,
+        bracketFont: bracketInfo?.font,
+      };
+    }
+
+    // Two lines: build sub-line positions
+    const firstChars = chars.slice(0, splitIdx);
+    const secondChars = chars.slice(splitIdx);
+    const firstWidths = widths.slice(0, splitIdx);
+    const secondWidths = widths.slice(splitIdx);
+
+    let x1 = 0;
+    const xPos1: number[] = [];
+    for (let i = 0; i < firstChars.length; i++) {
+      xPos1.push(x1);
+      x1 += firstWidths[i]!;
+    }
+    let x2 = 0;
+    const xPos2: number[] = [];
+    for (let i = 0; i < secondChars.length; i++) {
+      xPos2.push(x2);
+      x2 += secondWidths[i]!;
+    }
+
+    const maxLineWidth = Math.max(x1, x2);
+    // Center the narrower sub-line
+    if (x1 < maxLineWidth) {
+      const offset = (maxLineWidth - x1) / 2;
+      for (let i = 0; i < xPos1.length; i++) xPos1[i] = xPos1[i]! + offset;
+    }
+    if (x2 < maxLineWidth) {
+      const offset = (maxLineWidth - x2) / 2;
+      for (let i = 0; i < xPos2.length; i++) xPos2[i] = xPos2[i]! + offset;
+    }
+
+    const bracketInfo = this.resolveCombineBrackets(brackets, font, false);
+    const bracketWidth = bracketInfo ? bracketInfo.width : 0;
+    const metrics = this.measurer.getFontMetrics(font);
+    const subLineHeight = metrics.ascent + metrics.descent;
+
     return {
-      line,
-      nextPos: pos,
-      isParaEnd,
-      isPageBreak: false,
+      charCount: chars.length,
+      firstLineLen: splitIdx,
+      totalWidth: maxLineWidth + bracketWidth * ((bracketInfo?.left ? 1 : 0) + (bracketInfo?.right ? 1 : 0)),
+      zoneHeight: subLineHeight * 2,
+      firstLine: { chars: firstChars, xPositions: xPos1, font, color },
+      secondLine: { chars: secondChars, xPositions: xPos2, font, color },
+      leftBracket: bracketInfo?.left,
+      rightBracket: bracketInfo?.right,
+      bracketFont: bracketInfo?.font,
     };
+  }
+
+  /**
+   * WPS getBracket (doc_viewupdater line 8827):
+   * brackets 1-4 → "()[]<>{}", index = 2*(brackets-1)+(isLeft?0:1)
+   * For one-line case: bracket font is halved (WPS _updateBracketsForOneLine).
+   */
+  private resolveCombineBrackets(brackets: number, font: ResolvedFont, isOneLine: boolean): {
+    left?: string; right?: string; width: number; font: ResolvedFont;
+  } | null {
+    if (brackets < 1 || brackets > 4) return null;
+    const BRACKET_CHARS = "()[]<>{}";
+    const left = BRACKET_CHARS[2 * (brackets - 1)]!;
+    const right = BRACKET_CHARS[2 * (brackets - 1) + 1]!;
+    const bracketFont: ResolvedFont = isOneLine
+      ? { ...font, sizePx: font.sizePx / 2 }
+      : font;
+    const w = this.measurer.measureChar(left, bracketFont);
+    return { left, right, width: w, font: bracketFont };
   }
 }
