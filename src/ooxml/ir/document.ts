@@ -303,6 +303,11 @@ export interface DrawingIR {
   wrapPolygonPoints?: DrawingWrapPointIR[];
   /** Base64 data URL of the embedded image (resolved from relationshipId). */
   imageDataUrl?: string;
+  /** VML image washout/lightness adjustments (0-1 fixed-point fractions). */
+  imageAdjust?: {
+    gain?: number;
+    blacklevel?: number;
+  };
   /** Textbox content blocks (from wps:txbx > w:txbxContent). */
   textboxBlocks?: BlockIR[];
   /** Textbox body properties (from wps:bodyPr). */
@@ -641,6 +646,7 @@ export interface SettingsDefinitionIR {
   zoomPercent?: number;
   defaultTabStopTwip?: number;
   evenAndOddHeaders?: boolean;
+  mirrorMargins?: boolean;
   trackRevisions?: boolean;
   gutterAtTop?: boolean;
   raw: Record<string, string | number | boolean>;

@@ -188,6 +188,46 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
   });
 });
 
+test("convertDocumentIRToWps preserves field instruction text for PAGE switch formatting", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "1",
+            runs: [
+              { kind: "run", text: "", fieldCharType: "begin" },
+              { kind: "run", text: "", fieldInstruction: " PAGE \\* roman \\* MERGEFORMAT " },
+              { kind: "run", text: "", fieldCharType: "separate" },
+              { kind: "run", text: "1" },
+              { kind: "run", text: "", fieldCharType: "end" },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const field = wpsOutput.document.rangeClasses.field[0];
+
+  expect(field?.fieldType).toBe("PAGE");
+  expect(field?.instruction).toBe("PAGE \\* roman \\* MERGEFORMAT");
+});
+
 test("convertDocumentIRToWps recursively flattens nested group shapes and preserves textbox metadata", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

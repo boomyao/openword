@@ -474,6 +474,7 @@ export interface WpsFieldRange {
   pos: number;
   len: number;
   fieldType?: string;
+  instruction?: string;
   separatorOffset?: number;
   data?: unknown;
 }
@@ -529,6 +530,11 @@ export interface WpsShapeData {
   fontRefColor?: string;
   /** Image crop rectangle (percentages 0-100000). */
   cropRect?: WpsSrcRect;
+  /** VML image washout/lightness adjustments (0-1 fixed-point fractions). */
+  imageAdjust?: {
+    gain?: number;
+    blacklevel?: number;
+  };
 }
 
 /** Crop rectangle: percentages from each edge (0-100000, where 100000 = 100%). */
@@ -611,6 +617,7 @@ export interface WpsSettings {
   defaultTabWidth?: number;
   compatibilityMode?: number;    // 14 = Word 2010+
   gutterPos?: number;
+  mirrorMargins?: boolean;
   justificationMode?: number;
   kerningPuncType?: number;
   farEastLineBreakLevel?: number;

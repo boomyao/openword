@@ -72,3 +72,41 @@ test("resolveNumbering applies lvlJc to the numbering text width before follow-t
   expect(info?.xPositions).toEqual([-10, -5, 0]);
   expect(info?.width).toBeGreaterThan(10);
 });
+
+test("resolveNumbering continues list numbering after an intervening non-list paragraph", () => {
+  const doc = {
+    numbering: [
+      {
+        autoNum: {
+          listId: 9,
+          levelCount: 1,
+          levelFrom: 0,
+          levels: [{
+            xst: "%1.",
+            startAt: 1,
+            nfc: 0,
+            jc: 0,
+            charFollow: 1,
+            papx: {},
+            chpx: {},
+          }],
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    getFontName() {
+      return TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+
+  const state = createNumberingState();
+  const first = resolveNumbering({ listId: 9, listLevel: 0 }, doc, state, TEST_MEASURER);
+  const second = resolveNumbering({ listId: 9, listLevel: 0 }, doc, state, TEST_MEASURER);
+
+  expect(first?.text).toBe("1. ");
+  expect(second?.text).toBe("2. ");
+});

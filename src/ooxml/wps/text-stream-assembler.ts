@@ -312,6 +312,7 @@ class TextStreamBuilder {
         pos: current.beginPos,
         len: this.length - current.beginPos,
         fieldType: fieldType || undefined,
+        instruction: instr || undefined,
         separatorOffset: sepOffset >= 0 ? sepOffset : undefined,
       };
       const outer = this.fieldStack[this.fieldStack.length - 1];
@@ -831,6 +832,10 @@ function applyDrawingAppearanceToShapeData(
       type: 2,
       blipSrc: drawing.imageDataUrl,
     };
+  }
+
+  if (drawing.imageAdjust) {
+    shapeData.imageAdjust = { ...drawing.imageAdjust };
   }
 }
 

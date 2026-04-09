@@ -20,6 +20,7 @@ import type { FontMeasurer, LayoutLine } from "../types";
 import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
+import { applyMirrorIndents } from "./mirror-indents";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos } from "./line-spacing";
 import { getPageBottomAdjBottom } from "./page-bottom";
 import type { WpsTableProperties, WpsTableRowProperties, WpsTableCellProperties, WpsCellBorder } from "../../ooxml/wps/table-mapper";
@@ -69,6 +70,7 @@ export interface Table {
 
 const DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP = 108;
 const DEFAULT_CELL_VERTICAL_MARGIN_TWIP = 0;
+const DEFAULT_AUTO_TABLE_WIDTH_TWIP = 8522;
 
 function getCellGridSpan(tcPr: WpsTableCellProperties): number {
   return Math.max(tcPr.gridSpan ?? 1, 1);
@@ -135,7 +137,14 @@ function resolvePreferredTableWidthPx(
       }
     }
   }
-  return fallbackGridWidthPx;
+  if (fallbackGridWidthPx > 0) {
+    return fallbackGridWidthPx;
+  }
+  if (contentWidthPx && contentWidthPx > 0) {
+    return contentWidthPx;
+  }
+  // WPS makeRgdxa fallback: equal columns over an 8522 twip table width.
+  return twipsToPixels(DEFAULT_AUTO_TABLE_WIDTH_TWIP);
 }
 
 function resolvePreferredCellWidthPx(
@@ -932,6 +941,7 @@ function layoutCellContent(
   cellWidthPx: number,
   topInsetPx: number,
   bottomInsetPx: number,
+  pageIndex: number,
 ): number {
   const availableWidthPx = Math.max(1, cellWidthPx);
 
@@ -958,7 +968,17 @@ function layoutCellContent(
         const nestedTableLeft = getTableLeft(nestedTable, cellLeftPx, cellWidthPx);
         for (let ri = 0; ri < nestedTable.rows.length; ri++) {
           const nRow = nestedTable.rows[ri]!;
-          layoutTableRow(nRow, nestedTable, doc, resolver, measurer, nestedTableLeft, cellTopPx + cellY);
+          layoutTableRow(
+            nRow,
+            nestedTable,
+            doc,
+            resolver,
+            measurer,
+            nestedTableLeft,
+            cellTopPx + cellY,
+            0,
+            pageIndex,
+          );
           for (const nCell of nRow.cells) {
             cell.lines.push(...nCell.lines);
             if (nCell.nestedShadings && nCell.nestedShadings.length > 0) {
@@ -998,7 +1018,7 @@ function layoutCellContent(
       const ch = doc.text[segPos];
       if (ch === "\x07" || ch === "\x0C" || ch === "\b") { segPos++; continue; }
 
-      const papx = resolver.resolvePapx(segPos);
+      const papx = applyMirrorIndents(resolver.resolvePapx(segPos), doc.settings, pageIndex);
       const result = lineBreaker.breakLine(
         segPos, seg.endPos, availableWidthPx,
         cellTopPx + cellY, cellLeftPx,
@@ -1059,6 +1079,7 @@ export function layoutTableRow(
   tableLeft: number,
   currentY: number,     // absolute Y position for this row
   rowIndex = table.rows.indexOf(row),
+  pageIndex = 0,
 ): void {
   const hasTransposed = row.cells.some(c => !c.isMergeContinue && isTransposedCell(c.tcPr));
 
@@ -1100,6 +1121,7 @@ export function layoutTableRow(
       cellWidth,
       rowTopInset,
       rowBottomInset,
+      pageIndex,
     );
     let rowHeightContribution = h;
     if (cell.rowSpan > 1) {
@@ -1141,6 +1163,7 @@ export function layoutTableRow(
         textWidth,
         rowTopInset,
         rowBottomInset,
+        pageIndex,
       );
 
       // The cell's "height need" in physical space = longest line width (what becomes vertical extent)

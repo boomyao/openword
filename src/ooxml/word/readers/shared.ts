@@ -958,6 +958,21 @@ function readShapeFillFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, s
   return undefined;
 }
 
+/**
+ * Parse a VML fixed-point fraction such as "19661f" (65536-based) into 0-1.
+ * The watermark picture sample in the Open XML SDK corpus uses this form.
+ */
+function parseVmlFixedPointFraction(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (/^-?\d+f$/i.test(trimmed)) {
+    return parseInt(trimmed.slice(0, -1), 10) / 65536;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 /** Parse shape outline from an spPr node (a:ln). */
 function readShapeOutlineFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeOutlineIR | undefined {
   const lnNode = findDescendants(spPrNode, "ln")[0];
@@ -1405,11 +1420,19 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         if (imageData) {
           // VML image
           const rId = readStringAttribute(imageData, "id");
+          const gain = parseVmlFixedPointFraction(readStringAttribute(imageData, "gain"));
+          const blacklevel = parseVmlFixedPointFraction(readStringAttribute(imageData, "blacklevel"));
           drawing = {
             type: isAbsolute ? "anchor" : "inline",
             relationshipId: rId ?? undefined,
             extentCx: widthEmu,
             extentCy: heightEmu,
+            ...(gain !== undefined || blacklevel !== undefined ? {
+              imageAdjust: {
+                gain,
+                blacklevel,
+              },
+            } : {}),
             ...(isAbsolute ? {
               positionH: { relativeFrom: "column", offset: Math.round(leftPt * 12700) },
               positionV: { relativeFrom: "paragraph", offset: Math.round(topPt * 12700) },

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { substitutePageFieldGlyphs } from "./page-field";
+import { formatPageFieldValue, substitutePageFieldGlyphs } from "./page-field";
 
 import type { FontMeasurer, LayoutLine, ResolvedFont } from "../types";
 
@@ -52,4 +52,10 @@ test("substitutePageFieldGlyphs replaces PAGE result glyphs and shifts trailing 
   expect(line.glyphs.map((glyph) => glyph.x)).toEqual([0, 10, 15, 23, 32, 37]);
   expect(line.glyphs.map((glyph) => glyph.width)).toEqual([10, 5, 8, 9, 5, 10]);
   expect(line.lineMdInfo).toBeUndefined();
+});
+
+test("formatPageFieldValue respects roman and Arabic switches while ignoring MERGEFORMAT", () => {
+  expect(formatPageFieldValue(14, "PAGE \\* roman \\* MERGEFORMAT")).toBe("xiv");
+  expect(formatPageFieldValue(14, "PAGE \\* ROMAN")).toBe("XIV");
+  expect(formatPageFieldValue(14, "PAGE \\* Arabic \\* MERGEFORMAT")).toBe("14");
 });

@@ -24,6 +24,7 @@ export function readSettingsPart(
     zoomPercent: readIntegerAttribute(findChild(root, "zoom"), "percent"),
     defaultTabStopTwip: readIntegerAttribute(findChild(root, "defaultTabStop"), "val"),
     evenAndOddHeaders: !!findChild(root, "evenAndOddHeaders"),
+    mirrorMargins: !!findChild(root, "mirrorMargins"),
     trackRevisions: !!findChild(root, "trackRevisions"),
     gutterAtTop: !!findChild(root, "gutterAtTop") || undefined,
     raw,

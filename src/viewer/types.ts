@@ -284,6 +284,9 @@ export interface LayoutFloatingImage {
   shadowColor?: string;
   /** Shadow opacity (0-1). */
   shadowAlpha?: number;
+  /** VML image washout/lightness adjustments (0-1 fractions). */
+  imageGain?: number;
+  imageBlacklevel?: number;
 }
 
 export interface GradientStop {

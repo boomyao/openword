@@ -378,6 +378,42 @@ export class PropertyResolver {
     const directChpx = this.doc.getChpxAt(pos);
     const styleChpx = this.resolveStyleChpx(directChpx, direct);
     const paraFontSizeTw = this.resolveVal(directChpx.fontSizeNormal, styleChpx.fontSizeNormal, CHPX_DEFAULTS.fontSizeNormal);
+    const resolvedLeftIndentAbs = this.resolveVal(
+      direct.leftIndentAbs,
+      stylePapx.leftIndentAbs ?? numberingPapx.leftIndentAbs,
+      PAPX_DEFAULTS.leftIndentAbs,
+    );
+    const resolvedLeftIndentChars = this.resolveVal(
+      direct.leftIndentChars,
+      stylePapx.leftIndentChars ?? numberingPapx.leftIndentChars,
+      0,
+    );
+    const resolvedRightIndentAbs = this.resolveVal(
+      direct.rightIndentAbs,
+      stylePapx.rightIndentAbs ?? numberingPapx.rightIndentAbs,
+      PAPX_DEFAULTS.rightIndentAbs,
+    );
+    const resolvedRightIndentChars = this.resolveVal(
+      direct.rightIndentChars,
+      stylePapx.rightIndentChars ?? numberingPapx.rightIndentChars,
+      0,
+    );
+    const resolvedFirstLineIndentAbs = this.resolveVal(
+      direct.firstLineIndentAbs,
+      stylePapx.firstLineIndentAbs ?? numberingPapx.firstLineIndentAbs,
+      PAPX_DEFAULTS.firstLineIndentAbs,
+    );
+    const resolvedFirstLineIndentChars = this.resolveVal(
+      direct.firstLineIndentChars,
+      stylePapx.firstLineIndentChars ?? numberingPapx.firstLineIndentChars,
+      0,
+    );
+    const leftIndent = this.resolveBeforeIndent(
+      resolvedLeftIndentAbs,
+      resolvedLeftIndentChars,
+      resolvedFirstLineIndentAbs,
+      resolvedFirstLineIndentChars,
+    );
 
     return {
       alignMode: this.resolveVal(direct.alignMode, stylePapx.alignMode, PAPX_DEFAULTS.alignMode),
@@ -387,19 +423,19 @@ export class PropertyResolver {
       paraMarginAfterAuto: this.resolveVal(direct.paraMarginAfterAuto, stylePapx.paraMarginAfterAuto, false),
       lineSpacing: direct.lineSpacing ?? stylePapx.lineSpacing ?? PAPX_DEFAULTS.lineSpacing,
       snapToGrid: this.resolveVal(direct.snapToGrid, stylePapx.snapToGrid, PAPX_DEFAULTS.snapToGrid),
-      leftIndent: this.resolveIndentLR(
-        direct.leftIndentAbs, stylePapx.leftIndentAbs ?? numberingPapx.leftIndentAbs,
-        direct.leftIndentChars, stylePapx.leftIndentChars ?? numberingPapx.leftIndentChars,
-        PAPX_DEFAULTS.leftIndentAbs,
-      ),
+      leftIndent,
       rightIndent: this.resolveIndentLR(
-        direct.rightIndentAbs, stylePapx.rightIndentAbs ?? numberingPapx.rightIndentAbs,
-        direct.rightIndentChars, stylePapx.rightIndentChars ?? numberingPapx.rightIndentChars,
+        resolvedRightIndentAbs,
+        undefined,
+        resolvedRightIndentChars,
+        undefined,
         PAPX_DEFAULTS.rightIndentAbs,
       ),
       firstLineIndent: this.resolveIndentFirstLine(
-        direct.firstLineIndentAbs, stylePapx.firstLineIndentAbs ?? numberingPapx.firstLineIndentAbs,
-        direct.firstLineIndentChars, stylePapx.firstLineIndentChars ?? numberingPapx.firstLineIndentChars,
+        resolvedFirstLineIndentAbs,
+        undefined,
+        resolvedFirstLineIndentChars,
+        undefined,
         PAPX_DEFAULTS.firstLineIndentAbs,
         paraFontSizeTw,
       ),
@@ -516,6 +552,28 @@ export class PropertyResolver {
     // WPS _ref2Px: Math.round(chars * Math.floor(defFontSize_tw) / 100)
     // Returns twips (consumer applies twipsToPixels).
     return Math.round(chars * Math.floor(this._defFontSizeTw) / 100);
+  }
+
+  /**
+   * WPS getBeforeIndent(): hanging first-line indents fold into the absolute
+   * left indent. When the left indent is already character-based, it wins.
+   */
+  private resolveBeforeIndent(
+    leftIndentAbs: number,
+    leftIndentChars: number,
+    firstLineIndentAbs: number,
+    firstLineIndentChars: number,
+  ): number {
+    if (leftIndentChars !== 0) {
+      return Math.round(leftIndentChars * Math.floor(this._defFontSizeTw) / 100);
+    }
+    if (firstLineIndentChars < 0) {
+      return 0;
+    }
+    if (firstLineIndentAbs < 0) {
+      return leftIndentAbs + firstLineIndentAbs;
+    }
+    return leftIndentAbs;
   }
 
   /**

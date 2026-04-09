@@ -346,6 +346,26 @@ test("scanTable scales tblGrid widths to tblW and preserves spanned cell spacing
   expect(table?.totalWidthPx).toBeCloseTo(504, 4);
 });
 
+test("scanTable uses the available content width for auto-width tables with no explicit grid", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { width: { type: 0, width: 0 } } },
+        { text: "B", tcPr: { width: { type: 0, width: 0 } } },
+      ],
+    ],
+    {
+      width: { type: 0, width: 0 },
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 480);
+
+  expect(table).not.toBeNull();
+  expect(table?.columnWidthsPx).toEqual([240, 240]);
+  expect(table?.totalWidthPx).toBeCloseTo(480, 4);
+});
+
 test("layoutTableRow keeps exact and atLeast row heights below the old 20px floor", () => {
   const doc = createStubLayoutDocument("A\r");
   const resolver = createStubResolver();
@@ -527,6 +547,28 @@ test("layoutTableRow aligns cell text to the row's maximum top inset", () => {
 
   expect(firstTop).toBeCloseTo(twipsToPixels(120), 4);
   expect(secondTop).toBeCloseTo(twipsToPixels(120), 4);
+});
+
+test("layoutTableRow applies center and bottom cell vertical alignment", () => {
+  const doc = createStubTableDocument(
+    [[
+      { text: "A", tcPr: { vertAlign: 1 } },
+      { text: "B", tcPr: { vertAlign: 2 } },
+    ]],
+    {
+      gridColumnsTwip: [1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  table.rows[0]!.trPr.height = { val: 600, hRule: "exact" };
+
+  layoutTableRow(table.rows[0]!, table, doc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+
+  const centerCell = table.rows[0]!.cells[0]!;
+  const bottomCell = table.rows[0]!.cells[1]!;
+  expect(centerCell.lines[0]!.rect.top).toBeGreaterThan(0);
+  expect(bottomCell.lines[0]!.rect.top).toBeGreaterThan(centerCell.lines[0]!.rect.top);
+  expect(centerCell.lines[0]!.rect.top).toBeCloseTo(bottomCell.lines[0]!.rect.top / 2, 0);
 });
 
 test("layoutTableRow keeps outer paragraphs around a nested table after cloning the outer table props", () => {

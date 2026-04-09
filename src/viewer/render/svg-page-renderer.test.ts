@@ -424,3 +424,29 @@ test("renderPageToString renders WPS dash patterns and arrow marker sizing for l
   expect(svg).toContain('markerWidth="10.00" markerHeight="4.00"');
   expect(svg).toContain('markerWidth="4.00" markerHeight="10.00"');
 });
+
+test("renderPageToString applies VML washout adjustments to floating images", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 220, height: 160 },
+    lines: [],
+    floatingImages: [{
+      x: 10,
+      y: 12,
+      width: 80,
+      height: 60,
+      imageDataUrl: "data:image/png;base64,AAAA",
+      zOrder: 0,
+      behindText: true,
+      imageGain: 0.3,
+      imageBlacklevel: 0.35,
+    }],
+  });
+
+  expect(svg).toContain("feComponentTransfer");
+  expect(svg).toContain('slope="0.30000" intercept="0.35000"');
+  expect(svg).toContain('filter="url(#iadj-10-12)"');
+});

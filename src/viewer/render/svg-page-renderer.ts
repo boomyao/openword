@@ -805,6 +805,22 @@ function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage):
 
   if (shadowFilterId) parts.push(`<g filter="url(#${shadowFilterId})">`);
 
+  let adjustFilterId = "";
+  if (img.imageGain !== undefined || img.imageBlacklevel !== undefined) {
+    adjustFilterId = `iadj-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
+    const slope = Math.max(0, img.imageGain ?? 1);
+    const intercept = Math.min(1, Math.max(0, img.imageBlacklevel ?? 0));
+    parts.push(
+      `<defs><filter id="${adjustFilterId}">` +
+      `<feComponentTransfer color-interpolation-filters="sRGB">` +
+      `<feFuncR type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `<feFuncG type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `<feFuncB type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `</feComponentTransfer></filter></defs>`
+    );
+    parts.push(`<g filter="url(#${adjustFilterId})">`);
+  }
+
   // WPS shape transform: rotation + flip around center of bounding box
   if (hasTransform) {
     const cx = img.x + img.width / 2;
@@ -853,6 +869,7 @@ function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage):
   }
 
   if (hasTransform) parts.push(`</g>`);
+  if (adjustFilterId) parts.push(`</g>`);
   if (shadowFilterId) parts.push(`</g>`);
 }
 

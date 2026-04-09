@@ -62,25 +62,34 @@ export class LayoutDocument {
   }
 
   /** Get section geometry for the given section index. */
-  getSectionGeometry(sectionIndex: number): SectionGeometry {
+  getSectionGeometry(sectionIndex: number, pageNumber?: number): SectionGeometry {
     const sec = this.sections[sectionIndex] ?? this.sections[0]!;
     const page = sec.props.page;
     // Gutter margin: added to left margin (or top if gutterPos=1)
     const gutterTw = page.gutterMargin ?? 0;
     const gutterAtTop = (this.settings.gutterPos ?? 0) === 1;
-    const effectiveMarginLeft = page.margin.left + (gutterAtTop ? 0 : gutterTw);
+    const mirrorMargins = !!this.settings.mirrorMargins && !gutterAtTop;
+    const insideMargin = page.margin.left + gutterTw;
+    const outsideMargin = page.margin.right;
+    const isEvenPage = !!pageNumber && pageNumber % 2 === 0;
+    const effectiveMarginLeft = mirrorMargins
+      ? (isEvenPage ? outsideMargin : insideMargin)
+      : page.margin.left + (gutterAtTop ? 0 : gutterTw);
+    const effectiveMarginRight = mirrorMargins
+      ? (isEvenPage ? insideMargin : outsideMargin)
+      : page.margin.right;
     const effectiveMarginTop = page.margin.top + (gutterAtTop ? gutterTw : 0);
 
     return {
       pageWidth: page.width,
       pageHeight: page.height,
       marginLeft: effectiveMarginLeft,
-      marginRight: page.margin.right,
+      marginRight: effectiveMarginRight,
       marginTop: effectiveMarginTop,
       marginBottom: page.margin.bottom,
       headerDistance: page.header2Top ?? 720,
       footerDistance: page.footer2Bottom ?? 720,
-      contentWidth: page.width - effectiveMarginLeft - page.margin.right,
+      contentWidth: page.width - effectiveMarginLeft - effectiveMarginRight,
       contentHeight: page.height - effectiveMarginTop - page.margin.bottom,
       gridHeightTw: sec.props.grid?.height ?? 0,
       gridSnapMode: sec.props.grid?.snapMode ?? 0,
@@ -202,12 +211,16 @@ export class LayoutDocument {
   }
 
   /** Get field info at a given position. */
-  getFieldAt(pos: number): { fieldType: string; separatorOffset: number } | undefined {
+  getFieldAt(pos: number): { fieldType: string; instruction?: string; separatorOffset: number } | undefined {
     const field = this.rangeClasses.field.find(
       (f) => pos >= f.pos && pos < f.pos + f.len,
     );
     if (!field) return undefined;
-    return { fieldType: field.fieldType ?? "", separatorOffset: field.separatorOffset ?? 0 };
+    return {
+      fieldType: field.fieldType ?? "",
+      instruction: field.instruction,
+      separatorOffset: field.separatorOffset ?? 0,
+    };
   }
 
   /** Check if a position is in the result portion of a HYPERLINK field. */

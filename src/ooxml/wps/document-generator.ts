@@ -376,6 +376,7 @@ function convertSettings(doc: DocumentIR): WpsSettings {
   };
   if (doc.settings?.defaultTabStopTwip) settings.defaultTabWidth = doc.settings.defaultTabStopTwip;
   if (doc.settings?.evenAndOddHeaders) settings.evenAndOddHeaders = true;
+  if (doc.settings?.mirrorMargins) settings.mirrorMargins = true;
   if (doc.settings?.gutterAtTop) settings.gutterPos = 1;
   return settings;
 }
