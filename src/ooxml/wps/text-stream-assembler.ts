@@ -803,7 +803,11 @@ function applyDrawingAppearanceToShapeData(
       dashType: drawing.shapeOutline.dashType,
       noFill: drawing.shapeOutline.noFill,
       headEndType: drawing.shapeOutline.headEndType,
+      headEndWidth: drawing.shapeOutline.headEndWidth,
+      headEndLength: drawing.shapeOutline.headEndLength,
       tailEndType: drawing.shapeOutline.tailEndType,
+      tailEndWidth: drawing.shapeOutline.tailEndWidth,
+      tailEndLength: drawing.shapeOutline.tailEndLength,
     };
   }
 

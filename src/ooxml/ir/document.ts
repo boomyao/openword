@@ -266,8 +266,12 @@ export interface ShapeOutlineIR {
   noFill?: boolean;     // true if outline has noFill
   /** Line end arrow head type (from a:headEnd). */
   headEndType?: string;  // none, triangle, stealth, diamond, oval, arrow
+  headEndWidth?: string; // sm, med, lg
+  headEndLength?: string; // sm, med, lg
   /** Line end arrow tail type (from a:tailEnd). */
   tailEndType?: string;
+  tailEndWidth?: string; // sm, med, lg
+  tailEndLength?: string; // sm, med, lg
 }
 
 /** Shape shadow effect (from a:effectLst > a:outerShdw). */

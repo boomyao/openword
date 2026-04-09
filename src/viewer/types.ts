@@ -324,8 +324,12 @@ export interface LayoutFloatingShape {
   pictureFillUrl?: string;
   /** Arrow head type at start of line/connector (from a:headEnd). */
   headEndType?: string;
+  headEndWidth?: string;
+  headEndLength?: string;
   /** Arrow head type at end of line/connector (from a:tailEnd). */
   tailEndType?: string;
+  tailEndWidth?: string;
+  tailEndLength?: string;
   /** Outer shadow effect: blur radius in CSS px. */
   shadowBlurPx?: number;
   /** Shadow X offset in CSS px. */

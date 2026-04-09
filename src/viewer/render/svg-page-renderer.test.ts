@@ -223,3 +223,85 @@ test("renderPageToString clips textbox text to the inner textbox rect", () => {
   expect(svg).toContain('<svg x="18.00" y="24.00" width="54.00" height="28.00" overflow="hidden">');
   expect(svg).not.toContain('<svg x="10.00" y="12.00" width="80.00" height="60.00" overflow="hidden">');
 });
+
+test("renderPageToString renders paragraph shading and borders behind text", () => {
+  const line = createLine();
+  line.shadingColor = "#ffeeaa";
+  line.borderTop = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+  line.borderBottom = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+  line.borderLeft = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+  line.borderRight = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+
+  const svg = renderPageToString({
+    ...createPage(),
+    lines: [line],
+  });
+
+  expect(svg).toContain('<rect x="-5.50" y="0.00" width="131.00" height="21.00" fill="#ffeeaa"/>');
+  expect(svg).toContain('stroke="#336699"');
+});
+
+test("renderPageToString uses WPS absolute linear gradient vectors for shape fills", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 20,
+      gradientFill: {
+        stops: [
+          { position: 0, color: "#ff0000" },
+          { position: 1, color: "#0000ff" },
+        ],
+        angleDeg: 0,
+      },
+      strokeColor: "#000000",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+    }],
+  });
+
+  expect(svg).toContain(
+    '<linearGradient id="grad-10-20" gradientUnits="userSpaceOnUse" x1="10.00" y1="20.00" x2="50.00" y2="20.00">',
+  );
+});
+
+test("renderPageToString renders WPS dash patterns and arrow marker sizing for line connectors", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 200, height: 120 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 40,
+      width: 60,
+      height: 0,
+      strokeColor: "#123456",
+      strokeWidth: 2,
+      strokeDashType: "lgDashDotDot",
+      presetGeometry: "line",
+      headEndType: "triangle",
+      headEndWidth: "sm",
+      headEndLength: "lg",
+      tailEndType: "arrow",
+      tailEndWidth: "lg",
+      tailEndLength: "sm",
+      zOrder: 1,
+      behindText: false,
+    }],
+  });
+
+  expect(svg).toContain('stroke-dasharray="8,3,1,3,1,3"');
+  expect(svg).toContain('markerWidth="10.00" markerHeight="4.00"');
+  expect(svg).toContain('markerWidth="4.00" markerHeight="10.00"');
+});

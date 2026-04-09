@@ -845,6 +845,140 @@ function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage):
   if (shadowFilterId) parts.push(`</g>`);
 }
 
+function normalizeGradientAngle(angleDeg: number): number {
+  const rounded = Math.round(angleDeg) % 360;
+  return rounded < 0 ? rounded + 360 : rounded;
+}
+
+function getGradientFoldedAngle(angleDeg: number): number {
+  if (angleDeg <= 90) return angleDeg;
+  if (angleDeg <= 180) return 180 - angleDeg;
+  if (angleDeg <= 270) return angleDeg - 180;
+  return 360 - angleDeg;
+}
+
+function getFlippedCoordinate(value: number, center: number, distance: number): number {
+  return value < center ? center + distance : center - distance;
+}
+
+function getGradientIntersectionPoint(
+  shape: LayoutFloatingShape,
+  angleDeg: number,
+  convert = true,
+): { x: number; y: number } {
+  let angle = angleDeg;
+  if (convert) {
+    angle = Math.atan((shape.width / shape.height) * Math.tan((angle * Math.PI) / 180)) * 180 / Math.PI;
+  }
+  const tan = Math.tan((angle * Math.PI) / 180);
+  const lineIntercept = shape.y - tan * shape.x;
+  const orthoSlope = -Math.tan(((90 - angle) * Math.PI) / 180);
+  const orthoIntercept = (shape.y + shape.height) - orthoSlope * (shape.x + shape.width);
+  const x = (orthoIntercept - lineIntercept) / (tan - orthoSlope);
+  return { x, y: tan * x + lineIntercept };
+}
+
+function getWpsLinearGradientVector(shape: LayoutFloatingShape, angleDeg: number): {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+} {
+  const normalized = normalizeGradientAngle(angleDeg);
+  const quadrant = Math.floor(normalized / 90);
+  if (normalized % 90 === 0) {
+    const corners = [
+      { x: shape.x, y: shape.y },
+      { x: shape.x + shape.width, y: shape.y },
+      { x: shape.x + shape.width, y: shape.y + shape.height },
+      { x: shape.x, y: shape.y + shape.height },
+    ];
+    const start = corners[quadrant]!;
+    const end = corners[(quadrant + 1) % 4]!;
+    return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+  }
+
+  const folded = getGradientFoldedAngle(normalized);
+  const intersection = getGradientIntersectionPoint(shape, folded, true);
+  const centerX = shape.x + shape.width / 2;
+  const centerY = shape.y + shape.height / 2;
+  const flipX = quadrant === 1 || quadrant === 2;
+  const flipY = quadrant === 2 || quadrant === 3;
+
+  const x1 = flipX ? getFlippedCoordinate(shape.x, centerX, Math.abs(centerX - shape.x)) : shape.x;
+  const y1 = flipY ? getFlippedCoordinate(shape.y, centerY, Math.abs(centerY - shape.y)) : shape.y;
+  const x2 = flipX ? getFlippedCoordinate(intersection.x, centerX, Math.abs(centerX - intersection.x)) : intersection.x;
+  const y2 = flipY ? getFlippedCoordinate(intersection.y, centerY, Math.abs(centerY - intersection.y)) : intersection.y;
+  return { x1, y1, x2, y2 };
+}
+
+function mapLineEndSize(value: string | undefined): 0 | 1 | 2 {
+  switch (value) {
+    case "sm":
+      return 0;
+    case "lg":
+      return 2;
+    default:
+      return 1;
+  }
+}
+
+function getArrowCrossScale(type: string, widthSize: 0 | 1 | 2): number {
+  if (type === "arrow") {
+    return [2.5, 3.5, 5][widthSize]!;
+  }
+  return [2, 3, 5][widthSize]!;
+}
+
+function getArrowLengthScale(type: string, lengthSize: 0 | 1 | 2): number {
+  if (type === "arrow") {
+    return [2, 3, 4.5][lengthSize]!;
+  }
+  return [2, 3, 5][lengthSize]!;
+}
+
+function scaleArrowPoint(
+  point: { x: number; y: number },
+  lengthPx: number,
+  widthPx: number,
+): string {
+  const x = (point.y + 1) * lengthPx;
+  const y = (point.x + 0.5) * widthPx;
+  return `${x.toFixed(2)},${y.toFixed(2)}`;
+}
+
+function buildArrowPoints(type: string, lengthPx: number, widthPx: number): string {
+  const pointSets: Record<string, Array<{ x: number; y: number }>> = {
+    triangle: [
+      { x: -0.5, y: -1 },
+      { x: 0, y: -1 },
+      { x: 0.5, y: -1 },
+      { x: 0, y: 0 },
+      { x: -0.5, y: -1 },
+    ],
+    stealth: [
+      { x: -0.5, y: -1 },
+      { x: 0, y: -0.5 },
+      { x: 0.5, y: -1 },
+      { x: 0, y: 0 },
+      { x: -0.5, y: -1 },
+    ],
+    diamond: [
+      { x: -0.5, y: 0 },
+      { x: 0, y: -0.5 },
+      { x: 0.5, y: 0 },
+      { x: 0, y: 0.5 },
+      { x: -0.5, y: 0 },
+    ],
+    arrow: [
+      { x: -0.5, y: -1 },
+      { x: 0, y: 0 },
+      { x: 0.5, y: -1 },
+    ],
+  };
+  return (pointSets[type] ?? []).map((point) => scaleArrowPoint(point, lengthPx, widthPx)).join(" ");
+}
+
 /**
  * Render a non-image floating shape as SVG <rect>.
  * WPS renders basic shapes (rectangles, etc.) with fill and stroke.
@@ -879,21 +1013,21 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
       .join("");
 
     if (shape.gradientFill.pathType) {
-      // Radial/path gradient: SVG radialGradient centered
+      const cx = shape.x + shape.width / 2;
+      const cy = shape.y + shape.height / 2;
+      const radius = Math.sqrt(shape.width * shape.width + shape.height * shape.height) / 2;
       parts.push(
-        `<defs><radialGradient id="${gradientId}" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">` +
+        `<defs><radialGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
+        `cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${radius.toFixed(2)}" ` +
+        `fx="${cx.toFixed(2)}" fy="${cy.toFixed(2)}">` +
         stopsStr + `</radialGradient></defs>`
       );
     } else {
-      // Linear gradient
-      const ang = shape.gradientFill.angleDeg;
-      const rad = (ang * Math.PI) / 180;
-      const x1 = Math.round(50 - Math.cos(rad) * 50);
-      const y1 = Math.round(50 - Math.sin(rad) * 50);
-      const x2 = Math.round(50 + Math.cos(rad) * 50);
-      const y2 = Math.round(50 + Math.sin(rad) * 50);
+      const vector = getWpsLinearGradientVector(shape, shape.gradientFill.angleDeg);
       parts.push(
-        `<defs><linearGradient id="${gradientId}" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">` +
+        `<defs><linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
+        `x1="${vector.x1.toFixed(2)}" y1="${vector.y1.toFixed(2)}" ` +
+        `x2="${vector.x2.toFixed(2)}" y2="${vector.y2.toFixed(2)}">` +
         stopsStr + `</linearGradient></defs>`
       );
     }
@@ -975,12 +1109,28 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
     const sc = shape.strokeColor ?? "#000000";
     if (shape.headEndType && shape.headEndType !== "none") {
       const mid = `mh-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(mid, shape.headEndType, sw, sc, true));
+      parts.push(renderArrowMarkerDef(
+        mid,
+        shape.headEndType,
+        shape.headEndWidth,
+        shape.headEndLength,
+        sw,
+        sc,
+        true,
+      ));
       markerAttr += ` marker-start="url(#${mid})"`;
     }
     if (shape.tailEndType && shape.tailEndType !== "none") {
       const mid = `mt-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(mid, shape.tailEndType, sw, sc, false));
+      parts.push(renderArrowMarkerDef(
+        mid,
+        shape.tailEndType,
+        shape.tailEndWidth,
+        shape.tailEndLength,
+        sw,
+        sc,
+        false,
+      ));
       markerAttr += ` marker-end="url(#${mid})"`;
     }
     parts.push(`<line x1="${shape.x.toFixed(2)}" y1="${shape.y.toFixed(2)}" x2="${(shape.x + shape.width).toFixed(2)}" y2="${(shape.y + shape.height).toFixed(2)}"${strokeAttr || ` stroke="#000000" stroke-width="0.67"`}${markerAttr}/>`);
@@ -1251,47 +1401,57 @@ function buildWatermarkPattern(wm: LayoutWatermark, _pageW: number, _pageH: numb
 // Width/length use scale arrays [2, 3, 5] (default medium=index 1 → 3)
 // ---------------------------------------------------------------------------
 function renderArrowMarkerDef(
-  id: string, type: string, strokeWidth: number, color: string, isHead: boolean,
+  id: string,
+  type: string,
+  width: string | undefined,
+  length: string | undefined,
+  strokeWidth: number,
+  color: string,
+  isHead: boolean,
 ): string {
-  const sz = Math.max(strokeWidth * 3, 3); // base size scaled by stroke width
+  const widthSize = mapLineEndSize(width);
+  const lengthSize = mapLineEndSize(length);
+  const safeStrokeWidth = Math.max(strokeWidth, 0.75);
+  const markerWidth = getArrowCrossScale(type, widthSize) * safeStrokeWidth;
+  const markerLength = getArrowLengthScale(type, lengthSize) * safeStrokeWidth;
+  const orient = isHead ? "auto-start-reverse" : "auto";
+  const refX = isHead ? "0.00" : markerLength.toFixed(2);
+  const refY = (markerWidth / 2).toFixed(2);
   switch (type) {
     case "triangle": {
-      // Filled triangle: points (-0.5,-1),(0.5,-1),(0,0)
-      const w = sz, h = sz;
-      const orient = isHead ? "auto-start-reverse" : "auto";
-      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
-        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
-        `<polygon points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)}" fill="${color}"/></marker></defs>`;
+      return `<defs><marker id="${id}" viewBox="0 0 ${markerLength.toFixed(2)} ${markerWidth.toFixed(2)}" ` +
+        `refX="${refX}" refY="${refY}" markerUnits="userSpaceOnUse" ` +
+        `markerWidth="${markerLength.toFixed(2)}" markerHeight="${markerWidth.toFixed(2)}" orient="${orient}">` +
+        `<polygon points="${buildArrowPoints(type, markerLength, markerWidth)}" fill="${color}"/></marker></defs>`;
     }
     case "stealth": {
-      // Stealth/notched arrow: (-0.5,-1),(0,-0.5),(0.5,-1),(0,0)
-      const w = sz, h = sz;
-      const orient = isHead ? "auto-start-reverse" : "auto";
-      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
-        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
-        `<polygon points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)} ${(w * 0.3).toFixed(2)},${(h / 2).toFixed(2)}" fill="${color}"/></marker></defs>`;
+      return `<defs><marker id="${id}" viewBox="0 0 ${markerLength.toFixed(2)} ${markerWidth.toFixed(2)}" ` +
+        `refX="${refX}" refY="${refY}" markerUnits="userSpaceOnUse" ` +
+        `markerWidth="${markerLength.toFixed(2)}" markerHeight="${markerWidth.toFixed(2)}" orient="${orient}">` +
+        `<polygon points="${buildArrowPoints(type, markerLength, markerWidth)}" fill="${color}"/></marker></defs>`;
     }
     case "diamond": {
-      // Diamond: (-0.5,0),(0,-0.5),(0.5,0),(0,0.5)
-      const w = sz, h = sz;
-      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${(w / 2).toFixed(2)}" refY="${(h / 2).toFixed(2)}" ` +
-        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="auto">` +
-        `<polygon points="${(w / 2).toFixed(2)},0 ${w.toFixed(2)},${(h / 2).toFixed(2)} ${(w / 2).toFixed(2)},${h.toFixed(2)} 0,${(h / 2).toFixed(2)}" fill="${color}"/></marker></defs>`;
+      const diamondRefX = (markerLength / 2).toFixed(2);
+      return `<defs><marker id="${id}" viewBox="0 0 ${markerLength.toFixed(2)} ${markerWidth.toFixed(2)}" ` +
+        `refX="${diamondRefX}" refY="${refY}" markerUnits="userSpaceOnUse" ` +
+        `markerWidth="${markerLength.toFixed(2)}" markerHeight="${markerWidth.toFixed(2)}" orient="auto">` +
+        `<polygon points="${buildArrowPoints(type, markerLength, markerWidth)}" fill="${color}"/></marker></defs>`;
     }
     case "oval": {
-      // Oval/circle
-      const r = sz / 2;
-      return `<defs><marker id="${id}" viewBox="0 0 ${sz} ${sz}" refX="${r.toFixed(2)}" refY="${r.toFixed(2)}" ` +
-        `markerWidth="${sz.toFixed(2)}" markerHeight="${sz.toFixed(2)}" orient="auto">` +
-        `<circle cx="${r.toFixed(2)}" cy="${r.toFixed(2)}" r="${r.toFixed(2)}" fill="${color}"/></marker></defs>`;
+      const cx = markerLength / 2;
+      const cy = markerWidth / 2;
+      return `<defs><marker id="${id}" viewBox="0 0 ${markerLength.toFixed(2)} ${markerWidth.toFixed(2)}" ` +
+        `refX="${cx.toFixed(2)}" refY="${cy.toFixed(2)}" markerUnits="userSpaceOnUse" ` +
+        `markerWidth="${markerLength.toFixed(2)}" markerHeight="${markerWidth.toFixed(2)}" orient="auto">` +
+        `<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${cx.toFixed(2)}" ry="${cy.toFixed(2)}" fill="${color}"/></marker></defs>`;
     }
     case "arrow": {
-      // Open arrow (stroked, not filled): (-0.5,-1),(0,0),(0.5,-1)
-      const w = sz, h = sz;
-      const orient = isHead ? "auto-start-reverse" : "auto";
-      return `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${isHead ? 0 : w}" refY="${(h / 2).toFixed(2)}" ` +
-        `markerWidth="${w.toFixed(2)}" markerHeight="${h.toFixed(2)}" orient="${orient}">` +
-        `<polyline points="0,0 ${w.toFixed(2)},${(h / 2).toFixed(2)} 0,${h.toFixed(2)}" fill="none" stroke="${color}" stroke-width="1"/></marker></defs>`;
+      return `<defs><marker id="${id}" viewBox="0 0 ${markerLength.toFixed(2)} ${markerWidth.toFixed(2)}" ` +
+        `refX="${refX}" refY="${refY}" markerUnits="userSpaceOnUse" ` +
+        `markerWidth="${markerLength.toFixed(2)}" markerHeight="${markerWidth.toFixed(2)}" orient="${orient}">` +
+        `<polyline points="${buildArrowPoints(type, markerLength, markerWidth)}" fill="none" ` +
+        `stroke="${color}" stroke-width="${Math.max(safeStrokeWidth * 0.75, 1).toFixed(2)}" ` +
+        `stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
     }
     default:
       return "";

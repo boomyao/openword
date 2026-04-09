@@ -973,8 +973,17 @@ function readShapeOutlineFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string
   const tailEnd = findDescendants(lnNode, "tailEnd")[0];
   const headEndType = headEnd ? readStringAttribute(headEnd, "type") : undefined;
   const tailEndType = tailEnd ? readStringAttribute(tailEnd, "type") : undefined;
+  const headEndWidth = headEnd ? readStringAttribute(headEnd, "w") : undefined;
+  const headEndLength = headEnd ? readStringAttribute(headEnd, "len") : undefined;
+  const tailEndWidth = tailEnd ? readStringAttribute(tailEnd, "w") : undefined;
+  const tailEndLength = tailEnd ? readStringAttribute(tailEnd, "len") : undefined;
   return { widthEmu: lineWidth, color: lineColor, dashType: dashVal, noFill: noFillLn,
-    headEndType: headEndType || undefined, tailEndType: tailEndType || undefined };
+    headEndType: headEndType || undefined,
+    headEndWidth: headEndWidth || undefined,
+    headEndLength: headEndLength || undefined,
+    tailEndType: tailEndType || undefined,
+    tailEndWidth: tailEndWidth || undefined,
+    tailEndLength: tailEndLength || undefined };
 }
 
 /** Parse a:effectLst > a:outerShdw from spPr. */

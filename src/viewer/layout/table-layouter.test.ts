@@ -735,3 +735,48 @@ test("renderRowBorders compares rowspan bottoms against the row after the merged
 
   expect(result.borders.some((border) => border.includes('y1="40.00"') && border.includes('y2="40.00"'))).toBe(false);
 });
+
+test("renderRowBorders emits cell shading and lets explicit cell borders beat table defaults", () => {
+  const table: Table = {
+    tblPr: {
+      borderLeft: { type: 1, size: 4, color: "#00ff00", space: 0 },
+    },
+    rows: [{
+      cells: [{
+        startPos: 0,
+        endPos: 1,
+        tcPr: {
+          shading: "#ffeeaa",
+          borderLeft: { type: 1, size: 16, color: "#ff0000", space: 0 },
+        },
+        widthPx: 80,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      }],
+      trPr: {},
+      heightPx: 20,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: 1,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
+
+  expect(result.shadings.some((shading) =>
+    shading.includes('x="0.00"') &&
+    shading.includes('y="0.00"') &&
+    shading.includes('width="80.00"') &&
+    shading.includes('height="20.00"') &&
+    shading.includes('fill="#ffeeaa"')
+  )).toBe(true);
+  expect(result.borders.some((border) => border.includes('stroke="#ff0000"'))).toBe(true);
+  expect(result.borders.some((border) => border.includes('stroke="#00ff00"'))).toBe(false);
+});

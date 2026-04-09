@@ -867,7 +867,11 @@ export class DocumentLayouter {
       applyAlignment(line);
 
       // Apply paragraph borders & shading
-      this.applyBorders(line, papx, prevPapx);
+      let nextPapxForBorders: ResolvedPapx | null = null;
+      if (result.isParaEnd && result.nextPos < mainEnd) {
+        nextPapxForBorders = this.resolver.resolvePapx(result.nextPos);
+      }
+      this.applyBorders(line, papx, prevPapx, nextPapxForBorders);
       const skipManualBreakLine = this.shouldSkipManualBreakLine(page, line, result.isPageBreak);
       if (!skipManualBreakLine) {
         page.lines.push(line);
@@ -915,10 +919,7 @@ export class DocumentLayouter {
       // Paragraph spacing after
       if (result.isParaEnd) {
         // Look ahead to next paragraph for contextual spacing check
-        let nextPapx: ResolvedPapx | null = null;
-        if (result.nextPos < mainEnd) {
-          nextPapx = this.resolver.resolvePapx(result.nextPos);
-        }
+        const nextPapx = nextPapxForBorders;
 
         const rawAfterSpacePx = this.calcRawSpaceAfter(papx, geo.gridHeightTw, geo.gridSnapMode);
         const afterSpacePx = this.calcSpaceAfter(
@@ -1177,7 +1178,11 @@ export class DocumentLayouter {
       line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
 
       applyAlignment(line);
-      this.applyBorders(line, papx, prevPapxSub);
+      let nextPapxSub: ResolvedPapx | null = null;
+      if (result.isParaEnd && result.nextPos < endPos) {
+        nextPapxSub = this.resolver.resolvePapx(result.nextPos);
+      }
+      this.applyBorders(line, papx, prevPapxSub, nextPapxSub);
       lines.push(line);
       currentY += targetHeight;
 
@@ -1673,29 +1678,32 @@ export class DocumentLayouter {
    * Borders are set on the appropriate first/last lines of the paragraph.
    * Left/right borders and shading apply to every line.
    */
-  private applyBorders(line: LayoutLine, papx: ResolvedPapx, prevPapx: ResolvedPapx | null): void {
+  private applyBorders(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    prevPapx: ResolvedPapx | null,
+    nextPapx: ResolvedPapx | null,
+  ): void {
     const hasBorder = papx.borderTop || papx.borderBottom ||
                       papx.borderLeft || papx.borderRight || papx.borderBetween;
     const hasShading = papx.shadingFillColor || papx.shadingTexture !== undefined;
 
     if (!hasBorder && !hasShading) return;
 
+    const sharesPrevBorderGroup = this.sharesParagraphBorderGroup(prevPapx, papx);
+    const sharesNextBorderGroup = this.sharesParagraphBorderGroup(papx, nextPapx);
+
     if (line.isParaFirst) {
-      // borderBetween: if previous paragraph also had matching borders, draw
-      // borderBetween instead of borderTop (they share a border group).
-      if (papx.borderBetween && prevPapx && prevPapx.borderBetween) {
+      // Consecutive paragraphs with matching pBdr settings render the shared
+      // between-edge once, on the following paragraph's top edge.
+      if (papx.borderBetween && sharesPrevBorderGroup) {
         line.borderTop = toBorderPx(papx.borderBetween);
       } else if (papx.borderTop) {
         line.borderTop = toBorderPx(papx.borderTop);
       }
     }
     if (line.isParaLast) {
-      // Bottom border: use borderBetween if set (the next paragraph will check
-      // if it should replace its top border with borderBetween too).
-      // If this is the last paragraph in the border group, borderBottom applies.
-      // We optimistically use borderBottom; if the next paragraph also has
-      // borderBetween, its first line will override the between-gap.
-      if (papx.borderBottom) {
+      if (!sharesNextBorderGroup && papx.borderBottom) {
         line.borderBottom = toBorderPx(papx.borderBottom);
       }
     }
@@ -1720,6 +1728,29 @@ export class DocumentLayouter {
         }
       }
     }
+  }
+
+  private sharesParagraphBorderGroup(
+    prevPapx: ResolvedPapx | null,
+    nextPapx: ResolvedPapx | null,
+  ): boolean {
+    if (!prevPapx || !nextPapx || !prevPapx.borderBetween || !nextPapx.borderBetween) {
+      return false;
+    }
+    return this.isSameBorder(prevPapx.borderTop, nextPapx.borderTop) &&
+      this.isSameBorder(prevPapx.borderBottom, nextPapx.borderBottom) &&
+      this.isSameBorder(prevPapx.borderLeft, nextPapx.borderLeft) &&
+      this.isSameBorder(prevPapx.borderRight, nextPapx.borderRight) &&
+      this.isSameBorder(prevPapx.borderBetween, nextPapx.borderBetween);
+  }
+
+  private isSameBorder(a: ResolvedPapx["borderTop"], b: ResolvedPapx["borderTop"]): boolean {
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    return a.style === b.style &&
+      a.width === b.width &&
+      a.space === b.space &&
+      a.color === b.color;
   }
 
   /**
@@ -2906,7 +2937,11 @@ export class DocumentLayouter {
           presetGeometry: (shape.geometry2D as any)?.preset,
           pictureFillUrl,
           headEndType: outline?.headEndType,
+          headEndWidth: outline?.headEndWidth,
+          headEndLength: outline?.headEndLength,
           tailEndType: outline?.tailEndType,
+          tailEndWidth: outline?.tailEndWidth,
+          tailEndLength: outline?.tailEndLength,
         };
 
         // Shape shadow effect (a:outerShdw)

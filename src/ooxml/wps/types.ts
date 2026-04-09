@@ -497,7 +497,18 @@ export interface WpsShapeData {
   geometry2D?: unknown;
   style?: unknown;
   fill?: WpsShapeFill;
-  outline?: { widthEmu?: number; color?: string; dashType?: string; noFill?: boolean; headEndType?: string; tailEndType?: string };
+  outline?: {
+    widthEmu?: number;
+    color?: string;
+    dashType?: string;
+    noFill?: boolean;
+    headEndType?: string;
+    headEndWidth?: string;
+    headEndLength?: string;
+    tailEndType?: string;
+    tailEndWidth?: string;
+    tailEndLength?: string;
+  };
   /** Outer shadow effect (from a:effectLst > a:outerShdw). */
   shadow?: { blurRadEmu?: number; distEmu?: number; dir?: number; color?: string; alpha?: number };
   clientData?: Record<string, unknown>;

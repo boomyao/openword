@@ -77,6 +77,67 @@ function makeLine(char: string, position: number, top = 0, left = 0): LayoutLine
   };
 }
 
+test("applyBorders uses borderBetween on the following paragraph and suppresses duplicated bottoms", () => {
+  const layouter = createLayouter() as any;
+  const sharedBorder = { style: 1, width: 8, color: "#336699", space: 0 };
+  const groupedPapx = makePapx({
+    borderTop: sharedBorder,
+    borderBottom: sharedBorder,
+    borderLeft: sharedBorder,
+    borderRight: sharedBorder,
+    borderBetween: sharedBorder,
+  });
+
+  const firstLine = {
+    ...makeLine("甲", 0),
+    isParaFirst: false,
+    isParaLast: true,
+  };
+  layouter.applyBorders(firstLine, groupedPapx, null, groupedPapx);
+
+  expect(firstLine.borderBottom).toBeUndefined();
+
+  const secondLine = {
+    ...makeLine("乙", 1),
+    isParaFirst: true,
+    isParaLast: false,
+  };
+  layouter.applyBorders(secondLine, groupedPapx, groupedPapx, null);
+
+  expect(secondLine.borderTop).toEqual({
+    style: 1,
+    widthPx: twipsToPixels(8 * 2.5),
+    color: "#336699",
+    spacePx: 0,
+  });
+});
+
+test("applyBorders keeps a paragraph bottom border when the next paragraph is not in the same border group", () => {
+  const layouter = createLayouter() as any;
+  const sharedBorder = { style: 1, width: 8, color: "#336699", space: 0 };
+  const papx = makePapx({
+    borderBottom: sharedBorder,
+    borderBetween: sharedBorder,
+  });
+  const unrelatedNextPapx = makePapx({
+    borderBetween: { style: 1, width: 4, color: "#ff0000", space: 0 },
+  });
+  const line = {
+    ...makeLine("丙", 2),
+    isParaFirst: false,
+    isParaLast: true,
+  };
+
+  layouter.applyBorders(line, papx, null, unrelatedNextPapx);
+
+  expect(line.borderBottom).toEqual({
+    style: 1,
+    widthPx: twipsToPixels(8 * 2.5),
+    color: "#336699",
+    spacePx: 0,
+  });
+});
+
 test("calcWrapPlacement keeps the first surviving interval for both-side square wrap", () => {
   const layouter = createLayouter() as any;
 
