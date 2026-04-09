@@ -6,6 +6,7 @@ import { createNodeZipReader } from "../src/ooxml/opc/node-zip-reader";
 import { convertDocumentIRToWps } from "../src/ooxml/wps/convert";
 import { createXmldomXmlParser } from "../src/ooxml/xml/xmldom-parser";
 import type { WpsLineSpacing } from "../src/ooxml/wps/types";
+import { getCorpusPageCountReference, getCorpusSampleId } from "../src/corpus/page-count-references";
 import { createLayoutDocument } from "../src/viewer/document/layout-document";
 import { collectRequestedFontNames } from "../src/viewer/font/collect-requested-font-names";
 import {
@@ -26,7 +27,9 @@ interface SectionGridSummary {
 
 interface FileAuditResult {
   fileName: string;
+  sampleId: string;
   pageCount: number | null;
+  referencePageCount?: number;
   sections: SectionGridSummary[];
   lineSpacing: CountEntry[];
   snapToGrid: CountEntry[];
@@ -107,6 +110,7 @@ async function auditDocx(filePath: string, xmlParser: Awaited<ReturnType<typeof 
 
   return {
     fileName: filePath.split("/").pop() ?? filePath,
+    sampleId: getCorpusSampleId(filePath),
     pageCount: pages.length,
     sections: layoutDoc.sections.map((section, sectionIndex) => ({
       sectionIndex,
@@ -130,18 +134,24 @@ async function main(): Promise<void> {
 
   const xmlParser = await createXmldomXmlParser();
   const results: FileAuditResult[] = [];
+  const referenceCounts = getCorpusPageCountReference(corpusDir);
 
   for (const filePath of entries) {
     try {
-      results.push(await auditDocx(filePath, xmlParser));
+      const result = await auditDocx(filePath, xmlParser);
+      result.referencePageCount = referenceCounts?.[result.sampleId];
+      results.push(result);
     } catch (error) {
+      const fileName = filePath.split("/").pop() ?? filePath;
       results.push({
-        fileName: filePath.split("/").pop() ?? filePath,
+        fileName,
+        sampleId: getCorpusSampleId(fileName),
         pageCount: null,
         sections: [],
         lineSpacing: [],
         snapToGrid: [],
         lineUnitMargins: [],
+        referencePageCount: referenceCounts?.[getCorpusSampleId(fileName)],
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -152,16 +162,37 @@ async function main(): Promise<void> {
     return;
   }
 
+  let mismatches = 0;
   for (const result of results) {
-    console.log(`${result.fileName}: pages=${result.pageCount ?? "error"}`);
+    const referenceSuffix = result.referencePageCount === undefined
+      ? ""
+      : ` ref=${result.referencePageCount}${result.pageCount === result.referencePageCount ? " [match]" : " [mismatch]"}`;
+    console.log(`${result.fileName}: pages=${result.pageCount ?? "error"}${referenceSuffix}`);
     if (result.error) {
       console.log(`  error: ${result.error}`);
       continue;
+    }
+    if (
+      result.referencePageCount !== undefined
+      && result.pageCount !== null
+      && result.pageCount !== result.referencePageCount
+    ) {
+      mismatches += 1;
     }
     console.log(`  sections: ${formatSections(result.sections)}`);
     console.log(`  lineSpacing: ${formatCounts(result.lineSpacing)}`);
     console.log(`  snapToGrid: ${formatCounts(result.snapToGrid)}`);
     console.log(`  lineUnitMargins: ${formatCounts(result.lineUnitMargins)}`);
+  }
+
+  if (referenceCounts) {
+    const missingRefs = results.filter((result) => result.referencePageCount === undefined).map((result) => result.sampleId);
+    if (missingRefs.length > 0) {
+      console.log(`missing refs: ${missingRefs.join(", ")}`);
+    }
+    if (mismatches > 0 || missingRefs.length > 0) {
+      process.exitCode = 1;
+    }
   }
 }
 

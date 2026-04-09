@@ -1247,6 +1247,128 @@ test("layoutAll re-breaks an overflowing line with the next column's exact width
   expect(pages[0]!.lines[1]!.rect.left).toBe(twipsToPixels(1800));
 });
 
+test("layoutAll balances a completed multi-column section before a continuous section and resets to the new section's first column", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+  const makeStubLine = (begin: number, end: number, char: string, left: number) => ({
+    ...makeLine(char, begin, 0, left),
+    range: { begin, end },
+    rect: { left, top: 0, width: 50, height: 20 },
+  });
+
+  layouter.doc = {
+    text: "A\rB\rC\rD\rE\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 10;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      if (sectionIndex === 0) {
+        return {
+          pageWidth: 3000,
+          pageHeight: 2400,
+          marginLeft: 600,
+          marginRight: 600,
+          marginTop: 600,
+          marginBottom: 600,
+          contentWidth: 1800,
+          contentHeight: 900,
+          gridHeightTw: 0,
+          gridSnapMode: 0,
+          gridCharWidthTw: 0,
+          columnCount: 2,
+          columnSpaceTw: 300,
+          columnSeparator: false,
+          breakType: 0,
+        };
+      }
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 1,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 8 ? 1 : 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, width: number, _top: number, left: number) {
+      if (pos === 0) return { line: makeStubLine(0, 2, "A", left), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      if (pos === 2) return { line: makeStubLine(2, 4, "B", left), nextPos: 4, isParaEnd: true, isPageBreak: false };
+      if (pos === 4) return { line: makeStubLine(4, 6, "C", left), nextPos: 6, isParaEnd: true, isPageBreak: false };
+      if (pos === 6) return { line: makeStubLine(6, 8, "D", left), nextPos: 8, isParaEnd: true, isPageBreak: false };
+      return { line: makeStubLine(8, 10, "E", left), nextPos: 10, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+  const page = pages[0]!;
+  const secondColumnLeft = twipsToPixels(600 + ((1800 - 300) / 2) + 300);
+
+  expect(pages).toHaveLength(1);
+  expect(page.lines.map((line) => line.glyphs[0]!.char)).toEqual(["A", "B", "C", "D", "E"]);
+  expect(page.lines[0]!.rect.left).toBe(twipsToPixels(600));
+  expect(page.lines[0]!.rect.top).toBe(twipsToPixels(600));
+  expect(page.lines[1]!.rect.left).toBe(twipsToPixels(600));
+  expect(page.lines[1]!.rect.top).toBe(twipsToPixels(900));
+  expect(page.lines[2]!.rect.left).toBe(secondColumnLeft);
+  expect(page.lines[2]!.rect.top).toBe(twipsToPixels(600));
+  expect(page.lines[3]!.rect.left).toBe(secondColumnLeft);
+  expect(page.lines[3]!.rect.top).toBe(twipsToPixels(900));
+  expect(page.lines[4]!.rect.left).toBe(twipsToPixels(600));
+  expect(page.lines[4]!.rect.top).toBe(twipsToPixels(1200));
+});
+
 test("layoutAll keeps drop caps to the leading glyph and wraps the same paragraph beside them", () => {
   const layouter = createLayouter() as any;
   const breakCalls: Array<{ pos: number; width: number; left: number }> = [];

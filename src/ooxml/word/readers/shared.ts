@@ -987,6 +987,34 @@ function parseVmlFixedPointFraction(value: string | undefined): number | undefin
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+function resolveVmlPresetGeometry(vShape: XmlNode): string {
+  switch (vShape.localName) {
+    case "oval":
+      return "ellipse";
+    case "roundrect":
+      return "roundRect";
+    case "line":
+      return "line";
+  }
+
+  const shapeType = readStringAttribute(vShape, "type") ?? "";
+  const spt = readStringAttribute(vShape, "spt");
+  const typeId = shapeType.match(/_x0000_t(\d+)/)?.[1] ?? spt;
+
+  switch (typeId) {
+    case "2":
+      return "roundRect";
+    case "3":
+      return "ellipse";
+    case "20":
+    case "34":
+    case "38":
+      return "line";
+    default:
+      return "rect";
+  }
+}
+
 /** Parse shape outline from an spPr node (a:ln). */
 function readShapeOutlineFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeOutlineIR | undefined {
   const lnNode = findDescendants(spPrNode, "ln")[0];
@@ -1445,7 +1473,8 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
       case "pict": {
         // VML legacy drawing — extract shapes, textboxes, and images
         const vShape = findDescendants(child, "shape")[0] ?? findDescendants(child, "rect")[0]
-          ?? findDescendants(child, "oval")[0] ?? findDescendants(child, "roundrect")[0];
+          ?? findDescendants(child, "oval")[0] ?? findDescendants(child, "roundrect")[0]
+          ?? findDescendants(child, "line")[0];
         const imageData = findDescendants(child, "imagedata")[0];
         const vStyle = vShape ? readStringAttribute(vShape, "style") : undefined;
         // Parse VML style attributes
@@ -1499,12 +1528,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           const strokeColor = readStringAttribute(vShape, "strokecolor");
           const stroked = readStringAttribute(vShape, "stroked");
           const strokeWeight = readStringAttribute(vShape, "strokeweight");
-          // Map VML type to preset geometry
-          let presetGeometry = "rect";
-          const shapeName = vShape.localName;
-          if (shapeName === "oval") presetGeometry = "ellipse";
-          else if (shapeName === "roundrect") presetGeometry = "roundRect";
-          else if (shapeName === "line") presetGeometry = "line";
+          const presetGeometry = resolveVmlPresetGeometry(vShape);
 
           drawing = {
             type: isAbsolute ? "anchor" : "inline",

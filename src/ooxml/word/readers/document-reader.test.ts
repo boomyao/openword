@@ -311,6 +311,92 @@ test("readDocumentPart preserves section-level docGrid and layout properties", a
   });
 });
 
+test("readDocumentPart imports VML line shapes from w:pict", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:v="urn:schemas-microsoft-com:vml"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:pict>
+              <v:line
+                style="position:absolute;margin-left:18pt;margin-top:9pt;width:72pt;height:36pt"
+                filled="f"
+                strokecolor="#336699"
+                strokeweight="1.5pt"/>
+            </w:pict>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    type: "anchor",
+    extentCx: 914400,
+    extentCy: 457200,
+    presetGeometry: "line",
+    positionH: { relativeFrom: "column", offset: 228600 },
+    positionV: { relativeFrom: "paragraph", offset: 114300 },
+    shapeOutline: {
+      color: "#336699",
+      widthEmu: 19050,
+    },
+    shapeFill: { type: "none" },
+  });
+});
+
+test("readDocumentPart maps generic VML line shapetypes onto line geometry", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:v="urn:schemas-microsoft-com:vml">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:pict>
+              <v:shape
+                type="#_x0000_t20"
+                style="position:absolute;margin-left:12pt;margin-top:6pt;width:60pt;height:24pt"
+                filled="f"
+                strokecolor="#ff0000"/>
+            </w:pict>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    type: "anchor",
+    extentCx: 762000,
+    extentCy: 304800,
+    presetGeometry: "line",
+    shapeFill: { type: "none" },
+    shapeOutline: { color: "#ff0000" },
+  });
+});
+
 test("readDocumentPart strips BOM-prefixed XML junk and preserves non-equal columns", async () => {
   const xml = `\uFEFF
     <?xml version="1.0" encoding="UTF-8"?>

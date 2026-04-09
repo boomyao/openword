@@ -360,6 +360,23 @@ test("breakLine applies render offset to internally compressed head punctuation"
   expect(digit.x).toBeCloseTo(openParen.x + openParen.width, 6);
 });
 
+test("breakLine keeps compressed closing punctuation at line end with its full render width", () => {
+  const text = "甲）\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 32, 0, 0, false, DEFAULT_PAPX);
+  const renderGlyphs = computeRenderGlyphGeometry(result.line);
+  const closeParen = result.line.glyphs[1]!;
+
+  expect(closeParen.char).toBe("）");
+  expect(closeParen.width).toBeCloseTo(10.666666666666666, 6);
+  expect(closeParen.renderWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(result.line.lineMdInfo?.dxList).toEqual([]);
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([]);
+  expect(renderGlyphs[1]!.x).toBeCloseTo(closeParen.x, 6);
+  expect(renderGlyphs[1]!.width).toBeCloseTo(closeParen.renderWidth!, 6);
+});
+
 test("breakLine keeps numbered paragraph body at the list text indent", () => {
   const text = "列表项\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());

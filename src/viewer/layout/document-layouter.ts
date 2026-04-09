@@ -59,6 +59,7 @@ const WRAP_SIDE_LARGEST = 3;
 const MIN_SUBLINE_WIDTH_PX = twipsToPixels(360);
 const MIN_TIGHT_SUBLINE_WIDTH_PX = twipsToPixels(180);
 const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
+const LAYOUT_EPSILON = 1e-6;
 
 /** Section geometry in CSS px (converted from twips). */
 interface GeoPx {
@@ -258,6 +259,8 @@ export class DocumentLayouter {
     let page = this.createPage(pages.length, sectionIndex, geo);
     let currentY = 0;
     let currentCol = 0;       // current column index (0-based) for multi-column layout
+    let sectionStartLineIndex = 0;
+    let sectionStartY = 0;
     let prevPapx: ResolvedPapx | null = null;
     let prevAfterSpace = 0;   // WPS: tracks previous para's effective after-space for merge logic
     let prevRawAfterSpace = 0; // WPS originParaSpace.afterSpace before contextual collapsing
@@ -355,6 +358,8 @@ export class DocumentLayouter {
               prevRawAfterSpace = 0;
               currentPageFootnoteRefIndices = new Set<number>();
               currentPageFootnoteReservePx = 0;
+              sectionStartLineIndex = 0;
+              sectionStartY = 0;
             }
           };
 
@@ -520,6 +525,8 @@ export class DocumentLayouter {
         activeDropCap = null;
         currentPageFootnoteRefIndices = new Set<number>();
         currentPageFootnoteReservePx = 0;
+        sectionStartLineIndex = 0;
+        sectionStartY = 0;
       }
 
       const papx = applyMirrorIndents(basePapx, this.doc.settings, page.pageIndex);
@@ -793,6 +800,8 @@ export class DocumentLayouter {
           activeDropCap = null;
           currentPageFootnoteRefIndices = new Set<number>();
           currentPageFootnoteReservePx = 0;
+          sectionStartLineIndex = 0;
+          sectionStartY = 0;
           movedToNextPage = true;
         }
 
@@ -900,6 +909,8 @@ export class DocumentLayouter {
         activeDropCap = null;
         currentPageFootnoteRefIndices = new Set<number>();
         currentPageFootnoteReservePx = 0;
+        sectionStartLineIndex = 0;
+        sectionStartY = 0;
         // Don't update isFirstLineInPara — we're still in the same paragraph
         pos = result.nextPos;
         continue;
@@ -940,6 +951,10 @@ export class DocumentLayouter {
               && nextGeo.pageHeight === curGeo.pageHeight
               && (nextGeo.breakType === 1 || nextGeo.breakType === 4);
             if (samePageBreak) {
+              if (nextGeo.breakType === 1) {
+                currentY = this.balanceColumnsForContinuousSection(page, geo, sectionStartLineIndex, sectionStartY);
+                currentCol = 0;
+              }
               sectionIndex = nextSectionIndex;
               geo = geoToPx(nextGeo);
               page.sectionIndex = sectionIndex;
@@ -953,11 +968,15 @@ export class DocumentLayouter {
                   currentCol = 0;
                   currentPageFootnoteRefIndices = new Set<number>();
                   currentPageFootnoteReservePx = 0;
+                  sectionStartLineIndex = 0;
+                  sectionStartY = 0;
                 }
               }
               prevPapx = null;
               prevAfterSpace = 0;
               prevRawAfterSpace = 0;
+              sectionStartLineIndex = page.lines.length;
+              sectionStartY = currentY;
             } else {
               pages.push(page);
               sectionIndex = nextSectionIndex;
@@ -980,6 +999,8 @@ export class DocumentLayouter {
               prevRawAfterSpace = 0;
               currentPageFootnoteRefIndices = new Set<number>();
               currentPageFootnoteReservePx = 0;
+              sectionStartLineIndex = 0;
+              sectionStartY = 0;
             }
           }
         }
@@ -1021,6 +1042,79 @@ export class DocumentLayouter {
     this.layoutColumnSeparators(pages);
 
     return pages;
+  }
+
+  private balanceColumnsForContinuousSection(
+    page: LayoutPage,
+    geo: GeoPx,
+    lineStartIndex: number,
+    sectionStartY: number,
+  ): number {
+    if (geo.columnCount <= 1 || lineStartIndex >= page.lines.length) {
+      return sectionStartY;
+    }
+
+    const sectionLines = page.lines.slice(lineStartIndex);
+    const items = sectionLines.map((line) => {
+      const originalColumn = Math.min(getColumnIndexAtX(geo, line.rect.left), geo.columnCount - 1);
+      const originalColumnLeft = getColumnLeftPx(geo, originalColumn);
+      return {
+        line,
+        leftOffset: line.rect.left - originalColumnLeft,
+        blockHeight: line.beforeSpace + line.rect.height + (line.isParaLast ? line.afterSpace : 0),
+      };
+    });
+
+    const fitsWithinColumns = (limit: number): boolean => {
+      let column = 0;
+      let used = 0;
+      for (const item of items) {
+        if (item.blockHeight > limit + LAYOUT_EPSILON) {
+          return false;
+        }
+        if (used > LAYOUT_EPSILON && used + item.blockHeight > limit + LAYOUT_EPSILON) {
+          column += 1;
+          used = 0;
+        }
+        if (column >= geo.columnCount) {
+          return false;
+        }
+        used += item.blockHeight;
+      }
+      return true;
+    };
+
+    let low = Math.max(...items.map((item) => item.blockHeight));
+    let high = items.reduce((sum, item) => sum + item.blockHeight, 0);
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (low + high) / 2;
+      if (fitsWithinColumns(mid)) {
+        high = mid;
+      } else {
+        low = mid;
+      }
+    }
+
+    let column = 0;
+    let used = 0;
+    let maxUsed = 0;
+    for (const item of items) {
+      if (
+        used > LAYOUT_EPSILON
+        && used + item.blockHeight > high + LAYOUT_EPSILON
+        && column < geo.columnCount - 1
+      ) {
+        maxUsed = Math.max(maxUsed, used);
+        column += 1;
+        used = 0;
+      }
+      const columnLeft = getColumnLeftPx(geo, column);
+      item.line.rect.left = columnLeft + item.leftOffset;
+      item.line.rect.top = geo.marginTop + sectionStartY + used + item.line.beforeSpace;
+      used += item.blockHeight;
+    }
+
+    return sectionStartY + Math.max(maxUsed, used);
   }
 
   private skipBoundaryMarkers(pos: number, endPos: number): number {
