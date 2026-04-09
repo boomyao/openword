@@ -132,8 +132,8 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
 
   if (raw["rFonts.ascii"]) chpx.fontNameAscii = fontBuilder.getIndex(raw["rFonts.ascii"]);
   if (raw["rFonts.eastAsia"]) chpx.fontNameAsiaEast = fontBuilder.getIndex(raw["rFonts.eastAsia"]);
-  if (raw["rFonts.hAnsi"]) chpx.fontNameFtcbi = fontBuilder.getIndex(raw["rFonts.hAnsi"]);
-  if (raw["rFonts.cs"]) chpx.fontNameComplex = fontBuilder.getIndex(raw["rFonts.cs"]);
+  if (raw["rFonts.hAnsi"]) chpx.fontNameComplex = fontBuilder.getIndex(raw["rFonts.hAnsi"]);
+  if (raw["rFonts.cs"]) chpx.fontNameFtcbi = fontBuilder.getIndex(raw["rFonts.cs"]);
   if (raw["rFonts.hint"]) chpx.shareHint = raw["rFonts.hint"] === "eastAsia" ? 1 : 0;
 
   if (raw["color"] && raw["color"] !== "auto") {

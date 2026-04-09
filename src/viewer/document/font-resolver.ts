@@ -8,8 +8,8 @@
  * Our standalone viewer stores the OOXML slots as:
  *   - asciiFont   -> rFonts.ascii
  *   - eastAsiaFont -> rFonts.eastAsia
- *   - hAnsiFont   -> rFonts.hAnsi (stored in fontNameFtcbi)
- *   - complexFont -> rFonts.cs
+ *   - hAnsiFont   -> rFonts.hAnsi (stored in fontNameComplex)
+ *   - complexFont -> rFonts.cs (stored in fontNameFtcbi)
  *
  * Shared / mixed-script characters follow the document hint:
  *   - shareHint = 1 ("eastAsia")  -> prefer East Asian slot

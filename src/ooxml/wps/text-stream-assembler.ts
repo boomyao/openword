@@ -430,8 +430,8 @@ function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
   // Font names (as indices into font table)
   if (rp.fontAscii) bag.fontNameAscii = fontLookup.getIndex(rp.fontAscii);
   if (rp.fontEastAsia) bag.fontNameAsiaEast = fontLookup.getIndex(rp.fontEastAsia);
-  if (rp.fontHAnsi) bag.fontNameFtcbi = fontLookup.getIndex(rp.fontHAnsi);
-  if (rp.fontCs) bag.fontNameComplex = fontLookup.getIndex(rp.fontCs);
+  if (rp.fontHAnsi) bag.fontNameComplex = fontLookup.getIndex(rp.fontHAnsi);
+  if (rp.fontCs) bag.fontNameFtcbi = fontLookup.getIndex(rp.fontCs);
   if (rp.fontHint) bag.shareHint = rp.fontHint === "eastAsia" ? 1 : 0;
 
   // Spacing / positioning / scale

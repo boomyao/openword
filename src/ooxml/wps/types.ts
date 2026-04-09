@@ -42,8 +42,10 @@ export interface WpsChpxPropBag {
   fontSizeNormal?: number;       // native: half-points (24=12pt); web: twips (240=12pt)
   fontSizeCs?: number;
   fontNameAscii?: number;        // index into font table
+  /** WPS shared western slot (OOXML rFonts.hAnsi). */
   fontNameComplex?: number;
   fontNameAsiaEast?: number;
+  /** WPS complex/bidi slot (OOXML rFonts.cs). */
   fontNameFtcbi?: number;
   bold?: number;                 // 0 | 1
   italic?: number;

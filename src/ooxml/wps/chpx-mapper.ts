@@ -179,15 +179,17 @@ export function readChpxFromRPr(
           bag.fontNameAsiaEast = idx;
           hasAny = true;
         }
-        // hAnsi maps to ftcbi (font table index for bi-directional)
+        // WPS internal slot usage matches reverse getFontIndexEx:
+        // hAnsi (shared western) -> font_name_complex
         if (hAnsi) {
           const idx = fontLookup.getIndex(hAnsi);
-          bag.fontNameFtcbi = idx;
+          bag.fontNameComplex = idx;
           hasAny = true;
         }
+        // cs (complex/bidi script) -> font_name_ftcbi
         if (cs) {
           const idx = fontLookup.getIndex(cs);
-          bag.fontNameComplex = idx;
+          bag.fontNameFtcbi = idx;
           hasAny = true;
         }
         if (hint) {
