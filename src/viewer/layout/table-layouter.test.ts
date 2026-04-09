@@ -202,6 +202,67 @@ function createStubTableDocument(
   } as unknown as LayoutDocument;
 }
 
+function createNestedTableCloneTestDocument(originalOuterTblPr: WpsTableProperties): LayoutDocument {
+  const innerTblPr: WpsTableProperties = {
+    tableId: 2,
+    gridColumnsTwip: [2400, 2400],
+  };
+
+  return {
+    text: "P\rI1\x07I2\rS\r",
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getChpxAt() {
+      return {};
+    },
+    getPapxAt(pos: number) {
+      if (pos >= 0 && pos <= 1) {
+        return {
+          tableRow: {
+            tblPr: originalOuterTblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: false,
+          },
+        };
+      }
+      if (pos >= 2 && pos <= 4) {
+        return {
+          tableRow: {
+            tblPr: innerTblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: pos === 4,
+          },
+        };
+      }
+      if (pos >= 5 && pos <= 7) {
+        return {
+          tableRow: {
+            tblPr: innerTblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: pos === 7,
+          },
+        };
+      }
+      if (pos >= 8 && pos <= 9) {
+        return {
+          tableRow: {
+            tblPr: originalOuterTblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: pos === 9,
+          },
+        };
+      }
+      return {};
+    },
+  } as unknown as LayoutDocument;
+}
+
 async function loadSampleTable() {
   if (!samplePromise) {
     samplePromise = (async () => {
@@ -466,6 +527,45 @@ test("layoutTableRow aligns cell text to the row's maximum top inset", () => {
 
   expect(firstTop).toBeCloseTo(twipsToPixels(120), 4);
   expect(secondTop).toBeCloseTo(twipsToPixels(120), 4);
+});
+
+test("layoutTableRow keeps outer paragraphs around a nested table after cloning the outer table props", () => {
+  const originalOuterTblPr: WpsTableProperties = {
+    tableId: 1,
+    gridColumnsTwip: [4800],
+  };
+  const doc = createNestedTableCloneTestDocument(originalOuterTblPr);
+  const table: Table = {
+    tblPr: structuredClone(originalOuterTblPr),
+    rows: [{
+      cells: [{
+        startPos: 0,
+        endPos: doc.text.length,
+        tcPr: {},
+        widthPx: 240,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      }],
+      trPr: {},
+      heightPx: 0,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: doc.text.length,
+    totalWidthPx: 240,
+    leftOffsetPx: 0,
+    columnWidthsPx: [240],
+  };
+
+  const row = table.rows[0]!;
+  layoutTableRow(row, table, doc, createStubResolver(), createStubMeasurer(), 0, 0);
+
+  const texts = row.cells[0]!.lines.map((line) => line.glyphs.map((glyph) => glyph.char).join(""));
+  expect(texts).toEqual(["P", "I1", "I2", "S"]);
 });
 
 test("layoutTableRow keeps vertically merged content within the full rowspan region", async () => {

@@ -15,6 +15,8 @@ export interface WpsTableWidth {
 }
 
 export interface WpsTableProperties {
+  /** Stable table identity for nested-table detection after cloning. */
+  tableId?: number;
   style?: string;
   width?: WpsTableWidth;
   layout?: number;           // 0=auto, 1=fixed

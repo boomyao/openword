@@ -87,3 +87,139 @@ test("readDocumentPart normalizes drawing wrap metadata from OOXML anchors", asy
     wrapDistanceBottom: 2540,
   });
 });
+
+test("readDocumentPart preserves drawing alignment, z-order, and in-cell anchor flags", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:drawing>
+              <wp:anchor relativeHeight="17" allowOverlap="0" layoutInCell="0">
+                <wp:positionH relativeFrom="margin">
+                  <wp:align>center</wp:align>
+                </wp:positionH>
+                <wp:positionV relativeFrom="page">
+                  <wp:align>bottom</wp:align>
+                </wp:positionV>
+                <wp:extent cx="914400" cy="1828800"/>
+                <wp:wrapSquare wrapText="bothSides"/>
+                <wp:docPr id="2" name="Aligned Shape"/>
+                <a:graphic>
+                  <a:graphicData>
+                    <wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"/>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:anchor>
+            </w:drawing>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    type: "anchor",
+    name: "Aligned Shape",
+    wrapType: "square",
+    wrapSide: "bothSides",
+    positionH: { relativeFrom: "margin", align: "center" },
+    positionV: { relativeFrom: "page", align: "bottom" },
+    relativeHeight: 17,
+    allowOverlap: false,
+    layoutInCell: false,
+  });
+});
+
+test("readDocumentPart preserves w:sym metadata for symbol-font rendering", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:sym w:font="Wingdings" w:char="F0A3"/>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const run = paragraph?.kind === "paragraph" ? paragraph.runs[0] : undefined;
+
+  expect(run?.text).toBe(String.fromCodePoint(0xF0A3));
+  expect(run?.properties).toMatchObject({
+    symbolFontName: "Wingdings",
+    symbolChar: "F0A3",
+    fontAscii: "Wingdings",
+    fontHAnsi: "Wingdings",
+    fontEastAsia: "Wingdings",
+  });
+});
+
+test("readDocumentPart preserves section-level docGrid and layout properties", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r><w:t>First section</w:t></w:r>
+          <w:pPr>
+            <w:sectPr>
+              <w:type w:val="continuous"/>
+              <w:pgSz w:w="11906" w:h="16838"/>
+              <w:pgMar w:top="1440" w:right="1800" w:bottom="1440" w:left="1800" w:gutter="120"/>
+              <w:cols w:num="2" w:space="425"/>
+              <w:docGrid w:type="lines" w:linePitch="312" w:charSpace="0"/>
+            </w:sectPr>
+          </w:pPr>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  expect(part.sections).toHaveLength(1);
+  expect(part.sections[0]?.properties).toMatchObject({
+    sectionType: "continuous",
+    pageWidthTwip: 11906,
+    pageHeightTwip: 16838,
+    marginTopTwip: 1440,
+    marginRightTwip: 1800,
+    marginBottomTwip: 1440,
+    marginLeftTwip: 1800,
+    gutterTwip: 120,
+    columns: {
+      count: 2,
+      spaceTwip: 425,
+      equalWidth: true,
+      separator: false,
+    },
+    docGrid: {
+      type: "lines",
+      linePitch: 312,
+      charSpace: 0,
+    },
+  });
+});

@@ -298,6 +298,14 @@ function normalizeDrawingWrapType(localName: string | undefined): string | undef
   }
 }
 
+function readDrawingPositionAlign(node: XmlNode | undefined): string | undefined {
+  if (!node) {
+    return undefined;
+  }
+  const text = normalizeTextContent(node.text).trim();
+  return text.length > 0 ? text : undefined;
+}
+
 function readDrawingEffectExtent(node: XmlNode | undefined): DrawingIR["effectExtent"] {
   if (!node) {
     return undefined;
@@ -1129,7 +1137,7 @@ function readGroupShape(wgpNode: XmlNode, target: DrawingIR, context: PartReader
 }
 
 function readRun(node: XmlNode, context: PartReaderContext): RunIR {
-  const properties = readRunProperties(findChild(node, "rPr"), context.colorScheme, context.themeFonts);
+  let properties = readRunProperties(findChild(node, "rPr"), context.colorScheme, context.themeFonts);
   const textParts: string[] = [];
   const unsupportedNodes: UnsupportedNodeIR[] = [];
   const commentStartIds: string[] = [];
@@ -1218,12 +1226,14 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
             ? {
                 relativeFrom: readStringAttribute(posH, "relativeFrom"),
                 offset: parseOffsetText(findDescendants(posH, "posOffset")[0]),
+                align: readDrawingPositionAlign(findDescendants(posH, "align")[0]),
               }
             : undefined,
           positionV: posV
             ? {
                 relativeFrom: readStringAttribute(posV, "relativeFrom"),
                 offset: parseOffsetText(findDescendants(posV, "posOffset")[0]),
+                align: readDrawingPositionAlign(findDescendants(posV, "align")[0]),
               }
             : undefined,
           effectExtent: readDrawingEffectExtent(effectExtent),
@@ -1243,6 +1253,22 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           const behindDoc = readStringAttribute(anchorEl, "behindDoc");
           if (behindDoc === "1" || behindDoc === "true") {
             drawingIR.behindDoc = true;
+          }
+          const allowOverlap = readStringAttribute(anchorEl, "allowOverlap");
+          if (allowOverlap === "0" || allowOverlap === "false") {
+            drawingIR.allowOverlap = false;
+          } else if (allowOverlap === "1" || allowOverlap === "true") {
+            drawingIR.allowOverlap = true;
+          }
+          const layoutInCell = readStringAttribute(anchorEl, "layoutInCell");
+          if (layoutInCell === "0" || layoutInCell === "false") {
+            drawingIR.layoutInCell = false;
+          } else if (layoutInCell === "1" || layoutInCell === "true") {
+            drawingIR.layoutInCell = true;
+          }
+          const relativeHeight = readIntegerAttribute(anchorEl, "relativeHeight");
+          if (relativeHeight !== undefined) {
+            drawingIR.relativeHeight = relativeHeight;
           }
           // Wrap distances (EMU) from anchor element
           const distL = readIntegerAttribute(anchorEl, "distL");
@@ -1407,12 +1433,17 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         // w:sym w:font="Symbol" w:char="F0B7" → emit the Unicode char with the specified font
         const symFont = readStringAttribute(child, "font");
         const symChar = readStringAttribute(child, "char");
+        if ((symFont || symChar) && !properties) {
+          properties = {};
+        }
         if (symChar) {
           const code = parseInt(symChar, 16);
           if (!isNaN(code)) textParts.push(String.fromCodePoint(code));
+          properties!.symbolChar = symChar.toUpperCase();
         }
         // Override font in properties for this run
         if (symFont && properties) {
+          properties.symbolFontName = symFont;
           properties.fontAscii = symFont;
           properties.fontHAnsi = symFont;
           properties.fontEastAsia = symFont;

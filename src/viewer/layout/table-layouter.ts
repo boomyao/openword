@@ -281,6 +281,14 @@ interface CellSegment {
   endPos: number;
 }
 
+function isSameTable(
+  a: WpsTableProperties | undefined,
+  b: WpsTableProperties | undefined,
+): boolean {
+  if (a === b) return true;
+  return a?.tableId !== undefined && b?.tableId !== undefined && a.tableId === b.tableId;
+}
+
 /**
  * Split a cell range into segments of text content and nested tables.
  * Nested tables are identified by \x07 marks (cell-end) with tableRow data
@@ -307,7 +315,7 @@ function splitCellSegments(
       const tr = papx.tableRow as { tblPr?: WpsTableProperties; isCellEnd?: boolean } | undefined;
       if (tr && tr.isCellEnd) {
         // This is a cell/row boundary — check if from a nested table
-        if (tr.tblPr !== outerTblPr) {
+        if (!isSameTable(tr.tblPr, outerTblPr)) {
           nestedMarks.push(p);
         }
       }
@@ -336,7 +344,7 @@ function splitCellSegments(
           const papx = doc.getPapxAt(p);
           const tr = papx.tableRow as { tblPr?: WpsTableProperties; isCellEnd?: boolean } | undefined;
           // If this \r is an outer-table cell end or has no tableRow, it's a boundary
-          if (!tr || tr.tblPr === outerTblPr) {
+          if (!tr || isSameTable(tr.tblPr, outerTblPr)) {
             regionStart = p + 1;
             break;
           }
@@ -351,7 +359,7 @@ function splitCellSegments(
         if (text[p] === "\r") {
           const papx = doc.getPapxAt(p);
           const tr = papx.tableRow as { tblPr?: WpsTableProperties } | undefined;
-          if (!tr || tr.tblPr === outerTblPr) {
+          if (!tr || isSameTable(tr.tblPr, outerTblPr)) {
             hasOuterBreak = true;
             break;
           }
@@ -372,7 +380,7 @@ function splitCellSegments(
           if (text[p] === "\r") {
             const papx = doc.getPapxAt(p);
             const tr = papx.tableRow as { tblPr?: WpsTableProperties } | undefined;
-            if (!tr || tr.tblPr === outerTblPr) {
+            if (!tr || isSameTable(tr.tblPr, outerTblPr)) {
               regionStart = p + 1;
               break;
             }

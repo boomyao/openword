@@ -395,6 +395,32 @@ test("calcSpaceAfter suppresses auto spacing between paragraphs in the same numb
   expect(afterSpace).toBe(0);
 });
 
+test("countWidowReflowLines moves a stranded paragraph-first line off the page bottom", () => {
+  const layouter = createLayouter() as any;
+  const first = makeLine("A", 0);
+  first.isParaFirst = true;
+  first.isParaLast = false;
+
+  const count = layouter.countWidowReflowLines({ lines: [first] }, false);
+
+  expect(count).toBe(1);
+});
+
+test("countWidowReflowLines reflows both committed lines when the rejected line is the paragraph tail", () => {
+  const layouter = createLayouter() as any;
+  const first = makeLine("A", 0);
+  first.isParaFirst = true;
+  first.isParaLast = false;
+
+  const second = makeLine("B", 1);
+  second.isParaFirst = false;
+  second.isParaLast = false;
+
+  const count = layouter.countWidowReflowLines({ lines: [first, second] }, true);
+
+  expect(count).toBe(2);
+});
+
 test("computeLineVerticalBands only snaps to section grid when the paragraph opts in", () => {
   const layouter = createLayouter() as any;
   const line = {

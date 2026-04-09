@@ -187,3 +187,98 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
     preset: undefined,
   });
 });
+
+test("convertDocumentIRToWps maps drawing alignment and anchor flags into WPS anchor data", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                drawing: {
+                  type: "anchor",
+                  extentCx: 914400,
+                  extentCy: 914400,
+                  positionH: { relativeFrom: "margin", align: "center" },
+                  positionV: { relativeFrom: "page", align: "bottom" },
+                  allowOverlap: false,
+                  layoutInCell: false,
+                  relativeHeight: 17,
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const anchor = wpsOutput.document.rangeClasses.anchor[0];
+
+  expect(anchor?.anchorData?.horzAlign).toBe(2);
+  expect(anchor?.anchorData?.vertAlign).toBe(3);
+  expect(anchor?.anchorData?.allowover).toBe(false);
+  expect(anchor?.anchorData?.layoutInCell).toBe(false);
+  expect(anchor?.anchorData?.zorder).toBe(17);
+});
+
+test("convertDocumentIRToWps carries symbol font metadata into chpx runs", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: String.fromCodePoint(0xF0A3),
+            runs: [
+              {
+                kind: "run",
+                text: String.fromCodePoint(0xF0A3),
+                properties: {
+                  symbolFontName: "Wingdings",
+                  symbolChar: "F0A3",
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const firstChpx = wpsOutput.textContent.chpxRuns.find((run) => run.pos === 0)?.prop;
+
+  expect(firstChpx?.symbolFontName).toBe("Wingdings");
+  expect(firstChpx?.symbolChar).toBe("F0A3");
+});

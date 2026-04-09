@@ -92,6 +92,20 @@ const WRAP_SIDE: Record<string, number> = {
   right: 2,
   largest: 3,
 };
+const HORZ_ALIGN: Record<string, number> = {
+  left: 1,
+  center: 2,
+  right: 3,
+  inside: 4,
+  outside: 5,
+};
+const VERT_ALIGN: Record<string, number> = {
+  top: 1,
+  center: 2,
+  bottom: 3,
+  inside: 4,
+  outside: 5,
+};
 
 function emuOffsetToTwips(offsetEmu: number | undefined): number {
   if (!offsetEmu) return 0;
@@ -448,6 +462,8 @@ function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
   if (rp.fontHAnsi) bag.fontNameComplex = fontLookup.getIndex(rp.fontHAnsi);
   if (rp.fontCs) bag.fontNameFtcbi = fontLookup.getIndex(rp.fontCs);
   if (rp.fontHint) bag.shareHint = rp.fontHint === "eastAsia" ? 1 : 0;
+  if (rp.symbolFontName) bag.symbolFontName = rp.symbolFontName;
+  if (rp.symbolChar) bag.symbolChar = rp.symbolChar;
 
   // Spacing / positioning / scale
   if (rp.spacing !== undefined) bag.spacing = rp.spacing;
@@ -687,6 +703,8 @@ interface ProcessContext {
   nextShapeId: { value: number };
   /** Auto-incrementing textbox refId counter */
   nextTextboxRefId: { value: number };
+  /** Auto-incrementing table ID for nested-table detection after cloning. */
+  nextTableId: { value: number };
   /** Collected textbox drawings whose blocks need subdoc region processing */
   pendingTextboxes: PendingTextbox[];
   /** Current region being processed: "main" or "hf" (header/footer) */
@@ -881,17 +899,19 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
           const anchorData: WpsAnchorRange["anchorData"] = {
             horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
             vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
-            horzAlign: 0,
-            vertAlign: 0,
+            horzAlign: d.positionH?.align ? (HORZ_ALIGN[d.positionH.align] ?? 0) : 0,
+            vertAlign: d.positionV?.align ? (VERT_ALIGN[d.positionV.align] ?? 0) : 0,
             relHorzPos: emuOffsetToTwips(d.positionH?.offset),
             relVertPos: emuOffsetToTwips(d.positionV?.offset),
             wrapMode: d.wrapType ? (WRAP_MODE[d.wrapType] ?? 3) : 3,
             wrapSide: d.wrapSide ? (WRAP_SIDE[d.wrapSide] ?? 0) : 0,
             layer: d.behindDoc ? 0 : 1,
+            allowover: d.allowOverlap,
             distanceLeft: emuOffsetToTwips(d.wrapDistanceLeft),
             distanceRight: emuOffsetToTwips(d.wrapDistanceRight),
             distanceTop: emuOffsetToTwips(d.wrapDistanceTop),
             distanceBottom: emuOffsetToTwips(d.wrapDistanceBottom),
+            zorder: d.relativeHeight,
             effectExtents: d.effectExtent
               ? {
                   left: emuOffsetToTwips(d.effectExtent.left),
@@ -901,6 +921,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
                 }
               : undefined,
             wrapPoints: d.wrapPolygonPoints ? [...d.wrapPolygonPoints] : undefined,
+            layoutInCell: d.layoutInCell,
           };
           const anchorRange: WpsAnchorRange = { pos, len: 1, shapeData, anchorData };
           ranges.anchors.push(anchorRange);
@@ -1229,6 +1250,7 @@ function convertConditionalBorder(
 
 function processTable(table: TableIR, ctx: ProcessContext): void {
   const tblProps = table.properties ? convertTableProperties(table.properties) : {};
+  tblProps.tableId = ++ctx.nextTableId.value;
   // Attach tblGrid column widths for accurate cell width resolution
   if (table.gridColumnsTwip && table.gridColumnsTwip.length > 0) {
     tblProps.gridColumnsTwip = table.gridColumnsTwip;
@@ -1406,10 +1428,11 @@ export function assembleTextStream(
   const bookmarkNames = new Map<string, string>();
   const nextShapeId = { value: 0 };
   const nextTextboxRefId = { value: 0 };
+  const nextTableId = { value: 0 };
   const pendingTextboxes: PendingTextbox[] = [];
   const ctx: ProcessContext = {
     builder, fontLookup, ranges, bookmarkNames, nextShapeId,
-    nextTextboxRefId, pendingTextboxes, currentRegion: "main",
+    nextTextboxRefId, nextTableId, pendingTextboxes, currentRegion: "main",
     styles: doc.styles,
   };
   const subdocMap: Partial<WpsSubdocMap> = {};

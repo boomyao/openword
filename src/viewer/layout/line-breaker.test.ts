@@ -221,6 +221,29 @@ test("breakLine does not reuse the pre-spacing tail width after character spacin
   expect(result.nextPos).toBe(1);
 });
 
+test("breakLine substitutes w:sym characters with the requested symbol font", () => {
+  const text = "A\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    {
+      resolveChpx() {
+        return {
+          ...DEFAULT_CHPX,
+          symbolChar: "F0A3",
+          symbolFontFamily: "Wingdings",
+        };
+      },
+    } as unknown as PropertyResolver,
+    createStubMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const glyph = result.line.glyphs[0]!;
+
+  expect(glyph.char).toBe(String.fromCodePoint(0xF0A3));
+  expect(glyph.font.family).toBe("Wingdings");
+});
+
 test("breakLine keeps glyph x positions monotonic after multiple punctuation compressions", () => {
   const text = "经营者：白莉，女，汉族，****年**月**日出生，住贵州省****，联系电话：138********。\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());

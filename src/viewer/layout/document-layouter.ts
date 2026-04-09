@@ -669,22 +669,12 @@ export class DocumentLayouter {
 
         // WPS dealOrphanLine (line 10470): if widowControl, prevent orphan
         // (a single first line of a paragraph stranded at page bottom)
-        if (papx.widowControl && page.lines.length > 0) {
-          const lastLine = page.lines[page.lines.length - 1]!;
-          if (lastLine.isParaFirst && !lastLine.isParaLast) {
-            // Last line on page is first line of a para — orphan; move it
-            reflowCount = 1;
-            // If moving it reveals another orphan (first line = prev para's first), move that too
-            if (page.lines.length >= 2) {
-              const prevLine = page.lines[page.lines.length - 2]!;
-              if (prevLine.isParaFirst && !prevLine.isParaLast) {
-                reflowCount = 2;
-              }
-            }
-          }
+        const widowPapx = isFirstLineInPara ? prevPapx : papx;
+        if (widowPapx?.widowControl) {
+          reflowCount = Math.max(reflowCount, this.countWidowReflowLines(page, result.isParaEnd));
         }
 
-        if (papx.keepLines) {
+        if (papx.keepLines && !isFirstLineInPara) {
           // Keep lines together: move entire current paragraph to next page
           reflowCount = Math.max(reflowCount, this.countParaLinesOnPage(page));
         } else if (isFirstLineInPara && prevPapx?.keepNext) {
@@ -1532,6 +1522,40 @@ export class DocumentLayouter {
       if (lines[i]!.isParaFirst) break;
     }
     return count;
+  }
+
+  /**
+   * Count how many committed lines must move to the next page/column to satisfy
+   * WPS widow/orphan control (`dealOrphanLine`).
+   *
+   * Cases:
+   * - page bottom orphan: the last committed line is the paragraph's first line
+   * - next-page widow: the rejected overflowing line would be the paragraph's last
+   *   line, so move one or more committed lines to avoid leaving a single last line
+   *   alone on the next page
+   */
+  private countWidowReflowLines(page: LayoutPage, nextLineIsParaLast: boolean): number {
+    const lines = page.lines;
+    if (lines.length === 0) return 0;
+
+    const lastIndex = lines.length - 1;
+    const lastLine = lines[lastIndex]!;
+    if (lastLine.isParaLast) return 0;
+    if (!lastLine.isParaFirst && !nextLineIsParaLast) return 0;
+
+    let startIndex = lastIndex;
+
+    // WPS `dealOrphanLine`: when the rejected line is the paragraph's last line,
+    // reflow from the previous paragraph-first line if the current page only has
+    // two lines of that paragraph.
+    if (nextLineIsParaLast && !lastLine.isParaFirst && lastIndex > 0) {
+      const prevLine = lines[lastIndex - 1]!;
+      if (prevLine.isParaFirst) {
+        startIndex = lastIndex - 1;
+      }
+    }
+
+    return lines.length - startIndex;
   }
 
   /**

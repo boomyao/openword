@@ -206,6 +206,10 @@ export interface RunPropertiesIR {
   eastAsianCombineBrackets?: string; // "round" | "square" | "angle" | "curly"
   /** East Asian layout: Horizontal-in-Vertical text */
   eastAsianVert?: boolean;
+  /** OOXML w:sym font family (e.g. "Wingdings"). */
+  symbolFontName?: string;
+  /** OOXML w:sym character code as uppercase hex (e.g. "F0B7"). */
+  symbolChar?: string;
 }
 
 /** Ruby (phonetic guide) annotation data from w:ruby. */
@@ -285,8 +289,8 @@ export interface DrawingIR {
   extentCy?: number;
   wrapType?: string;
   wrapSide?: string;
-  positionH?: { relativeFrom?: string; offset?: number };
-  positionV?: { relativeFrom?: string; offset?: number };
+  positionH?: { relativeFrom?: string; offset?: number; align?: string };
+  positionV?: { relativeFrom?: string; offset?: number; align?: string };
   effectExtent?: { left: number; right: number; top: number; bottom: number };
   wrapPolygonPoints?: DrawingWrapPointIR[];
   /** Base64 data URL of the embedded image (resolved from relationshipId). */
@@ -301,6 +305,12 @@ export interface DrawingIR {
   shapeOutline?: ShapeOutlineIR;
   /** Whether this is behind text (from anchor behindDoc). */
   behindDoc?: boolean;
+  /** Whether the anchor may overlap other floating objects. */
+  allowOverlap?: boolean;
+  /** Whether the anchor participates in cell-local layout inside tables. */
+  layoutInCell?: boolean;
+  /** Stacking order from wp:anchor relativeHeight. */
+  relativeHeight?: number;
   /** Shape rotation in degrees (from a:xfrm rot). */
   rotationDeg?: number;
   /** Horizontal flip (from a:xfrm flipH). */
