@@ -1,7 +1,7 @@
 /**
  * Local test server for WPS Web SDK integration testing.
  *
- * 1. Converts document.docx → WPS initData
+ * 1. Converts a local DOCX sample → WPS initData
  * 2. Serves initData JSON at http://localhost:3210/init-data (with CORS)
  * 3. Serves an initScript at /init-script.js for use with Chrome DevTools
  *    Protocol's Page.addScriptToEvaluateOnNewDocument (runs before page scripts).
@@ -19,7 +19,7 @@ import { convertDocxFileToWps } from "./src/ooxml/wps";
 import { createXmldomXmlParser } from "./src/ooxml/xml/xmldom-parser";
 
 const xmlParser = await createXmldomXmlParser();
-const filePath = process.argv[2] || "document.docx";
+const filePath = process.argv[2] || "corpus/phase1/corpus-gov-001-admin-inspection-format.docx";
 
 console.log(`Converting ${filePath}...`);
 const result = await convertDocxFileToWps(filePath, { xmlParser });

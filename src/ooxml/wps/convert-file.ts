@@ -13,7 +13,7 @@ export interface ConvertDocxFileOptions extends ConvertDocxOptions, NodeZipReade
  *
  * @example
  * ```typescript
- * const result = await convertDocxFileToWps("document.docx");
+ * const result = await convertDocxFileToWps("corpus/phase1/corpus-gov-001-admin-inspection-format.docx");
  * // result.initData is ready for WPS Web SDK's applyServerInitData()
  * ```
  */

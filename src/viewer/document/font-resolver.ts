@@ -157,7 +157,7 @@ export function resolveFontFamily(
 ): string {
   // WPS Web renders form placeholder EM SPACE runs with a western face
   // even when the surrounding run is East Asian themed. The source page
-  // for table.docx emits these U+2003 placeholders as separate Arial runs.
+  // WPS Web/KDocs emits these U+2003 placeholders as separate Arial runs.
   if (isPlaceholderEmSpace(charCode)) {
     return "Arial";
   }

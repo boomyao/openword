@@ -2,7 +2,7 @@
 
 ## 目标
 
-这份计划的目标不是继续围绕 `document.docx` 和 `table.docx` 做局部修补，而是建立一套可持续扩展的中文 Word 样本语料，用来验证 OpenWord 与 WPS Web/KDocs 的通用兼容度。
+这份计划的目标不是继续围绕零散的单文件样本做局部修补，而是建立一套可持续扩展的中文 Word 样本语料，用来验证 OpenWord 与 WPS Web/KDocs 的通用兼容度。
 
 核心原则：
 
