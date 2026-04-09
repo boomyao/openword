@@ -33,6 +33,8 @@ const TEST_FONT: ResolvedFont = {
   italic: false,
 };
 
+const NO_BORDER = { type: 0, size: 0, color: "#000000", space: 0 } as const;
+
 const TEST_CHPX: ResolvedChpx = {
   font: TEST_FONT,
   color: "#000000",
@@ -375,7 +377,12 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
     cells: [{
       startPos: 0,
       endPos: 2,
-      tcPr: {},
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+      },
       widthPx: 80,
       lines: [],
       contentHeight: 0,
@@ -405,7 +412,12 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
     cells: [{
       startPos: 0,
       endPos: 2,
-      tcPr: {},
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+      },
       widthPx: 80,
       lines: [],
       contentHeight: 0,
@@ -430,6 +442,52 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
 
   layoutTableRow(atLeastRow, atLeastTable, doc, resolver, measurer, 0, 0, 0);
   expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
+});
+
+test("layoutTableRow keeps cell top and bottom margins outside exact and atLeast row heights", () => {
+  const exactDoc = createStubTableDocument(
+    [[{
+      text: "A",
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+        marginTop: 120,
+        marginBottom: 180,
+      },
+      trPr: { height: { val: 240, hRule: "exact" } },
+    }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const exactTable = scanTable(exactDoc, 0, exactDoc.text.length, 0)!;
+
+  layoutTableRow(exactTable.rows[0]!, exactTable, exactDoc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+  expect(exactTable.rows[0]!.heightPx).toBeCloseTo(twipsToPixels(240 + 120 + 180), 4);
+
+  const atLeastDoc = createStubTableDocument(
+    [[{
+      text: "A",
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+        marginTop: 120,
+        marginBottom: 180,
+      },
+      trPr: { height: { val: 240, hRule: "atLeast" } },
+    }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const atLeastTable = scanTable(atLeastDoc, 0, atLeastDoc.text.length, 0)!;
+
+  layoutTableRow(atLeastTable.rows[0]!, atLeastTable, atLeastDoc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+  expect(atLeastTable.rows[0]!.heightPx).toBeCloseTo(twipsToPixels(240 + 120 + 180), 4);
 });
 
 test("layoutTableRow accounts for WPS page-bottom text height inside tight auto-spaced cells", () => {

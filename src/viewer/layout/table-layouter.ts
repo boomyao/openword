@@ -180,43 +180,73 @@ function getCellPaddingPx(table: Table, cell: TableCell): {
   };
 }
 
-function applyRowHeightRule(row: TableRow, contentHeightPx: number): number {
+function applyRowHeightRule(
+  row: TableRow,
+  contentHeightPx: number,
+  topInsetPx = 0,
+  bottomInsetPx = 0,
+): number {
   const spec = row.trPr.height;
   if (!spec || spec.val <= 0) {
     return contentHeightPx;
   }
 
+  const outerInsetsPx = Math.max(0, topInsetPx) + Math.max(0, bottomInsetPx);
+  const innerContentHeightPx = Math.max(0, contentHeightPx - outerInsetsPx);
   const specHeightPx = twipsToPixels(spec.val);
   if (spec.hRule === "exact") {
-    return specHeightPx;
+    return specHeightPx + outerInsetsPx;
   }
   if (spec.hRule === "atLeast") {
-    return Math.max(contentHeightPx, specHeightPx);
+    return Math.max(innerContentHeightPx, specHeightPx) + outerInsetsPx;
   }
   return contentHeightPx;
 }
 
-function getRowHeightBaselinePx(row: TableRow): number {
+function getRowInsets(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): { top: number; bottom: number } {
+  let top = 0;
+  let bottom = 0;
+  for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+    const cell = row.cells[cellIndex]!;
+    if (cell.isMergeContinue) continue;
+    const insets = getCellContentInsets(table, row, rowIndex, cell, cellIndex);
+    top = Math.max(top, insets.top);
+    bottom = Math.max(bottom, insets.bottom);
+  }
+  return { top, bottom };
+}
+
+function getRowHeightBaselinePx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): number {
   if (row.heightPx > 0) {
     return row.heightPx;
   }
 
   const spec = row.trPr.height;
   if (spec && spec.val > 0 && spec.hRule !== "auto") {
-    return twipsToPixels(spec.val);
+    const rowInsets = getRowInsets(table, row, rowIndex);
+    return applyRowHeightRule(row, rowInsets.top + rowInsets.bottom, rowInsets.top, rowInsets.bottom);
   }
 
   return 20;
 }
 
 function estimateMergedContinuationHeightPx(
+  table: Table,
   rows: TableRow[],
   rowIndex: number,
   rowSpan: number,
 ): number {
   let total = 0;
   for (let nextIndex = rowIndex + 1; nextIndex < rowIndex + rowSpan && nextIndex < rows.length; nextIndex++) {
-    total += getRowHeightBaselinePx(rows[nextIndex]!);
+    total += getRowHeightBaselinePx(table, rows[nextIndex]!, nextIndex);
   }
   return total;
 }
@@ -1125,7 +1155,7 @@ export function layoutTableRow(
     );
     let rowHeightContribution = h;
     if (cell.rowSpan > 1) {
-      const continuationHeightPx = estimateMergedContinuationHeightPx(table.rows, rowIndex, cell.rowSpan);
+      const continuationHeightPx = estimateMergedContinuationHeightPx(table, table.rows, rowIndex, cell.rowSpan);
       rowHeightContribution = Math.max(0, h - continuationHeightPx);
     }
     if (rowHeightContribution > maxRowHeight) maxRowHeight = rowHeightContribution;
@@ -1133,7 +1163,7 @@ export function layoutTableRow(
   }
 
   // Apply specified row height constraints (preliminary for transposed cells)
-  let rowHeight = applyRowHeightRule(row, maxRowHeight);
+  let rowHeight = applyRowHeightRule(row, maxRowHeight, rowTopInset, rowBottomInset);
 
   // Pass 2: layout transposed cells using rowHeight as available text width
   if (hasTransposed) {
@@ -1194,7 +1224,7 @@ export function layoutTableRow(
     }
 
     // Recalculate row height with transposed cells
-    rowHeight = applyRowHeightRule(row, rowHeight);
+    rowHeight = applyRowHeightRule(row, rowHeight, rowTopInset, rowBottomInset);
 
     // Update cellTransform.cellH with final row height
     for (const cell of row.cells) {
