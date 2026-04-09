@@ -652,7 +652,7 @@ export class DocumentLayouter {
       // Break one line — all values in CSS px
       // Character grid snapping: pass grid width when snapMode=CharAndLine (1)
       // WPS charAndLineGridSpacingMeasurer: gridMode == Typo_GridMode_CharAndLine
-      const charGridPx = geo.gridSnapMode === 1 && papx.snapToGrid ? geo.gridCharWidthPx : 0;
+      const charGridPx = geo.gridSnapMode === 1 && papx.snapToGrid !== false ? geo.gridCharWidthPx : 0;
 
       let result = this.lineBreaker.breakLine(
         pos,
@@ -2620,7 +2620,7 @@ export class DocumentLayouter {
     geo: GeoPx,
   ): LineVerticalBands {
     const naturalHeight = line.ascent + line.descent;
-    const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid;
+    const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid !== false;
     const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
     const preserveNaturalHeight = papx.lineSpacing?.rule === "exact" && !hasVisibleLineContent(line);
     let targetHeight = resolveLineHeight(
@@ -2630,7 +2630,8 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact") {
-      targetHeight = Math.max(targetHeight, snapToGrid(targetHeight, geo.gridHeightTw, lineSpacingScale));
+      const snapInput = Math.max(naturalHeight, targetHeight);
+      targetHeight = Math.max(targetHeight, snapToGrid(snapInput, geo.gridHeightTw, lineSpacingScale));
     }
 
     const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);

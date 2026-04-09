@@ -57,23 +57,19 @@ export function resolveLineHeight(
 
   switch (effectiveSpacing.rule) {
     case "auto": {
+      const lineSpacingScale = effectiveSpacing.value / 240;
       // WPS grid-aligned auto spacing (line 79637):
       // If grid enabled and gridHeight > 0: height = gridHeightPx * (value / 240)
       if (gridHeightTw && gridHeightTw > 0) {
         const gridHeightPx = twipsToPixels(gridHeightTw);
-        return gridHeightPx * (effectiveSpacing.value / 240);
+        return gridHeightPx * lineSpacingScale;
       }
       // WPS formula (app-ready-common line 79637):
       //   240 (single): height = maxCharHeight
       //   Other: height = maxCharHeight + baseHeight * (value/240 - 1)
-      // When baseHeight is provided and differs from naturalHeight (line has inline images),
-      // the extra spacing is applied only to text height, not image height.
-      if (baseHeight !== undefined && baseHeight < naturalHeight) {
-        if (effectiveSpacing.value === 240) return naturalHeight;
-        return naturalHeight + baseHeight * (effectiveSpacing.value / 240 - 1);
-      }
-      const multiplier = effectiveSpacing.value / 240;
-      return naturalHeight * multiplier;
+      if (effectiveSpacing.value === 240) return naturalHeight;
+      const textBaseHeight = baseHeight ?? naturalHeight;
+      return naturalHeight + textBaseHeight * (lineSpacingScale - 1);
     }
     case "exact": {
       return twipsToPixels(effectiveSpacing.value);
@@ -90,14 +86,17 @@ export function resolveLineHeight(
 /**
  * Snap a line height to grid units.
  * WPS updateChannelByAlignGrid (app-ready-common line 79650):
- *   r = ceil(height / gridHeightPx); return gridHeightPx * r
+ *   r = ceil(maxCharHeight / (gridHeightPx * lineSpacingScale));
+ *   return gridHeightPx * r * lineSpacingScale
  */
-export function snapToGrid(height: number, gridHeightTw: number): number {
+export function snapToGrid(height: number, gridHeightTw: number, lineSpacingScale: number = 1): number {
   if (gridHeightTw <= 0) return height;
   const gridHeightPx = twipsToPixels(gridHeightTw);
   if (gridHeightPx <= 0) return height;
-  const r = Math.ceil(height / gridHeightPx);
-  return gridHeightPx * r;
+  const scaledGridHeightPx = gridHeightPx * lineSpacingScale;
+  if (scaledGridHeightPx <= 0) return height;
+  const r = Math.ceil(height / scaledGridHeightPx);
+  return scaledGridHeightPx * r;
 }
 
 /**

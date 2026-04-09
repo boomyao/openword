@@ -153,16 +153,14 @@ export function deriveWpsTextMeasure(
   const os2 = parsePackedOs2(os2Values);
   if (!os2) return undefined;
 
-  let tmAscent = os2.usWinAscent;
-  let tmDescent = Math.abs(os2.usWinDescent);
+  // WPS text metrics follow OS/2 usWinAscent/usWinDescent for tmAscent/tmDescent.
+  // The typography metrics flags do not replace the packed Win metrics here.
+  const tmAscent = Math.max(0, os2.usWinAscent);
+  const tmDescent = Math.max(0, Math.abs(os2.usWinDescent));
   let tmHeight = tmAscent + tmDescent;
 
   if (isCjk) {
     tmHeight = tmAscent + tmDescent + 0.2996 * (tmAscent + tmDescent) / 2;
-  } else if ((os2.fsSelection & 128) !== 0) {
-    tmAscent = Math.max(0, os2.sTypoAscender);
-    tmDescent = Math.abs(os2.sTypoDescender);
-    tmHeight = tmAscent + tmDescent + Math.max(0, os2.sTypoLineGap);
   }
 
   if (!Number.isFinite(tmAscent) || !Number.isFinite(tmDescent) || tmAscent <= 0 || tmDescent < 0) {

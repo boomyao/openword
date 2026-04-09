@@ -1,11 +1,33 @@
 import { expect, test } from "bun:test";
 
-import { BaselineAlign, getBaselineAlign, resolveLineHeight } from "./line-spacing";
+import { resolveLineHeight, snapToGrid } from "./line-spacing";
 
-test("resolveLineHeight defaults missing spacing to WPS single-line auto spacing", () => {
-  expect(resolveLineHeight(undefined, 18)).toBe(18);
+import { twipsToPixels } from "../types";
+
+test("resolveLineHeight uses text-only base height for auto spacing", () => {
+  const height = resolveLineHeight(
+    { rule: "auto", value: 360 },
+    30,
+    undefined,
+    18,
+  );
+
+  expect(height).toBeCloseTo(39, 5);
 });
 
-test("getBaselineAlign defaults missing spacing to WPS web auto alignment", () => {
-  expect(getBaselineAlign(undefined, 0)).toBe(BaselineAlign.Middle);
+test("resolveLineHeight uses section grid height directly for grid-aligned auto spacing", () => {
+  const height = resolveLineHeight(
+    { rule: "auto", value: 360 },
+    14,
+    312,
+    14,
+  );
+
+  expect(height).toBeCloseTo(twipsToPixels(312) * 1.5, 5);
+});
+
+test("snapToGrid rounds against the scaled grid step", () => {
+  expect(snapToGrid(14, 312, 1.5)).toBeCloseTo(twipsToPixels(312) * 1.5, 5);
+  expect(snapToGrid(25, 312, 1.5)).toBeCloseTo(twipsToPixels(312) * 1.5, 5);
+  expect(snapToGrid(32, 312, 1.5)).toBeCloseTo(twipsToPixels(312) * 3, 5);
 });

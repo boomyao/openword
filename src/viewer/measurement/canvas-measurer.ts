@@ -144,11 +144,12 @@ export class EstimationFontMeasurer implements FontMeasurer {
     if (this.fontMetricsLookup) {
       const fm = this.fontMetricsLookup(font.family);
       if (fm && fm.emsize > 0) {
-        // Scale font table metrics (measured at emsize) to actual font size
-        const scale = font.sizePx / (fm.emsize / 15); // emsize is in twips
+        // Scale WPS font-table metrics from their em-size basis to the requested CSS size.
+        const emSizePx = fm.emsize / 15;
+        const scale = font.sizePx / emSizePx;
         const result = {
-          ascent: fm.ascent / 15 * scale / (fm.emsize / 15),
-          descent: fm.descent / 15 * scale / (fm.emsize / 15),
+          ascent: fm.ascent / 15 * scale,
+          descent: fm.descent / 15 * scale,
         };
         this.metricsCache.set(key, result);
         return result;

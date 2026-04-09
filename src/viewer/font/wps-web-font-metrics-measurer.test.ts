@@ -71,6 +71,21 @@ test("deriveWpsTextMeasure decodes packed OS/2 metrics for CJK faces", () => {
   expect(adjusted.external).toBe(150);
 });
 
+test("deriveWpsTextMeasure keeps winAscent/winDescent even when typo metrics are present", () => {
+  const textMeasure = deriveWpsTextMeasure(
+    1000,
+    [500, 400, 50, 150, 900, -300, 200, 800, 200, 0, 0, 0, 0, 128, 0, 0],
+    false,
+  );
+
+  expect(textMeasure).toEqual({
+    tmAscent: 800,
+    tmDescent: 200,
+    tmEmSize: 1000,
+    tmHeight: 1000,
+  });
+});
+
 test("deriveWpsScriptScale follows WPS OS/2-based script sizing", () => {
   const os2 = [128, 400, 11, 64, 218, -38, 38, 223, 70, 128, 16, 128, 128, 64, 1];
 

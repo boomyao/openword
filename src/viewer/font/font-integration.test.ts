@@ -119,3 +119,15 @@ test("FontTableMeasurer: Times New Roman → Liberation Serif", async () => {
   const iW = measurer.measureChar("i", makeFont("Times New Roman", sizePx));
   expect(wW).toBeGreaterThan(iW);
 });
+
+test("EstimationFontMeasurer scales WPS font-table metrics by em-size before falling back", () => {
+  const fallback = new EstimationFontMeasurer();
+  fallback.setFontMetricsLookup((name) => name === "Test Serif"
+    ? { ascent: 900, descent: 300, emsize: 1200 }
+    : undefined);
+
+  const metrics = fallback.getFontMetrics(makeFont("Test Serif", 24));
+
+  expect(metrics.ascent).toBeCloseTo(18, 6);
+  expect(metrics.descent).toBeCloseTo(6, 6);
+});
