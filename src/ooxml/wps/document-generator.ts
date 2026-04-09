@@ -323,6 +323,10 @@ function convertSections(doc: DocumentIR): WpsSectionRange[] {
         equalWidth: sp.columns?.equalWidth ?? true,
         space: sp.columns?.spaceTwip ?? 425,
         hasCompartLine: sp.columns?.separator,
+        items: sp.columns?.items?.map((item) => ({
+          width: item.widthTwip,
+          space: item.spaceTwip,
+        })),
       },
       headerFooters: {},
       titlePage: sp.titlePage,

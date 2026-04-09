@@ -96,6 +96,10 @@ export class LayoutDocument {
       columnCount: sec.props.columns?.count ?? 1,
       columnSpaceTw: sec.props.columns?.space ?? 425,
       columnSeparator: sec.props.columns?.hasCompartLine ?? false,
+      columnItemsTw: sec.props.columns?.items?.map((item) => ({
+        widthTw: item.width ?? 0,
+        spaceTw: item.space ?? 0,
+      })),
       breakType: sec.props.breakType ?? 0,
     };
   }

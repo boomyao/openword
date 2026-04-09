@@ -70,3 +70,43 @@ test("convertDocumentIRToWps preserves numbering justification and numbering tab
     { pos: 720, type: 0, leadType: 0 },
   ]);
 });
+
+test("convertDocumentIRToWps preserves non-equal section column definitions", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+          columns: {
+            count: 2,
+            equalWidth: false,
+            separator: true,
+            spaceTwip: 425,
+            items: [
+              { widthTwip: 2640, spaceTwip: 720 },
+              { widthTwip: 5895 },
+            ],
+          },
+        },
+        blocks: [],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const columns = wpsOutput.document.rangeClasses.section[0]?.props.columns;
+
+  expect(columns).toEqual({
+    count: 2,
+    equalWidth: false,
+    hasCompartLine: true,
+    space: 425,
+    items: [
+      { width: 2640, space: 720 },
+      { width: 5895, space: undefined },
+    ],
+  });
+});

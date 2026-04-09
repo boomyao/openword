@@ -83,16 +83,29 @@ interface GeoPx {
   columnSpacePx: number;
   columnWidthPx: number;     // per-column content width
   columnSeparator: boolean;
+  columnItemsPx: Array<{
+    width: number;
+    space: number;
+  }>;
 }
 
 function geoToPx(geo: SectionGeometry): GeoPx {
   const contentWidth = twipsToPixels(geo.contentWidth);
   const colCount = geo.columnCount;
   const colSpacePx = twipsToPixels(geo.columnSpaceTw);
+  const columnItemsPx = geo.columnItemsTw && geo.columnItemsTw.length > 0
+    ? geo.columnItemsTw.map((item) => ({
+        width: twipsToPixels(item.widthTw),
+        space: twipsToPixels(item.spaceTw),
+      }))
+    : Array.from({ length: Math.max(colCount, 1) }, () => ({
+        width: colCount > 1
+          ? (contentWidth - (colCount - 1) * colSpacePx) / colCount
+          : contentWidth,
+        space: colSpacePx,
+      }));
   // Equal-width columns: columnWidth = (contentWidth - (N-1)*space) / N
-  const colWidthPx = colCount > 1
-    ? (contentWidth - (colCount - 1) * colSpacePx) / colCount
-    : contentWidth;
+  const colWidthPx = columnItemsPx[0]?.width ?? contentWidth;
   return {
     pageWidth: twipsToPixels(geo.pageWidth),
     pageHeight: twipsToPixels(geo.pageHeight),
@@ -111,7 +124,35 @@ function geoToPx(geo: SectionGeometry): GeoPx {
     columnSpacePx: colSpacePx,
     columnWidthPx: colWidthPx,
     columnSeparator: geo.columnSeparator,
+    columnItemsPx,
   };
+}
+
+function getColumnWidthPx(geo: GeoPx, columnIndex: number): number {
+  return geo.columnItemsPx[columnIndex]?.width ?? geo.columnWidthPx;
+}
+
+function getColumnSpacePx(geo: GeoPx, columnIndex: number): number {
+  return geo.columnItemsPx[columnIndex]?.space ?? geo.columnSpacePx;
+}
+
+function getColumnLeftPx(geo: GeoPx, columnIndex: number): number {
+  let left = geo.marginLeft;
+  for (let index = 0; index < columnIndex; index += 1) {
+    left += getColumnWidthPx(geo, index) + getColumnSpacePx(geo, index);
+  }
+  return left;
+}
+
+function getColumnIndexAtX(geo: GeoPx, x: number): number {
+  for (let index = 0; index < geo.columnCount; index += 1) {
+    const left = getColumnLeftPx(geo, index);
+    const right = left + getColumnWidthPx(geo, index);
+    if (x >= left && x <= right) {
+      return index;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -247,7 +288,7 @@ export class DocumentLayouter {
         tableRow = lookAheadForTable(this.doc, pos, mainEnd);
       }
       if (tableRow) {
-        const table = scanTable(this.doc, pos, mainEnd, geo.columnWidthPx);
+        const table = scanTable(this.doc, pos, mainEnd, getColumnWidthPx(geo, currentCol));
         if (table) {
           const headerIndices = getHeaderRowIndices(table);
 
@@ -318,14 +359,14 @@ export class DocumentLayouter {
 
           // Layout initial header rows on the first page
           if (headerIndices.length > 0) {
-            let tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-            let tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+            let tblColLeft = getColumnLeftPx(geo, currentCol);
+            let tblColWidth = getColumnWidthPx(geo, currentCol);
             let tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
             let hdrH = prepareHeaderRows(tblLeft, geo.marginTop + currentY);
             if (page.lines.length > 0 && currentY + hdrH > geo.contentHeight) {
               advancePageOrColumn();
-              tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-              tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+              tblColLeft = getColumnLeftPx(geo, currentCol);
+              tblColWidth = getColumnWidthPx(geo, currentCol);
               tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
               hdrH = prepareHeaderRows(tblLeft, geo.marginTop + currentY);
             }
@@ -355,8 +396,7 @@ export class DocumentLayouter {
             if (!includeBorders) return;
 
             const rowResult = renderRowBorders(rowToAppend, rowIndex, table,
-              getTableLeft(table, geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx),
-                geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth),
+              getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol)),
               firstVisible, lastVisible);
             if (rowResult.shadings.length > 0) {
               if (!page.tableShading) page.tableShading = [];
@@ -370,8 +410,8 @@ export class DocumentLayouter {
 
           while (ri < table.rows.length) {
             let row = table.rows[ri]!;
-            const tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-            const tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+            const tblColLeft = getColumnLeftPx(geo, currentCol);
+            const tblColWidth = getColumnWidthPx(geo, currentCol);
             const tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
 
             layoutTableRow(row, table, this.doc, this.resolver, this.measurer, tblLeft, geo.marginTop + currentY, ri);
@@ -392,8 +432,8 @@ export class DocumentLayouter {
                   isFirstRowOnPage = true;
 
                   if (headerIndices.length > 0) {
-                    const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-                    const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+                    const newTblColLeft = getColumnLeftPx(geo, currentCol);
+                    const newTblColWidth = getColumnWidthPx(geo, currentCol);
                     const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
                     const hdrH = prepareHeaderRows(newTblLeft, geo.marginTop + currentY);
                     appendPreparedHeaderRows(newTblLeft);
@@ -411,16 +451,16 @@ export class DocumentLayouter {
               isFirstRowOnPage = true;
 
               if (headerIndices.length > 0) {
-                const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-                const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+                const newTblColLeft = getColumnLeftPx(geo, currentCol);
+                const newTblColWidth = getColumnWidthPx(geo, currentCol);
                 const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
                 const hdrH = prepareHeaderRows(newTblLeft, geo.marginTop + currentY);
                 appendPreparedHeaderRows(newTblLeft);
                 currentY += hdrH;
               }
 
-              const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-              const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+              const newTblColLeft = getColumnLeftPx(geo, currentCol);
+              const newTblColWidth = getColumnWidthPx(geo, currentCol);
               const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
               layoutTableRow(row, table, this.doc, this.resolver, this.measurer, newTblLeft, geo.marginTop + currentY, ri);
             }
@@ -568,8 +608,8 @@ export class DocumentLayouter {
       );
 
       // Multi-column: compute column-specific offsets
-      const colContentWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
-      const colMarginLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+      const colContentWidth = getColumnWidthPx(geo, currentCol);
+      const colMarginLeft = getColumnLeftPx(geo, currentCol);
 
       // Drop cap wrapping: reduce content width and shift left for the first N lines
       let effectiveContentWidth = colContentWidth;
@@ -701,6 +741,7 @@ export class DocumentLayouter {
         geo,
       );
       let movedToNextPage = false;
+      let movedToNextColumn = false;
 
       // Check if line fits on current page
       if (
@@ -744,6 +785,7 @@ export class DocumentLayouter {
           prevAfterSpace = 0;
           prevRawAfterSpace = 0;
           activeDropCap = null;
+          movedToNextColumn = true;
         } else {
           pages.push(page);
 
@@ -766,7 +808,7 @@ export class DocumentLayouter {
         }
 
         // Recompute column-specific left margin for reflowed lines
-        const newColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+        const newColLeft = getColumnLeftPx(geo, currentCol);
 
         // Re-add reflowed lines to new column/page
         if (reflowedLines.length > 0) {
@@ -777,6 +819,10 @@ export class DocumentLayouter {
             page.lines.push(rl);
             currentY += rl.rect.height;
           }
+        }
+
+        if (movedToNextColumn || movedToNextPage) {
+          continue mainLoop;
         }
 
         line.rect.top = geo.marginTop + currentY;
@@ -2056,8 +2102,8 @@ export class DocumentLayouter {
 
       for (let c = 0; c < geo.columnCount - 1; c++) {
         // Separator line is at the midpoint of the gap between column c and c+1
-        const colRight = geo.marginLeft + (c + 1) * geo.columnWidthPx + c * geo.columnSpacePx;
-        const x = colRight + geo.columnSpacePx / 2;
+        const colRight = getColumnLeftPx(geo, c) + getColumnWidthPx(geo, c);
+        const x = colRight + getColumnSpacePx(geo, c) / 2;
         lines.push(
           `<line x1="${x.toFixed(2)}" y1="${y1.toFixed(2)}" ` +
           `x2="${x.toFixed(2)}" y2="${y2.toFixed(2)}" ` +
@@ -2103,7 +2149,7 @@ export class DocumentLayouter {
       const heightPx = heightEmu / 914400 * 96;
       const sectionIndex = this.doc.getSectionIndex(anchor.pos);
       const sectionGeo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
-      const columnWidth = sectionGeo.columnCount > 1 ? sectionGeo.columnWidthPx : sectionGeo.contentWidth;
+      const columnWidth = getColumnWidthPx(sectionGeo, 0);
       const pageNumber = sectionGeo.pageNumberStart && sectionGeo.pageNumberStart > 0
         ? sectionGeo.pageNumberStart
         : 1;
@@ -2390,8 +2436,14 @@ export class DocumentLayouter {
     const sin = Math.sin(radians);
 
     return wf.wrapPoints.map((point) => {
-      const localX = point.x * wf.width / wf.wrapCoordWidth;
-      const localY = point.y * wf.height / wf.wrapCoordHeight;
+      let localX = point.x * wf.width / wf.wrapCoordWidth;
+      let localY = point.y * wf.height / wf.wrapCoordHeight;
+      if (wf.flipH) {
+        localX = wf.width - localX;
+      }
+      if (wf.flipV) {
+        localY = wf.height - localY;
+      }
       const translatedX = localX - wf.width / 2;
       const translatedY = localY - wf.height / 2;
       const rotatedX = radians === 0 ? translatedX : translatedX * cos - translatedY * sin;
@@ -2730,8 +2782,9 @@ export class DocumentLayouter {
         ? this.getAnchorCharRect(lineMatch.line, anchor.pos)
         : undefined;
 
-      const columnLeft = lineMatch?.line.rect.left ?? page.contentRect.left;
-      const columnRight = page.contentRect.left + page.contentRect.width;
+      const columnIndex = lineMatch ? getColumnIndexAtX(geo, lineMatch.line.rect.left) : 0;
+      const columnLeft = getColumnLeftPx(geo, columnIndex);
+      const columnRight = columnLeft + getColumnWidthPx(geo, columnIndex);
 
       const ad = anchor.anchorData;
       const resolved = resolveFloatingAnchorPosition(ad, widthPx, heightPx, {

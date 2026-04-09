@@ -423,6 +423,10 @@ export interface SectionGeometry {
   columnCount: number;         // default 1
   columnSpaceTw: number;       // inter-column gap in twips
   columnSeparator: boolean;    // draw line between columns
+  columnItemsTw?: Array<{
+    widthTw: number;
+    spaceTw: number;
+  }>;
   /** Section break type: 0=nextPage, 1=continuous, 2=evenPage, 3=oddPage, 4=nextColumn. */
   breakType: number;
 }

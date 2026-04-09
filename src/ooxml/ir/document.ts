@@ -55,6 +55,10 @@ export interface SectionPropertiesIR {
     spaceTwip?: number;    // w:space (equal-width spacing)
     equalWidth?: boolean;  // w:equalWidth
     separator?: boolean;   // w:sep (draw lines between columns)
+    items?: Array<{
+      widthTwip?: number;
+      spaceTwip?: number;
+    }>;
   };
   /** Document grid (from w:docGrid). */
   docGrid?: {

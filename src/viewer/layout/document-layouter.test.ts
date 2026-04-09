@@ -172,6 +172,29 @@ test("getAbsoluteWrapPoints rotates wrap polygon around the shape center", () =>
   expect(points?.[1]).toEqual({ x: 160, y: 110 });
 });
 
+test("getAbsoluteWrapPoints applies flips before rotation", () => {
+  const layouter = createLayouter() as any;
+
+  const points = layouter.getAbsoluteWrapPoints({
+    x: 100,
+    y: 50,
+    width: 80,
+    height: 40,
+    wrapPoints: [
+      { x: 0, y: 0 },
+      { x: 21600, y: 21600 },
+    ],
+    wrapCoordWidth: 21600,
+    wrapCoordHeight: 21600,
+    rotationDeg: 90,
+    flipH: true,
+    flipV: false,
+  });
+
+  expect(points?.[0]).toEqual({ x: 160, y: 110 });
+  expect(points?.[1]).toEqual({ x: 120, y: 30 });
+});
+
 test("calcWrapPlacement only uses the text band for tight wrap overlap", () => {
   const layouter = createLayouter() as any;
 
@@ -821,6 +844,121 @@ test("layoutAll breaks a grid-snapped auto line before its full line box overflo
   expect(pages[0]!.lines).toHaveLength(1);
   expect(pages[1]!.lines).toHaveLength(1);
   expect(pages[1]!.lines[0]!.range.begin).toBe(2);
+});
+
+test("layoutAll re-breaks an overflowing line with the next column's exact width and left edge", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+  const breakCalls: Array<{ pos: number; width: number; left: number }> = [];
+
+  layouter.doc = {
+    text: "A\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 900,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 2,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        columnItemsTw: [
+          { widthTw: 900, spaceTw: 300 },
+          { widthTw: 600, spaceTw: 0 },
+        ],
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, width: number, _top: number, left: number) {
+      breakCalls.push({ pos, width, left });
+      if (pos === 0) {
+        return {
+          line: {
+            ...makeLine("A", 0, 0, left),
+            range: { begin: 0, end: 2 },
+            rect: { left, top: 0, width, height: 50 },
+          },
+          nextPos: 2,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: {
+          ...makeLine("B", 2, 0, left),
+          range: { begin: 2, end: 4 },
+          rect: { left, top: 0, width, height: 20 },
+        },
+        nextPos: 4,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+  const secondLineCalls = breakCalls.filter((call) => call.pos === 2);
+
+  expect(pages).toHaveLength(1);
+  expect(pages[0]!.lines).toHaveLength(2);
+  expect(secondLineCalls).toEqual([
+    { pos: 2, width: twipsToPixels(900), left: twipsToPixels(600) },
+    { pos: 2, width: twipsToPixels(600), left: twipsToPixels(1800) },
+  ]);
+  expect(pages[0]!.lines[1]!.rect.left).toBe(twipsToPixels(1800));
 });
 
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {

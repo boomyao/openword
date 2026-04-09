@@ -330,12 +330,18 @@ export interface WpsPageDef {
   footer2Bottom?: number;
 }
 
+export interface WpsColumnItemDef {
+  width?: number;
+  space?: number;
+}
+
 export interface WpsColumnsDef {
   hasCompartLine?: boolean;
   bidi?: boolean;
   count: number;
   equalWidth?: boolean;
   space?: number;
+  items?: WpsColumnItemDef[];
 }
 
 export interface WpsHdrFtrRef {

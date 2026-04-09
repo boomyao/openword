@@ -8,6 +8,15 @@ export interface XmlNode {
 
 export type XmlParser = (xml: string) => XmlNode;
 
+export function normalizeXmlSource(xml: string): string {
+  const withoutBom = xml.replace(/^\uFEFF+/, "");
+  const firstMarkupIndex = withoutBom.indexOf("<");
+  if (firstMarkupIndex > 0 && /^[\s\uFEFF]+$/.test(withoutBom.slice(0, firstMarkupIndex))) {
+    return withoutBom.slice(firstMarkupIndex);
+  }
+  return withoutBom;
+}
+
 interface DomNodeLike {
   nodeType?: number;
   nodeName?: string;
@@ -101,8 +110,9 @@ function getDefaultXmlParser(): XmlParser {
   }
 
   return (xml) => {
+    const normalizedXml = normalizeXmlSource(xml);
     const parser = new parserConstructor();
-    const documentLike = parser.parseFromString(xml, "application/xml");
+    const documentLike = parser.parseFromString(normalizedXml, "application/xml");
     const parserErrors = documentLike.getElementsByTagName?.("parsererror");
     if (parserErrors && parserErrors.length > 0) {
       throw new Error("Failed to parse XML document.");

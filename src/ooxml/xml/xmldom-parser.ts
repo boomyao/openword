@@ -1,4 +1,4 @@
-import type { XmlParser } from "./xml-reader";
+import { normalizeXmlSource, type XmlParser } from "./xml-reader";
 
 interface DomNodeLike {
   nodeType?: number;
@@ -87,8 +87,9 @@ export async function createXmldomXmlParser(
     };
   };
   return (xml) => {
+    const normalizedXml = normalizeXmlSource(xml);
     const parser = new DOMParser();
-    const documentLike = parser.parseFromString(xml, "application/xml");
+    const documentLike = parser.parseFromString(normalizedXml, "application/xml");
     const parserErrors = documentLike.getElementsByTagName?.("parsererror");
     if (parserErrors && parserErrors.length > 0) {
       throw new Error("Failed to parse XML document via @xmldom/xmldom.");

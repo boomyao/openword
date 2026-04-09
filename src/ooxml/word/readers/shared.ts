@@ -361,6 +361,7 @@ export function mergeSectionProperties(
     return base;
   }
   return {
+    sectionType: patch.sectionType ?? base.sectionType,
     pageWidthTwip: patch.pageWidthTwip ?? base.pageWidthTwip,
     pageHeightTwip: patch.pageHeightTwip ?? base.pageHeightTwip,
     orientation: patch.orientation ?? base.orientation,
@@ -370,13 +371,21 @@ export function mergeSectionProperties(
     marginLeftTwip: patch.marginLeftTwip ?? base.marginLeftTwip,
     headerDistanceTwip: patch.headerDistanceTwip ?? base.headerDistanceTwip,
     footerDistanceTwip: patch.footerDistanceTwip ?? base.footerDistanceTwip,
+    gutterTwip: patch.gutterTwip ?? base.gutterTwip,
     headerReferences: patch.headerReferences.length > 0 ? patch.headerReferences : base.headerReferences,
     footerReferences: patch.footerReferences.length > 0 ? patch.footerReferences : base.footerReferences,
+    lineNumbering: patch.lineNumbering ?? base.lineNumbering,
+    pageNumberStart: patch.pageNumberStart ?? base.pageNumberStart,
+    titlePage: patch.titlePage ?? base.titlePage,
+    columns: patch.columns ?? base.columns,
+    docGrid: patch.docGrid ?? base.docGrid,
+    pageBorders: patch.pageBorders ?? base.pageBorders,
   };
 }
 
 export function hasSectionPropertiesContent(properties: SectionPropertiesIR): boolean {
   return Boolean(
+    properties.sectionType ||
     properties.pageWidthTwip ||
       properties.pageHeightTwip ||
       properties.orientation ||
@@ -384,8 +393,17 @@ export function hasSectionPropertiesContent(properties: SectionPropertiesIR): bo
       properties.marginRightTwip ||
       properties.marginBottomTwip ||
       properties.marginLeftTwip ||
+      properties.headerDistanceTwip ||
+      properties.footerDistanceTwip ||
+      properties.gutterTwip ||
       properties.headerReferences.length > 0 ||
-      properties.footerReferences.length > 0,
+      properties.footerReferences.length > 0 ||
+      properties.lineNumbering ||
+      properties.pageNumberStart ||
+      properties.titlePage ||
+      properties.columns ||
+      properties.docGrid ||
+      properties.pageBorders,
   );
 }
 
@@ -438,13 +456,19 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
   const colsEl = findChild(node, "cols");
   let columns: SectionPropertiesIR["columns"];
   if (colsEl) {
-    const num = readIntegerAttribute(colsEl, "num") ?? 1;
+    const columnItems = findChildren(colsEl, "col").map((col) => ({
+      widthTwip: readIntegerAttribute(col, "w"),
+      spaceTwip: readIntegerAttribute(col, "space"),
+    }));
+    const num = Math.max(readIntegerAttribute(colsEl, "num") ?? 1, columnItems.length || 0);
     if (num > 1) {
+      const equalWidth = readOnOffAttribute(colsEl, "equalWidth");
       columns = {
         count: num,
         spaceTwip: readIntegerAttribute(colsEl, "space"),
-        equalWidth: readOptionalOnOff(colsEl, "equalWidth") ?? true,
-        separator: readOptionalOnOff(colsEl, "sep") ?? false,
+        equalWidth,
+        separator: readOnOffAttribute(colsEl, "sep", false),
+        items: !equalWidth && columnItems.length > 0 ? columnItems : undefined,
       };
     }
   }

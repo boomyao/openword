@@ -223,3 +223,42 @@ test("readDocumentPart preserves section-level docGrid and layout properties", a
     },
   });
 });
+
+test("readDocumentPart strips BOM-prefixed XML junk and preserves non-equal columns", async () => {
+  const xml = `\uFEFF
+    <?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r><w:t>Columns</w:t></w:r>
+          <w:pPr>
+            <w:sectPr>
+              <w:pgSz w:w="12240" w:h="15840"/>
+              <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+              <w:cols w:num="2" w:space="425" w:equalWidth="0" w:sep="1">
+                <w:col w:w="2640" w:space="720"/>
+                <w:col w:w="5895"/>
+              </w:cols>
+            </w:sectPr>
+          </w:pPr>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  expect(part.sections[0]?.properties.columns).toEqual({
+    count: 2,
+    spaceTwip: 425,
+    equalWidth: false,
+    separator: true,
+    items: [
+      { widthTwip: 2640, spaceTwip: 720 },
+      { widthTwip: 5895, spaceTwip: undefined },
+    ],
+  });
+});

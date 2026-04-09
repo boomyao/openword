@@ -49,37 +49,50 @@ function classifyFieldType(instruction: string): string | undefined {
  * Walk a list of runs and extract structured FieldIR objects from
  * begin/separate/end sequences.
  */
-function collectFieldsFromRuns(runs: RunIR[], fields: FieldIR[]): void {
-  let inField = false;
-  let instruction = "";
-  let result = "";
-  let pastSeparate = false;
+interface FieldState {
+  instruction: string;
+  result: string;
+  pastSeparate: boolean;
+}
 
+function collectFieldsFromRuns(
+  runs: RunIR[],
+  fields: FieldIR[],
+  stack: FieldState[],
+): void {
   for (const run of runs) {
     if (run.fieldCharType === "begin") {
-      inField = true;
-      instruction = "";
-      result = "";
-      pastSeparate = false;
-    } else if (run.fieldCharType === "separate" && inField) {
-      pastSeparate = true;
-    } else if (run.fieldCharType === "end" && inField) {
-      fields.push({
-        instruction: instruction.trim(),
-        fieldType: classifyFieldType(instruction),
-        result: result || undefined,
+      stack.push({
+        instruction: "",
+        result: "",
+        pastSeparate: false,
       });
-      inField = false;
-    } else if (inField) {
-      if (pastSeparate) {
-        result += run.text;
+    } else if (run.fieldCharType === "separate" && stack.length > 0) {
+      stack[stack.length - 1]!.pastSeparate = true;
+    } else if (run.fieldCharType === "end" && stack.length > 0) {
+      const current = stack.pop()!;
+      fields.push({
+        instruction: current.instruction.trim(),
+        fieldType: classifyFieldType(current.instruction),
+        result: current.result || undefined,
+      });
+    } else if (stack.length > 0) {
+      const current = stack[stack.length - 1]!;
+      if (current.pastSeparate) {
+        current.result += run.text;
+        for (let index = 0; index < stack.length - 1; index += 1) {
+          const parent = stack[index]!;
+          if (parent.pastSeparate) {
+            parent.result += run.text;
+          }
+        }
       } else {
-        instruction += run.text;
+        current.instruction += run.text;
       }
     }
 
     // Also collect fldSimple fields
-    if (run.fieldInstruction && !inField && run.fieldCharType === undefined) {
+    if (run.fieldInstruction && stack.length === 0 && run.fieldCharType === undefined) {
       fields.push({
         instruction: run.fieldInstruction.trim(),
         fieldType: classifyFieldType(run.fieldInstruction),
@@ -89,14 +102,18 @@ function collectFieldsFromRuns(runs: RunIR[], fields: FieldIR[]): void {
   }
 }
 
-function collectFieldsFromBlocks(blocks: BlockIR[], fields: FieldIR[]): void {
+function collectFieldsFromBlocks(
+  blocks: BlockIR[],
+  fields: FieldIR[],
+  stack: FieldState[],
+): void {
   for (const block of blocks) {
     if (block.kind === "paragraph") {
-      collectFieldsFromRuns(block.runs, fields);
+      collectFieldsFromRuns(block.runs, fields, stack);
     } else if (block.kind === "table") {
       for (const row of block.rows) {
         for (const cell of row.cells) {
-          collectFieldsFromBlocks(cell.blocks, fields);
+          collectFieldsFromBlocks(cell.blocks, fields, stack);
         }
       }
     }
@@ -108,8 +125,9 @@ function collectFieldsFromBlocks(blocks: BlockIR[], fields: FieldIR[]): void {
  */
 export function collectFields(sections: SectionIR[]): FieldIR[] {
   const fields: FieldIR[] = [];
+  const stack: FieldState[] = [];
   for (const section of sections) {
-    collectFieldsFromBlocks(section.blocks, fields);
+    collectFieldsFromBlocks(section.blocks, fields, stack);
   }
   return fields;
 }

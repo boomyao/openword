@@ -282,3 +282,104 @@ test("convertDocumentIRToWps carries symbol font metadata into chpx runs", () =>
   expect(firstChpx?.symbolFontName).toBe("Wingdings");
   expect(firstChpx?.symbolChar).toBe("F0A3");
 });
+
+test("convertDocumentIRToWps keeps nested TOC and PAGEREF field ranges", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              { kind: "run", text: "", fieldCharType: "begin" },
+              { kind: "run", text: " TOC \\\\o \"1-3\" ", fieldInstruction: " TOC \\\\o \"1-3\" " },
+              { kind: "run", text: "", fieldCharType: "separate" },
+              { kind: "run", text: "Heading 1\t" },
+              { kind: "run", text: "", fieldCharType: "begin" },
+              { kind: "run", text: " PAGEREF _Toc1 \\\\h ", fieldInstruction: " PAGEREF _Toc1 \\\\h " },
+              { kind: "run", text: "", fieldCharType: "separate" },
+              { kind: "run", text: "1" },
+              { kind: "run", text: "", fieldCharType: "end" },
+              { kind: "run", text: "", fieldCharType: "end" },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const fields = wpsOutput.document.rangeClasses.field;
+
+  expect(fields).toHaveLength(2);
+  expect(fields[0]?.fieldType).toBe("PAGEREF");
+  expect(fields[0]?.separatorOffset).toBeGreaterThan(0);
+  expect(fields[1]?.fieldType).toBe("TOC");
+  expect(fields[1]?.separatorOffset).toBeGreaterThan(0);
+  expect(fields[1]!.pos).toBeLessThan(fields[0]!.pos);
+  expect(fields[1]!.len).toBeGreaterThan(fields[0]!.len);
+});
+
+test("convertDocumentIRToWps keeps field instructions out of visible text while retaining TOC, PAGEREF, and HYPERLINK ranges", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              { kind: "run", text: "", fieldCharType: "begin" },
+              { kind: "run", text: " TOC \\\\o \"1-3\" ", fieldInstruction: " TOC \\\\o \"1-3\" " },
+              { kind: "run", text: "", fieldCharType: "separate" },
+              { kind: "run", text: "Entry", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "\t", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "", fieldCharType: "begin", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: " PAGEREF _Toc1 \\\\h ", fieldInstruction: " PAGEREF _Toc1 \\\\h ", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "", fieldCharType: "separate", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "1", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "", fieldCharType: "end", hyperlink: { anchor: "_Toc1" } },
+              { kind: "run", text: "", fieldCharType: "end" },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const text = wpsOutput.textContent.text;
+  const visibleText = text.replace(/[\x13\x14\x15\r]/g, "");
+  const fields = wpsOutput.document.rangeClasses.field;
+
+  expect(text).not.toContain("TOC");
+  expect(text).not.toContain("PAGEREF");
+  expect(text).not.toContain("HYPERLINK");
+  expect(visibleText).toContain("Entry\t1");
+  expect(fields.map((field) => field.fieldType)).toEqual(["PAGEREF", "HYPERLINK", "TOC"]);
+});

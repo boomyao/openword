@@ -56,6 +56,16 @@ interface PendingTextbox {
   region: "main" | "hf";
 }
 
+function isSameHyperlink(
+  left: import("../ir/document").HyperlinkIR | undefined,
+  right: import("../ir/document").HyperlinkIR | undefined,
+): boolean {
+  if (!left || !right) {
+    return left === right;
+  }
+  return left.anchor === right.anchor && left.relationshipId === right.relationshipId;
+}
+
 const EMU_PER_TWIP = 635;
 const HREL: Record<string, number> = {
   margin: 0,
@@ -165,6 +175,11 @@ class TextStreamBuilder {
   private fieldBeginPos: number | undefined;
   private fieldSepPos: number | undefined;
   private fieldInstrText = "";
+  private fieldStack: Array<{
+    beginPos: number;
+    sepPos?: number;
+    instrText: string;
+  }> = [];
 
   get pos(): number {
     return this.length;
@@ -244,6 +259,10 @@ class TextStreamBuilder {
     this.fieldBeginPos = this.length;
     this.fieldSepPos = undefined;
     this.fieldInstrText = "";
+    this.fieldStack.push({
+      beginPos: this.length,
+      instrText: "",
+    });
     this.parts.push("\x13");
     this.length += 1;
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
@@ -251,12 +270,25 @@ class TextStreamBuilder {
 
   /** Append field instruction text (between begin and separate) */
   appendFieldInstrText(text: string): void {
+    const current = this.fieldStack[this.fieldStack.length - 1];
+    if (current) {
+      current.instrText += text;
+    }
     this.fieldInstrText += text;
+  }
+
+  isInsideFieldInstruction(): boolean {
+    const current = this.fieldStack[this.fieldStack.length - 1];
+    return !!current && current.sepPos === undefined;
   }
 
   /** Insert a field separate char (\x14) */
   appendFieldSeparate(chpx?: WpsChpxPropBag): void {
     this.fieldSepPos = this.length;
+    const current = this.fieldStack[this.fieldStack.length - 1];
+    if (current) {
+      current.sepPos = this.length;
+    }
     this.parts.push("\x14");
     this.length += 1;
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
@@ -268,22 +300,24 @@ class TextStreamBuilder {
     this.length += 1;
     if (chpx) this.addChpxRun(this.length - 1, 1, { ...chpx, special: true });
 
-    if (this.fieldBeginPos !== undefined) {
+    const current = this.fieldStack.pop();
+    if (current) {
       // Extract field type from instruction text (first word after leading space)
-      const instr = this.fieldInstrText.trim();
+      const instr = current.instrText.trim();
       const fieldType = instr.split(/\s+/)[0] || "";
-      const sepOffset = this.fieldSepPos !== undefined
-        ? this.fieldSepPos - this.fieldBeginPos
+      const sepOffset = current.sepPos !== undefined
+        ? current.sepPos - current.beginPos
         : -1;
       const range: WpsFieldRange = {
-        pos: this.fieldBeginPos,
-        len: this.length - this.fieldBeginPos,
+        pos: current.beginPos,
+        len: this.length - current.beginPos,
         fieldType: fieldType || undefined,
         separatorOffset: sepOffset >= 0 ? sepOffset : undefined,
       };
-      this.fieldBeginPos = undefined;
-      this.fieldSepPos = undefined;
-      this.fieldInstrText = "";
+      const outer = this.fieldStack[this.fieldStack.length - 1];
+      this.fieldBeginPos = outer?.beginPos;
+      this.fieldSepPos = outer?.sepPos;
+      this.fieldInstrText = outer?.instrText ?? "";
       return range;
     }
     return undefined;
@@ -756,7 +790,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     const chpx = irRunToChpx(run, fontLookup);
 
     // Close hyperlink field when switching away from current hyperlink
-    if (activeHyperlink && run.hyperlink !== activeHyperlink) {
+    if (activeHyperlink && !isSameHyperlink(run.hyperlink, activeHyperlink)) {
       const fieldRange = builder.appendFieldEnd({ special: true });
       if (fieldRange) ranges.fields.push(fieldRange);
       activeHyperlink = undefined;
@@ -788,18 +822,18 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
 
     // Hyperlink: open field on first run, then just emit text for subsequent runs
     if (run.hyperlink && !run.fieldCharType) {
-      if (!activeHyperlink) {
+      if (!isSameHyperlink(activeHyperlink, run.hyperlink)) {
         activeHyperlink = run.hyperlink;
         const url = run.hyperlink.anchor
           ? `\\l "${run.hyperlink.anchor}"`
           : run.hyperlink.relationshipId ?? "";
         builder.appendFieldBegin({ special: true });
-        builder.appendText(` HYPERLINK ${url} `, {});
         builder.appendFieldInstrText(` HYPERLINK ${url} `);
         builder.appendFieldSeparate({ special: true });
       }
       // Emit the visible text of the hyperlink run
-      if (run.text) {
+      const isComplexFieldInstructionText = !!run.fieldInstruction && builder.isInsideFieldInstruction();
+      if (run.text && !isComplexFieldInstructionText) {
         builder.appendText(run.text, chpx);
       }
     }
@@ -1071,7 +1105,8 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     }
 
     // Text content (skip if handled by field chars or hyperlink)
-    if (run.text && !run.fieldCharType && !run.hyperlink) {
+    const isComplexFieldInstructionText = !!run.fieldInstruction && builder.isInsideFieldInstruction();
+    if (run.text && !run.fieldCharType && !run.hyperlink && !isComplexFieldInstructionText) {
       // Page/column break: replace \n with \x0B in text stream
       // (Using \x0B instead of \x0C to avoid collision with section break \f)
       if (run.breakType === "page" || run.breakType === "column") {
