@@ -461,6 +461,24 @@ test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
+test("splitTableRow returns null when no line fully fits before the page boundary", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 100,
+    heightPx: 60,
+    trPr: {},
+    cells: [{
+      lines: [
+        { rect: { top: 100.33, height: 20 }, cellTransform: undefined },
+        { rect: { top: 125.33, height: 20 }, cellTransform: undefined },
+      ],
+      contentHeight: 60,
+    }],
+  } as any;
+
+  expect(layouter.splitTableRow(row, 15)).toBeNull();
+});
+
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {
   const layouter = createLayouter() as any;
   const emptyPage = { lines: [] };

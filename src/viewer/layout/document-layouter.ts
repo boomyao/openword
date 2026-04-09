@@ -2052,6 +2052,22 @@ export class DocumentLayouter {
     if (!Number.isFinite(actualSplitY) || actualSplitY <= row.topPx + 0.01) {
       return null;
     }
+    let hasHeadLines = false;
+    let hasTailLines = false;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        if (line.rect.top < actualSplitY - 0.01) {
+          hasHeadLines = true;
+        } else {
+          hasTailLines = true;
+        }
+      }
+    }
+    // WPS keeps the row intact when the available tail room cannot hold any
+    // fully fitting line before the split. Avoid generating 0px/1px head fragments.
+    if (!hasHeadLines || !hasTailLines) {
+      return null;
+    }
 
     const head = structuredClone(row) as TableRow;
     const tail = structuredClone(row) as TableRow;
