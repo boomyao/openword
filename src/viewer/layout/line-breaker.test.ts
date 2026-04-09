@@ -128,6 +128,21 @@ function createWpsLikeMeasurer(): FontMeasurer {
   };
 }
 
+function createAsciiMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === "-") return 6;
+      return 10;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 8,
+        descent: 2,
+      };
+    },
+  };
+}
+
 function createStubDocument(text: string): LayoutDocument {
   return {
     text,
@@ -198,6 +213,36 @@ test("breakLine keeps zh-CN opening double quote at full width after punctuation
   expect(quote.char).toBe("“");
   expect(quote.width).toBeCloseTo(21.333333333333332, 6);
   expect(quote.renderWidth).toBeUndefined();
+});
+
+test("breakLine keeps soft hyphen hidden when no line break is needed", () => {
+  const text = "ab\u00ADcd\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createAsciiMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("abcd");
+  expect(result.nextPos).toBe(text.length);
+});
+
+test("breakLine emits a visible hyphen when breaking at a soft hyphen opportunity", () => {
+  const text = "ab\u00ADcd\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createAsciiMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 28, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("ab-");
+  expect(result.nextPos).toBe(3);
+});
+
+test("breakLine honors zero-width optional break opportunities without rendering a glyph", () => {
+  const text = "ab\u200Bcd\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createAsciiMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 25, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("ab");
+  expect(result.nextPos).toBe(3);
 });
 
 test("breakLine does not reuse the pre-spacing tail width after character spacing expands a glyph", () => {

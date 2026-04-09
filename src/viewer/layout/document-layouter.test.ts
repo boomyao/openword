@@ -248,10 +248,57 @@ test("substitutePageFieldsInLines updates PAGE field results for header/footer t
   } satisfies FontMeasurer;
 
   const line = makeLine("X", 6);
-  layouter.substitutePageFieldsInLines([line], 0, layouter.doc.text.length, 7);
+  layouter.substitutePageFieldsInLines([line], 0, layouter.doc.text.length, { PAGE: 7 });
 
   expect(line.glyphs.map((glyph: LayoutLine["glyphs"][number]) => glyph.char)).toEqual(["7"]);
   expect(line.glyphs[0]!.width).toBe(7);
+});
+
+test("substitutePageFieldsInLines updates NUMPAGES and SECTIONPAGES field results", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\x13NUMPAGES\x14X\x15/\x13SECTIONPAGES\x14Y\x15",
+    getFieldAt(pos: number) {
+      if (pos === 0) return { fieldType: "NUMPAGES", separatorOffset: 9 };
+      if (pos === 13) return { fieldType: "SECTIONPAGES", separatorOffset: 13 };
+      return undefined;
+    },
+  };
+  layouter.measurer = {
+    measureChar(char: string) {
+      if (char === "1") return 7;
+      if (char === "2") return 8;
+      return 9;
+    },
+    getFontMetrics() {
+      return { ascent: 8, descent: 2 };
+    },
+  } satisfies FontMeasurer;
+
+  const line: LayoutLine = {
+    range: { begin: 0, end: layouter.doc.text.length },
+    rect: { left: 0, top: 0, width: 200, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 10, char: "X", x: 0, width: 9, font: TEST_FONT, color: "#000" },
+      { position: 11, char: "/", x: 9, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 27, char: "Y", x: 14, width: 9, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  layouter.substitutePageFieldsInLines([line], 0, layouter.doc.text.length, {
+    NUMPAGES: 12,
+    SECTIONPAGES: 2,
+  });
+
+  expect(line.glyphs.map((glyph: LayoutLine["glyphs"][number]) => glyph.char)).toEqual(["1", "2", "/", "2"]);
 });
 
 test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is also present", () => {
@@ -287,7 +334,7 @@ test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is als
     200,
     0,
     40,
-    3,
+    { PAGE: 3 },
     {
       pageWidth: 600,
       pageHeight: 800,
@@ -356,6 +403,139 @@ test("calcSpaceBefore suppresses auto spacing between paragraphs in the same num
   const beforeSpace = layouter.calcSpaceBefore(current, previous, 0, 0, true, false, 0, 0);
 
   expect(beforeSpace).toBe(0);
+});
+
+test("getNoteReserveAddition measures newly introduced notes and only adds the separator once", () => {
+  const layouter = createLayouter() as any;
+  layouter.layoutSubdocLines = (startPos: number) => {
+    if (startPos === 100) {
+      return [
+        { ...makeLine("a", 100), rect: { left: 0, top: 0, width: 50, height: 12 } },
+        { ...makeLine("b", 101), rect: { left: 0, top: 12, width: 50, height: 12 } },
+      ];
+    }
+    return [
+      { ...makeLine("c", 200), rect: { left: 0, top: 0, width: 50, height: 10 } },
+      { ...makeLine("d", 201), rect: { left: 0, top: 10, width: 50, height: 10 } },
+      { ...makeLine("e", 202), rect: { left: 0, top: 20, width: 50, height: 10 } },
+    ];
+  };
+
+  const first = layouter.getNoteReserveAddition(
+    0,
+    6,
+    [{ pos: 5, len: 1 }, { pos: 30, len: 1 }],
+    [{ pos: 100, len: 5 }, { pos: 200, len: 5 }],
+    new Set<number>(),
+    new Map<number, number>(),
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+  );
+
+  expect(first.noteIndices).toEqual([0]);
+  expect(first.height).toBe(32);
+
+  const second = layouter.getNoteReserveAddition(
+    20,
+    40,
+    [{ pos: 5, len: 1 }, { pos: 30, len: 1 }],
+    [{ pos: 100, len: 5 }, { pos: 200, len: 5 }],
+    new Set<number>([0]),
+    new Map<number, number>([[0, 24]]),
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+  );
+
+  expect(second.noteIndices).toEqual([1]);
+  expect(second.height).toBe(30);
+});
+
+test("layoutEndnotes inserts a dedicated page when the section's last page is full", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    rangeClasses: {
+      endnote: [{ pos: 5, len: 1 }],
+      endnoteBody: [{ pos: 100, len: 5 }],
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 3000,
+        marginLeft: 150,
+        marginRight: 150,
+        marginTop: 150,
+        marginBottom: 150,
+        contentWidth: 2700,
+        contentHeight: 2700,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutSubdocLines = () => [
+    { ...makeLine("n", 100), rect: { left: 0, top: 0, width: 50, height: 80 } },
+  ];
+
+  const pages = [{
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 200,
+    contentRect: { left: 10, top: 10, width: 180, height: 180 },
+    lines: [
+      {
+        ...makeLine("x", 0),
+        rect: { left: 10, top: 120, width: 120, height: 30 },
+        baseline: 20,
+        ascent: 20,
+        descent: 10,
+      },
+    ],
+  }];
+
+  layouter.layoutEndnotes(pages);
+
+  expect(pages).toHaveLength(2);
+  expect(pages[1]!.pageIndex).toBe(1);
+  expect(pages[1]!.endnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["n"]);
 });
 
 test("calcSpaceBefore keeps auto spacing between numbering paragraphs when merge is disabled", () => {

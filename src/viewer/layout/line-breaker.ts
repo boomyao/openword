@@ -76,6 +76,8 @@ const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
 const SECTION_BREAK_CHAR = "\f";
+const SOFT_HYPHEN = "\u00AD";
+const OPTIONAL_BREAK_CHAR = "\u200B";
 const LINE_FIT_EPSILON = 1e-6;
 
 type CompressionTier = 0 | 1 | 2 | -1;
@@ -225,6 +227,16 @@ export interface LineBreakResult {
   isPageBreak: boolean;
 }
 
+interface DeferredBreakGlyph {
+  glyph: LayoutGlyph;
+  originalWidth: number;
+  minWidth: number;
+  ascent: number;
+  descent: number;
+  measureAscent: number;
+  measureDescent: number;
+}
+
 export class LineBreaker {
   constructor(
     private doc: LayoutDocument,
@@ -359,6 +371,7 @@ export class LineBreaker {
     let hasInlineImage = false;
     let isParaEnd = false;
     let inFieldCode = false;
+    let deferredBreakGlyph: DeferredBreakGlyph | null = null;
     // CJK auto-spacing: 0=unknown, 1=CJK, 2=Latin, 3=Digit
     let prevCharType = 0;
     // Two-Lines-In-One zones
@@ -391,6 +404,30 @@ export class LineBreaker {
       glyphs.push(glyph);
       origWidths.push(originalWidth);
       minWidths.push(minWidth);
+    };
+    const applyDeferredBreak = (): void => {
+      glyphs.length = lastBreakGlyphCount;
+      origWidths.length = lastBreakGlyphCount;
+      minWidths.length = lastBreakGlyphCount;
+      gapBefore.length = lastBreakGlyphCount;
+      currentX = this.recomputeGlyphXs(glyphs, gapBefore);
+      pos = lastBreakPos;
+      if (!deferredBreakGlyph) {
+        return;
+      }
+
+      const deferred = deferredBreakGlyph;
+      pushGlyph({
+        ...deferred.glyph,
+        x: currentX,
+      }, deferred.originalWidth, deferred.minWidth);
+      currentX += deferred.glyph.width;
+      maxAscent = Math.max(maxAscent, deferred.ascent);
+      maxDescent = Math.max(maxDescent, deferred.descent);
+      maxMeasureAscent = Math.max(maxMeasureAscent, deferred.measureAscent);
+      maxMeasureDescent = Math.max(maxMeasureDescent, deferred.measureDescent);
+      textMaxAscent = Math.max(textMaxAscent, deferred.ascent);
+      textMaxDescent = Math.max(textMaxDescent, deferred.descent);
     };
 
     while (pos < endPos) {
@@ -453,6 +490,13 @@ export class LineBreaker {
       if (char === FIELD_SEP) { inFieldCode = false; pos++; continue; }
       if (char === FIELD_END) { inFieldCode = false; pos++; continue; }
       if (inFieldCode) { pos++; continue; }
+      if (char === OPTIONAL_BREAK_CHAR) {
+        pos++;
+        lastBreakPos = pos;
+        lastBreakGlyphCount = glyphs.length;
+        deferredBreakGlyph = null;
+        continue;
+      }
 
       // Inline objects (images, drawings)
       if (char === OBJECT_CHAR) {
@@ -501,11 +545,7 @@ export class LineBreaker {
           if (currentX + zoneWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0) {
             // Zone doesn't fit — break before it
             if (lastBreakPos > startPos) {
-              glyphs.length = lastBreakGlyphCount;
-              origWidths.length = lastBreakGlyphCount;
-              minWidths.length = lastBreakGlyphCount;
-              gapBefore.length = lastBreakGlyphCount;
-              pos = lastBreakPos;
+              applyDeferredBreak();
             }
             break;
           }
@@ -549,6 +589,7 @@ export class LineBreaker {
           pos += zoneResult.charCount;
           lastBreakPos = pos;
           lastBreakGlyphCount = glyphs.length;
+          deferredBreakGlyph = null;
           continue;
         }
       }
@@ -583,6 +624,74 @@ export class LineBreaker {
         displayChar = char.toUpperCase();
         // SmallCaps: use uppercase at smaller size
         font = { ...font, sizePx: font.sizePx * 0.8 };
+      }
+
+      if (char === SOFT_HYPHEN) {
+        const metrics = this.resolveFontMetrics(font, { charCode: "-".charCodeAt(0) });
+        let hyphenWidth = this.measurer.measureChar("-", font);
+        let hyphenMinWidth = hyphenWidth;
+        if (resolved.characterScale && resolved.characterScale !== 100) {
+          const scale = resolved.characterScale / 100;
+          hyphenWidth *= scale;
+          hyphenMinWidth *= scale;
+        }
+        if (resolved.spacing) {
+          const spacingPx = twipsToPixels(resolved.spacing);
+          hyphenWidth += spacingPx;
+          hyphenMinWidth += spacingPx;
+        }
+        if (gridCharWidthPx > 0) {
+          hyphenWidth += gridCharWidthPx * 0.5;
+          hyphenMinWidth += gridCharWidthPx * 0.5;
+        }
+        deferredBreakGlyph = {
+          glyph: {
+            position: pos,
+            char: "-",
+            x: currentX,
+            width: hyphenWidth,
+            measureAscent: metrics.measureAscent,
+            measureDescent: metrics.measureDescent,
+            font,
+            color: resolved.color,
+            underline: resolved.underline,
+            underlineType: resolved.underlineType,
+            underlineColor: resolved.underlineColor,
+            strike: resolved.strike,
+            doubleStrike: resolved.doubleStrike,
+            bold: resolved.font.bold,
+            italic: resolved.font.italic,
+            highlightColor: resolved.highlightColor,
+            shadingColor: resolved.shadingColor,
+            scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+            scriptScale,
+            caps: resolved.caps || undefined,
+            smallCaps: resolved.smallCaps || undefined,
+            characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
+            emphasisType: resolved.emphasisType || undefined,
+            eastAsiaLanguage: resolved.eastAsiaLanguage,
+            shadow: resolved.shadow || undefined,
+            outLine: resolved.outLine || undefined,
+            emboss: resolved.emboss || undefined,
+            imprint: resolved.imprint || undefined,
+            revisionType: resolved.revisionType || undefined,
+            revisionAuthor: resolved.revisionAuthor || undefined,
+            charBorderType: resolved.borderType || undefined,
+            charBorderColor: resolved.borderColor || undefined,
+            charBorderSize: resolved.borderSize || undefined,
+            verticalShift: resolved.position ? -(resolved.position / 15) : undefined,
+          },
+          originalWidth: hyphenWidth,
+          minWidth: hyphenMinWidth,
+          ascent: metrics.ascent,
+          descent: metrics.descent,
+          measureAscent: metrics.measureAscent,
+          measureDescent: metrics.measureDescent,
+        };
+        pos++;
+        lastBreakPos = pos;
+        lastBreakGlyphCount = glyphs.length;
+        continue;
       }
 
       // Measure character (measurer returns CSS px)
@@ -905,11 +1014,7 @@ export class LineBreaker {
             break;
           }
           if (lastBreakPos > startPos) {
-            glyphs.length = lastBreakGlyphCount;
-            origWidths.length = lastBreakGlyphCount;
-            minWidths.length = lastBreakGlyphCount;
-            gapBefore.length = lastBreakGlyphCount;
-            pos = lastBreakPos;
+            applyDeferredBreak();
             break;
           }
           break;
@@ -967,6 +1072,7 @@ export class LineBreaker {
       if (char === SPACE || char === TAB) {
         lastBreakPos = pos;
         lastBreakGlyphCount = glyphs.length;
+        deferredBreakGlyph = null;
       } else if (isCJKChar(code) || isWordSeparator(code)) {
         // Check next char: don't break if next char can't start a line (isTailPunc)
         const nextChar = pos < endPos ? text[pos]! : "";
@@ -977,11 +1083,13 @@ export class LineBreaker {
         if (!nextIsNoStart && !curIsNoEnd) {
           lastBreakPos = pos;
           lastBreakGlyphCount = glyphs.length;
+          deferredBreakGlyph = null;
         }
       } else if (allowWordWrap && code > 0x20 && code < 0x7F) {
         // wordWrap=true: allow Latin text to break mid-word (WPS bWordWrap)
         lastBreakPos = pos;
         lastBreakGlyphCount = glyphs.length;
+        deferredBreakGlyph = null;
       }
     }
 
