@@ -324,6 +324,108 @@ test("substitutePageFieldsInLines updates NUMPAGES and SECTIONPAGES field result
   expect(line.glyphs.map((glyph: LayoutLine["glyphs"][number]) => glyph.char)).toEqual(["1", "2", "/", "2"]);
 });
 
+test("layoutHeadersFooters picks first-page and even-page variants with section-aware page values", () => {
+  const layouter = createLayouter() as any;
+  const seenCalls: Array<{ startPos: number; page: number; sectionPages: number }> = [];
+
+  layouter.doc = {
+    sections: [
+      {
+        props: {
+          titlePage: true,
+          headerFooters: {
+            firstHeader: { pos: 10, len: 1 },
+            oddHeader: { pos: 20, len: 1 },
+            evenHeader: { pos: 30, len: 1 },
+            firstFooter: { pos: 40, len: 1 },
+            oddFooter: { pos: 50, len: 1 },
+            evenFooter: { pos: 60, len: 1 },
+          },
+          page: {
+            header2Top: 720,
+            footer2Bottom: 720,
+          },
+        },
+      },
+    ],
+    settings: {
+      evenAndOddHeaders: true,
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 12240,
+        pageHeight: 15840,
+        marginLeft: 1440,
+        marginRight: 1440,
+        marginTop: 1440,
+        marginBottom: 1440,
+        contentWidth: 9360,
+        contentHeight: 12960,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutDecorativeSubdocLines = (
+    startPos: number,
+    _endPos: number,
+    _contentWidth: number,
+    _startY: number,
+    _contentLeft: number,
+    pageFieldValues: { PAGE?: number; SECTIONPAGES?: number },
+  ) => {
+    seenCalls.push({
+      startPos,
+      page: pageFieldValues.PAGE ?? -1,
+      sectionPages: pageFieldValues.SECTIONPAGES ?? -1,
+    });
+    return [makeLine(String(startPos), startPos)];
+  };
+
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [],
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 0,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [],
+    },
+    {
+      pageIndex: 2,
+      sectionIndex: 0,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [],
+    },
+  ];
+
+  layouter.layoutHeadersFooters(pages);
+
+  expect(seenCalls).toEqual([
+    { startPos: 10, page: 1, sectionPages: 3 },
+    { startPos: 40, page: 1, sectionPages: 3 },
+    { startPos: 30, page: 2, sectionPages: 3 },
+    { startPos: 60, page: 2, sectionPages: 3 },
+    { startPos: 20, page: 3, sectionPages: 3 },
+    { startPos: 50, page: 3, sectionPages: 3 },
+  ]);
+});
+
 test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is also present", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {
@@ -378,6 +480,55 @@ test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is als
   );
 
   expect(lines.map((line: LayoutLine) => line.glyphs[0]!.char).sort()).toEqual(["N", "T"]);
+});
+
+test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color context", () => {
+  const layouter = createLayouter() as any;
+  let seenOuterShading: string | undefined;
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = () => {
+    seenOuterShading = layouter.resolver.autoColorContext.outerShadingColor;
+    return [makeLine("T", 100)];
+  };
+
+  layouter.layoutDecorativeTextboxLines(
+    {
+      anchorData: {},
+      shapeData: {
+        hasTextbox: true,
+        textRange: { pos: 100, len: 1 },
+        transform2D: { extentCx: 914400, extentCy: 914400 },
+        fill: { type: 1, blipSrc: "#111111" },
+        leftPadding: 0,
+        topPadding: 0,
+        rightPadding: 0,
+        bottomPadding: 0,
+      },
+    },
+    0,
+    40,
+    { PAGE: 1 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+  );
+
+  expect(seenOuterShading).toBe("#111111");
+  expect(layouter.resolver.autoColorContext.outerShadingColor).toBeUndefined();
 });
 
 test("skipBoundaryMarkers advances past section and subdocument markers", () => {

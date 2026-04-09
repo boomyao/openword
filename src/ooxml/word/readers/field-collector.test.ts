@@ -120,3 +120,49 @@ test("collectFields preserves a TOC field that spans multiple paragraphs", () =>
     result: "Heading 1\t1Heading 2\t3",
   });
 });
+
+test("collectFields classifies simple DATE and AUTHOR fields without leaking instruction text into the result", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "April 9, 2026Alex Example",
+            runs: [
+              { kind: "run", text: "April 9, 2026", fieldInstruction: " DATE \\\\@ \"MMMM d, yyyy\" " },
+              { kind: "run", text: "Alex Example", fieldInstruction: " AUTHOR " },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const fields = collectFields(doc.sections);
+
+  expect(fields).toEqual([
+    {
+      instruction: "DATE \\\\@ \"MMMM d, yyyy\"",
+      fieldType: "DATE",
+      result: "April 9, 2026",
+    },
+    {
+      instruction: "AUTHOR",
+      fieldType: "AUTHOR",
+      result: "Alex Example",
+    },
+  ]);
+});

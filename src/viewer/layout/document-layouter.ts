@@ -1278,6 +1278,10 @@ export class DocumentLayouter {
 
     const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
     const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
+    const solidFillColor = shape.fill?.type === 1 ? shape.fill.blipSrc : undefined;
+    if (solidFillColor) {
+      this.resolver.autoColorContext.outerShadingColor = solidFillColor;
+    }
     if (shape.fontRefColor) {
       this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
     }

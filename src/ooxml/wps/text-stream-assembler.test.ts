@@ -188,6 +188,94 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
   });
 });
 
+test("convertDocumentIRToWps recursively flattens nested group shapes and preserves textbox metadata", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                drawing: {
+                  type: "anchor",
+                  extentCx: 635000,
+                  extentCy: 635000,
+                  positionH: { relativeFrom: "margin", offset: 0 },
+                  positionV: { relativeFrom: "margin", offset: 0 },
+                  groupChildOffset: { x: 0, y: 0, cx: 635000, cy: 635000 },
+                  groupChildren: [
+                    {
+                      type: "anchor",
+                      extentCx: 127000,
+                      extentCy: 127000,
+                      positionH: { relativeFrom: "group", offset: 63500 },
+                      positionV: { relativeFrom: "group", offset: 127000 },
+                      groupChildOffset: { x: 0, y: 0, cx: 127000, cy: 127000 },
+                      groupChildren: [
+                        {
+                          type: "anchor",
+                          extentCx: 63500,
+                          extentCy: 76200,
+                          positionH: { relativeFrom: "group", offset: 31750 },
+                          positionV: { relativeFrom: "group", offset: 38100 },
+                          textboxBlocks: [
+                            {
+                              kind: "paragraph",
+                              text: "A",
+                              runs: [{ kind: "run", text: "A" }],
+                              properties: {},
+                              bookmarks: [],
+                              bookmarkEndIds: [],
+                              commentIds: [],
+                              footnoteIds: [],
+                              endnoteIds: [],
+                            },
+                          ],
+                          textboxBodyProperties: { verticalAlign: "ctr" },
+                          fontRefColor: "#123456",
+                          presetGeometry: "rect",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const anchors = wpsOutput.document.rangeClasses.anchor;
+  const nestedLeaf = anchors[1];
+
+  expect(anchors).toHaveLength(2);
+  expect(nestedLeaf?.anchorData?.relHorzPos).toBe(150);
+  expect(nestedLeaf?.anchorData?.relVertPos).toBe(260);
+  expect(nestedLeaf?.shapeData?.textboxVerticalAlign).toBe("ctr");
+  expect(nestedLeaf?.shapeData?.fontRefColor).toBe("#123456");
+  expect(nestedLeaf?.shapeData?.hasTextbox).toBe(true);
+  expect(nestedLeaf?.shapeData?.textRange).toEqual({ pos: expect.any(Number), len: 2, refId: expect.any(Number) });
+});
+
 test("convertDocumentIRToWps maps drawing alignment and anchor flags into WPS anchor data", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

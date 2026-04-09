@@ -747,6 +747,224 @@ interface ProcessContext {
   styles: import("../ir/document").StyleDefinitionIR[];
 }
 
+type MutableShapeData = NonNullable<WpsAnchorRange["shapeData"]>;
+type MutableAnchorData = NonNullable<WpsAnchorRange["anchorData"]>;
+
+interface GroupMappingContext {
+  originX: number;
+  originY: number;
+  scaleX: number;
+  scaleY: number;
+  childSpaceX: number;
+  childSpaceY: number;
+}
+
+function applyTextboxPropsToShapeData(
+  shapeData: MutableShapeData,
+  drawing: import("../ir/document").DrawingIR,
+): boolean {
+  const hasTextbox = !!(drawing.textboxBlocks && drawing.textboxBlocks.length > 0);
+  if (!hasTextbox) return false;
+
+  const tbp = drawing.textboxBodyProperties;
+  const mutable = shapeData as Record<string, unknown>;
+  // Default OOXML bodyPr insets: left/right=91440, top/bottom=45720.
+  mutable.leftPadding = tbp?.paddingLeftEmu ?? 91440;
+  mutable.topPadding = tbp?.paddingTopEmu ?? 45720;
+  mutable.rightPadding = tbp?.paddingRightEmu ?? 91440;
+  mutable.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
+  if (tbp?.verticalAlign) mutable.textboxVerticalAlign = tbp.verticalAlign;
+  return true;
+}
+
+function applyDrawingAppearanceToShapeData(
+  shapeData: MutableShapeData,
+  drawing: import("../ir/document").DrawingIR,
+): void {
+  if (drawing.shapeFill) {
+    if (drawing.shapeFill.type === "solid" && drawing.shapeFill.color) {
+      shapeData.fill = { type: 1, blipSrc: drawing.shapeFill.color };
+    } else if (drawing.shapeFill.type === "gradient") {
+      shapeData.fill = {
+        type: 3,
+        gradientStops: drawing.shapeFill.gradientStops,
+        gradientAngle: drawing.shapeFill.gradientAngle,
+        gradientPath: drawing.shapeFill.gradientPath,
+      } as any;
+    } else if (drawing.shapeFill.type === "none") {
+      shapeData.fill = { type: 0 };
+    }
+  }
+
+  if (drawing.shapeOutline) {
+    shapeData.outline = {
+      widthEmu: drawing.shapeOutline.widthEmu,
+      color: drawing.shapeOutline.color,
+      dashType: drawing.shapeOutline.dashType,
+      noFill: drawing.shapeOutline.noFill,
+      headEndType: drawing.shapeOutline.headEndType,
+      tailEndType: drawing.shapeOutline.tailEndType,
+    };
+  }
+
+  if (drawing.shapeShadow) {
+    shapeData.shadow = {
+      blurRadEmu: drawing.shapeShadow.blurRadEmu,
+      distEmu: drawing.shapeShadow.distEmu,
+      dir: drawing.shapeShadow.dir,
+      color: drawing.shapeShadow.color,
+      alpha: drawing.shapeShadow.alpha,
+    };
+  }
+
+  if (drawing.fontRefColor) {
+    shapeData.fontRefColor = drawing.fontRefColor;
+  }
+
+  if (drawing.imageDataUrl) {
+    shapeData.imageDataUrl = drawing.imageDataUrl;
+    shapeData.fill = {
+      type: 2,
+      blipSrc: drawing.imageDataUrl,
+    };
+  }
+}
+
+function createShapeDataFromDrawing(
+  drawing: import("../ir/document").DrawingIR,
+  ctx: ProcessContext,
+): { shapeData: MutableShapeData; hasTextbox: boolean } {
+  ctx.nextShapeId.value++;
+  const hasTextbox = !!(drawing.textboxBlocks && drawing.textboxBlocks.length > 0);
+  const shapeData: MutableShapeData = {
+    shapeId: ctx.nextShapeId.value,
+    name: drawing.name,
+    shapeType: hasTextbox ? 202 : 75,
+    shapeTreeType: ctx.currentRegion === "hf" ? 2 : 0,
+    lock: 0,
+    flags: 0,
+  };
+
+  if (drawing.extentCx !== undefined || drawing.extentCy !== undefined) {
+    shapeData.transform2D = {
+      extentCx: drawing.extentCx ?? 0,
+      extentCy: drawing.extentCy ?? 0,
+      rotationDeg: drawing.rotationDeg,
+      flipH: drawing.flipH,
+      flipV: drawing.flipV,
+    };
+  }
+
+  if (drawing.presetGeometry || drawing.geometryCoordWidth !== undefined || drawing.geometryCoordHeight !== undefined) {
+    shapeData.geometry2D = {
+      preset: drawing.presetGeometry,
+      coordWidth: drawing.geometryCoordWidth ?? 21600,
+      coordHeight: drawing.geometryCoordHeight ?? 21600,
+    };
+  }
+
+  applyTextboxPropsToShapeData(shapeData, drawing);
+  applyDrawingAppearanceToShapeData(shapeData, drawing);
+
+  return { shapeData, hasTextbox };
+}
+
+function appendGroupedChildAnchors(
+  children: import("../ir/document").DrawingIR[],
+  groupMapping: GroupMappingContext,
+  anchorTemplate: Pick<MutableAnchorData, "horzRel" | "vertRel" | "layer">,
+  ctx: ProcessContext,
+  chpx: WpsChpxPropBag,
+): void {
+  const { builder, ranges } = ctx;
+
+  for (const childDraw of children) {
+    const childOffX = childDraw.positionH?.offset ?? 0;
+    const childOffY = childDraw.positionV?.offset ?? 0;
+    const childExtCx = childDraw.extentCx ?? 0;
+    const childExtCy = childDraw.extentCy ?? 0;
+
+    const mappedX = groupMapping.originX + (childOffX - groupMapping.childSpaceX) * groupMapping.scaleX;
+    const mappedY = groupMapping.originY + (childOffY - groupMapping.childSpaceY) * groupMapping.scaleY;
+    const mappedW = childExtCx * groupMapping.scaleX;
+    const mappedH = childExtCy * groupMapping.scaleY;
+
+    const { shapeData: childShapeData, hasTextbox: childHasTextbox } = createShapeDataFromDrawing(childDraw, ctx);
+    childShapeData.transform2D = {
+      extentCx: Math.round(mappedW),
+      extentCy: Math.round(mappedH),
+      rotationDeg: childDraw.rotationDeg,
+      flipH: childDraw.flipH,
+      flipV: childDraw.flipV,
+    };
+
+    const shouldEmitChild =
+      childHasTextbox ||
+      !!childDraw.imageDataUrl ||
+      !!childDraw.presetGeometry ||
+      !!childDraw.shapeFill ||
+      !!childDraw.shapeOutline ||
+      !!childDraw.shapeShadow ||
+      !(childDraw.groupChildren && childDraw.groupChildren.length > 0);
+
+    if (shouldEmitChild) {
+      const childPos = builder.appendDrawingAnchor(chpx);
+      const childAnchorData: MutableAnchorData = {
+        horzRel: anchorTemplate.horzRel,
+        vertRel: anchorTemplate.vertRel,
+        horzAlign: 0,
+        vertAlign: 0,
+        relHorzPos: emuOffsetToTwips(mappedX),
+        relVertPos: emuOffsetToTwips(mappedY),
+        wrapMode: 3,
+        layer: anchorTemplate.layer,
+        distanceLeft: 0,
+        distanceRight: 0,
+        distanceTop: 0,
+        distanceBottom: 0,
+      };
+      const childAnchorRange: WpsAnchorRange = {
+        pos: childPos,
+        len: 1,
+        shapeData: childShapeData,
+        anchorData: childAnchorData,
+      };
+      ranges.anchors.push(childAnchorRange);
+
+      if (childHasTextbox) {
+        ctx.pendingTextboxes.push({
+          anchorRange: childAnchorRange,
+          blocks: childDraw.textboxBlocks!,
+          region: ctx.currentRegion,
+        });
+      }
+    }
+
+    if (childDraw.groupChildren && childDraw.groupChildren.length > 0) {
+      const childSpace = childDraw.groupChildOffset ?? {
+        x: 0,
+        y: 0,
+        cx: childExtCx,
+        cy: childExtCy,
+      };
+      appendGroupedChildAnchors(
+        childDraw.groupChildren,
+        {
+          originX: mappedX,
+          originY: mappedY,
+          scaleX: childSpace.cx > 0 ? mappedW / childSpace.cx : groupMapping.scaleX,
+          scaleY: childSpace.cy > 0 ? mappedH / childSpace.cy : groupMapping.scaleY,
+          childSpaceX: childSpace.x,
+          childSpaceY: childSpace.y,
+        },
+        anchorTemplate,
+        ctx,
+        chpx,
+      );
+    }
+  }
+}
+
 function processBlocks(blocks: BlockIR[], ctx: ProcessContext): void {
   for (const block of blocks) {
     switch (block.kind) {
@@ -841,96 +1059,11 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     // Drawing/image
     if (run.drawing) {
       const d = run.drawing;
-      ctx.nextShapeId.value++;
-      const hasTextbox = !!(d.textboxBlocks && d.textboxBlocks.length > 0);
-      const shapeData: WpsAnchorRange["shapeData"] = {
-        shapeId: ctx.nextShapeId.value,
-        name: d.name,
-        shapeType: hasTextbox ? 202 : 75,  // 202=msosptTextBox, 75=msosptPictureFrame
-        shapeTreeType: ctx.currentRegion === "hf" ? 2 : 0,
-        lock: 0,
-        flags: 0,
-      };
-      if (d.extentCx !== undefined || d.extentCy !== undefined) {
-        shapeData.transform2D = {
-          extentCx: d.extentCx ?? 0,
-          extentCy: d.extentCy ?? 0,
-          rotationDeg: d.rotationDeg,
-          flipH: d.flipH,
-          flipV: d.flipV,
-        };
-      }
-      // Preset geometry name (e.g. "rect", "roundRect", "ellipse", "line")
-      if (d.presetGeometry || d.geometryCoordWidth !== undefined || d.geometryCoordHeight !== undefined) {
-        shapeData.geometry2D = {
-          preset: d.presetGeometry,
-          coordWidth: d.geometryCoordWidth ?? 21600,
-          coordHeight: d.geometryCoordHeight ?? 21600,
-        };
-      }
-      // Store textbox body padding on shapeData for the layout engine
-      if (hasTextbox) {
-        const tbp = d.textboxBodyProperties;
-        const sd = shapeData as Record<string, unknown>;
-        // Default OOXML bodyPr insets: left/right=91440 (1"), top/bottom=45720 (0.5")
-        sd.leftPadding = tbp?.paddingLeftEmu ?? 91440;
-        sd.topPadding = tbp?.paddingTopEmu ?? 45720;
-        sd.rightPadding = tbp?.paddingRightEmu ?? 91440;
-        sd.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
-        if (tbp?.verticalAlign) sd.textboxVerticalAlign = tbp.verticalAlign;
-      }
-      // Shape fill from IR (for non-image shapes)
-      if (d.shapeFill) {
-        if (d.shapeFill.type === "solid" && d.shapeFill.color) {
-          shapeData.fill = { type: 1, blipSrc: d.shapeFill.color }; // solid fill, color stored in blipSrc
-        } else if (d.shapeFill.type === "gradient") {
-          shapeData.fill = {
-            type: 3,
-            gradientStops: d.shapeFill.gradientStops,
-            gradientAngle: d.shapeFill.gradientAngle,
-            gradientPath: d.shapeFill.gradientPath,
-          } as any; // gradient fill
-        } else if (d.shapeFill.type === "none") {
-          shapeData.fill = { type: 0 }; // no fill
-        }
-      }
-      // Shape outline from IR
-      if (d.shapeOutline) {
-        shapeData.outline = {
-          widthEmu: d.shapeOutline.widthEmu,
-          color: d.shapeOutline.color,
-          dashType: d.shapeOutline.dashType,
-          noFill: d.shapeOutline.noFill,
-          headEndType: d.shapeOutline.headEndType,
-          tailEndType: d.shapeOutline.tailEndType,
-        };
-      }
-      // Shape shadow from IR
-      if (d.shapeShadow) {
-        shapeData.shadow = {
-          blurRadEmu: d.shapeShadow.blurRadEmu,
-          distEmu: d.shapeShadow.distEmu,
-          dir: d.shapeShadow.dir,
-          color: d.shapeShadow.color,
-          alpha: d.shapeShadow.alpha,
-        };
-      }
-      // Font color from shape style fontRef (WPS outFontColor for auto-color in textboxes)
-      if (d.fontRefColor) {
-        shapeData.fontRefColor = d.fontRefColor;
-      }
-      // Carry image data URL for the init-data-builder to create the shape object
-      if (d.imageDataUrl) {
-        shapeData.imageDataUrl = d.imageDataUrl;
-        shapeData.fill = {
-          type: 2,             // picture fill
-          blipSrc: d.imageDataUrl,
-        };
-      }
+      const { shapeData, hasTextbox } = createShapeDataFromDrawing(d, ctx);
 
       if (d.type === "anchor") {
           const pos = builder.appendDrawingAnchor(chpx);
-          const anchorData: WpsAnchorRange["anchorData"] = {
+          const anchorData: MutableAnchorData = {
             horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
             vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
             horzAlign: d.positionH?.align ? (HORZ_ALIGN[d.positionH.align] ?? 0) : 0,
@@ -974,115 +1107,24 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
             const groupExtCx = d.extentCx ?? 0;
             const groupExtCy = d.extentCy ?? 0;
             const childSpace = d.groupChildOffset ?? { x: 0, y: 0, cx: groupExtCx, cy: groupExtCy };
-            const scaleX = childSpace.cx > 0 ? groupExtCx / childSpace.cx : 1;
-            const scaleY = childSpace.cy > 0 ? groupExtCy / childSpace.cy : 1;
-            const groupOffsetX = d.positionH?.offset ?? 0;
-            const groupOffsetY = d.positionV?.offset ?? 0;
-
-            for (const childDraw of d.groupChildren) {
-              ctx.nextShapeId.value++;
-              const childHasTextbox = !!(childDraw.textboxBlocks && childDraw.textboxBlocks.length > 0);
-              const childShapeData: WpsAnchorRange["shapeData"] = {
-                shapeId: ctx.nextShapeId.value,
-                name: childDraw.name,
-                shapeType: childHasTextbox ? 202 : 75,
-                shapeTreeType: ctx.currentRegion === "hf" ? 2 : 0,
-                lock: 0,
-                flags: 0,
-              };
-              // Transform child position from group coordinate space to page coordinate space
-              const childOffX = childDraw.positionH?.offset ?? 0;
-              const childOffY = childDraw.positionV?.offset ?? 0;
-              const childExtCx = childDraw.extentCx ?? 0;
-              const childExtCy = childDraw.extentCy ?? 0;
-              const mappedX = groupOffsetX + (childOffX - childSpace.x) * scaleX;
-              const mappedY = groupOffsetY + (childOffY - childSpace.y) * scaleY;
-              const mappedW = childExtCx * scaleX;
-              const mappedH = childExtCy * scaleY;
-              childShapeData.transform2D = {
-                extentCx: Math.round(mappedW),
-                extentCy: Math.round(mappedH),
-                rotationDeg: childDraw.rotationDeg,
-                flipH: childDraw.flipH,
-                flipV: childDraw.flipV,
-              };
-              if (childDraw.presetGeometry || childDraw.geometryCoordWidth !== undefined || childDraw.geometryCoordHeight !== undefined) {
-                childShapeData.geometry2D = {
-                  preset: childDraw.presetGeometry,
-                  coordWidth: childDraw.geometryCoordWidth ?? 21600,
-                  coordHeight: childDraw.geometryCoordHeight ?? 21600,
-                };
-              }
-              if (childDraw.shapeFill) {
-                if (childDraw.shapeFill.type === "solid" && childDraw.shapeFill.color) {
-                  childShapeData.fill = { type: 1, blipSrc: childDraw.shapeFill.color };
-                } else if (childDraw.shapeFill.type === "gradient") {
-                  childShapeData.fill = {
-                    type: 3,
-                    gradientStops: childDraw.shapeFill.gradientStops,
-                    gradientAngle: childDraw.shapeFill.gradientAngle,
-                    gradientPath: childDraw.shapeFill.gradientPath,
-                  } as any;
-                } else if (childDraw.shapeFill.type === "none") {
-                  childShapeData.fill = { type: 0 };
-                }
-              }
-              if (childDraw.shapeOutline) {
-                childShapeData.outline = {
-                  widthEmu: childDraw.shapeOutline.widthEmu,
-                  color: childDraw.shapeOutline.color,
-                  dashType: childDraw.shapeOutline.dashType,
-                  noFill: childDraw.shapeOutline.noFill,
-                  headEndType: childDraw.shapeOutline.headEndType,
-                  tailEndType: childDraw.shapeOutline.tailEndType,
-                };
-              }
-              if (childDraw.shapeShadow) {
-                childShapeData.shadow = {
-                  blurRadEmu: childDraw.shapeShadow.blurRadEmu,
-                  distEmu: childDraw.shapeShadow.distEmu,
-                  dir: childDraw.shapeShadow.dir,
-                  color: childDraw.shapeShadow.color,
-                  alpha: childDraw.shapeShadow.alpha,
-                };
-              }
-              if (childDraw.imageDataUrl) {
-                childShapeData.imageDataUrl = childDraw.imageDataUrl;
-                childShapeData.fill = { type: 2, blipSrc: childDraw.imageDataUrl };
-              }
-              if (childHasTextbox) {
-                const tbp = childDraw.textboxBodyProperties;
-                const sd = childShapeData as Record<string, unknown>;
-                sd.leftPadding = tbp?.paddingLeftEmu ?? 91440;
-                sd.topPadding = tbp?.paddingTopEmu ?? 45720;
-                sd.rightPadding = tbp?.paddingRightEmu ?? 91440;
-                sd.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
-              }
-              const childPos = builder.appendDrawingAnchor(chpx);
-              const childAnchorData: WpsAnchorRange["anchorData"] = {
+            appendGroupedChildAnchors(
+              d.groupChildren,
+              {
+                originX: d.positionH?.offset ?? 0,
+                originY: d.positionV?.offset ?? 0,
+                scaleX: childSpace.cx > 0 ? groupExtCx / childSpace.cx : 1,
+                scaleY: childSpace.cy > 0 ? groupExtCy / childSpace.cy : 1,
+                childSpaceX: childSpace.x,
+                childSpaceY: childSpace.y,
+              },
+              {
                 horzRel: anchorData.horzRel,
                 vertRel: anchorData.vertRel,
-                horzAlign: 0,
-                vertAlign: 0,
-                relHorzPos: emuOffsetToTwips(mappedX),
-                relVertPos: emuOffsetToTwips(mappedY),
-                wrapMode: 3,  // group children don't wrap independently
                 layer: anchorData.layer,
-                distanceLeft: 0,
-                distanceRight: 0,
-                distanceTop: 0,
-                distanceBottom: 0,
-              };
-              const childAnchorRange: WpsAnchorRange = { pos: childPos, len: 1, shapeData: childShapeData, anchorData: childAnchorData };
-              ranges.anchors.push(childAnchorRange);
-              if (childHasTextbox) {
-                ctx.pendingTextboxes.push({
-                  anchorRange: childAnchorRange,
-                  blocks: childDraw.textboxBlocks!,
-                  region: ctx.currentRegion,
-                });
-              }
-            }
+              },
+              ctx,
+              chpx,
+            );
           }
       } else {
         const pos = builder.appendInlineAnchor(chpx);
