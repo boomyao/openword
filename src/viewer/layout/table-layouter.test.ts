@@ -394,6 +394,31 @@ test("layoutTableRow reduces usable width by collapsed border widths before brea
   expect(row.cells[0]?.lines[0]?.range).toEqual({ begin: 0, end: 3 });
 });
 
+test("layoutTableRow aligns cell text to the row's maximum top inset", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { marginTop: 0 } },
+        { text: "B", tcPr: { marginTop: 120 } },
+      ],
+    ],
+    {
+      gridColumnsTwip: [1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  layoutTableRow(table.rows[0]!, table, doc, resolver, measurer, 0, 0, 0);
+
+  const firstTop = table.rows[0]!.cells[0]!.lines[0]!.rect.top;
+  const secondTop = table.rows[0]!.cells[1]!.lines[0]!.rect.top;
+
+  expect(firstTop).toBeCloseTo(twipsToPixels(120), 4);
+  expect(secondTop).toBeCloseTo(twipsToPixels(120), 4);
+});
+
 test("layoutTableRow keeps vertically merged content within the full rowspan region", async () => {
   const { doc, table, tableLeft, startY } = await loadSampleTable();
   const resolver = new PropertyResolver(doc);

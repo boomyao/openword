@@ -906,6 +906,11 @@ export function layoutTableRow(
 
   // Cell spacing: adds gap between cells (separated borders model)
   const cellSpacingPx = table.tblPr.cellSpacing ? twipsToPixels(table.tblPr.cellSpacing) : 0;
+  const cellInsets = row.cells.map((cell, cellIndex) => (
+    cell.isMergeContinue ? null : getCellContentInsets(table, row, rowIndex, cell, cellIndex)
+  ));
+  const rowTopInset = cellInsets.reduce((maxInset, insets) => Math.max(maxInset, insets?.top ?? 0), 0);
+  const rowBottomInset = cellInsets.reduce((maxInset, insets) => Math.max(maxInset, insets?.bottom ?? 0), 0);
 
   // Pass 1: layout non-transposed cells (and all cells if no transposed cells)
   let colX = tableLeft + cellSpacingPx;  // left edge spacing
@@ -921,10 +926,10 @@ export function layoutTableRow(
       continue;
     }
 
-    const insets = getCellContentInsets(table, row, rowIndex, cell, cellIndex);
+    const insets = cellInsets[cellIndex]!;
     const cellLeft = colX + insets.left;
     const cellWidth = Math.max(1, cell.widthPx - insets.left - insets.right);
-    const cellTop = currentY + cellSpacingPx + insets.top;
+    const cellTop = currentY + cellSpacingPx + rowTopInset;
 
     const h = layoutCellContent(
       cell,
@@ -935,8 +940,8 @@ export function layoutTableRow(
       cellLeft,
       cellTop,
       cellWidth,
-      insets.top,
-      insets.bottom,
+      rowTopInset,
+      rowBottomInset,
     );
     let rowHeightContribution = h;
     if (cell.rowSpan > 1) {
@@ -962,11 +967,11 @@ export function layoutTableRow(
         continue;
       }
 
-      const insets = getCellContentInsets(table, row, rowIndex, cell, cellIndex);
+      const insets = cellInsets[cellIndex]!;
 
       // For transposed cells: text width = row height, line stacking space = cell width
       // Layout at LOCAL coordinates (0, 0) so SVG transform can place them
-      const textWidth = Math.max(1, rowHeight - insets.top - insets.bottom);
+      const textWidth = Math.max(1, rowHeight - rowTopInset - rowBottomInset);
       layoutCellContent(
         cell,
         table,
@@ -974,10 +979,10 @@ export function layoutTableRow(
         resolver,
         measurer,
         insets.left,
-        insets.top,
+        rowTopInset,
         textWidth,
-        insets.top,
-        insets.bottom,
+        rowTopInset,
+        rowBottomInset,
       );
 
       // The cell's "height need" in physical space = longest line width (what becomes vertical extent)
@@ -988,7 +993,7 @@ export function layoutTableRow(
       }
       // contentHeight in physical space = text stacking height → becomes cell width need
       // maxLineWidth → becomes row height contribution
-      const transposedRowContrib = maxLineWidth + insets.top + insets.bottom;
+      const transposedRowContrib = maxLineWidth + rowTopInset + rowBottomInset;
       if (transposedRowContrib > rowHeight) rowHeight = transposedRowContrib;
 
       // Mark all lines with cellTransform
