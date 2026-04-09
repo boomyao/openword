@@ -127,6 +127,8 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
                   extentCy: 914400,
                   wrapType: "through",
                   wrapSide: "largest",
+                  geometryCoordWidth: 43200,
+                  geometryCoordHeight: 10800,
                   wrapDistanceLeft: 635,
                   wrapDistanceRight: 1270,
                   wrapDistanceTop: 1905,
@@ -179,4 +181,9 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
     { x: 21600, y: 21600 },
     { x: 0, y: 21600 },
   ]);
+  expect(anchor?.shapeData?.geometry2D).toEqual({
+    coordWidth: 43200,
+    coordHeight: 10800,
+    preset: undefined,
+  });
 });

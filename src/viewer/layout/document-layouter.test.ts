@@ -77,3 +77,26 @@ test("calcWrapPlacement skips below top-and-bottom cards", () => {
 
   expect(placement.skipToY).toBe(40);
 });
+
+test("getAbsoluteWrapPoints rotates wrap polygon around the shape center", () => {
+  const layouter = createLayouter() as any;
+
+  const points = layouter.getAbsoluteWrapPoints({
+    x: 100,
+    y: 50,
+    width: 80,
+    height: 40,
+    wrapPoints: [
+      { x: 0, y: 0 },
+      { x: 21600, y: 0 },
+    ],
+    wrapCoordWidth: 21600,
+    wrapCoordHeight: 21600,
+    rotationDeg: 90,
+    flipH: false,
+    flipV: false,
+  });
+
+  expect(points?.[0]).toEqual({ x: 160, y: 30 });
+  expect(points?.[1]).toEqual({ x: 160, y: 110 });
+});

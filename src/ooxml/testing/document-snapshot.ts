@@ -83,6 +83,8 @@ function snapshotRun(run: RunIR) {
           wrapSide: run.drawing.wrapSide,
           positionH: run.drawing.positionH ? omitUndefinedFields({ ...run.drawing.positionH }) : undefined,
           positionV: run.drawing.positionV ? omitUndefinedFields({ ...run.drawing.positionV }) : undefined,
+          geometryCoordWidth: run.drawing.geometryCoordWidth,
+          geometryCoordHeight: run.drawing.geometryCoordHeight,
           effectExtent: run.drawing.effectExtent ? omitUndefinedFields({ ...run.drawing.effectExtent }) : undefined,
           wrapPolygonPoints: run.drawing.wrapPolygonPoints,
         })

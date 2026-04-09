@@ -130,6 +130,9 @@ interface WrapFloat {
   wrapPoints?: Array<{ x: number; y: number }>;
   wrapCoordWidth: number;
   wrapCoordHeight: number;
+  rotationDeg?: number;
+  flipH?: boolean;
+  flipV?: boolean;
 }
 
 interface WrapInterval {
@@ -1720,6 +1723,9 @@ export class DocumentLayouter {
         wrapPoints: ad.wrapPoints,
         wrapCoordWidth: geometry2D?.coordWidth ?? 21600,
         wrapCoordHeight: geometry2D?.coordHeight ?? 21600,
+        rotationDeg: typeof t2d.rotationDeg === "number" ? t2d.rotationDeg : undefined,
+        flipH: t2d.flipH ? true : undefined,
+        flipV: t2d.flipV ? true : undefined,
       });
     }
     return result;
@@ -1820,10 +1826,33 @@ export class DocumentLayouter {
       return undefined;
     }
 
-    return wf.wrapPoints.map((point) => ({
-      x: wf.x + point.x * wf.width / wf.wrapCoordWidth,
-      y: wf.y + point.y * wf.height / wf.wrapCoordHeight,
-    }));
+    const hasTransform = !!((wf.flipH || wf.flipV || wf.rotationDeg) && wf.width && wf.height);
+    if (!hasTransform) {
+      return wf.wrapPoints.map((point) => ({
+        x: wf.x + point.x * wf.width / wf.wrapCoordWidth,
+        y: wf.y + point.y * wf.height / wf.wrapCoordHeight,
+      }));
+    }
+
+    const centerX = wf.x + wf.width / 2;
+    const centerY = wf.y + wf.height / 2;
+    const radians = ((wf.rotationDeg ?? 0) * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+
+    return wf.wrapPoints.map((point) => {
+      const localX = point.x * wf.width / wf.wrapCoordWidth;
+      const localY = point.y * wf.height / wf.wrapCoordHeight;
+      const translatedX = localX - wf.width / 2;
+      const translatedY = localY - wf.height / 2;
+      const rotatedX = radians === 0 ? translatedX : translatedX * cos - translatedY * sin;
+      const rotatedY = radians === 0 ? translatedY : translatedX * sin + translatedY * cos;
+
+      return {
+        x: centerX + rotatedX,
+        y: centerY + rotatedY,
+      };
+    });
   }
 
   private getBlockedWrapIntervals(

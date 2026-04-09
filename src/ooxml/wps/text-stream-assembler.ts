@@ -809,8 +809,12 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
         };
       }
       // Preset geometry name (e.g. "rect", "roundRect", "ellipse", "line")
-      if (d.presetGeometry) {
-        shapeData.geometry2D = { preset: d.presetGeometry };
+      if (d.presetGeometry || d.geometryCoordWidth !== undefined || d.geometryCoordHeight !== undefined) {
+        shapeData.geometry2D = {
+          preset: d.presetGeometry,
+          coordWidth: d.geometryCoordWidth ?? 21600,
+          coordHeight: d.geometryCoordHeight ?? 21600,
+        };
       }
       // Store textbox body padding on shapeData for the layout engine
       if (hasTextbox) {
@@ -947,8 +951,12 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
                 flipH: childDraw.flipH,
                 flipV: childDraw.flipV,
               };
-              if (childDraw.presetGeometry) {
-                childShapeData.geometry2D = { preset: childDraw.presetGeometry };
+              if (childDraw.presetGeometry || childDraw.geometryCoordWidth !== undefined || childDraw.geometryCoordHeight !== undefined) {
+                childShapeData.geometry2D = {
+                  preset: childDraw.presetGeometry,
+                  coordWidth: childDraw.geometryCoordWidth ?? 21600,
+                  coordHeight: childDraw.geometryCoordHeight ?? 21600,
+                };
               }
               if (childDraw.shapeFill) {
                 if (childDraw.shapeFill.type === "solid" && childDraw.shapeFill.color) {

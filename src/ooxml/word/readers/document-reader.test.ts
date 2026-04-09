@@ -32,7 +32,19 @@ test("readDocumentPart normalizes drawing wrap metadata from OOXML anchors", asy
                   </wp:wrapPolygon>
                 </wp:wrapTight>
                 <wp:docPr id="1" name="Shape 1"/>
-                <a:graphic />
+                <a:graphic>
+                  <a:graphicData>
+                    <wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+                      <wps:spPr>
+                        <a:custGeom>
+                          <a:pathLst>
+                            <a:path w="43200" h="10800"/>
+                          </a:pathLst>
+                        </a:custGeom>
+                      </wps:spPr>
+                    </wps:wsp>
+                  </a:graphicData>
+                </a:graphic>
               </wp:anchor>
             </w:drawing>
           </w:r>
@@ -59,6 +71,8 @@ test("readDocumentPart normalizes drawing wrap metadata from OOXML anchors", asy
     wrapSide: "largest",
     positionH: { relativeFrom: "margin", offset: 6350 },
     positionV: { relativeFrom: "page", offset: 12700 },
+    geometryCoordWidth: 43200,
+    geometryCoordHeight: 10800,
     effectExtent: { left: 635, right: 1905, top: 1270, bottom: 2540 },
     wrapPolygonPoints: [
       { x: 0, y: 0 },

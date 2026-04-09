@@ -309,6 +309,9 @@ export interface DrawingIR {
   flipV?: boolean;
   /** Preset shape geometry name (from a:prstGeom prst). */
   presetGeometry?: string;
+  /** Shape geometry coordinate width/height used by WPS wrap-point scaling. */
+  geometryCoordWidth?: number;
+  geometryCoordHeight?: number;
   /** Wrap distances in EMU (from wp:anchor distL/distR/distT/distB). */
   wrapDistanceLeft?: number;
   wrapDistanceRight?: number;

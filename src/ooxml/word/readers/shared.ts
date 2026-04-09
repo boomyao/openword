@@ -1001,6 +1001,14 @@ function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: Pa
       const prst = readStringAttribute(prstGeomNode, "prst");
       if (prst) target.presetGeometry = prst;
     }
+    const custGeomNode = findDescendants(spPrNode, "custGeom")[0];
+    const pathNode = custGeomNode ? findDescendants(custGeomNode, "path")[0] : undefined;
+    if (pathNode) {
+      const coordWidth = readIntegerAttribute(pathNode, "w");
+      const coordHeight = readIntegerAttribute(pathNode, "h");
+      if (coordWidth !== undefined) target.geometryCoordWidth = coordWidth;
+      if (coordHeight !== undefined) target.geometryCoordHeight = coordHeight;
+    }
     const xfrmNode = findDescendants(spPrNode, "xfrm")[0];
     if (xfrmNode) {
       const rot = readIntegerAttribute(xfrmNode, "rot");
