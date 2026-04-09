@@ -444,9 +444,9 @@ test("splitTableRow keeps only fully fitting lines in the head segment", () => {
     trPr: {},
     cells: [{
       lines: [
-        { rect: { top: 100, height: 20 }, cellTransform: undefined },
-        { rect: { top: 125, height: 20 }, cellTransform: undefined },
-        { rect: { top: 160, height: 20 }, cellTransform: undefined },
+        { rect: { top: 100, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        { rect: { top: 125, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        { rect: { top: 160, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
       ],
       contentHeight: 80,
     }],
@@ -469,14 +469,48 @@ test("splitTableRow returns null when no line fully fits before the page boundar
     trPr: {},
     cells: [{
       lines: [
-        { rect: { top: 100.33, height: 20 }, cellTransform: undefined },
-        { rect: { top: 125.33, height: 20 }, cellTransform: undefined },
+        { rect: { top: 100.33, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        { rect: { top: 125.33, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
       ],
       contentHeight: 60,
     }],
   } as any;
 
-  expect(layouter.splitTableRow(row, 15)).toBeNull();
+  expect(layouter.splitTableRow(row, 10)).toBeNull();
+});
+
+test("splitTableRow moves a tight auto-spaced table line when its WPS fit bottom crosses the split", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 38.64266666666667,
+    trPr: {},
+    cells: [{
+      lines: [
+        {
+          rect: { top: 990, height: 16 },
+          baseline: 12.8,
+          ascent: 13.706666666666667,
+          descent: 5.706666666666667,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1010.136, height: 16 },
+          baseline: 12.8,
+          ascent: 13.706666666666667,
+          descent: 5.706666666666667,
+          cellTransform: undefined,
+        },
+      ],
+      contentHeight: 38.64266666666667,
+    }],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 21);
+
+  expect(split).not.toBeNull();
+  expect(split.head.cells[0].lines).toHaveLength(1);
+  expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {

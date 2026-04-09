@@ -21,6 +21,7 @@ import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos } from "./line-spacing";
+import { getPageBottomAdjBottom } from "./page-bottom";
 import type { WpsTableProperties, WpsTableRowProperties, WpsTableCellProperties, WpsCellBorder } from "../../ooxml/wps/table-mapper";
 import { resolveShading, generateShadingPatternSvg } from "../../ooxml/wps/shading-texture";
 
@@ -782,6 +783,7 @@ function layoutCellContent(
 
   cell.lines = [];
   cell.contentHeight = 0;
+  let contentBottomPx = 0;
 
   // Set auto-color context for cell shading (WPS typoContext.outShd)
   const prevOuterShading = resolver.autoColorContext.outerShadingColor;
@@ -827,6 +829,7 @@ function layoutCellContent(
             cell.nestedBorders.push(...rowResult.borders);
           }
           cellY += nRow.heightPx;
+          contentBottomPx = Math.max(contentBottomPx, cellY);
         }
       }
       continue;
@@ -869,6 +872,7 @@ function layoutCellContent(
 
       cell.lines.push(line);
       cellY += targetHeight;
+      contentBottomPx = Math.max(contentBottomPx, getPageBottomAdjBottom(line) - cellTopPx);
       segPos = result.nextPos;
       isFirstLine = result.isParaEnd;
 
@@ -879,7 +883,7 @@ function layoutCellContent(
   // Restore auto-color context after cell layout (WPS typoContext.outShd = prevOutShd)
   resolver.autoColorContext.outerShadingColor = prevOuterShading;
 
-  cell.contentHeight = topInsetPx + cellY + bottomInsetPx;
+  cell.contentHeight = topInsetPx + Math.max(cellY, contentBottomPx) + bottomInsetPx;
   return cell.contentHeight;
 }
 

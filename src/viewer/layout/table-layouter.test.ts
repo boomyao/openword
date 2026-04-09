@@ -351,6 +351,55 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
   expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
 });
 
+test("layoutTableRow accounts for WPS page-bottom text height inside tight auto-spaced cells", () => {
+  const doc = createStubLayoutDocument("A\r");
+  const resolver = {
+    ...createStubResolver(),
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: {
+          rule: "auto" as const,
+          value: 200,
+        },
+      };
+    },
+  } as unknown as PropertyResolverType;
+  const measurer = createStubMeasurer();
+
+  const row: Table["rows"][number] = {
+    cells: [{
+      startPos: 0,
+      endPos: 2,
+      tcPr: {},
+      widthPx: 80,
+      lines: [],
+      contentHeight: 0,
+      colIndex: 0,
+      gridSpan: 1,
+      rowSpan: 1,
+      isMergeContinue: false,
+    }],
+    trPr: {},
+    heightPx: 0,
+    topPx: 0,
+  };
+  const table: Table = {
+    tblPr: {},
+    rows: [row],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  layoutTableRow(row, table, doc, resolver, measurer, 0, 0, 0);
+
+  expect(row.cells[0]?.contentHeight).toBeCloseTo(8, 4);
+  expect(row.heightPx).toBeCloseTo(8, 4);
+});
+
 test("layoutTableRow reduces usable width by collapsed border widths before breaking text", () => {
   const doc = createStubLayoutDocument("AAAA\r");
   const resolver = createStubResolver();

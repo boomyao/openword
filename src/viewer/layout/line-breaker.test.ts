@@ -200,6 +200,27 @@ test("breakLine keeps zh-CN opening double quote at full width after punctuation
   expect(quote.renderWidth).toBeUndefined();
 });
 
+test("breakLine does not reuse the pre-spacing tail width after character spacing expands a glyph", () => {
+  const text = "甲乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    {
+      resolveChpx(pos: number) {
+        if (pos === 1) {
+          return { ...DEFAULT_CHPX, spacing: 150 };
+        }
+        return DEFAULT_CHPX;
+      },
+    } as unknown as PropertyResolver,
+    createStubMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 45, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲");
+  expect(result.nextPos).toBe(1);
+});
+
 test("breakLine keeps glyph x positions monotonic after multiple punctuation compressions", () => {
   const text = "经营者：白莉，女，汉族，****年**月**日出生，住贵州省****，联系电话：138********。\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());

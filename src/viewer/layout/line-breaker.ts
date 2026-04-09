@@ -679,12 +679,16 @@ export class LineBreaker {
           const scale = resolved.characterScale / 100;
           charWidth *= scale;
           charMinWidth *= scale;
+          charLineHeaderWidth = charWidth;
+          charLineTailWidth = charWidth;
         }
         // Character spacing (twips → px) (WPS charSpacingMeasurer)
         if (resolved.spacing) {
           const spacingPx = twipsToPixels(resolved.spacing);
           charWidth += spacingPx;
           charMinWidth += spacingPx;
+          charLineHeaderWidth = charWidth;
+          charLineTailWidth = charWidth;
         }
         // Character grid snapping (WPS charAndLineGridSpacingMeasurer, app-ready-common line 28768)
         // When gridMode=charAndLine (1), adds grid width to each character width.

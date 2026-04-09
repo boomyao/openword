@@ -31,6 +31,7 @@ import { computeRenderGlyphGeometry } from "../line-md";
 import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
 import { resolveShading } from "../../ooxml/wps/shading-texture";
 import { rectFromBox, resolveFloatingAnchorPosition, type FloatingAnchorRect } from "./floating-anchor";
+import { getPageBottomAdjBottom, getPageBottomAdjHeight } from "./page-bottom";
 
 /**
  * WPS AUTO_DEFUALT_SPACING = 280 twips (note: WPS typo "DEFUALT").
@@ -658,9 +659,7 @@ export class DocumentLayouter {
       // WPS getPageBottomAdjHeight (app-ready-common line 79665):
       // For exact spacing: use full line height for overflow check.
       // For auto/atLeast spacing: use adjHeight = baseline + textHeight - ascent.
-      const overflowHeight = (papx.lineSpacing?.rule === "exact")
-        ? targetHeight
-        : line.baseline + naturalHeight - line.ascent;
+      const overflowHeight = getPageBottomAdjHeight(line);
 
       // Check if line fits on current page
       if (currentY + spaceBefore + overflowHeight > geo.contentHeight && page.lines.length > 0) {
@@ -2043,7 +2042,7 @@ export class DocumentLayouter {
     let actualSplitY = Number.POSITIVE_INFINITY;
     for (const cell of row.cells) {
       for (const line of cell.lines) {
-        const lineBottom = line.rect.top + line.rect.height;
+        const lineBottom = getPageBottomAdjBottom(line);
         if (lineBottom > desiredSplitY + 0.01 && line.rect.top < actualSplitY) {
           actualSplitY = line.rect.top;
         }
