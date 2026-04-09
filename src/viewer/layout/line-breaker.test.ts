@@ -286,7 +286,7 @@ test("breakLine keeps numbered paragraph body at the list text indent", () => {
   expect(result.line.firstLineIndentPx).toBeCloseTo(-24, 6);
 });
 
-test("breakLine applies a hanging indent on the first line and keeps continuation lines at the paragraph indent", () => {
+test("breakLine keeps the first line at the paragraph indent and applies hanging indent to continuations", () => {
   const text = "甲甲甲甲\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
   const papx: ResolvedPapx = {
@@ -298,8 +298,10 @@ test("breakLine applies a hanging indent on the first line and keeps continuatio
   const first = lineBreaker.breakLine(0, text.length, 70, 0, 0, true, papx);
   const second = lineBreaker.breakLine(first.nextPos, text.length, 70, 0, 0, false, papx);
 
-  expect(first.line.rect.left).toBeCloseTo(10, 6);
-  expect(second.line.rect.left).toBeCloseTo(20, 6);
+  expect(first.line.rect.left).toBeCloseTo(20, 6);
+  expect(first.line.firstLineIndentPx).toBeCloseTo(-10, 6);
+  expect(second.line.rect.left).toBeCloseTo(10, 6);
+  expect(second.line.firstLineIndentPx).toBeCloseTo(-10, 6);
 });
 
 test("breakLine uses the WPS 420-twip default tab stop when no custom stop applies", () => {
@@ -382,6 +384,7 @@ test("breakLine snaps the first implicit tab in a hanging-indent paragraph to th
 
   const result = lineBreaker.breakLine(0, text.length, 120, 0, 0, true, papx);
 
+  expect(result.line.rect.left).toBeCloseTo(20, 6);
   expect(result.line.glyphs[0]!.char).toBe("\t");
   expect(result.line.glyphs[0]!.width).toBeCloseTo(30, 6);
   expect(result.line.glyphs[1]!.x).toBeCloseTo(30, 6);

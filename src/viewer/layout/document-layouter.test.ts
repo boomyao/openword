@@ -319,6 +319,7 @@ test("skipBoundaryMarkers advances past section and subdocument markers", () => 
 
 test("calcRawSpaceBefore falls back to default grid height when section snap mode is disabled", () => {
   const layouter = createLayouter() as any;
+  layouter.doc = { settings: {} };
   const papx = makePapx({ paraLineUnitMarginBefore: 100 });
 
   const beforeSpace = layouter.calcRawSpaceBefore(papx, 312, 0);
@@ -326,8 +327,22 @@ test("calcRawSpaceBefore falls back to default grid height when section snap mod
   expect(beforeSpace).toBeCloseTo(twipsToPixels(240), 5);
 });
 
+test("calcRawSpaceBefore keeps the stored auto-before value when paragraph-spacing merge is disabled", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: { noMegerParaSpacing: true } };
+  const papx = makePapx({
+    paraMarginBefore: 120,
+    paraMarginBeforeAuto: true,
+  });
+
+  const beforeSpace = layouter.calcRawSpaceBefore(papx, 0, 0);
+
+  expect(beforeSpace).toBeCloseTo(twipsToPixels(120), 5);
+});
+
 test("calcSpaceBefore suppresses auto spacing between paragraphs in the same numbering list", () => {
   const layouter = createLayouter() as any;
+  layouter.doc = { settings: {} };
   const current = makePapx({
     paraMarginBeforeAuto: true,
     hasNumbering: true,
@@ -343,8 +358,28 @@ test("calcSpaceBefore suppresses auto spacing between paragraphs in the same num
   expect(beforeSpace).toBe(0);
 });
 
+test("calcSpaceBefore keeps auto spacing between numbering paragraphs when merge is disabled", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: { noMegerParaSpacing: true } };
+  const current = makePapx({
+    paraMarginBefore: 120,
+    paraMarginBeforeAuto: true,
+    hasNumbering: true,
+    listId: 7,
+  });
+  const previous = makePapx({
+    hasNumbering: true,
+    listId: 7,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(current, previous, 0, 0, true, false, 0, 0);
+
+  expect(beforeSpace).toBeCloseTo(twipsToPixels(120), 5);
+});
+
 test("calcSpaceAfter suppresses auto spacing between paragraphs in the same numbering list", () => {
   const layouter = createLayouter() as any;
+  layouter.doc = { settings: {} };
   const current = makePapx({
     paraMarginAfterAuto: true,
     hasNumbering: true,

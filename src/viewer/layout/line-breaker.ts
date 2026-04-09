@@ -332,11 +332,13 @@ export class LineBreaker {
     const leftIndent = twipsToPixels(isRTL ? papx.rightIndent : papx.leftIndent);
     const rightIndent = twipsToPixels(isRTL ? papx.leftIndent : papx.rightIndent);
     const rawFirstLineIndent = twipsToPixels(papx.firstLineIndent);
-    const firstLineIndent = isFirstLineInPara ? rawFirstLineIndent : 0;
 
     let effectiveLeft = contentLeft + leftIndent;
     let effectiveWidth = availableWidth - leftIndent - rightIndent;
-    if (isFirstLineInPara && rawFirstLineIndent !== 0 && !(papx.hasNumbering && rawFirstLineIndent < 0)) {
+    if (isFirstLineInPara && rawFirstLineIndent > 0) {
+      effectiveLeft += rawFirstLineIndent;
+      effectiveWidth -= rawFirstLineIndent;
+    } else if (!isFirstLineInPara && rawFirstLineIndent < 0) {
       effectiveLeft += rawFirstLineIndent;
       effectiveWidth -= rawFirstLineIndent;
     }
@@ -439,7 +441,7 @@ export class LineBreaker {
           measureDescent: maxMeasureDescent || maxDescent,
           glyphs, isParaFirst: isFirstLineInPara, isParaLast: false,
           alignment: papx.alignMode, beforeSpace: 0, afterSpace: 0,
-          firstLineIndentPx: firstLineIndent,
+          firstLineIndentPx: rawFirstLineIndent,
           baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
           lineMdInfo,
         };
@@ -1069,7 +1071,7 @@ export class LineBreaker {
       alignment: papx.alignMode,
       beforeSpace: 0,
       afterSpace: 0,
-      firstLineIndentPx: firstLineIndent,
+      firstLineIndentPx: rawFirstLineIndent,
       combineZones,
       rubyAnnotations,
       isRTL: isRTL || undefined,

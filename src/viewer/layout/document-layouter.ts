@@ -1345,6 +1345,7 @@ export class DocumentLayouter {
     if (!isFirstLineInPara) return 0;
     if (isPageTop) return 0;
 
+    const mergeSpacing = this.shouldMergeParagraphSpacing();
     let beforeSpace = this.calcRawSpaceBefore(papx, gridHeightTw, gridSnapMode);
 
     // Step 2: Contextual spacing — zero out if same basestyle
@@ -1358,6 +1359,8 @@ export class DocumentLayouter {
     // WPS onLineBegin: when adjacent paragraphs belong to the same auto-numbered list
     // and the current paragraph uses auto before-spacing, that spacing is suppressed.
     if (
+      mergeSpacing
+      &&
       papx.paraMarginBeforeAuto
       && papx.hasNumbering
       && prevPapx?.hasNumbering
@@ -1368,17 +1371,17 @@ export class DocumentLayouter {
       return 0;
     }
 
+    if (!mergeSpacing || !prevPapx) {
+      return beforeSpace;
+    }
+
     // Step 3: Merge spacing (default on) — WPS compares against both the previous
     // paragraph's origin after-space and its effective after-space after contextual
     // collapsing. This avoids reintroducing space when the previous paragraph's
     // after-space was zeroed later in onLineEnd.
-    if (prevPapx) {
-      if (beforeSpace <= prevRawAfterSpace) return 0;
-      if (beforeSpace > prevAfterSpace) return beforeSpace - prevAfterSpace;
-      return 0;
-    }
-
-    return beforeSpace;
+    if (beforeSpace <= prevRawAfterSpace) return 0;
+    if (beforeSpace > prevAfterSpace) return beforeSpace - prevAfterSpace;
+    return 0;
   }
 
   private calcRawSpaceBefore(
@@ -1387,7 +1390,7 @@ export class DocumentLayouter {
     gridSnapMode: number = 0,
   ): number {
     if (papx.paraMarginBeforeAuto) {
-      return twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+      return twipsToPixels(this.shouldMergeParagraphSpacing() ? AUTO_DEFAULT_SPACING_TW : papx.paraMarginBefore);
     }
     if (papx.paraLineUnitMarginBefore) {
       const gh = gridHeightTw > 0 && gridSnapMode > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
@@ -1402,7 +1405,7 @@ export class DocumentLayouter {
     gridSnapMode: number = 0,
   ): number {
     if (papx.paraMarginAfterAuto) {
-      return twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+      return twipsToPixels(this.shouldMergeParagraphSpacing() ? AUTO_DEFAULT_SPACING_TW : papx.paraMarginAfter);
     }
     if (papx.paraLineUnitMarginAfter) {
       const gh = gridHeightTw > 0 && gridSnapMode > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
@@ -1448,6 +1451,11 @@ export class DocumentLayouter {
     }
 
     return afterSpace;
+  }
+
+  private shouldMergeParagraphSpacing(): boolean {
+    const settings = (this.doc as { settings?: { noMegerParaSpacing?: boolean } } | undefined)?.settings;
+    return settings?.noMegerParaSpacing !== true;
   }
 
   /**
