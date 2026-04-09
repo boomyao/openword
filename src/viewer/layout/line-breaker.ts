@@ -171,7 +171,7 @@ const CJK_ENGLISH_FONTS = new Set([
 const CJK_NAME_FRAGMENTS = ["仿宋", "楷体", "黑体", "华文", "汉仪", "简体", "繁体", "宋体"];
 
 function isCJKFont(fontFamily: string): boolean {
-  // Extract primary font name (before comma fallback chain)
+  // Handle both the current single-family path and older legacy fallback chains.
   const name = (fontFamily.split(",")[0] ?? "").replace(/'/g, "").trim();
   if (!name) return false;
   // Check by first character (CJK Unicode range)

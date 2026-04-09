@@ -2,54 +2,87 @@ import { expect, test } from "bun:test";
 
 import { resolveFontFamily } from "./font-resolver";
 
-test("resolveFontFamily keeps CJK serif fallback for ASCII when ascii slot uses a CJK family", () => {
+test("resolveFontFamily keeps a single CJK face for CJK runs", () => {
   expect(
     resolveFontFamily(
-      "9".charCodeAt(0),
+      "原".charCodeAt(0),
       "仿宋_GB2312",
       "仿宋_GB2312",
-      undefined,
-      undefined,
-      undefined,
-    ),
-  ).toBe("仿宋_GB2312, Songti SC, STSong, SimSun, 宋体, Noto Serif SC, serif");
-});
-
-test("resolveFontFamily keeps CJK sans fallback for ASCII when ascii slot uses a CJK sans family", () => {
-  expect(
-    resolveFontFamily(
-      "A".charCodeAt(0),
-      "黑体",
-      "黑体",
-      undefined,
+      "仿宋_GB2312",
+      "仿宋_GB2312",
+      1,
+      false,
+      false,
       undefined,
       undefined,
     ),
-  ).toBe("黑体, Hiragino Sans GB, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif");
+  ).toBe("仿宋_GB2312");
 });
 
-test("resolveFontFamily falls back to east asia family for ASCII when latin slot is empty in CJK docs", () => {
-  expect(
-    resolveFontFamily(
-      "1".charCodeAt(0),
-      undefined,
-      "宋体",
-      undefined,
-      undefined,
-      undefined,
-    ),
-  ).toBe("宋体, Songti SC, STSong, SimSun, 宋体, Noto Serif SC, serif");
-});
-
-test("resolveFontFamily keeps latin fallback for latin fonts", () => {
+test("resolveFontFamily uses ascii slot for ASCII letters", () => {
   expect(
     resolveFontFamily(
       "A".charCodeAt(0),
       "Calibri",
       "宋体",
-      undefined,
+      "Traditional Arabic",
+      "Times New Roman",
+      0,
+      false,
+      false,
       undefined,
       undefined,
     ),
-  ).toBe("Calibri, sans-serif");
+  ).toBe("Calibri");
+});
+
+test("resolveFontFamily uses hAnsi slot for western shared characters", () => {
+  expect(
+    resolveFontFamily(
+      "9".charCodeAt(0),
+      "Calibri",
+      "宋体",
+      "Traditional Arabic",
+      "Times New Roman",
+      0,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Times New Roman");
+});
+
+test("resolveFontFamily uses east asia slot for hinted shared non-ascii characters", () => {
+  expect(
+    resolveFontFamily(
+      "—".charCodeAt(0),
+      "Calibri",
+      "宋体",
+      "Traditional Arabic",
+      "Times New Roman",
+      1,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("宋体");
+});
+
+test("resolveFontFamily uses complex slot for complex scripts", () => {
+  expect(
+    resolveFontFamily(
+      "ا".charCodeAt(0),
+      "Calibri",
+      "宋体",
+      "Traditional Arabic",
+      "Times New Roman",
+      0,
+      true,
+      true,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Traditional Arabic");
 });

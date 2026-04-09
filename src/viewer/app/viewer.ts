@@ -212,10 +212,9 @@ async function loadDocumentFontMetrics(fontNames: string[]): Promise<void> {
 }
 
 /**
- * Register CSS @font-face rules ONLY for bundled font names.
- * DOCX font aliases are NOT registered — they rely on the SVG font-family
- * fallback chain to find system fonts (Songti SC, Hiragino Sans GB, etc.)
- * or ultimately the bundled fonts (Noto Sans SC, Liberation Sans, etc.).
+ * Register CSS @font-face rules for bundled fallback fonts only.
+ * WPS web fonts are loaded separately and registered under the document's
+ * requested family names before layout/render begins.
  */
 function registerCssFontFaces() {
   const style = document.createElement("style");

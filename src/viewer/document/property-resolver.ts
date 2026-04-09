@@ -247,6 +247,10 @@ export class PropertyResolver {
       this.doc.getFontName(direct.fontNameAscii ?? styleChpx.fontNameAscii),
       this.doc.getFontName(direct.fontNameAsiaEast ?? styleChpx.fontNameAsiaEast),
       this.doc.getFontName(direct.fontNameComplex ?? styleChpx.fontNameComplex),
+      this.doc.getFontName(direct.fontNameFtcbi ?? styleChpx.fontNameFtcbi),
+      direct.shareHint ?? styleChpx.shareHint,
+      direct.complexScript ?? styleChpx.complexScript,
+      direct.rightToLeftText ?? styleChpx.rightToLeftText,
       this.doc.theme,
       this.doc.themeFontLang,
     );

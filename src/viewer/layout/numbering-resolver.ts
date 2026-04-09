@@ -273,6 +273,10 @@ export function resolveNumbering(
     doc.getFontName(numChpx.fontNameAscii),
     doc.getFontName(numChpx.fontNameAsiaEast),
     doc.getFontName(numChpx.fontNameComplex),
+    doc.getFontName(numChpx.fontNameFtcbi),
+    numChpx.shareHint,
+    numChpx.complexScript,
+    numChpx.rightToLeftText,
     doc.theme,
     doc.themeFontLang,
   );
