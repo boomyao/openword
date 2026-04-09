@@ -257,3 +257,162 @@ test("breakLine applies render offset to internally compressed head punctuation"
   expect(renderGlyphs[1]!.x + renderGlyphs[1]!.width).toBeCloseTo(renderGlyphs[2]!.x, 6);
   expect(digit.x).toBeCloseTo(openParen.x + openParen.width, 6);
 });
+
+test("breakLine keeps numbered paragraph body at the list text indent", () => {
+  const text = "列表项\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    leftIndent: 720,
+    firstLineIndent: -360,
+    hasNumbering: true,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 300, 0, 0, true, papx);
+
+  expect(result.line.rect.left).toBeCloseTo(48, 6);
+  expect(result.line.firstLineIndentPx).toBeCloseTo(-24, 6);
+});
+
+test("breakLine applies a hanging indent on the first line and keeps continuation lines at the paragraph indent", () => {
+  const text = "甲甲甲甲\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    leftIndent: 300,
+    firstLineIndent: -150,
+  };
+
+  const first = lineBreaker.breakLine(0, text.length, 70, 0, 0, true, papx);
+  const second = lineBreaker.breakLine(first.nextPos, text.length, 70, 0, 0, false, papx);
+
+  expect(first.line.rect.left).toBeCloseTo(10, 6);
+  expect(second.line.rect.left).toBeCloseTo(20, 6);
+});
+
+test("breakLine uses the WPS 420-twip default tab stop when no custom stop applies", () => {
+  const text = "\t甲\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.line.glyphs[0]!.char).toBe("\t");
+  expect(result.line.glyphs[0]!.width).toBeCloseTo(28, 6);
+  expect(result.line.glyphs[1]!.x).toBeCloseTo(28, 6);
+});
+
+test("breakLine resolves custom tab stops from the page text margin instead of the paragraph indent", () => {
+  const text = "\t甲\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    leftIndent: 300,
+    tabStops: {
+      defTabLen: 420,
+      stops: [{ pos: 720, type: 0 }],
+    },
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 40, true, papx);
+
+  expect(result.line.rect.left).toBeCloseTo(60, 6);
+  expect(result.line.glyphs[0]!.width).toBeCloseTo(28, 6);
+  expect(result.line.glyphs[1]!.x).toBeCloseTo(28, 6);
+});
+
+test("breakLine honors pTabRelativeTo=indent for centered absolute tabs", () => {
+  const text = "\t甲\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      getChpxAt() {
+        return {
+          pTabAlignment: 2,
+          pTabRelativeTo: 1,
+        };
+      },
+    } as LayoutDocument,
+    createStubResolver(),
+    createStubMeasurer(),
+  );
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    leftIndent: 300,
+    rightIndent: 150,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 40, true, papx);
+  const textGlyph = result.line.glyphs[1]!;
+
+  expect(textGlyph.x + textGlyph.width / 2).toBeCloseTo(85, 6);
+});
+
+test("breakLine snaps the first implicit tab in a hanging-indent paragraph to the continuation indent", () => {
+  const text = "\t甲\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    leftIndent: 300,
+    firstLineIndent: -450,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 120, 0, 0, true, papx);
+
+  expect(result.line.glyphs[0]!.char).toBe("\t");
+  expect(result.line.glyphs[0]!.width).toBeCloseTo(30, 6);
+  expect(result.line.glyphs[1]!.x).toBeCloseTo(30, 6);
+});
+
+test("resolveFontMetrics keeps WPS detailed metrics unchanged instead of reapplying core-measure descent inflation", () => {
+  const detailedMetrics = {
+    ascent: 26,
+    descent: 9,
+    height: 35,
+    measureAscent: 21,
+    measureDescent: 5,
+    external: 5,
+    emSize: 20,
+  };
+  const measurer: FontMeasurer = {
+    measureChar() {
+      return 20;
+    },
+    getFontMetrics() {
+      return { ascent: detailedMetrics.ascent, descent: detailedMetrics.descent };
+    },
+    getDetailedFontMetrics() {
+      return detailedMetrics;
+    },
+  };
+  const lineBreaker = new LineBreaker(createStubDocument("甲\r"), createStubResolver(), measurer);
+
+  const metrics = (lineBreaker as any).resolveFontMetrics(
+    { ...DEFAULT_FONT, family: "SimSun" },
+    { charCode: "甲".charCodeAt(0) },
+  );
+
+  expect(metrics.ascent).toBeCloseTo(detailedMetrics.ascent, 6);
+  expect(metrics.descent).toBeCloseTo(detailedMetrics.descent, 6);
+  expect(metrics.height).toBeCloseTo(detailedMetrics.height, 6);
+});
+
+test("resolveFontMetrics does not inflate horizontal CJK fallback descent beyond the measured value", () => {
+  const measurer: FontMeasurer = {
+    measureChar() {
+      return 20;
+    },
+    getFontMetrics() {
+      return { ascent: 24, descent: 8 };
+    },
+  };
+  const lineBreaker = new LineBreaker(createStubDocument("甲\r"), createStubResolver(), measurer);
+
+  const metrics = (lineBreaker as any).resolveFontMetrics(
+    { ...DEFAULT_FONT, family: "SimSun" },
+    { preferFontCjkLeading: true },
+  );
+
+  expect(metrics.ascent).toBeCloseTo(28.8, 6);
+  expect(metrics.descent).toBeCloseTo(12.8, 6);
+  expect(metrics.height).toBeCloseTo(41.6, 6);
+});

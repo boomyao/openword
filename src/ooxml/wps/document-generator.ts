@@ -211,7 +211,21 @@ function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableB
       charFollow: level.suffix === "space" ? 1 : level.suffix === "nothing" ? 2 : 0,
       linkStyle: level.pStyle,
     };
-    if (level.paragraphProperties) wpLevel.papx = convertStylePapx(level.paragraphProperties);
+    if (level.paragraphProperties || level.tabs) {
+      wpLevel.papx = convertStylePapx(level.paragraphProperties ?? {});
+      if (level.tabs && level.tabs.length > 0) {
+        const TT: Record<string, number> = { left: 0, center: 1, right: 2, decimal: 3, bar: 4, clear: 5, num: 0 };
+        const TL: Record<string, number> = { none: 0, dot: 1, hyphen: 2, underscore: 3, heavy: 4, middleDot: 5 };
+        wpLevel.papx.tabStops = {
+          defTabLen: 420,
+          stops: level.tabs.map((tab) => ({
+            pos: tab.position,
+            type: TT[tab.alignment ?? "left"] ?? 0,
+            leadType: TL[tab.leader ?? "none"] ?? 0,
+          })),
+        };
+      }
+    }
     if (level.runProperties) wpLevel.chpx = convertStyleChpx(level.runProperties, fontBuilder);
     return wpLevel;
   });

@@ -186,6 +186,10 @@ export interface ResolvedPapx {
   paraLineUnitMarginAfter: number;
   /** RTL paragraph direction (bidi). Swaps indents, affects alignment, disables hanging punct. */
   bidi: boolean;
+  /** Resolved paragraph tab stops, including numbering-level tab definitions. */
+  tabStops?: WpsPapxPropBag["tabStops"];
+  /** Whether the paragraph is backed by a resolved numbering level. */
+  hasNumbering?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -358,6 +362,7 @@ export class PropertyResolver {
   resolvePapx(pos: number): ResolvedPapx {
     const direct = this.doc.getPapxAt(pos);
     const stylePapx = this.resolveStylePapx(direct);
+    const numberingPapx = this.resolveNumberingPapx(direct);
 
     // Resolve paragraph's font size (twips) for first-line indent char-unit resolution.
     // WPS: uses chpx font_size_normal at paragraph start position.
@@ -374,18 +379,18 @@ export class PropertyResolver {
       lineSpacing: direct.lineSpacing ?? stylePapx.lineSpacing ?? PAPX_DEFAULTS.lineSpacing,
       snapToGrid: this.resolveVal(direct.snapToGrid, stylePapx.snapToGrid, PAPX_DEFAULTS.snapToGrid),
       leftIndent: this.resolveIndentLR(
-        direct.leftIndentAbs, stylePapx.leftIndentAbs,
-        direct.leftIndentChars, stylePapx.leftIndentChars,
+        direct.leftIndentAbs, stylePapx.leftIndentAbs ?? numberingPapx.leftIndentAbs,
+        direct.leftIndentChars, stylePapx.leftIndentChars ?? numberingPapx.leftIndentChars,
         PAPX_DEFAULTS.leftIndentAbs,
       ),
       rightIndent: this.resolveIndentLR(
-        direct.rightIndentAbs, stylePapx.rightIndentAbs,
-        direct.rightIndentChars, stylePapx.rightIndentChars,
+        direct.rightIndentAbs, stylePapx.rightIndentAbs ?? numberingPapx.rightIndentAbs,
+        direct.rightIndentChars, stylePapx.rightIndentChars ?? numberingPapx.rightIndentChars,
         PAPX_DEFAULTS.rightIndentAbs,
       ),
       firstLineIndent: this.resolveIndentFirstLine(
-        direct.firstLineIndentAbs, stylePapx.firstLineIndentAbs,
-        direct.firstLineIndentChars, stylePapx.firstLineIndentChars,
+        direct.firstLineIndentAbs, stylePapx.firstLineIndentAbs ?? numberingPapx.firstLineIndentAbs,
+        direct.firstLineIndentChars, stylePapx.firstLineIndentChars ?? numberingPapx.firstLineIndentChars,
         PAPX_DEFAULTS.firstLineIndentAbs,
         paraFontSizeTw,
       ),
@@ -414,6 +419,8 @@ export class PropertyResolver {
       paraLineUnitMarginBefore: this.resolveVal(direct.paraLineUnitMarginBefore, stylePapx.paraLineUnitMarginBefore, 0),
       paraLineUnitMarginAfter: this.resolveVal(direct.paraLineUnitMarginAfter, stylePapx.paraLineUnitMarginAfter, 0),
       bidi: this.resolveVal(direct.bidi, stylePapx.bidi, false),
+      tabStops: direct.tabStops ?? stylePapx.tabStops ?? numberingPapx.tabStops,
+      hasNumbering: !!this.getNumberingLevel(direct.listId, direct.listLevel),
     };
   }
 
@@ -432,6 +439,16 @@ export class PropertyResolver {
     const style = this.doc.getStyleById(styleId);
     if (!style) return {};
     return this.collectStylePapx(style);
+  }
+
+  private resolveNumberingPapx(direct: WpsPapxPropBag): Partial<WpsPapxPropBag> {
+    return this.getNumberingLevel(direct.listId, direct.listLevel)?.papx ?? {};
+  }
+
+  private getNumberingLevel(listId: number | undefined, listLevel: number | undefined): { papx?: Partial<WpsPapxPropBag> } | undefined {
+    return (this.doc as LayoutDocument & {
+      getNumberingLevel?: (listId: number | undefined, listLevel: number | undefined) => { papx?: Partial<WpsPapxPropBag> } | undefined;
+    }).getNumberingLevel?.call(this.doc, listId, listLevel);
   }
 
   private collectStyleChpx(style: WpsStyleDef): Partial<WpsChpxPropBag> {

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { DocumentLayouter } from "./document-layouter";
 
 import type { ResolvedPapx } from "../document/property-resolver";
+import type { LayoutLine, FontMeasurer, ResolvedFont } from "../types";
 import { twipsToPixels } from "../types";
 
 function createLayouter(): DocumentLayouter {
@@ -49,6 +50,31 @@ const BASE_PAPX: ResolvedPapx = {
 
 function makePapx(overrides: Partial<ResolvedPapx> = {}): ResolvedPapx {
   return { ...BASE_PAPX, ...overrides };
+}
+
+const TEST_FONT: ResolvedFont = {
+  family: "Test",
+  sizePx: 16,
+  bold: false,
+  italic: false,
+};
+
+function makeLine(char: string, position: number, top = 0, left = 0): LayoutLine {
+  return {
+    range: { begin: position, end: position + 1 },
+    rect: { left, top, width: 100, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position, char, x: 0, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
 }
 
 test("calcWrapPlacement keeps the first surviving interval for both-side square wrap", () => {
@@ -204,6 +230,93 @@ test("calcSpaceBefore subtracts only the previous effective after-space once raw
   expect(beforeSpace).toBe(20);
 });
 
+test("substitutePageFieldsInLines updates PAGE field results for header/footer text", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\x13PAGE\x14X\x15",
+    getFieldAt(pos: number) {
+      return pos === 0 ? { fieldType: "PAGE", separatorOffset: 5 } : undefined;
+    },
+  };
+  layouter.measurer = {
+    measureChar(char: string) {
+      return char === "7" ? 7 : 10;
+    },
+    getFontMetrics() {
+      return { ascent: 8, descent: 2 };
+    },
+  } satisfies FontMeasurer;
+
+  const line = makeLine("X", 6);
+  layouter.substitutePageFieldsInLines([line], 0, layouter.doc.text.length, 7);
+
+  expect(line.glyphs.map((glyph: LayoutLine["glyphs"][number]) => glyph.char)).toEqual(["7"]);
+  expect(line.glyphs[0]!.width).toBe(7);
+});
+
+test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is also present", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "A\b",
+    getFloatingAnchorAt(pos: number) {
+      if (pos !== 1) {
+        return undefined;
+      }
+      return {
+        anchorData: {},
+        shapeData: {
+          hasTextbox: true,
+          textRange: { pos: 100, len: 1 },
+          transform2D: { extentCx: 914400, extentCy: 914400 },
+          leftPadding: 0,
+          topPadding: 0,
+          rightPadding: 0,
+          bottomPadding: 0,
+        },
+      };
+    },
+  };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (startPos: number) => {
+    return [makeLine(startPos === 100 ? "T" : "N", startPos, startPos === 100 ? 12 : 8)];
+  };
+
+  const lines = layouter.layoutDecorativeSubdocLines(
+    0,
+    2,
+    200,
+    0,
+    40,
+    3,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+  );
+
+  expect(lines.map((line: LayoutLine) => line.glyphs[0]!.char).sort()).toEqual(["N", "T"]);
+});
+
+test("skipBoundaryMarkers advances past section and subdocument markers", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "A\x0C\bB" };
+
+  expect(layouter.skipBoundaryMarkers(1, 4)).toBe(3);
+});
+
 test("calcRawSpaceBefore falls back to default grid height when section snap mode is disabled", () => {
   const layouter = createLayouter() as any;
   const papx = makePapx({ paraLineUnitMarginBefore: 100 });
@@ -230,4 +343,15 @@ test("computeLineVerticalBands only snaps to section grid when the paragraph opt
 
   expect(noSnapBands.targetHeight).toBe(14);
   expect(snapBands.targetHeight).toBeCloseTo(twipsToPixels(312), 5);
+});
+
+test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {
+  const layouter = createLayouter() as any;
+  const emptyPage = { lines: [] };
+  const line = { glyphs: [] };
+
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, true)).toBe(true);
+  expect(layouter.shouldSkipManualBreakLine({ lines: [{}] }, line, true)).toBe(false);
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, { glyphs: [{}] }, true)).toBe(false);
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, false)).toBe(false);
 });

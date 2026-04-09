@@ -1,0 +1,47 @@
+import { expect, test } from "bun:test";
+
+import { createXmldomXmlParser } from "../../xml/xmldom-parser";
+import { readNumberingPart } from "./numbering-reader";
+
+test("readNumberingPart preserves lvl indents, tabs, and rFonts attributes", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:abstractNum w:abstractNumId="1">
+        <w:lvl w:ilvl="0">
+          <w:start w:val="1"/>
+          <w:numFmt w:val="decimal"/>
+          <w:lvlText w:val="%1."/>
+          <w:suff w:val="tab"/>
+          <w:pPr>
+            <w:ind w:left="720" w:hanging="360"/>
+            <w:tabs>
+              <w:tab w:val="num" w:pos="720"/>
+            </w:tabs>
+          </w:pPr>
+          <w:rPr>
+            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="SimSun"/>
+          </w:rPr>
+        </w:lvl>
+      </w:abstractNum>
+      <w:num w:numId="42">
+        <w:abstractNumId w:val="1"/>
+      </w:num>
+    </w:numbering>`;
+
+  const [definition] = readNumberingPart(xml, { xmlParser });
+  const level = definition?.levels[0];
+
+  expect(level?.paragraphProperties).toMatchObject({
+    "ind.left": "720",
+    "ind.hanging": "360",
+  });
+  expect(level?.tabs).toEqual([
+    { position: 720, alignment: "num", leader: undefined },
+  ]);
+  expect(level?.runProperties).toMatchObject({
+    "rFonts.ascii": "Calibri",
+    "rFonts.hAnsi": "Calibri",
+    "rFonts.eastAsia": "SimSun",
+  });
+});

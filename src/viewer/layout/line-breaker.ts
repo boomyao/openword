@@ -211,13 +211,7 @@ export class LineBreaker {
   ): DetailedFontMetrics {
     const detailed = this.measurer.getDetailedFontMetrics?.(font);
     if (detailed) {
-      return isCJKFont(font.family)
-        ? {
-            ...detailed,
-            descent: detailed.descent * 1.03616,
-            height: detailed.ascent + detailed.descent * 1.03616,
-          }
-        : detailed;
+      return detailed;
     }
 
     const base = this.measurer.getFontMetrics(font);
@@ -232,9 +226,6 @@ export class LineBreaker {
 
     if (shouldApplyCjkLeading) {
       ({ ascent, descent } = applyCJKLeading(ascent, descent));
-    }
-    if (isCJKFont(font.family)) {
-      descent *= 1.03616;
     }
 
     return {
@@ -313,12 +304,16 @@ export class LineBreaker {
     const isRTL = papx.bidi;
     const leftIndent = twipsToPixels(isRTL ? papx.rightIndent : papx.leftIndent);
     const rightIndent = twipsToPixels(isRTL ? papx.leftIndent : papx.rightIndent);
-    const firstLineIndent = isFirstLineInPara ? twipsToPixels(papx.firstLineIndent) : 0;
+    const rawFirstLineIndent = twipsToPixels(papx.firstLineIndent);
+    const firstLineIndent = isFirstLineInPara ? rawFirstLineIndent : 0;
 
-    const hangingIndent = firstLineIndent < 0 ? -firstLineIndent : 0;
-    const positiveIndent = firstLineIndent > 0 ? firstLineIndent : 0;
-    const effectiveLeft = contentLeft + leftIndent + positiveIndent - hangingIndent;
-    const effectiveWidth = availableWidth - leftIndent - rightIndent - positiveIndent + hangingIndent;
+    let effectiveLeft = contentLeft + leftIndent;
+    let effectiveWidth = availableWidth - leftIndent - rightIndent;
+    if (isFirstLineInPara && rawFirstLineIndent !== 0 && !(papx.hasNumbering && rawFirstLineIndent < 0)) {
+      effectiveLeft += rawFirstLineIndent;
+      effectiveWidth -= rawFirstLineIndent;
+    }
+    effectiveWidth = Math.max(0, effectiveWidth);
 
     let currentX = 0;
     let pos = startPos;
@@ -353,6 +348,8 @@ export class LineBreaker {
 
     // Tab width in CSS px
     const tabWidthPx = twipsToPixels(this.doc.settings.defaultTabWidth ?? 420);
+    const paragraphLeft = contentLeft + leftIndent;
+    const paragraphWidth = Math.max(0, availableWidth - leftIndent - rightIndent);
 
     // Kinsoku line break char sets (resolved from settings or defaults)
     const noStartChars = useKinsoku ? this.getNoStartChars() : new Set<string>();
@@ -571,30 +568,25 @@ export class LineBreaker {
 
         let tabTargetX = -1;
         if (pTabAlign !== undefined && pTabAlign > 0) {
-          // Absolute position tab: positions relative to page margins
-          // alignment: 1=left, 2=center, 3=right
-          // relativeTo: 0=margin (content area), 1=indent
+          const pTabRelativeTo = rawChpx.pTabRelativeTo ?? 0;
+          const baseLeft = pTabRelativeTo === 1 ? paragraphLeft : contentLeft;
+          const baseWidth = pTabRelativeTo === 1 ? paragraphWidth : availableWidth;
           tabLeader = rawChpx.pTabLeader;
           if (pTabAlign === 2) {
-            // Center: tab at center of content area
-            tabTargetX = availableWidth / 2;
+            tabTargetX = baseLeft + baseWidth / 2 - effectiveLeft;
             tabStopType = 1;  // center
           } else if (pTabAlign === 3) {
-            // Right: tab at right margin
-            tabTargetX = availableWidth;
+            tabTargetX = baseLeft + baseWidth - effectiveLeft;
             tabStopType = 2;  // right
           } else {
-            // Left: tab at left edge
-            tabTargetX = 0;
+            tabTargetX = baseLeft - effectiveLeft;
             tabStopType = 0;
           }
         } else {
-          // Look up tab stops from raw papx for position & leader
-          const rawPapx = this.doc.getPapxAt(pos);
-          const stops = rawPapx.tabStops?.stops;
+          const stops = papx.tabStops?.stops;
           if (stops) {
             for (const stop of stops) {
-              const stopPx = twipsToPixels(stop.pos);
+              const stopPx = contentLeft + twipsToPixels(stop.pos) - effectiveLeft;
               if (stopPx > currentX + 0.5) {
                 tabTargetX = stopPx;
                 tabLeader = stop.leadType;
@@ -604,8 +596,25 @@ export class LineBreaker {
             }
           }
         }
+        const hangingFirstTabStopX = isFirstLineInPara && rawFirstLineIndent < 0
+          ? -rawFirstLineIndent
+          : undefined;
         if (tabTargetX < 0) {
-          tabTargetX = Math.ceil((currentX + 1) / tabWidthPx) * tabWidthPx;
+          const currentAbsX = effectiveLeft + currentX;
+          if (hangingFirstTabStopX !== undefined && currentX < hangingFirstTabStopX) {
+            tabTargetX = hangingFirstTabStopX;
+          } else {
+            const nextDefaultStop = Math.ceil((currentAbsX - contentLeft + 1) / tabWidthPx) * tabWidthPx;
+            tabTargetX = contentLeft + nextDefaultStop - effectiveLeft;
+          }
+        } else if (
+          hangingFirstTabStopX !== undefined
+          && currentX < hangingFirstTabStopX
+          && hangingFirstTabStopX < tabTargetX
+        ) {
+          tabTargetX = hangingFirstTabStopX;
+          tabStopType = 0;
+          tabLeader = undefined;
         }
         tabStopX = tabTargetX;
         // For non-left tab stops (center/right/decimal), use width=0 during layout.

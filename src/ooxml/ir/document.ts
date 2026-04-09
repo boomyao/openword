@@ -530,6 +530,7 @@ export interface NumberingLevelIR {
   pStyle?: string;
   isLegalNumberingStyle?: boolean;
   paragraphProperties?: Record<string, string>;
+  tabs?: TabStopIR[];
   runProperties?: Record<string, string>;
 }
 

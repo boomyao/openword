@@ -20,6 +20,7 @@ import type {
   WpsThemeFontLanguage,
   WpsRangeClasses,
   WpsAnchorRange,
+  WpsNumLevel,
   WpsSubdocRange,
   WpsSubdocMap,
 } from "../../ooxml/wps/types";
@@ -226,6 +227,17 @@ export class LayoutDocument {
   /** Get footnote body range by index. */
   getFootnoteBody(index: number): WpsSubdocRange | undefined {
     return (this.rangeClasses.footnoteBody ?? [])[index];
+  }
+
+  getNumberingLevel(listId: number | undefined, listLevel: number | undefined): WpsNumLevel | undefined {
+    if (listId === undefined || listId < 0) {
+      return undefined;
+    }
+    const entry = this.numbering.find((item) => item.autoNum.listId === listId);
+    if (!entry) {
+      return undefined;
+    }
+    return entry.autoNum.levels[listLevel ?? 0];
   }
 }
 

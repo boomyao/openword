@@ -1,4 +1,4 @@
-import type { NumberingDefinitionIR, NumberingLevelIR } from "../../ir/document";
+import type { NumberingDefinitionIR, NumberingLevelIR, TabStopIR } from "../../ir/document";
 import { childElements, findChild, findChildren } from "../../xml/node-cursor";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
 import { readIntegerAttribute, readStringAttribute } from "../../xml/values";
@@ -11,11 +11,62 @@ function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, str
   if (!node) {
     return undefined;
   }
-  const entries = childElements(node).map((child) => [
-    child.localName,
-    readStringAttribute(child, "val") ?? child.text,
-  ]);
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+
+  const result: Record<string, string> = {};
+  const visit = (current: NonNullable<ReturnType<typeof findChild>>, prefix?: string): void => {
+    for (const child of childElements(current)) {
+      if (child.localName === "tabs") {
+        continue;
+      }
+
+      const keyBase = prefix ? `${prefix}.${child.localName}` : child.localName;
+      const valueAttr = readStringAttribute(child, "val");
+      if (valueAttr !== undefined) {
+        result[keyBase] = valueAttr;
+      } else if (child.text) {
+        result[keyBase] = child.text;
+      } else if (child.children.length === 0) {
+        result[keyBase] = "true";
+      }
+
+      for (const [attrName, attrValue] of Object.entries(child.attributes)) {
+        if (attrName === "val") {
+          continue;
+        }
+        result[`${keyBase}.${attrName}`] = attrValue;
+      }
+
+      if (child.children.length > 0) {
+        visit(child, keyBase);
+      }
+    }
+  };
+
+  visit(node);
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function readTabs(node: ReturnType<typeof findChild>): TabStopIR[] | undefined {
+  const tabsNode = findChild(node, "tabs");
+  if (!tabsNode) {
+    return undefined;
+  }
+
+  const tabs = findChildren(tabsNode, "tab")
+    .map<TabStopIR | null>((tabNode) => {
+      const position = readIntegerAttribute(tabNode, "pos");
+      if (position === undefined) {
+        return null;
+      }
+      return {
+        position,
+        alignment: readStringAttribute(tabNode, "val"),
+        leader: readStringAttribute(tabNode, "leader"),
+      };
+    })
+    .filter((tab): tab is TabStopIR => tab !== null);
+
+  return tabs.length > 0 ? tabs : undefined;
 }
 
 function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null {
@@ -31,6 +82,7 @@ function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null 
     pStyle: readStringAttribute(findChild(node, "pStyle"), "val"),
     isLegalNumberingStyle: findChild(node, "isLgl") ? true : undefined,
     paragraphProperties: readPropertyMap(findChild(node, "pPr")),
+    tabs: readTabs(findChild(node, "pPr")),
     runProperties: readPropertyMap(findChild(node, "rPr")),
   };
 }
@@ -57,6 +109,7 @@ function mergeLevel(
     pStyle: overrideLevel.pStyle ?? baseLevel?.pStyle,
     isLegalNumberingStyle: overrideLevel.isLegalNumberingStyle ?? baseLevel?.isLegalNumberingStyle,
     paragraphProperties: overrideLevel.paragraphProperties ?? baseLevel?.paragraphProperties,
+    tabs: overrideLevel.tabs ?? baseLevel?.tabs,
     runProperties: overrideLevel.runProperties ?? baseLevel?.runProperties,
   };
 }
@@ -82,6 +135,12 @@ function readLevelOverrides(node: ReturnType<typeof findChild>): Array<Partial<N
         format: parsedLevel?.format,
         text: parsedLevel?.text,
         start: startOverride ?? parsedLevel?.start,
+        suffix: parsedLevel?.suffix,
+        pStyle: parsedLevel?.pStyle,
+        isLegalNumberingStyle: parsedLevel?.isLegalNumberingStyle,
+        paragraphProperties: parsedLevel?.paragraphProperties,
+        tabs: parsedLevel?.tabs,
+        runProperties: parsedLevel?.runProperties,
       };
     })
     .filter((entry): entry is Partial<NumberingLevelIR> & { level: number } => entry !== null);

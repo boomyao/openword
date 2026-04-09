@@ -705,8 +705,7 @@ export class DocumentLayouter {
         const rawPapx = this.doc.getPapxAt(pos === result.nextPos ? pos : result.line.range.begin);
         const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer);
         if (numInfo) {
-          // Offset x positions by line's effective left (numbering goes before text indent)
-          const numXOffset = line.rect.left;
+          const numXOffset = line.rect.left + Math.min(0, line.firstLineIndentPx ?? 0);
           line.autoNum = {
             text: numInfo.text,
             xPositions: numInfo.xPositions.map(x => numXOffset + x),
@@ -725,9 +724,11 @@ export class DocumentLayouter {
 
       // Apply paragraph borders & shading
       this.applyBorders(line, papx, prevPapx);
-
-      page.lines.push(line);
-      currentY += line.beforeSpace + targetHeight;
+      const skipManualBreakLine = this.shouldSkipManualBreakLine(page, line, result.isPageBreak);
+      if (!skipManualBreakLine) {
+        page.lines.push(line);
+        currentY += line.beforeSpace + targetHeight;
+      }
 
       // Decrement drop cap lines remaining
       if (activeDropCap && activeDropCap.linesRemaining > 0) {
@@ -739,6 +740,10 @@ export class DocumentLayouter {
 
       // Manual page break: force a new page after this line
       if (result.isPageBreak) {
+        if (skipManualBreakLine) {
+          pos = result.nextPos;
+          continue;
+        }
         pages.push(page);
         const nextSectionIndex = this.doc.getSectionIndex(pos);
         if (nextSectionIndex !== sectionIndex) {
@@ -917,12 +922,14 @@ export class DocumentLayouter {
       // Header: use header2Top as Y offset (twips → px)
       if (headerRef && headerRef.len > 0) {
         const headerTopPx = twipsToPixels(pageDef.header2Top ?? 720);
-        const headerLines = this.layoutSubdocLines(
+        const headerLines = this.layoutDecorativeSubdocLines(
           headerRef.pos,
           headerRef.pos + headerRef.len,
           geo.contentWidth,
           headerTopPx,
           geo.marginLeft,
+          actualPageNum,
+          geo,
         );
         if (headerLines.length > 0) {
           page.headerLines = headerLines;
@@ -935,13 +942,14 @@ export class DocumentLayouter {
         const footerTopPx = geo.pageHeight - footerBottomPx;
 
         // Check for textbox anchors in footer (use section-aware page number)
-        const footerLines = this.layoutFooterWithTextboxes(
+        const footerLines = this.layoutDecorativeSubdocLines(
           footerRef.pos,
           footerRef.pos + footerRef.len,
           geo.contentWidth,
           footerTopPx,
           geo.marginLeft,
           actualPageNum,
+          geo,
         );
         if (footerLines.length > 0) {
           page.footerLines = footerLines;
@@ -960,6 +968,7 @@ export class DocumentLayouter {
     contentWidth: number,
     startY: number,
     contentLeft: number,
+    pageNumber?: number,
   ): import("../types").LayoutLine[] {
     const lines: import("../types").LayoutLine[] = [];
     let pos = startPos;
@@ -1014,105 +1023,168 @@ export class DocumentLayouter {
       if (pos === result.line.range.begin && !result.isParaEnd) { pos++; }
     }
 
+    if (pageNumber !== undefined) {
+      this.substitutePageFieldsInLines(lines, startPos, endPos, pageNumber);
+    }
+
     return lines;
   }
 
   /**
-   * Layout footer content, resolving textbox anchors inline.
-   *
-   * When a \x08 character is found in the footer text, look up the floating
-   * anchor at that position. If it has a textbox with a text range, lay out
-   * the textbox body text and include it as footer lines.
-   *
-   * For PAGE fields, substitute the actual page number.
+   * Layout header/footer content, resolving normal PAGE fields and textbox bodies.
    */
-  private layoutFooterWithTextboxes(
+  private layoutDecorativeSubdocLines(
     startPos: number,
     endPos: number,
     contentWidth: number,
     startY: number,
     contentLeft: number,
     pageNumber: number,
+    geo: GeoPx,
   ): import("../types").LayoutLine[] {
-    const lines: import("../types").LayoutLine[] = [];
+    const lines = this.layoutSubdocLines(startPos, endPos, contentWidth, startY, contentLeft, pageNumber);
+    const textboxLines: import("../types").LayoutLine[] = [];
 
-    // Scan for textbox anchors (\x08) in the footer range
     for (let i = startPos; i < endPos; i++) {
-      if (this.doc.text[i] === "\b") {
-        const anchor = this.doc.getFloatingAnchorAt(i);
-        if (anchor?.shapeData?.hasTextbox && anchor.shapeData.textRange) {
-          const tr = anchor.shapeData.textRange;
-          // Replace PAGE field results with actual page number
-          const tbLines = this.layoutTextboxBody(
-            tr.pos, tr.pos + tr.len,
-            contentWidth, startY, contentLeft, pageNumber,
-          );
-          lines.push(...tbLines);
-        }
+      if (this.doc.text[i] !== "\b") {
+        continue;
+      }
+      const anchor = this.doc.getFloatingAnchorAt(i);
+      const tbLines = this.layoutDecorativeTextboxLines(anchor, startY, contentLeft, pageNumber, geo);
+      if (tbLines.length > 0) {
+        textboxLines.push(...tbLines);
       }
     }
 
-    // If no textbox found, fall back to normal subdoc layout
+    return [...lines, ...textboxLines].sort((left, right) => {
+      if (Math.abs(left.rect.top - right.rect.top) > 0.01) {
+        return left.rect.top - right.rect.top;
+      }
+      return left.rect.left - right.rect.left;
+    });
+  }
+
+  /**
+   * Layout a header/footer textbox body, preserving shape positioning and PAGE fields.
+   */
+  private layoutDecorativeTextboxLines(
+    anchor: ReturnType<LayoutDocument["getFloatingAnchorAt"]>,
+    fallbackTop: number,
+    fallbackLeft: number,
+    pageNumber: number,
+    geo: GeoPx,
+  ): import("../types").LayoutLine[] {
+    const shape = anchor?.shapeData;
+    const tr = shape?.textRange;
+    const t2d = shape?.transform2D;
+    if (!anchor || !shape?.hasTextbox || !tr || !t2d?.extentCx || !t2d?.extentCy) {
+      return [];
+    }
+
+    const widthPx = t2d.extentCx / 914400 * 96;
+    const heightPx = t2d.extentCy / 914400 * 96;
+    const resolved = resolveFloatingAnchorPosition(anchor.anchorData, widthPx, heightPx, {
+      pageWidth: geo.pageWidth,
+      pageHeight: geo.pageHeight,
+      marginLeft: geo.marginLeft,
+      marginRight: geo.marginRight,
+      marginTop: geo.marginTop,
+      marginBottom: geo.marginBottom,
+      columnLeft: geo.marginLeft,
+      columnRight: geo.marginLeft + geo.contentWidth,
+      actualPageNumber: pageNumber,
+    });
+    const x = resolved.x ?? fallbackLeft;
+    const y = resolved.y ?? fallbackTop;
+
+    const padL = (shape.leftPadding ?? 91440) / 914400 * 96;
+    const padT = (shape.topPadding ?? 45720) / 914400 * 96;
+    const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
+    const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
+    const tbWidth = widthPx - padL - padR;
+    if (tbWidth <= 0) {
+      return [];
+    }
+
+    const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
+    const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
+    if (shape.fontRefColor) {
+      this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
+    }
+
+    const lines = this.layoutSubdocLines(
+      tr.pos,
+      tr.pos + tr.len,
+      tbWidth,
+      y + padT,
+      x + padL,
+      pageNumber,
+    );
+
+    this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
+    this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
+
     if (lines.length === 0) {
-      return this.layoutSubdocLines(startPos, endPos, contentWidth, startY, contentLeft);
+      return lines;
+    }
+
+    const vAlign = shape.textboxVerticalAlign;
+    if (vAlign === "ctr" || vAlign === "b") {
+      const lastLine = lines[lines.length - 1]!;
+      const contentBottom = lastLine.rect.top + lastLine.rect.height;
+      const contentHeight = contentBottom - (y + padT);
+      const availableHeight = heightPx - padT - padB;
+      if (contentHeight < availableHeight) {
+        const shift = vAlign === "ctr"
+          ? (availableHeight - contentHeight) / 2
+          : (availableHeight - contentHeight);
+        for (const line of lines) {
+          line.rect.top += shift;
+        }
+      }
     }
 
     return lines;
   }
 
-  /**
-   * Layout textbox body text, substituting PAGE field results.
-   */
-  private layoutTextboxBody(
+  private substitutePageFieldsInLines(
+    lines: import("../types").LayoutLine[],
     startPos: number,
     endPos: number,
-    contentWidth: number,
-    startY: number,
-    contentLeft: number,
     pageNumber: number,
-  ): import("../types").LayoutLine[] {
-    // Temporarily replace PAGE field result in the text
-    // The field structure is: \x13...code...\x14...result...\x15
-    // We need to find the field result and check if it's a PAGE field
-    const text = this.doc.text;
-    let pageFieldResultPos = -1;
-    let pageFieldResultEnd = -1;
+  ): void {
+    const replacement = String(pageNumber);
 
     for (let i = startPos; i < endPos; i++) {
-      if (text[i] === "\x13") {
-        // Check if this is a PAGE field
-        const field = this.doc.getFieldAt(i);
-        if (field && field.fieldType === "PAGE") {
-          // Find separator (\x14) and end (\x15)
-          const sepPos = i + field.separatorOffset;
-          let endFieldPos = -1;
-          for (let j = sepPos + 1; j < endPos; j++) {
-            if (text[j] === "\x15") { endFieldPos = j; break; }
-          }
-          if (endFieldPos > sepPos) {
-            pageFieldResultPos = sepPos + 1;
-            pageFieldResultEnd = endFieldPos;
-          }
+      if (this.doc.text[i] !== "\x13") {
+        continue;
+      }
+      const field = this.doc.getFieldAt(i);
+      if (!field || field.fieldType !== "PAGE") {
+        continue;
+      }
+
+      const separatorPos = i + field.separatorOffset;
+      let fieldEnd = -1;
+      for (let j = separatorPos + 1; j < endPos; j++) {
+        if (this.doc.text[j] === "\x15") {
+          fieldEnd = j;
+          break;
         }
       }
-    }
+      if (fieldEnd <= separatorPos) {
+        continue;
+      }
 
-    // Layout the lines, with PAGE field substitution in line-breaker
-    // For now, layout normally and then patch the page number glyph
-    const lines = this.layoutSubdocLines(startPos, endPos, contentWidth, startY, contentLeft);
-
-    // Substitute PAGE field result glyphs with actual page number
-    if (pageFieldResultPos >= 0 && pageFieldResultEnd > pageFieldResultPos) {
       substitutePageFieldGlyphs(
         lines,
-        pageFieldResultPos,
-        pageFieldResultEnd,
-        String(pageNumber),
+        separatorPos + 1,
+        fieldEnd,
+        replacement,
         this.measurer,
       );
+      i = fieldEnd;
     }
-
-    return lines;
   }
 
   private createPage(pageIndex: number, sectionIndex: number, geo: GeoPx): LayoutPage {
@@ -1862,6 +1934,10 @@ export class DocumentLayouter {
     return wrapMode === WRAP_MODE_TIGHT ? MIN_TIGHT_SUBLINE_WIDTH_PX : MIN_SUBLINE_WIDTH_PX;
   }
 
+  private shouldSkipManualBreakLine(page: LayoutPage, line: LayoutLine, isPageBreak: boolean): boolean {
+    return isPageBreak && page.lines.length === 0 && line.glyphs.length === 0;
+  }
+
   private computeLineVerticalBands(
     lineTop: number,
     line: LayoutLine,
@@ -1870,6 +1946,7 @@ export class DocumentLayouter {
   ): LineVerticalBands {
     const naturalHeight = line.ascent + line.descent;
     const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid;
+    const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
     let targetHeight = resolveLineHeight(
       papx.lineSpacing,
       naturalHeight,
@@ -1877,7 +1954,7 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact") {
-      targetHeight = snapToGrid(targetHeight, geo.gridHeightTw);
+      targetHeight = Math.max(targetHeight, snapToGrid(naturalHeight, geo.gridHeightTw, lineSpacingScale));
     }
 
     const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
