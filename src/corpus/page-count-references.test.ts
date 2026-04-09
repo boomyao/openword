@@ -21,12 +21,14 @@ test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts
   expect(Object.keys(phase1 ?? {})).toHaveLength(16);
 });
 
-test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 6", () => {
+test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 8", () => {
   const phase2 = getCorpusPageCountReference("corpus/phase2");
   const phase3 = getCorpusPageCountReference("corpus/phase3");
   const phase4 = getCorpusPageCountReference("corpus/phase4");
   const phase5 = getCorpusPageCountReference("corpus/phase5");
   const phase6 = getCorpusPageCountReference("corpus/phase6");
+  const phase7 = getCorpusPageCountReference("corpus/phase7");
+  const phase8 = getCorpusPageCountReference("corpus/phase8");
 
   expect(phase2).toBe(WPS_REFERENCE_PAGE_COUNTS.phase2);
   expect(phase2).toHaveProperty("corpus-gov-008", 52);
@@ -47,4 +49,13 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(phase6).toBe(WPS_REFERENCE_PAGE_COUNTS.phase6);
   expect(phase6).toHaveProperty("corpus-openxmlsdk-036", 26);
   expect(Object.keys(phase6 ?? {})).toHaveLength(12);
+
+  expect(phase7).toBe(WPS_REFERENCE_PAGE_COUNTS.phase7);
+  expect(phase7).toHaveProperty("corpus-openxmlsdk-054", 114);
+  expect(Object.keys(phase7 ?? {})).toHaveLength(15);
+
+  expect(phase8).toBe(WPS_REFERENCE_PAGE_COUNTS.phase8);
+  expect(phase8).toHaveProperty("corpus-gov-017", 17);
+  expect(phase8).toHaveProperty("corpus-openxmlsdk-061", 1);
+  expect(Object.keys(phase8 ?? {})).toHaveLength(15);
 });
