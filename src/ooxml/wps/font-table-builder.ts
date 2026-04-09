@@ -5,6 +5,7 @@
  * This builder collects font names during parsing and assigns indices.
  */
 
+import type { FontDefinitionIR } from "../ir/document";
 import type { WpsFontDef, WpsFontMeasure, WpsFontTable } from "./types";
 
 /**
@@ -48,6 +49,13 @@ const KNOWN_FONT_MEASURES: Record<string, WpsFontMeasure> = {
 export class FontTableBuilder implements FontTableLookup {
   private fonts: WpsFontDef[] = [];
   private nameToIndex = new Map<string, number>();
+  private sourceFonts = new Map<string, FontDefinitionIR>();
+
+  constructor(fontDefinitions: FontDefinitionIR[] = []) {
+    for (const font of fontDefinitions) {
+      this.sourceFonts.set(font.name, font);
+    }
+  }
 
   /**
    * Register a font and return its index.
@@ -57,7 +65,12 @@ export class FontTableBuilder implements FontTableLookup {
     const existing = this.nameToIndex.get(name);
     if (existing !== undefined) return existing;
     const index = this.fonts.length;
-    this.fonts.push({ name, measure: KNOWN_FONT_MEASURES[name] });
+    const sourceFont = this.sourceFonts.get(name);
+    this.fonts.push({
+      name,
+      altName: sourceFont?.altName,
+      measure: KNOWN_FONT_MEASURES[name],
+    });
     this.nameToIndex.set(name, index);
     return index;
   }

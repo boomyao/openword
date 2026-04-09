@@ -46,6 +46,7 @@ export function readFontTablePart(
       }
       return {
         name,
+        altName: readStringAttribute(findChildren(fontNode, "altName")[0], "val"),
         family: readStringAttribute(findChildren(fontNode, "family")[0], "val"),
         pitch: readStringAttribute(findChildren(fontNode, "pitch")[0], "val"),
         charset: readStringAttribute(findChildren(fontNode, "charset")[0], "val"),

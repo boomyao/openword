@@ -6,7 +6,7 @@ test("collectRequestedFontNames includes symbol and ruby font families outside t
   const names = collectRequestedFontNames({
     fontTable: {
       reservedFonts: [],
-      fonts: [{ name: "宋体" }],
+      fonts: [{ name: "宋体", altName: "汉仪书宋二KW" }],
     },
     chpxRuns: [
       {
@@ -30,5 +30,5 @@ test("collectRequestedFontNames includes symbol and ruby font families outside t
     ],
   });
 
-  expect(names).toEqual(["宋体", "Wingdings 2", "黑体"]);
+  expect(names).toEqual(["宋体", "汉仪书宋二KW", "Wingdings 2", "黑体"]);
 });

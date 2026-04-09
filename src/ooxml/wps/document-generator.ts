@@ -443,7 +443,7 @@ function wireHeaderFooterRefs(
 // ---------------------------------------------------------------------------
 
 export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
-  const fontBuilder = new FontTableBuilder();
+  const fontBuilder = new FontTableBuilder(doc.fontTable);
 
   // Convert styles and numbering (registers fonts)
   const styles = doc.styles.map((s) => convertStyle(s, fontBuilder));

@@ -550,6 +550,7 @@ export interface EmbeddedFontReferenceIR {
 
 export interface FontDefinitionIR {
   name: string;
+  altName?: string;
   family?: string;
   pitch?: string;
   charset?: string;

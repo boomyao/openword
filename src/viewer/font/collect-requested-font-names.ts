@@ -15,6 +15,7 @@ export function collectRequestedFontNames(source: LayoutFontSourceLike): string[
 
   for (const font of source.fontTable.fonts) {
     addIfPresent(names, font.name);
+    addIfPresent(names, font.altName);
   }
 
   for (const run of source.chpxRuns) {

@@ -153,6 +153,11 @@ export class LayoutDocument {
     return this.fontTable.fonts[index]?.name;
   }
 
+  getFontAltName(name: string | undefined): string | undefined {
+    if (!name) return undefined;
+    return this.fontTable.fonts.find((font) => font.name === name)?.altName;
+  }
+
   /** Get font metrics from the font table (WPS WpsFontMeasure data). */
   getFontMetricsByName(fontName: string): { ascent: number; descent: number; emsize: number } | undefined {
     const font = this.fontTable.fonts.find(f => f.name === fontName);

@@ -246,6 +246,7 @@ export interface WpsFontMeasure {
 
 export interface WpsFontDef {
   name: string;
+  altName?: string;
   measure?: WpsFontMeasure;
 }
 
