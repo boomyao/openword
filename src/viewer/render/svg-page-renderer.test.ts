@@ -181,3 +181,45 @@ test("renderPageToString skips invisible plain-space-only runs", () => {
   expect(svg).not.toContain(">   </text>");
   expect(svg).not.toContain('font-family="Calibri"');
 });
+
+test("renderPageToString clips textbox text to the inner textbox rect", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 12,
+      width: 80,
+      height: 60,
+      fillColor: "#ffffff",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+      textBoxRect: { x: 18, y: 24, width: 54, height: 28 },
+      textLines: [{
+        range: { begin: 0, end: 2 },
+        rect: { left: 18, top: 24, width: 54, height: 20 },
+        baseline: 16,
+        ascent: 12,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "内", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "文", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      }],
+    }],
+  });
+
+  expect(svg).toContain('<svg x="18.00" y="24.00" width="54.00" height="28.00" overflow="hidden">');
+  expect(svg).not.toContain('<svg x="10.00" y="12.00" width="80.00" height="60.00" overflow="hidden">');
+});

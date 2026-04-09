@@ -467,6 +467,8 @@ export class LineBreaker {
             pushGlyph({
               position: pos, char: OBJECT_CHAR,
               x: currentX, width: widthPx,
+              measureAscent: heightPx,
+              measureDescent: 0,
               font: { family: "sans-serif", sizePx: 12, bold: false, italic: false },
               color: "#000000",
               isInlineObject: true,
@@ -861,6 +863,8 @@ export class LineBreaker {
             pushGlyph({
               position: pos, char: displayChar,
               x: currentX, width: charWidth,
+              measureAscent: metrics.measureAscent,
+              measureDescent: metrics.measureDescent,
               renderWidth: charRenderWidth,
               lineHeaderWidth: charLineHeaderWidth,
               lineTailWidth: charLineTailWidth,
@@ -916,6 +920,8 @@ export class LineBreaker {
       pushGlyph({
         position: pos, char: displayChar,
         x: currentX, width: charWidth,
+        measureAscent: metrics.measureAscent,
+        measureDescent: metrics.measureDescent,
         renderWidth: charRenderWidth,
         lineHeaderWidth: charLineHeaderWidth,
         lineTailWidth: charLineTailWidth,
@@ -995,6 +1001,8 @@ export class LineBreaker {
       pushGlyph({
         position: pos, char,
         x: 0, width: w,
+        measureAscent: metrics.measureAscent,
+        measureDescent: metrics.measureDescent,
         font, color: resolved.color,
         scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
         scriptScale,

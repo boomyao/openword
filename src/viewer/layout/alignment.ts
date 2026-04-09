@@ -59,58 +59,65 @@ function shiftGlyphs(line: LayoutLine, offset: number): void {
   }
 }
 
-/**
- * WPS justify (Adjustify) mode: isAdjustifyWordSignal
- * (app-ready-common lines 96282-96355)
- *
- * Adjustify points:
- * - Space/tab characters: all positions in group
- * - CJK (FarEast) characters: all inter-character positions
- * - Non-CJK followed by CJK: boundary is adjustify point
- * - CJK followed by non-CJK: boundary is adjustify point
- *
- * Simplified: count spaces + CJK inter-character gaps as adjustify points.
- * If no gaps found, distribute between all characters (fallback).
- */
 function justifyLine(line: LayoutLine, extraSpace: number): void {
-  // Count adjustify points (WPS: spaces, tabs, and CJK inter-character gaps)
-  let gapCount = 0;
   const glyphs = line.glyphs;
+  const lastVisibleIdx = findLastVisibleGlyphIndex(glyphs);
+  if (lastVisibleIdx <= 0) return;
 
-  for (let i = 0; i < glyphs.length; i++) {
-    const g = glyphs[i]!;
-    if (g.char === " " || g.char === "\t") {
-      // Space/tab is always an adjustify point
-      gapCount++;
-    } else if (isCJK(g.char.charCodeAt(0)) && i < glyphs.length - 1) {
-      // CJK character (not last) → gap after it is adjustify point
-      gapCount++;
-    } else if (i < glyphs.length - 1) {
-      // Non-CJK followed by CJK → gap is adjustify point
+  let gapIndices: number[] = [];
+  for (let i = 0; i <= lastVisibleIdx; i++) {
+    const glyph = glyphs[i]!;
+
+    // WPS adjustify survey resets earlier gap points once a tab group is hit.
+    if (glyph.char === "\t") {
+      gapIndices = [];
+      continue;
+    }
+
+    if (glyph.char === " ") {
+      gapIndices.push(i);
+      continue;
+    }
+
+    if (glyph.isInlineObject) {
+      if (i < lastVisibleIdx) {
+        gapIndices.push(i);
+      }
+      continue;
+    }
+
+    const code = glyph.char.charCodeAt(0);
+    if (isCJK(code)) {
+      if (i < lastVisibleIdx) {
+        gapIndices.push(i);
+      }
+      continue;
+    }
+
+    if (i < lastVisibleIdx) {
       const next = glyphs[i + 1]!;
-      if (isCJK(next.char.charCodeAt(0))) {
-        gapCount++;
+      if (next.char !== "\t" && isCJK(next.char.charCodeAt(0))) {
+        gapIndices.push(i);
       }
     }
   }
 
-  if (gapCount === 0) return;
+  if (gapIndices.length === 0) return;
 
-  const addPerGap = extraSpace / gapCount;
+  const addPerGap = extraSpace / gapIndices.length;
+  for (const idx of gapIndices) {
+    addLineDx(line, idx, addPerGap);
+  }
+}
 
-  for (let i = 0; i < glyphs.length; i++) {
-    const g = glyphs[i]!;
-    if (g.char === " " || g.char === "\t") {
-      addLineDx(line, i, addPerGap);
-    } else if (isCJK(g.char.charCodeAt(0)) && i < glyphs.length - 1) {
-      addLineDx(line, i, addPerGap);
-    } else if (i < glyphs.length - 1) {
-      const next = glyphs[i + 1]!;
-      if (isCJK(next.char.charCodeAt(0))) {
-        addLineDx(line, i, addPerGap);
-      }
+function findLastVisibleGlyphIndex(glyphs: LayoutLine["glyphs"]): number {
+  for (let i = glyphs.length - 1; i >= 0; i--) {
+    const glyph = glyphs[i]!;
+    if (glyph.char !== " " && glyph.char !== "\t") {
+      return i;
     }
   }
+  return -1;
 }
 
 function isCJK(code: number): boolean {

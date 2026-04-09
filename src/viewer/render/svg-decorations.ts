@@ -66,7 +66,7 @@ export function renderUnderlineToString(parts: string[], run: TextRun): void {
   // Then renderSingleUnderline (doc_canvas_manager line 524): if width <= 1, Y += 0.5
   const w = getUnderlineWidth(run, false);
   const wHeavy = getUnderlineWidth(run, true);
-  let baseY = run.yPositions[0]! + run.lineDescent / 2;
+  let baseY = run.yPositions[0]! + run.measureDescent / 2;
   if (w <= 1) baseY += 0.5; // WPS pixel alignment: r <= 1 && (d += .5)
   const spacing = Math.floor(Math.max(w + 2, 3));
   const t = run.underlineType;
@@ -137,16 +137,22 @@ export function renderUnderlineToString(parts: string[], run: TextRun): void {
 
 export function renderStrikeToString(parts: string[], run: TextRun): void {
   const { x1, x2 } = getRunExtent(run);
-  // WPS strike Y = baseline - (ascent+descent)/2 ≈ middle of text height
-  const strikeY = run.yPositions[0]! - run.fontSizePx * 0.3;
+  // WPS strike calcYPos (app-ready-common line 9041):
+  //   alphabetic baseline → y - measureAscent + (measureAscent + measureDescent) / 2
+  // Then doc_canvas_manager rounds to a half-pixel scanline.
+  const rawStrikeY =
+    run.yPositions[0]! -
+    run.measureAscent +
+    (run.measureAscent + run.measureDescent) / 2;
+  const strikeY = Math.round(rawStrikeY) - 0.5;
   // WPS: strikeLineWidth = 0.04 * fontSizePt = fontSizePx * 0.03 (same as underline)
   const w = run.fontSizePx * 0.03 || 1;
 
   parts.push(svgLine(x1, strikeY, x2, strikeY, run.fill, w));
 
   if (run.doubleStrike) {
-    const spacing = Math.floor(Math.max(w + 2, 3));
-    parts.push(svgLine(x1, strikeY + spacing, x2, strikeY + spacing, run.fill, w));
+    const spacing = Math.max(w + 2, 3);
+    parts.push(svgLine(x1, strikeY - spacing, x2, strikeY - spacing, run.fill, w));
   }
 }
 

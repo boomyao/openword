@@ -2671,7 +2671,14 @@ export class DocumentLayouter {
           const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
           const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
           const tbWidth = widthPx - padL - padR;
-          if (tbWidth > 0) {
+          const tbHeight = heightPx - padT - padB;
+          if (tbWidth > 0 && tbHeight > 0) {
+            floatShape.textBoxRect = {
+              x: x + padL,
+              y: y + padT,
+              width: Math.max(tbWidth, 1),
+              height: Math.max(tbHeight, 1),
+            };
             // Set auto-color context for textbox (WPS typoContext.outShd + outFontColor)
             const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
             const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
@@ -2692,7 +2699,7 @@ export class DocumentLayouter {
                 const lastLine = tbLines[tbLines.length - 1]!;
                 const contentBottom = lastLine.rect.top + lastLine.rect.height;
                 const contentHeight = contentBottom - (y + padT);
-                const availableHeight = heightPx - padT - padB;
+                const availableHeight = tbHeight;
                 if (contentHeight < availableHeight) {
                   const shift = vAlign === "ctr"
                     ? (availableHeight - contentHeight) / 2

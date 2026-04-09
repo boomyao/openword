@@ -76,6 +76,8 @@ export interface LayoutGlyph {
   char: string;
   x: number;                // x offset within line (CSS px, from content left)
   width: number;            // layout advance width (CSS px)
+  measureAscent?: number;   // glyph font metrics ascent in CSS px
+  measureDescent?: number;  // glyph font metrics descent in CSS px
   renderWidth?: number;     // actual rendered glyph width (CSS px)
   lineHeaderWidth?: number; // WPS line-start occupancy width
   lineTailWidth?: number;   // WPS line-end occupancy width
@@ -308,6 +310,8 @@ export interface LayoutFloatingShape {
   behindText: boolean;
   /** Lines from textbox body text (if this shape is a textbox). */
   textLines?: LayoutLine[];
+  /** Inner textbox layout rect after padding (used for text clipping). */
+  textBoxRect?: { x: number; y: number; width: number; height: number };
   /** Shape rotation in degrees (from a:xfrm rot). */
   rotationDeg?: number;
   /** Horizontal flip (from a:xfrm flipH). */

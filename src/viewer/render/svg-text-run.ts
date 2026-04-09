@@ -16,6 +16,8 @@ export interface TextRun {
   fontWeight: string;
   fontStyle: string;
   fill: string;
+  measureAscent: number;
+  measureDescent: number;
   chars: string[];
   xPositions: number[];
   yPositions: number[];
@@ -93,8 +95,8 @@ export function batchGlyphs(
     // All positions are already in CSS pixels
     const xPx = renderGlyph.x;
     let yPx = line.rect.top + line.baseline;
-    const measureAscent = line.measureAscent ?? line.ascent;
-    const measureDescent = line.measureDescent ?? line.descent;
+    const measureAscent = glyph.measureAscent ?? line.measureAscent ?? line.ascent;
+    const measureDescent = glyph.measureDescent ?? line.measureDescent ?? line.descent;
     const scriptScale = glyph.scriptScale ?? 0.6;
 
     // WPS superscript/subscript Y offset (module 2e59, non-core measure path).
@@ -131,6 +133,8 @@ export function batchGlyphs(
         current.fontWeight === fontWeight &&
         current.fontStyle === fontStyle &&
         current.fill === fill &&
+        Math.abs(current.measureAscent - measureAscent) < 0.01 &&
+        Math.abs(current.measureDescent - measureDescent) < 0.01 &&
         Math.abs(current.yPositions[0]! - yPx) < 0.01 &&
         current.underline === !!glyph.underline &&
         current.underlineType === underlineType &&
@@ -161,6 +165,8 @@ export function batchGlyphs(
         fontWeight,
         fontStyle,
         fill,
+        measureAscent,
+        measureDescent,
         chars: [glyph.char],
         xPositions: [xPx],
         yPositions: [yPx],

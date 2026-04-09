@@ -55,3 +55,55 @@ test("distribute stores per-gap spacing in lineMdInfo", () => {
   ]);
   expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 15, 30]);
 });
+
+test("justify resets earlier adjustify gaps after a tab stop", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 5 },
+    rect: { left: 0, top: 0, width: 55, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "乙", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "\t", x: 20, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 3, char: "丙", x: 25, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 4, char: "丁", x: 35, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toEqual([{ idx: 3, dx: 10 }]);
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 20, 25, 45]);
+});
+
+test("justify leaves Latin-only runs untouched when no adjustify boundary exists", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 3 },
+    rect: { left: 0, top: 0, width: 45, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "A", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "B", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "C", x: 20, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toBeUndefined();
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 20]);
+});

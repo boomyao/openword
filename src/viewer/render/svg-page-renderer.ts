@@ -1189,10 +1189,16 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
   }
 
   // Render textbox body text lines (WPS Ei class, doc_canvas_manager lines 7718-7805)
-  // Clip text to shape bounds using nested <svg> with overflow=hidden
+  // Clip text to the inner textbox rect (shape bounds minus body padding).
   if (shape.textLines && shape.textLines.length > 0) {
-    parts.push(`<svg x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" overflow="hidden">`);
-    parts.push(`<g transform="translate(${(-shape.x).toFixed(2)}, ${(-shape.y).toFixed(2)})">`);
+    const textRect = shape.textBoxRect ?? {
+      x: shape.x,
+      y: shape.y,
+      width: shape.width,
+      height: shape.height,
+    };
+    parts.push(`<svg x="${textRect.x.toFixed(2)}" y="${textRect.y.toFixed(2)}" width="${textRect.width.toFixed(2)}" height="${textRect.height.toFixed(2)}" overflow="hidden">`);
+    parts.push(`<g transform="translate(${(-textRect.x).toFixed(2)}, ${(-textRect.y).toFixed(2)})">`);
     for (const line of shape.textLines) {
       renderLineToString(parts, line);
     }
