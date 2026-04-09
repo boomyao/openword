@@ -168,6 +168,17 @@ function createStubResolver(): PropertyResolver {
   } as unknown as PropertyResolver;
 }
 
+function createResolver(overrides: Partial<ResolvedChpx> = {}): PropertyResolver {
+  return {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        ...overrides,
+      };
+    },
+  } as unknown as PropertyResolver;
+}
+
 test("breakLine does not over-compress punctuation to keep a following CJK char on the same line", () => {
   const text = "甲甲甲，联\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -280,9 +291,28 @@ test("breakLine uses punctuation minWidth compression before dropping the last d
   expect(result.nextPos).toBe(9);
 });
 
-test("breakLine keeps zh-CN opening double quote at full width after punctuation", () => {
+test("breakLine compresses zh-CN opening double quote after punctuation", () => {
   const text = "：“1\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const quote = result.line.glyphs[1]!;
+
+  expect(quote.char).toBe("“");
+  expect(quote.width).toBeCloseTo(10.666666666666666, 6);
+  expect(quote.renderWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([{ idx: 1, dOffset: -10.666666666666666 }]);
+});
+
+test("breakLine keeps the Arabic double quote exception at full width after punctuation", () => {
+  const text = "：“1\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      eastAsiaLanguage: "ar-SA",
+    }),
+    createStubMeasurer(),
+  );
 
   const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
   const quote = result.line.glyphs[1]!;
@@ -418,6 +448,31 @@ test("breakLine keeps WPS line-start punctuation as compressed advance plus rend
   expect(renderGlyphs[1]!.x).toBeCloseTo(0, 6);
 });
 
+test("breakLine compresses the requested CJK opening brackets at line start", () => {
+  const openingPunctuation = ["（", "「", "【", "『", "《"];
+
+  for (const punct of openingPunctuation) {
+    const text = `${punct}甲\r`;
+    const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+    const papx: ResolvedPapx = {
+      ...DEFAULT_PAPX,
+      topLinePunct: true,
+    };
+
+    const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, true, papx);
+    const firstGlyph = result.line.glyphs[0]!;
+    const secondGlyph = result.line.glyphs[1]!;
+    const renderGlyphs = computeRenderGlyphGeometry(result.line);
+
+    expect(firstGlyph.char).toBe(punct);
+    expect(firstGlyph.width).toBeCloseTo(10.666666666666666, 6);
+    expect(firstGlyph.renderWidth).toBeCloseTo(21.333333333333332, 6);
+    expect(secondGlyph.x).toBeCloseTo(firstGlyph.width, 6);
+    expect(renderGlyphs[0]!.x).toBeCloseTo(-10.666666666666666, 6);
+    expect(renderGlyphs[1]!.x).toBeCloseTo(0, 6);
+  }
+});
+
 test("breakLine applies render offset to internally compressed head punctuation", () => {
   const text = "： （1\r".replace(" ", "");
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -451,6 +506,54 @@ test("breakLine keeps compressed closing punctuation at line end with its full r
   expect(result.line.lineMdInfo?.dOffsetList).toEqual([]);
   expect(renderGlyphs[1]!.x).toBeCloseTo(closeParen.x, 6);
   expect(renderGlyphs[1]!.width).toBeCloseTo(closeParen.renderWidth!, 6);
+});
+
+test("breakLine compresses the requested zh-CN closing punctuation at line end", () => {
+  const measurer = createStubMeasurer();
+  const closingPunctuation = ["）", "」", "】", "』", "》", "。", "，", "、", "；", "：", "！"];
+
+  for (const punct of closingPunctuation) {
+    const text = `甲${punct}\r`;
+    const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), measurer);
+    const originalWidth = measurer.measureChar(punct, DEFAULT_FONT);
+    const availableWidth = measurer.measureChar("甲", DEFAULT_FONT) + originalWidth / 2;
+
+    const result = lineBreaker.breakLine(0, text.length, availableWidth, 0, 0, false, DEFAULT_PAPX);
+    const tailGlyph = result.line.glyphs[1]!;
+    const renderGlyphs = computeRenderGlyphGeometry(result.line);
+
+    expect(tailGlyph.char).toBe(punct);
+    expect(tailGlyph.width).toBeCloseTo(originalWidth / 2, 6);
+    expect(tailGlyph.renderWidth).toBeCloseTo(originalWidth, 6);
+    expect(renderGlyphs[1]!.width).toBeCloseTo(originalWidth, 6);
+  }
+});
+
+test("breakLine leaves the WPS full-width question mark uncompressed at line end", () => {
+  const text = "甲？\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 32, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲");
+  expect(result.nextPos).toBe(1);
+});
+
+test("breakLine does not compress the WPS Japanese exclamation exception to keep it on the same line", () => {
+  const measurer = createStubMeasurer();
+  const text = "甲！\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      eastAsiaLanguage: "ja-JP",
+    }),
+    measurer,
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 32, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲");
+  expect(result.nextPos).toBe(1);
 });
 
 test("breakLine keeps numbered paragraph body at the list text indent", () => {

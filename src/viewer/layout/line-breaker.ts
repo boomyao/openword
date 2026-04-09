@@ -164,22 +164,34 @@ function normalizeEastAsiaLanguage(language: string | undefined): string {
   return (language ?? "").trim().toLowerCase();
 }
 
-function isSimplifiedChinese(language: string | undefined): boolean {
+const LCID_AR_SA = 1025;
+const LCID_ZH_TW = 1028;
+const LCID_JA_JP = 1041;
+
+// WPS resolves east_asia_language through the locale table in module 71da
+// before applying the punctuation-compression exceptions.
+const EAST_ASIA_LANGUAGE_LCID = new Map<string, number>([
+  ["ar-sa", LCID_AR_SA],
+  ["zh-tw", LCID_ZH_TW],
+  ["ja-jp", LCID_JA_JP],
+]);
+
+function getEastAsiaLanguageLcid(language: string | undefined): number {
   const normalized = normalizeEastAsiaLanguage(language);
-  return normalized === "zh-cn" || normalized.startsWith("zh-hans");
+  if (!normalized) return 0;
+  return EAST_ASIA_LANGUAGE_LCID.get(normalized) ?? 0;
 }
 
 function canCompressHeadPunctuation(char: string, eastAsiaLanguage: string | undefined): boolean {
   if (!HEAD_COMPRESS_PUNC.has(char)) return false;
-  return !(isSimplifiedChinese(eastAsiaLanguage) && char === "\u201C");
+  return !(getEastAsiaLanguageLcid(eastAsiaLanguage) === LCID_AR_SA && char === "\u201C");
 }
 
 function canCompressTailPunctuation(char: string, eastAsiaLanguage: string | undefined): boolean {
   if (!TAIL_COMPRESS_PUNC.has(char)) return false;
-  if (isSimplifiedChinese(eastAsiaLanguage) && "，、；。”".includes(char)) {
-    return false;
-  }
-  return true;
+  const lcid = getEastAsiaLanguageLcid(eastAsiaLanguage);
+  if (char === "\uFF01") return lcid !== LCID_JA_JP && lcid !== LCID_ZH_TW;
+  return lcid !== LCID_AR_SA || !"，、；。”".includes(char);
 }
 
 function isCompressiblePunctuation(char: string): boolean {
