@@ -37,6 +37,8 @@ export interface TableCell {
   contentHeight: number;
   /** Column index in the grid. */
   colIndex: number;
+  /** Number of grid columns this cell spans. */
+  gridSpan: number;
   /** Number of rows this cell spans (for vertMerge restart). 1 = no merge. */
   rowSpan: number;
   /** True if this is a merge-continue cell (hidden, content from restart cell). */
@@ -61,6 +63,122 @@ export interface Table {
   endPos: number;
   totalWidthPx: number;
   leftOffsetPx: number;
+  columnWidthsPx: number[];
+}
+
+const DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP = 108;
+const DEFAULT_CELL_VERTICAL_MARGIN_TWIP = 0;
+
+function getCellGridSpan(tcPr: WpsTableCellProperties): number {
+  return Math.max(tcPr.gridSpan ?? 1, 1);
+}
+
+function sumNumbers(values: number[]): number {
+  let total = 0;
+  for (const value of values) total += value;
+  return total;
+}
+
+function sumColumnWidths(columnWidthsPx: number[], start: number, span: number): number {
+  let total = 0;
+  for (let idx = start; idx < start + span && idx < columnWidthsPx.length; idx++) {
+    total += columnWidthsPx[idx] ?? 0;
+  }
+  return total;
+}
+
+function resolvePreferredTableWidthPx(
+  tblPr: WpsTableProperties,
+  contentWidthPx: number | undefined,
+  fallbackGridWidthPx: number,
+): number {
+  const tblWidth = tblPr.width;
+  if (tblWidth && tblWidth.width > 0) {
+    if (tblWidth.type === 1) {
+      return twipsToPixels(tblWidth.width);
+    }
+    if (tblWidth.type === 2) {
+      const refWidth = contentWidthPx ?? fallbackGridWidthPx;
+      if (refWidth > 0) {
+        return (tblWidth.width / 5000) * refWidth;
+      }
+    }
+  }
+  return fallbackGridWidthPx;
+}
+
+function resolvePreferredCellWidthPx(
+  tcPr: WpsTableCellProperties,
+  preferredTableWidthPx: number,
+  fallbackWidthPx: number,
+): number | undefined {
+  const width = tcPr.width;
+  if (!width || width.width <= 0) return undefined;
+  if (width.type === 1) {
+    return twipsToPixels(width.width);
+  }
+  if (width.type === 2) {
+    const refWidth = preferredTableWidthPx > 0 ? preferredTableWidthPx : fallbackWidthPx;
+    if (refWidth > 0) {
+      return (width.width / 5000) * refWidth;
+    }
+  }
+  return undefined;
+}
+
+function getCellPaddingPx(table: Table, cell: TableCell): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
+  return {
+    top: twipsToPixels(cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
+    right: twipsToPixels(cell.tcPr.marginRight ?? table.tblPr.cellMarginRight ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP),
+    bottom: twipsToPixels(cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
+    left: twipsToPixels(cell.tcPr.marginLeft ?? table.tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP),
+  };
+}
+
+function applyRowHeightRule(row: TableRow, contentHeightPx: number): number {
+  const spec = row.trPr.height;
+  if (!spec || spec.val <= 0) {
+    return contentHeightPx;
+  }
+
+  const specHeightPx = twipsToPixels(spec.val);
+  if (spec.hRule === "exact") {
+    return specHeightPx;
+  }
+  if (spec.hRule === "atLeast") {
+    return Math.max(contentHeightPx, specHeightPx);
+  }
+  return contentHeightPx;
+}
+
+function getRowHeightBaselinePx(row: TableRow): number {
+  if (row.heightPx > 0) {
+    return row.heightPx;
+  }
+
+  const spec = row.trPr.height;
+  if (spec && spec.val > 0 && spec.hRule !== "auto") {
+    return twipsToPixels(spec.val);
+  }
+
+  return 20;
+}
+
+function estimateMergedContinuationHeightPx(
+  rows: TableRow[],
+  rowIndex: number,
+  rowSpan: number,
+): number {
+  let total = 0;
+  for (let nextIndex = rowIndex + 1; nextIndex < rowIndex + rowSpan && nextIndex < rows.length; nextIndex++) {
+    total += getRowHeightBaselinePx(rows[nextIndex]!);
+  }
+  return total;
 }
 
 // ---------------------------------------------------------------------------
@@ -333,69 +451,36 @@ export function scanTable(
 
   if (cells.length === 0) return null;
 
-  // Group cells into rows
-  const rows: TableRow[] = [];
-  let currentRow: TableCell[] = [];
+  // Group cells into rows, tracking grid-column positions before resolving widths.
+  const scannedRows: Array<{
+    cells: Array<{
+      start: number;
+      end: number;
+      tcPr: WpsTableCellProperties;
+      colIndex: number;
+      gridSpan: number;
+    }>;
+    trPr: WpsTableRowProperties;
+  }> = [];
+  let currentRow: Array<{
+    start: number;
+    end: number;
+    tcPr: WpsTableCellProperties;
+    colIndex: number;
+    gridSpan: number;
+  }> = [];
   let currentTrPr: WpsTableRowProperties = {};
-
-  const gridCols = (cells[0]?.tblPr ?? {}).gridColumnsTwip;
-
-  // Resolve table-level width for percentage cell calculations
-  const tblWidth = (cells[0]?.tblPr ?? {}).width;
-  let resolvedTableWidthPx = 0;
-  if (tblWidth) {
-    if (tblWidth.type === 1 && tblWidth.width > 0) {
-      // dxa (twips)
-      resolvedTableWidthPx = twipsToPixels(tblWidth.width);
-    } else if (tblWidth.type === 2 && tblWidth.width > 0) {
-      // pct (50ths of %) — relative to content area
-      resolvedTableWidthPx = (tblWidth.width / 5000) * (contentWidthPx ?? 0);
-    }
-  }
-  // If no table width, use tblGrid total as reference
-  if (resolvedTableWidthPx <= 0 && gridCols) {
-    let totalTw = 0;
-    for (const tw of gridCols) totalTw += tw;
-    if (totalTw > 0) resolvedTableWidthPx = twipsToPixels(totalTw);
-  }
-
   let colIdx = 0;
   for (const cell of cells) {
-    // Cell width: tcPr.width → tblGrid column → default 100px
-    // WPS width types: 0=auto, 1=dxa(twips), 2=pct (50ths of %), 3=nil
-    let widthPx: number;
-    if (cell.tcPr.width && cell.tcPr.width.type === 1 && cell.tcPr.width.width > 0) {
-      widthPx = twipsToPixels(cell.tcPr.width.width);
-    } else if (cell.tcPr.width && cell.tcPr.width.type === 2 && cell.tcPr.width.width > 0) {
-      // Percentage width: value is in 50ths of percent (5000 = 100%)
-      // Resolve relative to table width if known, otherwise content area width
-      const refWidth = resolvedTableWidthPx > 0 ? resolvedTableWidthPx : (contentWidthPx ?? 100);
-      widthPx = (cell.tcPr.width.width / 5000) * refWidth;
-    } else if (gridCols && colIdx < gridCols.length) {
-      // Use tblGrid column width, accounting for gridSpan
-      const span = cell.tcPr.gridSpan ?? 1;
-      let tw = 0;
-      for (let gi = colIdx; gi < colIdx + span && gi < gridCols.length; gi++) {
-        tw += gridCols[gi]!;
-      }
-      widthPx = tw > 0 ? twipsToPixels(tw) : 100;
-    } else {
-      widthPx = 100;
-    }
-
-    const vertMerge = cell.tcPr.vertMerge ?? 0; // 0=none, 1=restart, 2=continue
+    const span = getCellGridSpan(cell.tcPr);
     currentRow.push({
-      startPos: cell.start,
-      endPos: cell.end,
+      start: cell.start,
+      end: cell.end,
       tcPr: cell.tcPr,
-      widthPx,
-      lines: [],
-      contentHeight: 0,
       colIndex: colIdx,
-      rowSpan: 1,
-      isMergeContinue: vertMerge === 2,
+      gridSpan: span,
     });
-    colIdx++;
+    colIdx += span;
     currentTrPr = cell.trPr;
 
     // Check if this is the last cell in the row
@@ -403,11 +488,9 @@ export function scanTable(
     // '\x07' is just a cell-end marker within the same row
     const endChar = text[cell.end - 1];
     if (endChar === "\r") {
-      rows.push({
+      scannedRows.push({
         cells: currentRow,
         trPr: currentTrPr,
-        heightPx: 0,
-        topPx: 0,
       });
       currentRow = [];
       colIdx = 0;
@@ -416,13 +499,108 @@ export function scanTable(
 
   // Push any remaining cells
   if (currentRow.length > 0) {
-    rows.push({
+    scannedRows.push({
       cells: currentRow,
       trPr: currentTrPr,
-      heightPx: 0,
-      topPx: 0,
     });
   }
+
+  const tblPr = cells[0]?.tblPr ?? {};
+  const cellSpacingPx = tblPr.cellSpacing ? twipsToPixels(tblPr.cellSpacing) : 0;
+  const gridColsPx = (tblPr.gridColumnsTwip ?? []).map((widthTwip) => twipsToPixels(widthTwip));
+  let columnCount = gridColsPx.length;
+  for (const row of scannedRows) {
+    let rowGridCount = 0;
+    for (const cell of row.cells) rowGridCount += cell.gridSpan;
+    if (rowGridCount > columnCount) columnCount = rowGridCount;
+  }
+
+  const columnWidthsPx = new Array<number>(columnCount).fill(0);
+  for (let idx = 0; idx < gridColsPx.length; idx++) {
+    columnWidthsPx[idx] = gridColsPx[idx] ?? 0;
+  }
+
+  const preferredTableWidthPx = resolvePreferredTableWidthPx(
+    tblPr,
+    contentWidthPx,
+    sumNumbers(columnWidthsPx),
+  );
+
+  for (const row of scannedRows) {
+    for (const cell of row.cells) {
+      const preferredCellWidthPx = resolvePreferredCellWidthPx(
+        cell.tcPr,
+        preferredTableWidthPx,
+        sumNumbers(columnWidthsPx) || contentWidthPx || 0,
+      );
+      if (!preferredCellWidthPx || preferredCellWidthPx <= 0) continue;
+
+      const currentWidthPx = sumColumnWidths(columnWidthsPx, cell.colIndex, cell.gridSpan);
+      if (currentWidthPx <= 0) {
+        const widthPerColumnPx = preferredCellWidthPx / cell.gridSpan;
+        for (let idx = cell.colIndex; idx < cell.colIndex + cell.gridSpan && idx < columnWidthsPx.length; idx++) {
+          columnWidthsPx[idx] = Math.max(columnWidthsPx[idx] ?? 0, widthPerColumnPx);
+        }
+        continue;
+      }
+
+      const shouldScaleRange = gridColsPx.length === 0 || preferredCellWidthPx > currentWidthPx;
+      if (!shouldScaleRange) continue;
+
+      const scale = preferredCellWidthPx / currentWidthPx;
+      for (let idx = cell.colIndex; idx < cell.colIndex + cell.gridSpan && idx < columnWidthsPx.length; idx++) {
+        columnWidthsPx[idx] = (columnWidthsPx[idx] ?? 0) * scale;
+      }
+    }
+  }
+
+  const zeroColumnIndices = columnWidthsPx.reduce<number[]>((acc, widthPx, idx) => {
+    if (widthPx <= 0) acc.push(idx);
+    return acc;
+  }, []);
+  if (zeroColumnIndices.length > 0) {
+    const knownWidthPx = sumNumbers(columnWidthsPx);
+    const remainingWidthPx = preferredTableWidthPx > knownWidthPx
+      ? preferredTableWidthPx - knownWidthPx
+      : 0;
+    const fillWidthPx = remainingWidthPx > 0
+      ? remainingWidthPx / zeroColumnIndices.length
+      : (knownWidthPx > 0 ? knownWidthPx / (columnCount - zeroColumnIndices.length || 1) : 100);
+    for (const idx of zeroColumnIndices) {
+      columnWidthsPx[idx] = fillWidthPx;
+    }
+  }
+
+  const totalColumnWidthPx = sumNumbers(columnWidthsPx);
+  if (preferredTableWidthPx > 0 && totalColumnWidthPx > 0 && Math.abs(preferredTableWidthPx - totalColumnWidthPx) > 0.01) {
+    const scale = preferredTableWidthPx / totalColumnWidthPx;
+    for (let idx = 0; idx < columnWidthsPx.length; idx++) {
+      columnWidthsPx[idx] = (columnWidthsPx[idx] ?? 0) * scale;
+    }
+  }
+
+  const rows: TableRow[] = scannedRows.map((row) => ({
+    cells: row.cells.map((cell) => {
+      const vertMerge = cell.tcPr.vertMerge ?? 0;
+      const widthPx = sumColumnWidths(columnWidthsPx, cell.colIndex, cell.gridSpan)
+        + cellSpacingPx * Math.max(0, cell.gridSpan - 1);
+      return {
+        startPos: cell.start,
+        endPos: cell.end,
+        tcPr: cell.tcPr,
+        widthPx: widthPx > 0 ? widthPx : 100,
+        lines: [],
+        contentHeight: 0,
+        colIndex: cell.colIndex,
+        gridSpan: cell.gridSpan,
+        rowSpan: 1,
+        isMergeContinue: vertMerge === 2,
+      };
+    }),
+    trPr: row.trPr,
+    heightPx: 0,
+    topPx: 0,
+  }));
 
   // Resolve vertical merge spans: count how many rows each restart cell spans
   for (let ri = 0; ri < rows.length; ri++) {
@@ -430,7 +608,10 @@ export function scanTable(
       if (cell.tcPr.vertMerge === 1) { // restart
         let span = 1;
         for (let nextRi = ri + 1; nextRi < rows.length; nextRi++) {
-          const nextCell = rows[nextRi]!.cells.find(c => c.colIndex === cell.colIndex);
+          const nextCell = rows[nextRi]!.cells.find((candidate) =>
+            candidate.colIndex === cell.colIndex &&
+            candidate.gridSpan === cell.gridSpan,
+          );
           if (nextCell && nextCell.tcPr.vertMerge === 2) {
             span++;
           } else {
@@ -442,18 +623,11 @@ export function scanTable(
     }
   }
 
-  const tblPr = cells[0]?.tblPr ?? {};
   const lastCell = cells[cells.length - 1];
   const tableEndPos = lastCell ? lastCell.end : startPos;
 
   // Calculate total width and left offset
-  const cellSpacingPx = tblPr.cellSpacing ? twipsToPixels(tblPr.cellSpacing) : 0;
-  let totalWidthPx = cellSpacingPx;  // left edge spacing
-  if (rows[0]) {
-    for (const cell of rows[0].cells) {
-      totalWidthPx += cell.widthPx + cellSpacingPx;
-    }
-  }
+  const totalWidthPx = sumNumbers(columnWidthsPx) + cellSpacingPx * (columnWidthsPx.length + 1);
 
   const indentPx = tblPr.indent ? twipsToPixels(tblPr.indent) : 0;
 
@@ -464,6 +638,7 @@ export function scanTable(
     endPos: tableEndPos,
     totalWidthPx,
     leftOffsetPx: indentPx,
+    columnWidthsPx,
   };
 }
 
@@ -514,8 +689,8 @@ function layoutCellContent(
   cellTopPx: number,
   cellWidthPx: number,
 ): number {
-  const padTop = twipsToPixels(cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? 0);
-  const padBottom = twipsToPixels(cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? 0);
+  const { top: padTop, bottom: padBottom } = getCellPaddingPx(table, cell);
+  const availableWidthPx = Math.max(1, cellWidthPx);
 
   cell.lines = [];
   cell.contentHeight = 0;
@@ -580,7 +755,7 @@ function layoutCellContent(
 
       const papx = resolver.resolvePapx(segPos);
       const result = lineBreaker.breakLine(
-        segPos, seg.endPos, cellWidthPx,
+        segPos, seg.endPos, availableWidthPx,
         cellTopPx + cellY, cellLeftPx,
         isFirstLine, papx,
       );
@@ -634,6 +809,7 @@ export function layoutTableRow(
   measurer: FontMeasurer,
   tableLeft: number,
   currentY: number,     // absolute Y position for this row
+  rowIndex = table.rows.indexOf(row),
 ): void {
   const hasTransposed = row.cells.some(c => !c.isMergeContinue && isTransposedCell(c.tcPr));
 
@@ -653,27 +829,22 @@ export function layoutTableRow(
       continue;
     }
 
-    const padLeft = twipsToPixels(cell.tcPr.marginLeft ?? table.tblPr.cellMarginLeft ?? 108);
-    const padRight = twipsToPixels(cell.tcPr.marginRight ?? table.tblPr.cellMarginRight ?? 108);
+    const { left: padLeft, right: padRight } = getCellPaddingPx(table, cell);
     const cellLeft = colX + padLeft;
-    const cellWidth = cell.widthPx - padLeft - padRight;
+    const cellWidth = Math.max(1, cell.widthPx - padLeft - padRight);
 
     const h = layoutCellContent(cell, table, doc, resolver, measurer, cellLeft, currentY + cellSpacingPx, cellWidth);
-    if (h > maxRowHeight) maxRowHeight = h;
+    let rowHeightContribution = h;
+    if (cell.rowSpan > 1) {
+      const continuationHeightPx = estimateMergedContinuationHeightPx(table.rows, rowIndex, cell.rowSpan);
+      rowHeightContribution = Math.max(0, h - continuationHeightPx);
+    }
+    if (rowHeightContribution > maxRowHeight) maxRowHeight = rowHeightContribution;
     colX += cell.widthPx + cellSpacingPx;
   }
 
   // Apply specified row height constraints (preliminary for transposed cells)
-  let rowHeight = maxRowHeight;
-  if (row.trPr.height) {
-    const specHeight = twipsToPixels(row.trPr.height.val);
-    if (row.trPr.height.hRule === "exact") {
-      rowHeight = specHeight;
-    } else if (row.trPr.height.hRule === "atLeast") {
-      rowHeight = Math.max(rowHeight, specHeight);
-    }
-  }
-  if (rowHeight < 20) rowHeight = 20; // minimum height for transposed cells
+  let rowHeight = applyRowHeightRule(row, maxRowHeight);
 
   // Pass 2: layout transposed cells using rowHeight as available text width
   if (hasTransposed) {
@@ -686,13 +857,11 @@ export function layoutTableRow(
         continue;
       }
 
-      const padLeft = twipsToPixels(cell.tcPr.marginLeft ?? table.tblPr.cellMarginLeft ?? 108);
-      const padTop = twipsToPixels(cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? 0);
-      const padBottom = twipsToPixels(cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? 0);
+      const { left: padLeft, top: padTop, bottom: padBottom } = getCellPaddingPx(table, cell);
 
       // For transposed cells: text width = row height, line stacking space = cell width
       // Layout at LOCAL coordinates (0, 0) so SVG transform can place them
-      const textWidth = rowHeight - padTop - padBottom;
+      const textWidth = Math.max(1, rowHeight - padTop - padBottom);
       layoutCellContent(cell, table, doc, resolver, measurer, padLeft, padTop, textWidth);
 
       // The cell's "height need" in physical space = longest line width (what becomes vertical extent)
@@ -723,14 +892,7 @@ export function layoutTableRow(
     }
 
     // Recalculate row height with transposed cells
-    if (row.trPr.height) {
-      const specHeight = twipsToPixels(row.trPr.height.val);
-      if (row.trPr.height.hRule === "exact") {
-        rowHeight = specHeight;
-      } else if (row.trPr.height.hRule === "atLeast") {
-        rowHeight = Math.max(rowHeight, specHeight);
-      }
-    }
+    rowHeight = applyRowHeightRule(row, rowHeight);
 
     // Update cellTransform.cellH with final row height
     for (const cell of row.cells) {
@@ -747,10 +909,14 @@ export function layoutTableRow(
 
   // Apply cell vertical alignment (non-transposed cells only)
   for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
     if (isTransposedCell(cell.tcPr)) continue;
     const vertAlign = cell.tcPr.vertAlign ?? 0;
-    if (vertAlign > 0 && cell.contentHeight < rowHeight) {
-      const gap = rowHeight - cell.contentHeight;
+    const availableHeight = cell.rowSpan > 1
+      ? getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2
+      : rowHeight;
+    if (vertAlign > 0 && cell.contentHeight < availableHeight) {
+      const gap = availableHeight - cell.contentHeight;
       const offset = vertAlign === 1 ? gap / 2 : gap;
       for (const line of cell.lines) {
         line.rect.top += offset;

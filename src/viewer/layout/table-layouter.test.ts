@@ -1,0 +1,373 @@
+import { expect, test } from "bun:test";
+
+import { createNodeZipReader } from "../../ooxml/opc/node-zip-reader";
+import { importDocxFromZip } from "../../ooxml/import/document-importer";
+import { convertDocumentIRToWps } from "../../ooxml/wps/convert";
+import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
+import { createLayoutDocument, type LayoutDocument } from "../document/layout-document";
+import { PropertyResolver } from "../document/property-resolver";
+import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
+import { twipsToPixels, type FontMeasurer, type ResolvedFont } from "../types";
+import { getTableLeft, layoutTableRow, scanTable } from "./table-layouter";
+
+import type { Table } from "./table-layouter";
+import type {
+  WpsTableCellProperties,
+  WpsTableProperties,
+  WpsTableRowProperties,
+} from "../../ooxml/wps/table-mapper";
+import type {
+  PropertyResolver as PropertyResolverType,
+  ResolvedChpx,
+  ResolvedPapx,
+} from "../document/property-resolver";
+
+const SAMPLE_DOCX = "corpus/phase1/corpus-edu-003-sysu-document-processing-form.docx";
+
+let samplePromise: Promise<{ doc: LayoutDocument; table: Table; tableLeft: number; startY: number }> | null = null;
+
+const TEST_FONT: ResolvedFont = {
+  family: "Test Serif",
+  sizePx: 8,
+  bold: false,
+  italic: false,
+};
+
+const TEST_CHPX: ResolvedChpx = {
+  font: TEST_FONT,
+  color: "#000000",
+  underline: false,
+  underlineType: 0,
+  underlineColor: undefined,
+  strike: false,
+  doubleStrike: false,
+  vanish: false,
+  caps: false,
+  smallCaps: false,
+  scriptPos: 0,
+  spacing: 0,
+  characterScale: 100,
+  position: 0,
+  emphasisType: 0,
+  eastAsiaLanguage: "zh-CN",
+  highlightColor: undefined,
+  shadingColor: undefined,
+  shadingTexture: undefined,
+  shadingBackColor: undefined,
+  shadow: false,
+  outLine: false,
+  emboss: false,
+  imprint: false,
+  revisionType: null,
+  revisionAuthor: null,
+  borderType: 0,
+  borderColor: null,
+  borderSize: 0,
+  combine: false,
+  combineBrackets: 0,
+};
+
+const TEST_PAPX: ResolvedPapx = {
+  alignMode: 0,
+  paraMarginBefore: 0,
+  paraMarginAfter: 0,
+  paraMarginBeforeAuto: false,
+  paraMarginAfterAuto: false,
+  lineSpacing: undefined,
+  leftIndent: 0,
+  rightIndent: 0,
+  firstLineIndent: 0,
+  keepNext: false,
+  keepLines: false,
+  pageBreakBefore: false,
+  widowControl: true,
+  contextualSpacing: false,
+  baseStyleId: undefined,
+  borderTop: null,
+  borderBottom: null,
+  borderLeft: null,
+  borderRight: null,
+  borderBetween: null,
+  shadingFillColor: undefined,
+  shadingTexture: undefined,
+  shadingBackColor: undefined,
+  topLinePunct: false,
+  dropCap: null,
+  autoSpaceDE: false,
+  autoSpaceDn: false,
+  kinsoku: true,
+  overflowPunct: true,
+  wordWrap: false,
+  textAlign: 0,
+  paraLineUnitMarginBefore: 0,
+  paraLineUnitMarginAfter: 0,
+  bidi: false,
+};
+
+function createStubMeasurer(): FontMeasurer {
+  return {
+    measureChar() {
+      return 6;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 6,
+        descent: 2,
+      };
+    },
+  };
+}
+
+function createStubResolver(): PropertyResolverType {
+  return {
+    autoColorContext: {
+      outerShadingColor: undefined,
+      outerShadingFillColor: undefined,
+      outerShadingTexture: undefined,
+    },
+    resolveChpx() {
+      return TEST_CHPX;
+    },
+    resolvePapx() {
+      return TEST_PAPX;
+    },
+  } as unknown as PropertyResolverType;
+}
+
+function createStubLayoutDocument(text: string): LayoutDocument {
+  return {
+    text,
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getChpxAt() {
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+}
+
+function createStubTableDocument(
+  rows: Array<Array<{ text: string; tcPr?: WpsTableCellProperties; trPr?: WpsTableRowProperties }>>,
+  tblPr: WpsTableProperties,
+): LayoutDocument {
+  let text = "";
+  const marks: Array<{
+    start: number;
+    end: number;
+    tableRow: {
+      tblPr: WpsTableProperties;
+      trPr: WpsTableRowProperties;
+      tcPr: WpsTableCellProperties;
+      isCellEnd: true;
+    };
+  }> = [];
+
+  for (const row of rows) {
+    for (let cellIndex = 0; cellIndex < row.length; cellIndex++) {
+      const cell = row[cellIndex]!;
+      const start = text.length;
+      const endMark = cellIndex === row.length - 1 ? "\r" : "\x07";
+      text += cell.text + endMark;
+      const end = text.length;
+      marks.push({
+        start,
+        end,
+        tableRow: {
+          tblPr,
+          trPr: cell.trPr ?? {},
+          tcPr: cell.tcPr ?? {},
+          isCellEnd: true,
+        },
+      });
+    }
+  }
+
+  return {
+    text,
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getChpxAt() {
+      return {};
+    },
+    getPapxAt(pos: number) {
+      const mark = marks.find((entry) => pos >= entry.start && pos < entry.end);
+      return mark ? { tableRow: mark.tableRow } : {};
+    },
+  } as unknown as LayoutDocument;
+}
+
+async function loadSampleTable() {
+  if (!samplePromise) {
+    samplePromise = (async () => {
+      const xmlParser = await createXmldomXmlParser();
+      const reader = createNodeZipReader(SAMPLE_DOCX);
+      const imported = await importDocxFromZip(reader, { xmlParser });
+      const { wpsOutput } = convertDocumentIRToWps(imported.document);
+      const doc = createLayoutDocument(wpsOutput);
+
+      let startPos = -1;
+      for (let pos = 0; pos < doc.text.length; pos++) {
+        if (doc.getPapxAt(pos).tableRow) {
+          startPos = pos;
+          break;
+        }
+      }
+
+      if (startPos < 0) {
+        throw new Error("Sample document does not contain a table.");
+      }
+
+      const section = doc.getSectionGeometry(0);
+      const table = scanTable(doc, startPos, doc.getMainTextEnd(), twipsToPixels(section.contentWidth));
+      if (!table) {
+        throw new Error("Failed to scan the sample table.");
+      }
+
+      return {
+        doc,
+        table,
+        tableLeft: getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth)),
+        startY: twipsToPixels(section.marginTop),
+      };
+    })();
+  }
+
+  const loaded = await samplePromise;
+  const clonedTable = structuredClone(loaded.table);
+  return {
+    doc: loaded.doc,
+    table: clonedTable,
+    tableLeft: loaded.tableLeft,
+    startY: loaded.startY,
+  };
+}
+
+test("scanTable advances column indices by each cell's gridSpan", async () => {
+  const { table } = await loadSampleTable();
+
+  expect(table.rows[0]?.cells.map((cell) => cell.colIndex)).toEqual([0, 2]);
+  expect(table.rows[1]?.cells.map((cell) => cell.colIndex)).toEqual([0, 2]);
+  expect(table.rows[2]?.cells.map((cell) => cell.colIndex)).toEqual([0, 1, 3, 4]);
+});
+
+test("scanTable scales tblGrid widths to tblW and preserves spanned cell spacing", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+      ],
+      [
+        { text: "AB", tcPr: { gridSpan: 2 } },
+      ],
+    ],
+    {
+      width: { type: 1, width: 7200 },
+      gridColumnsTwip: [2400, 2400],
+      cellSpacing: 120,
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 0);
+
+  expect(table).not.toBeNull();
+  expect(table?.columnWidthsPx[0]).toBeCloseTo(240, 4);
+  expect(table?.columnWidthsPx[1]).toBeCloseTo(240, 4);
+  expect(table?.rows[0]?.cells[0]?.widthPx).toBeCloseTo(240, 4);
+  expect(table?.rows[0]?.cells[1]?.widthPx).toBeCloseTo(240, 4);
+  expect(table?.rows[1]?.cells[0]?.widthPx).toBeCloseTo(488, 4);
+  expect(table?.totalWidthPx).toBeCloseTo(504, 4);
+});
+
+test("layoutTableRow keeps exact and atLeast row heights below the old 20px floor", () => {
+  const doc = createStubLayoutDocument("A\r");
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  const exactRow: Table["rows"][number] = {
+    cells: [{
+      startPos: 0,
+      endPos: 2,
+      tcPr: {},
+      widthPx: 80,
+      lines: [],
+      contentHeight: 0,
+      colIndex: 0,
+      gridSpan: 1,
+      rowSpan: 1,
+      isMergeContinue: false,
+    }],
+    trPr: { height: { val: 120, hRule: "exact" } },
+    heightPx: 0,
+    topPx: 0,
+  };
+  const exactTable: Table = {
+    tblPr: {},
+    rows: [exactRow],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  layoutTableRow(exactRow, exactTable, doc, resolver, measurer, 0, 0, 0);
+  expect(exactRow.heightPx).toBeCloseTo(twipsToPixels(120), 4);
+
+  const atLeastRow: Table["rows"][number] = {
+    cells: [{
+      startPos: 0,
+      endPos: 2,
+      tcPr: {},
+      widthPx: 80,
+      lines: [],
+      contentHeight: 0,
+      colIndex: 0,
+      gridSpan: 1,
+      rowSpan: 1,
+      isMergeContinue: false,
+    }],
+    trPr: { height: { val: 180, hRule: "atLeast" } },
+    heightPx: 0,
+    topPx: 0,
+  };
+  const atLeastTable: Table = {
+    tblPr: {},
+    rows: [atLeastRow],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  layoutTableRow(atLeastRow, atLeastTable, doc, resolver, measurer, 0, 0, 0);
+  expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
+});
+
+test("layoutTableRow keeps vertically merged content within the full rowspan region", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = new EstimationFontMeasurer();
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const mergedRow = table.rows[3]!;
+  const mergedCell = mergedRow.cells[0]!;
+  const lastMergedLine = mergedCell.lines[mergedCell.lines.length - 1]!;
+  const mergedRegionBottom = table.rows[5]!.topPx + table.rows[5]!.heightPx;
+
+  expect(mergedCell.rowSpan).toBe(3);
+  expect(mergedCell.contentHeight).toBeLessThanOrEqual(mergedRegionBottom - mergedRow.topPx);
+  expect(lastMergedLine.rect.top + lastMergedLine.rect.height).toBeLessThanOrEqual(mergedRegionBottom);
+});
