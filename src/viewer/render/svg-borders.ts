@@ -25,8 +25,10 @@ import { generateShadingPatternSvg } from "../../ooxml/wps/shading-texture";
  */
 export function renderBordersToString(parts: string[], line: LayoutLine): void {
   const { rect } = line;
-  const lineTop = rect.top - (line.isParaFirst ? line.beforeSpace : 0);
-  const lineBottom = rect.top + rect.height + (line.isParaLast ? line.afterSpace : 0);
+  const beforeSpace = line.isParaFirst ? line.beforeSpace : 0;
+  const afterSpace = line.isParaLast ? line.afterSpace : 0;
+  const borderAndShadingTop = rect.top - (line.borderTop ? 0 : beforeSpace);
+  const borderAndShadingBottom = rect.top + rect.height + (line.borderBottom ? 0 : afterSpace);
 
   // WPS borderAndShdRect (app-ready-common line 68404): extends border/shading rect
   // to cover full paragraph width when first-line indent is set.
@@ -50,7 +52,7 @@ export function renderBordersToString(parts: string[], line: LayoutLine): void {
     const shdExt = hasBorder ? 5.5 : 0;
     const shdLeft = bsrLeft - shdExt;
     const shdWidth = bsrWidth + shdExt * 2;
-    const shdBottom = lineBottom + 1; // WPS: d.bottom += 1
+    const shdBottom = borderAndShadingBottom + 1; // WPS: d.bottom += 1
 
     if (line.shadingPattern) {
       const pat = generateShadingPatternSvg(
@@ -61,15 +63,15 @@ export function renderBordersToString(parts: string[], line: LayoutLine): void {
       if (pat) {
         parts.push(`<defs>${pat.defsSvg}</defs>`);
         parts.push(
-          `<rect x="${shdLeft.toFixed(2)}" y="${lineTop.toFixed(2)}" ` +
-          `width="${shdWidth.toFixed(2)}" height="${(shdBottom - lineTop).toFixed(2)}" ` +
+          `<rect x="${shdLeft.toFixed(2)}" y="${borderAndShadingTop.toFixed(2)}" ` +
+          `width="${shdWidth.toFixed(2)}" height="${(shdBottom - borderAndShadingTop).toFixed(2)}" ` +
           `fill="url(#${pat.patternId})"/>`,
         );
       }
     } else if (line.shadingColor) {
       parts.push(
-        `<rect x="${shdLeft.toFixed(2)}" y="${lineTop.toFixed(2)}" ` +
-        `width="${shdWidth.toFixed(2)}" height="${(shdBottom - lineTop).toFixed(2)}" ` +
+        `<rect x="${shdLeft.toFixed(2)}" y="${borderAndShadingTop.toFixed(2)}" ` +
+        `width="${shdWidth.toFixed(2)}" height="${(shdBottom - borderAndShadingTop).toFixed(2)}" ` +
         `fill="${line.shadingColor}"/>`,
       );
     }
@@ -77,26 +79,26 @@ export function renderBordersToString(parts: string[], line: LayoutLine): void {
 
   // Top border (first line of paragraph)
   if (line.borderTop) {
-    const y = lineTop - line.borderTop.spacePx;
+    const y = borderAndShadingTop - line.borderTop.spacePx;
     renderHorizontalBorder(parts, line.borderTop, bsrLeft, bsrLeft + bsrWidth, y);
   }
 
   // Bottom border (last line of paragraph)
   if (line.borderBottom) {
-    const y = lineBottom + line.borderBottom.spacePx;
+    const y = borderAndShadingBottom + line.borderBottom.spacePx;
     renderHorizontalBorder(parts, line.borderBottom, bsrLeft, bsrLeft + bsrWidth, y);
   }
 
   // Left border
   if (line.borderLeft) {
     const x = bsrLeft - line.borderLeft.spacePx - line.borderLeft.widthPx;
-    renderVerticalBorder(parts, line.borderLeft, x, lineTop, lineBottom);
+    renderVerticalBorder(parts, line.borderLeft, x, borderAndShadingTop, borderAndShadingBottom);
   }
 
   // Right border
   if (line.borderRight) {
     const x = bsrLeft + bsrWidth + line.borderRight.spacePx;
-    renderVerticalBorder(parts, line.borderRight, x, lineTop, lineBottom);
+    renderVerticalBorder(parts, line.borderRight, x, borderAndShadingTop, borderAndShadingBottom);
   }
 }
 

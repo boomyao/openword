@@ -65,8 +65,17 @@ function justifyLine(line: LayoutLine, extraSpace: number): void {
   if (lastVisibleIdx <= 0) return;
 
   let gapIndices: number[] = [];
+  let sawNonLeadingSpace = false;
   for (let i = 0; i <= lastVisibleIdx; i++) {
     const glyph = glyphs[i]!;
+
+    // WPS skips leading space groups during the adjustify survey.
+    if (!sawNonLeadingSpace && glyph.char === " ") {
+      continue;
+    }
+    if (glyph.char !== " ") {
+      sawNonLeadingSpace = true;
+    }
 
     // WPS adjustify survey resets earlier gap points once a tab group is hit.
     if (glyph.char === "\t") {

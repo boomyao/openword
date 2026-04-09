@@ -398,6 +398,25 @@ test("renderPageToString renders paragraph shading and borders behind text", () 
   expect(svg).toContain('stroke="#336699"');
 });
 
+test("renderPageToString uses the line box edges for top and bottom paragraph borders", () => {
+  const line = createLine();
+  line.rect.top = 20;
+  line.beforeSpace = 8;
+  line.afterSpace = 6;
+  line.shadingColor = "#ffeeaa";
+  line.borderTop = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+  line.borderBottom = { style: 1, widthPx: 1, color: "#336699", spacePx: 0 };
+
+  const svg = renderPageToString({
+    ...createPage(),
+    lines: [line],
+  });
+
+  expect(svg).toContain('<rect x="-5.50" y="20.00" width="131.00" height="21.00" fill="#ffeeaa"/>');
+  expect(svg).toContain('<line x1="0.00" y1="20.00" x2="120.00" y2="20.00" stroke="#336699"');
+  expect(svg).toContain('<line x1="0.00" y1="40.00" x2="120.00" y2="40.00" stroke="#336699"');
+});
+
 test("renderPageToString uses WPS absolute linear gradient vectors for shape fills", () => {
   const svg = renderPageToString({
     pageIndex: 0,

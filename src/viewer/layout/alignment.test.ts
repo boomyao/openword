@@ -108,6 +108,65 @@ test("justify leaves Latin-only runs untouched when no adjustify boundary exists
   expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 20]);
 });
 
+test("justify skips leading spaces before the first visible content", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 4 },
+    rect: { left: 0, top: 0, width: 50, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: " ", x: 0, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "A", x: 5, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: " ", x: 15, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 3, char: "中", x: 20, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toEqual([{ idx: 2, dx: 20 }]);
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 5, 15, 40]);
+});
+
+test("justify keeps mixed-script slots at CJK boundaries and word spaces", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 6 },
+    rect: { left: 0, top: 0, width: 75, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "A", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: " ", x: 20, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 3, char: "B", x: 25, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 4, char: "中", x: 35, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 5, char: "文", x: 45, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toEqual([
+    { idx: 0, dx: 5 },
+    { idx: 2, dx: 5 },
+    { idx: 3, dx: 5 },
+    { idx: 4, dx: 5 },
+  ]);
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 15, 25, 35, 50, 65]);
+});
+
 test("applyAlignment swaps left and right alignment for RTL paragraphs", () => {
   const rtlLeftAligned = createLine(0);
   rtlLeftAligned.isRTL = true;

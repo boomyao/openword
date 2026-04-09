@@ -627,9 +627,11 @@ test("layoutTableRow applies center and bottom cell vertical alignment", () => {
 
   const centerCell = table.rows[0]!.cells[0]!;
   const bottomCell = table.rows[0]!.cells[1]!;
-  expect(centerCell.lines[0]!.rect.top).toBeGreaterThan(0);
+  const remainingGap = table.rows[0]!.heightPx - centerCell.contentHeight;
+
+  expect(centerCell.contentHeight).toBeCloseTo(bottomCell.contentHeight, 4);
+  expect(bottomCell.lines[0]!.rect.top - centerCell.lines[0]!.rect.top).toBeCloseTo(remainingGap / 2, 4);
   expect(bottomCell.lines[0]!.rect.top).toBeGreaterThan(centerCell.lines[0]!.rect.top);
-  expect(centerCell.lines[0]!.rect.top).toBeCloseTo(bottomCell.lines[0]!.rect.top / 2, 0);
 });
 
 test("layoutTableRow keeps outer paragraphs around a nested table after cloning the outer table props", () => {

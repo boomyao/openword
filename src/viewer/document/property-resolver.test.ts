@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 
+import { createDocumentIR } from "../../ooxml/import/doc-factory";
+import { convertDocumentIRToWps } from "../../ooxml/wps/convert";
 import { PropertyResolver } from "./property-resolver";
+import { createLayoutDocument } from "./layout-document";
 
 test("resolvePapx defaults missing line spacing to WPS single-spacing", () => {
   const resolver = new PropertyResolver({
@@ -117,6 +120,45 @@ test("resolveChpx preserves shading pattern back and fill colors", () => {
     fill: "#abcdef",
   });
   expect(chpx.shadingBackColor).toBe("#112233");
+});
+
+test("resolveChpx applies hyperlink styling to internal bookmark hyperlink results", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [{
+      sectionIndex: 0,
+      properties: {
+        headerReferences: [],
+        footerReferences: [],
+      },
+      blocks: [{
+        kind: "paragraph",
+        text: "Entry",
+        runs: [
+          { kind: "run", text: "Entry", hyperlink: { anchor: "_Toc12345" } },
+        ],
+        properties: {},
+        bookmarks: [],
+        bookmarkEndIds: [],
+        commentIds: [],
+        footnoteIds: [],
+        endnoteIds: [],
+      }],
+    }],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const resolver = new PropertyResolver(layoutDoc);
+  const visiblePos = layoutDoc.text.indexOf("E");
+
+  expect(layoutDoc.rangeClasses.field[0]?.instruction).toContain('HYPERLINK \\l "_Toc12345"');
+  expect(layoutDoc.isInHyperlinkResult(visiblePos)).toBe(true);
+
+  const chpx = resolver.resolveChpx(visiblePos);
+  expect(chpx.color).toBe("#0563C1");
+  expect(chpx.underline).toBe(true);
+  expect(chpx.underlineType).toBe(1);
 });
 
 test("resolvePapx folds negative hanging indent into the absolute left indent like WPS getBeforeIndent", () => {
