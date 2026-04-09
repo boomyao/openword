@@ -83,6 +83,35 @@ test("justify resets earlier adjustify gaps after a tab stop", () => {
   expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 20, 25, 45]);
 });
 
+test("justify clears pre-tab space slots once a later tab segment is surveyed", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 7 },
+    rect: { left: 0, top: 0, width: 76, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "中", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: " ", x: 10, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "文", x: 15, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 3, char: "\t", x: 25, width: 6, font: TEST_FONT, color: "#000" },
+      { position: 4, char: "A", x: 31, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 5, char: " ", x: 41, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 6, char: "中", x: 46, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toEqual([{ idx: 5, dx: 20 }]);
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 15, 25, 31, 41, 66]);
+});
+
 test("justify leaves Latin-only runs untouched when no adjustify boundary exists", () => {
   const line: LayoutLine = {
     range: { begin: 0, end: 3 },

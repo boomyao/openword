@@ -397,7 +397,7 @@ test("renderPageToString encodes watermark tiles as embedded SVG images", () => 
   expect(svg).toContain('xlink:href="data:image/svg+xml;base64,');
 });
 
-test("renderPageToString clips textbox text to the inner textbox rect", () => {
+test("renderPageToString clips textbox text to the inner textbox rect with a clipPath", () => {
   const svg = renderPageToString({
     pageIndex: 0,
     sectionIndex: 0,
@@ -435,8 +435,10 @@ test("renderPageToString clips textbox text to the inner textbox rect", () => {
     }],
   });
 
-  expect(svg).toContain('<svg x="18.00" y="24.00" width="54.00" height="28.00" overflow="hidden">');
-  expect(svg).not.toContain('<svg x="10.00" y="12.00" width="80.00" height="60.00" overflow="hidden">');
+  expect(svg).toContain('<clipPath id="textbox-clip-0" clipPathUnits="userSpaceOnUse">');
+  expect(svg).toContain('<rect x="18.00" y="24.00" width="54.00" height="28.00"/>');
+  expect(svg).toContain('<g clip-path="url(#textbox-clip-0)">');
+  expect(svg).not.toContain('overflow="hidden"><g transform="translate(-18.00, -24.00)">');
 });
 
 test("renderPageToString skips fallback rectangles for text-effect preset shapes", () => {
@@ -476,7 +478,7 @@ test("renderPageToString skips fallback rectangles for text-effect preset shapes
     }],
   });
 
-  expect(svg).not.toContain('<rect x="10.00" y="12.00" width="80.00" height="60.00"');
+  expect(svg).not.toContain('<rect x="10.00" y="12.00" width="80.00" height="60.00" fill="#ffcc00"');
   expect(svg).toContain(">文</text>");
 });
 

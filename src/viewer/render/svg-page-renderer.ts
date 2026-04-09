@@ -274,8 +274,8 @@ export function renderPageToString(page: LayoutPage): string {
     }
   }
   if (page.floatingShapes) {
-    for (const shape of page.floatingShapes) {
-      if (shape.behindText) renderFloatingShapeToString(parts, shape);
+    for (const [shapeIndex, shape] of page.floatingShapes.entries()) {
+      if (shape.behindText) renderFloatingShapeToString(parts, shape, shapeIndex);
     }
   }
 
@@ -358,8 +358,8 @@ export function renderPageToString(page: LayoutPage): string {
     }
   }
   if (page.floatingShapes) {
-    for (const shape of page.floatingShapes) {
-      if (!shape.behindText) renderFloatingShapeToString(parts, shape);
+    for (const [shapeIndex, shape] of page.floatingShapes.entries()) {
+      if (!shape.behindText) renderFloatingShapeToString(parts, shape, shapeIndex);
     }
   }
 
@@ -1163,7 +1163,7 @@ function buildArrowPoints(type: string, lengthPx: number, widthPx: number): stri
  * Render a non-image floating shape as SVG <rect>.
  * WPS renders basic shapes (rectangles, etc.) with fill and stroke.
  */
-function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape): void {
+function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape, shapeIndex: number): void {
   const transform = buildFlipRotateMatrixTransform(
     shape.x,
     shape.y,
@@ -1582,12 +1582,17 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
       width: shape.width,
       height: shape.height,
     };
-    parts.push(`<svg x="${textRect.x.toFixed(2)}" y="${textRect.y.toFixed(2)}" width="${textRect.width.toFixed(2)}" height="${textRect.height.toFixed(2)}" overflow="hidden">`);
-    parts.push(`<g transform="translate(${(-textRect.x).toFixed(2)}, ${(-textRect.y).toFixed(2)})">`);
+    const clipId = `textbox-clip-${shapeIndex}`;
+    parts.push(
+      `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
+      `<rect x="${textRect.x.toFixed(2)}" y="${textRect.y.toFixed(2)}" width="${textRect.width.toFixed(2)}" height="${textRect.height.toFixed(2)}"/>` +
+      `</clipPath></defs>`,
+    );
+    parts.push(`<g clip-path="url(#${clipId})">`);
     for (const line of shape.textLines) {
       renderLineToString(parts, line);
     }
-    parts.push(`</g></svg>`);
+    parts.push(`</g>`);
   }
 
   if (shadowFilterId) parts.push(`</g>`);
