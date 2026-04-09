@@ -68,11 +68,14 @@ const TAIL_COMPRESS_PUNC = new Set([
 const PARA_MARK = "\r";
 const TAB = "\t";
 const SPACE = " ";
+const FULL_WIDTH_SPACE = "\u3000";
 const FIELD_BEGIN = "\x13";
 const FIELD_SEP = "\x14";
 const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
+
+type CompressionTier = 0 | 1 | 2 | -1;
 
 function isWordSeparator(code: number): boolean {
   if (code === 0x20 || code === 0x09 || code === 0x0D || code === 0x0A) return true;
@@ -92,6 +95,39 @@ function isCJKChar(code: number): boolean {
     (code >= 0xFF00 && code <= 0xFFEF) ||
     (code >= 0x3000 && code <= 0x303F)
   );
+}
+
+function getAutoSpaceCharType(char: string, code: number): 0 | 1 | 2 | 3 {
+  if (
+    HEAD_PUNC.has(char)
+    || TAIL_PUNC.has(char)
+    || HEAD_COMPRESS_PUNC.has(char)
+    || TAIL_COMPRESS_PUNC.has(char)
+    || isWordSeparator(code)
+  ) {
+    return 0;
+  }
+  if (code >= 0x30 && code <= 0x39) return 3;
+  if ((code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A)) return 2;
+  if (isCJKChar(code)) return 1;
+  return 0;
+}
+
+function getCompressionTier(char: string): CompressionTier {
+  if (char === TAB) return -1;
+  if (char === SPACE || char === FULL_WIDTH_SPACE) return 0;
+  if (HEAD_COMPRESS_PUNC.has(char) || TAIL_COMPRESS_PUNC.has(char)) return 1;
+  return 2;
+}
+
+function getCompressionCapacity(char: string, width: number, minWidth: number): { tier: CompressionTier; capacity: number } {
+  const tier = getCompressionTier(char);
+  const baseCapacity = Math.max(0, width - minWidth);
+  if (tier < 0 || baseCapacity <= 0) return { tier, capacity: 0 };
+  return {
+    tier,
+    capacity: tier === 2 ? baseCapacity * 0.5 : baseCapacity,
+  };
 }
 
 /**
@@ -232,6 +268,7 @@ export class LineBreaker {
     // Track original (uncompressed) widths to prevent compounding compression.
     // WPS minWidth ensures glyphs never compress below their floor (50% for punc, 75% for CJK).
     const origWidths: number[] = [];
+    const minWidths: number[] = [];
 
     // Convert indentation from twips to CSS px
     // WPS updateRectByIndent (line 1046): bidi swaps left↔right indent
@@ -363,6 +400,7 @@ export class LineBreaker {
               imageDataUrl: anchor.shapeData?.imageDataUrl,
             });
             origWidths.push(widthPx);
+            minWidths.push(widthPx);
             // WPS processEmbedDrawing: default (bottom) alignment → ascent=height, descent=0
             if (heightPx > maxAscent) maxAscent = heightPx;
             hasInlineImage = true;
@@ -389,6 +427,8 @@ export class LineBreaker {
             // Zone doesn't fit — break before it
             if (lastBreakPos > startPos) {
               glyphs.length = lastBreakGlyphCount;
+              origWidths.length = lastBreakGlyphCount;
+              minWidths.length = lastBreakGlyphCount;
               pos = lastBreakPos;
             }
             break;
@@ -420,6 +460,7 @@ export class LineBreaker {
               combineSubLine: ci < zoneResult.firstLineLen ? 0 : 1,
             });
             origWidths.push(zw);
+            minWidths.push(zw);
           }
           // Update line metrics: zone height = firstLineHeight + secondLineHeight
           const zoneAscent = zoneResult.zoneHeight * 0.75;
@@ -472,6 +513,7 @@ export class LineBreaker {
 
       // Measure character (measurer returns CSS px)
       let charWidth: number;
+      let charMinWidth: number;
       let tabLeader: number | undefined;
       let tabStopType: number | undefined;
       let tabStopX: number | undefined;
@@ -528,31 +570,53 @@ export class LineBreaker {
         } else {
           charWidth = tabTargetX - currentX;
         }
+        charMinWidth = charWidth;
       } else {
         charWidth = this.measurer.measureChar(displayChar, font);
+        charMinWidth = charWidth;
+        if (char === SPACE) {
+          charWidth = font.sizePx * 0.5;
+          charMinWidth = charWidth;
+        }
         // WPS measurement order (app-ready-common line 29043):
         // charScaleMeasurer runs BEFORE charSpacingMeasurer.
         // Scale multiplies width first, then spacing is added as flat amount.
         // Character scale (WPS charScaleMeasurer)
         if (resolved.characterScale && resolved.characterScale !== 100) {
-          charWidth *= resolved.characterScale / 100;
+          const scale = resolved.characterScale / 100;
+          charWidth *= scale;
+          charMinWidth *= scale;
         }
         // Character spacing (twips → px) (WPS charSpacingMeasurer)
         if (resolved.spacing) {
-          charWidth += twipsToPixels(resolved.spacing);
+          const spacingPx = twipsToPixels(resolved.spacing);
+          charWidth += spacingPx;
+          charMinWidth += spacingPx;
         }
         // Character grid snapping (WPS charAndLineGridSpacingMeasurer, app-ready-common line 28768)
         // When gridMode=charAndLine (1), adds grid width to each character width.
         // CJK chars get full grid width, Latin chars get half grid width (bDiffSBMB).
         if (gridCharWidthPx > 0) {
           const isCJKGridChar = isCJKChar(code);
-          charWidth += isCJKGridChar ? gridCharWidthPx : gridCharWidthPx * 0.5;
+          const gridWidth = isCJKGridChar ? gridCharWidthPx : gridCharWidthPx * 0.5;
+          charWidth += gridWidth;
+          charMinWidth += gridWidth;
         }
         // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
         // Head compress: first char on line, if topline_punct enabled
         // WPS: lineHeaderWidth *= 0.5 → half-width at line start
+        if (char === FULL_WIDTH_SPACE) {
+          charMinWidth = Math.min(charMinWidth, font.sizePx * 0.5);
+        }
         if (glyphs.length === 0 && papx.topLinePunct && HEAD_COMPRESS_PUNC.has(char)) {
+          charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
+          // Renderer does not carry lineHeaderWidth yet, so keep the existing
+          // half-width visual proxy while the compression floor stays explicit.
           charWidth = charWidth * 0.5;
+          charMinWidth = Math.min(charMinWidth, charWidth);
+        }
+        if (TAIL_COMPRESS_PUNC.has(char)) {
+          charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
         }
         // Adjacent punctuation kerning (WPS adjPuncMeasurer kerning path):
         // When two CJK punctuation chars are adjacent (e.g., ）（ or 。「), the second
@@ -564,9 +628,11 @@ export class LineBreaker {
           if (isPrevPunc && HEAD_COMPRESS_PUNC.has(char)) {
             // Head punc preceded by punc → compress current to half-width
             charWidth = charWidth * 0.5;
+            charMinWidth = charWidth;
           } else if (isPrevPunc && TAIL_COMPRESS_PUNC.has(char)) {
             // Tail punc preceded by punc → compress current to half-width
             charWidth = charWidth * 0.5;
+            charMinWidth = charWidth;
           }
         }
       }
@@ -577,14 +643,7 @@ export class LineBreaker {
       //   autoSpaceDn (bAdjAsiaNumSpace): gap at CJK↔Digit boundaries
       // Gap size: fontSize / getAdjCalcFactor() ≈ fontSize/4 (25%) for typical fonts
       if (char !== TAB && char !== SPACE) {
-        const curIsCJK = isCJKChar(code);
-        const curIsDigit = code >= 0x30 && code <= 0x39;
-        // OOXML autoSpaceDE = "Latin and East Asian" — Latin means alphabetic only (A-Z, a-z),
-        // NOT symbols/punctuation like * / ( ). WPS CC_Ansi classification is font-based;
-        // our simplified check uses Unicode ranges for Latin letters.
-        const curIsLatin = (code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A);
-        // 1=CJK, 2=Latin, 3=Digit, 0=other
-        const curCharType = curIsCJK ? 1 : curIsLatin ? 2 : curIsDigit ? 3 : 0;
+        const curCharType = getAutoSpaceCharType(char, code);
         if (prevCharType !== 0 && curCharType !== 0 && prevCharType !== curCharType) {
           const prevIsCJK = prevCharType === 1;
           const curIsCJKChar = curCharType === 1;
@@ -597,7 +656,11 @@ export class LineBreaker {
             currentX += autoGap;
           }
         }
-        if (curCharType !== 0) prevCharType = curCharType;
+        // Only direct CJK↔Latin/digit neighbors receive auto spacing.
+        // Punctuation/symbols reset the state so the boundary does not carry across them.
+        prevCharType = curCharType;
+      } else {
+        prevCharType = 0;
       }
 
       const metrics = this.resolveFontMetrics(font, { charCode: code });
@@ -620,42 +683,30 @@ export class LineBreaker {
       // Check if character fits
       if (currentX + charWidth > effectiveWidth && glyphs.length > 0 && !canSpaceExceed) {
         // WPS line compression on overflow (doc_viewupdater He.doCompress, line 2415):
-        // Three priority tiers: spaces → CJK punctuation → other chars.
-        // Each tier is compressed proportionally before falling through to the next.
+        // calcInitSpacing / doCompress: spaces → CJK punctuation → other chars.
+        // Savings are derived from width - minWidth, and the "other" bucket only
+        // gets half of that remaining range.
         const overflowAmount = currentX + charWidth - effectiveWidth;
 
-        // Classify current char's compressibility
-        let curCharSavings = 0;
-        let curCharTier: 0 | 1 | 2 | -1 = -1; // 0=space, 1=punct, 2=other
-        if (TAIL_COMPRESS_PUNC.has(char) || HEAD_COMPRESS_PUNC.has(char)) {
-          curCharSavings = charWidth * 0.5;
-          curCharTier = 1;
-        }
-
         // Scan existing glyphs and classify into 3 tiers (WPS calcInitSpacing, line 2341)
-        // Use ORIGINAL widths to compute min floors, preventing compounding compression.
-        // WPS tracks minWidth per glyph: punc min = 50% original, CJK min = 75% original.
-        let spaceMax = 0, puncMax = 0;
-        for (let gi = 0; gi < glyphs.length; gi++) {
-          const g = glyphs[gi]!;
-          const gc = g.char;
-          const ow = origWidths[gi]!;
-          if (gc === SPACE) {
-            // Spaces: full width is compressible (minWidth ≈ 0)
-            spaceMax += g.width;
-          } else if (TAIL_COMPRESS_PUNC.has(gc) || HEAD_COMPRESS_PUNC.has(gc)) {
-            // CJK punct: can compress to half of ORIGINAL width
-            const minW = ow * 0.5;
-            puncMax += Math.max(0, g.width - minW);
+        let spaceMax = 0;
+        let puncMax = 0;
+        let otherMax = 0;
+        let compressStart = 0;
+        for (let gi = glyphs.length - 1; gi >= 0; gi--) {
+          if (glyphs[gi]!.char === TAB) {
+            compressStart = gi + 1;
+            break;
           }
-          // WPS calcInitSpacing for other CJK: leftComSpace = (fontWidth - width) / 2
-          // Since CJK chars are ~1em wide (measuredWidth ≈ fontSize), this is near zero.
-          // Non-CJK Latin chars: slight excess above their metrics, but also negligible.
-          // So "other" tier contributes essentially zero compression in WPS.
         }
-        // Add current char's contribution to its tier
-        if (curCharTier === 1) puncMax += curCharSavings;
-        const totalAvailable = spaceMax + puncMax;
+        for (let gi = compressStart; gi < glyphs.length; gi++) {
+          const g = glyphs[gi]!;
+          const compression = getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
+          if (compression.tier === 0) spaceMax += compression.capacity;
+          else if (compression.tier === 1) puncMax += compression.capacity;
+          else if (compression.tier === 2) otherMax += compression.capacity;
+        }
+        const totalAvailable = spaceMax + puncMax + otherMax;
 
         if (totalAvailable >= overflowAmount) {
           // Distribute compression across tiers in priority order (WPS doCompress)
@@ -663,30 +714,33 @@ export class LineBreaker {
           const spaceCompress = Math.min(remaining, spaceMax);
           remaining -= spaceCompress;
           const puncCompress = Math.min(remaining, puncMax);
+          remaining -= puncCompress;
+          const otherCompress = Math.min(remaining, otherMax);
 
-          // Apply compression to existing glyphs (bounded by original-width floors)
+          // Apply compression to existing glyphs.
           let xOffset = 0;
           for (let gi = 0; gi < glyphs.length; gi++) {
             const g = glyphs[gi]!;
             g.x -= xOffset;
-            const gc = g.char;
-            const ow = origWidths[gi]!;
-            if (gc === SPACE && spaceMax > 0 && spaceCompress > 0) {
-              const save = g.width * (spaceCompress / spaceMax);
-              g.width -= save;
-              xOffset += save;
-            } else if ((TAIL_COMPRESS_PUNC.has(gc) || HEAD_COMPRESS_PUNC.has(gc)) && puncMax > 0 && puncCompress > 0) {
-              const avail = Math.max(0, g.width - ow * 0.5);
-              const save = avail * (puncCompress / puncMax);
-              g.width -= save;
+            if (gi < compressStart) continue;
+            const compression = getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
+            if (compression.capacity <= 0) continue;
+
+            let save = 0;
+            if (compression.tier === 0 && spaceMax > 0 && spaceCompress > 0) {
+              save = compression.capacity * (spaceCompress / spaceMax);
+            } else if (compression.tier === 1 && puncMax > 0 && puncCompress > 0) {
+              save = compression.capacity * (puncCompress / puncMax);
+            } else if (compression.tier === 2 && otherMax > 0 && otherCompress > 0) {
+              save = compression.capacity * (otherCompress / otherMax);
+            }
+
+            if (save > 0) {
+              g.width = Math.max(minWidths[gi]!, g.width - save);
               xOffset += save;
             }
           }
           currentX -= xOffset;
-          // Compress current char if applicable
-          if (curCharTier === 1 && puncMax > 0 && puncCompress > 0) {
-            charWidth -= curCharSavings * (puncCompress / puncMax);
-          }
         }
         // Re-check if character now fits after compression
         if (currentX + charWidth > effectiveWidth) {
@@ -731,6 +785,7 @@ export class LineBreaker {
               tabLeader: tabLeader || undefined,
             });
             origWidths.push(charWidth);
+            minWidths.push(charMinWidth);
             currentX += charWidth;
             pos++;
             break;
@@ -738,6 +793,7 @@ export class LineBreaker {
           if (lastBreakPos > startPos) {
             glyphs.length = lastBreakGlyphCount;
             origWidths.length = lastBreakGlyphCount;
+            minWidths.length = lastBreakGlyphCount;
             pos = lastBreakPos;
             break;
           }
@@ -785,6 +841,7 @@ export class LineBreaker {
         rubyAlignment: resolved.rubyData?.alignment,
       });
       origWidths.push(charWidth);
+      minWidths.push(charMinWidth);
       currentX += charWidth;
       pos++;
 
@@ -831,6 +888,7 @@ export class LineBreaker {
         scriptScale,
       });
       origWidths.push(w);
+      minWidths.push(w);
       maxAscent = metrics.ascent;
       maxDescent = metrics.descent;
       maxMeasureAscent = metrics.measureAscent;
