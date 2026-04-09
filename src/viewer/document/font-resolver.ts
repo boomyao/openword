@@ -18,6 +18,8 @@ const FALLBACK_LATIN = "sans-serif";
 const FALLBACK_EA_SERIF = "Songti SC, STSong, SimSun, 宋体, Noto Serif SC, serif";
 const FALLBACK_EA_SANS = "Hiragino Sans GB, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif";
 const FALLBACK_CS = "Arial, sans-serif";
+const CJK_NAME_PATTERN = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
+const CJK_SERIF_FONT_PATTERN = /(SimSun|STSong|NSimSun|FangSong|KaiTi|STFangsong|STKaiti|HYFangSongKW|HYKaiTiKW|FZXiaoBiaoSong|FZShuSong|FZFangSong|FZKai|Noto Serif CJK|Source Han Serif)/i;
 
 /** CJK sans-serif font names (黑体 family). Others default to serif fallback. */
 const CJK_SANS_FONTS = new Set([
@@ -27,6 +29,21 @@ const CJK_SANS_FONTS = new Set([
   "WenQuanYi Micro Hei", "Noto Sans CJK SC", "Noto Sans SC",
   "方正黑体_GBK", "FZHei-B01",
 ]);
+
+function normalizeFamilyName(name: string | undefined): string | undefined {
+  const normalized = name?.trim();
+  return normalized ? normalized : undefined;
+}
+
+function resolveCjkFallback(name: string | undefined): string | undefined {
+  const normalized = normalizeFamilyName(name);
+  if (!normalized) return undefined;
+  if (CJK_SANS_FONTS.has(normalized)) return FALLBACK_EA_SANS;
+  if (CJK_NAME_PATTERN.test(normalized) || CJK_SERIF_FONT_PATTERN.test(normalized)) {
+    return FALLBACK_EA_SERIF;
+  }
+  return undefined;
+}
 
 /**
  * Determine if a character code falls in the CJK range.
@@ -92,16 +109,26 @@ export function resolveFontFamily(
   theme: WpsTheme | undefined,
   _themeFontLang: WpsThemeFontLanguage | undefined,
 ): string {
+  const eastAsiaPrimary = normalizeFamilyName(eastAsiaFont) || getThemeFont("eastAsia", theme) || DEFAULT_EA;
+
   if (isCJK(charCode)) {
-    const primary = eastAsiaFont || getThemeFont("eastAsia", theme) || DEFAULT_EA;
-    const fallback = CJK_SANS_FONTS.has(primary) ? FALLBACK_EA_SANS : FALLBACK_EA_SERIF;
-    return `${primary}, ${fallback}`;
+    return `${eastAsiaPrimary}, ${resolveCjkFallback(eastAsiaPrimary) ?? FALLBACK_EA_SERIF}`;
   }
   if (isComplexScript(charCode)) {
     return pickFont(complexFont, getThemeFont("cs", theme), DEFAULT_CS, FALLBACK_CS);
   }
-  // Latin / ASCII / default
-  return pickFont(asciiFont, getThemeFont("latin", theme), DEFAULT_LATIN, FALLBACK_LATIN);
+
+  const latinPrimary = normalizeFamilyName(asciiFont) || getThemeFont("latin", theme);
+  if (latinPrimary) {
+    return `${latinPrimary}, ${resolveCjkFallback(latinPrimary) ?? FALLBACK_LATIN}`;
+  }
+
+  const eastAsiaFallback = resolveCjkFallback(eastAsiaPrimary);
+  if (eastAsiaFallback) {
+    return `${eastAsiaPrimary}, ${eastAsiaFallback}`;
+  }
+
+  return `${DEFAULT_LATIN}, ${FALLBACK_LATIN}`;
 }
 
 function pickFont(direct: string | undefined, themeFont: string | undefined, defaultFont: string, fallback: string): string {

@@ -11,7 +11,6 @@ import { createLayoutDocument } from "../document/layout-document";
 import { DocumentLayouter } from "../layout/document-layouter";
 import { CanvasFontMeasurer } from "../measurement/canvas-measurer";
 import { FontServer, loadDefaultFontsFromUrls, DEFAULT_FONTS } from "../font";
-import { loadOoxmlEmbeddedFonts } from "../font/ooxml-embedded-font-loader";
 import { loadWpsWebFontsForRequestedNames } from "../font/wps-web-font-loader";
 import {
   preloadWpsWebFontMetricsForRequestedNames,
@@ -81,22 +80,11 @@ async function loadAndRender(file: File | ArrayBuffer) {
     const { wpsOutput } = convertDocumentIRToWps(documentIR);
     const layoutDoc = createLayoutDocument(wpsOutput);
     const requestedFontNames = layoutDoc.fontTable.fonts.map((font) => font.name);
-    const runtimeOptions = parseViewerSearchParams(window.location.search);
 
     statusEl.textContent = "Loading fonts...";
     if (fontsReadyPromise) await fontsReadyPromise;
-    let remoteFontNames = requestedFontNames;
-    let embeddedFontNames: string[] = [];
-
-    if (runtimeOptions.preferEmbeddedFonts) {
-      statusEl.textContent = "Loading fonts (embedded experimental)...";
-      const loadedEmbeddedFonts = await loadOoxmlEmbeddedFonts(documentIR.fontTable, reader, requestedFontNames);
-      embeddedFontNames = [...loadedEmbeddedFonts];
-      remoteFontNames = requestedFontNames.filter((fontName) => !loadedEmbeddedFonts.has(fontName.trim()));
-    }
-
-    await loadDocumentFonts(remoteFontNames);
-    await loadDocumentFontMetrics(remoteFontNames);
+    await loadDocumentFonts(requestedFontNames);
+    await loadDocumentFontMetrics(requestedFontNames);
 
     statusEl.textContent = "Measuring fonts & laying out...";
     const measurer = createMeasurer();
@@ -106,11 +94,6 @@ async function loadAndRender(file: File | ArrayBuffer) {
     // Debug: expose pages for inspection
     (window as any).__owPages = pages;
     (window as any).__owDoc = layoutDoc;
-    (window as any).__owFontMode = {
-      preferEmbeddedFonts: runtimeOptions.preferEmbeddedFonts,
-      embeddedFontNames,
-      remoteFontNames,
-    };
 
     statusEl.textContent = `Rendering ${pages.length} page(s)...`;
     renderPages(viewerEl, pages);
