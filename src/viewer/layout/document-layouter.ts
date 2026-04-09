@@ -148,6 +148,14 @@ interface PageRangeEntry {
   pageNumber: number;
 }
 
+interface LineVerticalBands {
+  naturalHeight: number;
+  targetHeight: number;
+  baseline: number;
+  textTop: number;
+  textBottom: number;
+}
+
 const UNRESOLVED_FLOAT_POS = -1e9;
 
 export class DocumentLayouter {
@@ -512,12 +520,15 @@ export class DocumentLayouter {
       );
 
       for (let pass = 0; pass < 2; pass += 1) {
+        const previewBands = this.computeLineVerticalBands(lineTopAbs, result.line, papx, geo);
         const refinedPlacement = this.calcWrapPlacement(
           wrapFloats,
           lineTopAbs,
-          lineTopAbs + Math.max(result.line.rect.height, 20),
+          lineTopAbs + Math.max(previewBands.targetHeight, 20),
           effectiveMarginLeft,
           effectiveMarginLeft + effectiveContentWidth,
+          previewBands.textTop,
+          previewBands.textBottom,
         );
 
         if (refinedPlacement.skipToY > 0 && refinedPlacement.skipToY > lineTopAbs) {
@@ -549,16 +560,7 @@ export class DocumentLayouter {
 
       const line = result.line;
 
-      // Apply line spacing — returns target line height in CSS px
-      // WPS grid snapping: when gridMode != None and snapToGrid, pass gridHeight
-      const naturalHeight = line.ascent + line.descent;
-      const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0;
-      let targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
-        useGrid ? geo.gridHeightTw : undefined, line.baseHeight);
-      // WPS updateChannelByAlignGrid: snap non-exact heights to grid
-      if (useGrid && papx.lineSpacing?.rule !== "exact") {
-        targetHeight = snapToGrid(targetHeight, geo.gridHeightTw);
-      }
+      const { naturalHeight, targetHeight, baseline } = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
       line.rect.height = targetHeight;
 
       // WPS _doRenderColorBlock highlight Y range: bFixedOrMin (line 92476) → only exact uses full line rect.
@@ -576,8 +578,7 @@ export class DocumentLayouter {
       }
 
       // Calculate baseline position (WPS 7 alignment modes)
-      const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
-      line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
+      line.baseline = baseline;
 
       line.beforeSpace = spaceBefore;
 
@@ -1741,6 +1742,8 @@ export class DocumentLayouter {
     lineBottom: number,
     contentLeft: number,
     contentRight: number,
+    textTop: number = lineTop,
+    textBottom: number = lineBottom,
   ): { left: number; right: number; skipToY: number } {
     let intervals: WrapInterval[] = [{ left: contentLeft, right: contentRight }];
     let minSkipToY = Number.POSITIVE_INFINITY;
@@ -1762,7 +1765,13 @@ export class DocumentLayouter {
         continue;
       }
 
-      for (const blocked of this.getBlockedWrapIntervals(wf, lineTop, lineBottom)) {
+      const overlapTop = (wf.wrapMode === WRAP_MODE_TIGHT || wf.wrapMode === WRAP_MODE_THROUGH) ? textTop : lineTop;
+      const overlapBottom = (wf.wrapMode === WRAP_MODE_TIGHT || wf.wrapMode === WRAP_MODE_THROUGH) ? textBottom : lineBottom;
+      if (overlapTop >= floatBottom || overlapBottom <= floatTop) {
+        continue;
+      }
+
+      for (const blocked of this.getBlockedWrapIntervals(wf, overlapTop, overlapBottom)) {
         intervals = this.splitWrapIntervals(intervals, blocked, wf.wrapSide)
           .filter((interval) => interval.right - interval.left >= this.getMinWrapIntervalWidth(wf.wrapMode));
 
@@ -1789,6 +1798,38 @@ export class DocumentLayouter {
 
   private getMinWrapIntervalWidth(wrapMode: number): number {
     return wrapMode === WRAP_MODE_TIGHT ? MIN_TIGHT_SUBLINE_WIDTH_PX : MIN_SUBLINE_WIDTH_PX;
+  }
+
+  private computeLineVerticalBands(
+    lineTop: number,
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    geo: GeoPx,
+  ): LineVerticalBands {
+    const naturalHeight = line.ascent + line.descent;
+    const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0;
+    let targetHeight = resolveLineHeight(
+      papx.lineSpacing,
+      naturalHeight,
+      useGrid ? geo.gridHeightTw : undefined,
+      line.baseHeight,
+    );
+    if (useGrid && papx.lineSpacing?.rule !== "exact") {
+      targetHeight = snapToGrid(targetHeight, geo.gridHeightTw);
+    }
+
+    const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+    const baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
+    const textTop = Math.max(lineTop, lineTop + baseline - line.ascent);
+    const textBottom = Math.max(textTop, textTop + naturalHeight);
+
+    return {
+      naturalHeight,
+      targetHeight,
+      baseline,
+      textTop,
+      textBottom,
+    };
   }
 
   private getWrapBoundaryRect(wf: WrapFloat): FloatingAnchorRect {

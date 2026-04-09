@@ -100,3 +100,41 @@ test("getAbsoluteWrapPoints rotates wrap polygon around the shape center", () =>
   expect(points?.[0]).toEqual({ x: 160, y: 30 });
   expect(points?.[1]).toEqual({ x: 160, y: 110 });
 });
+
+test("calcWrapPlacement only uses the text band for tight wrap overlap", () => {
+  const layouter = createLayouter() as any;
+
+  const placement = layouter.calcWrapPlacement(
+    [{
+      anchorPos: 0,
+      x: 30,
+      y: 5,
+      width: 20,
+      height: 10,
+      distLeft: 0,
+      distRight: 0,
+      distTop: 0,
+      distBottom: 0,
+      wrapMode: 1,
+      wrapSide: 0,
+      horzRel: 0,
+      vertRel: 0,
+      vertOffsetPx: 0,
+      sectionIndex: 0,
+      effectLeft: 0,
+      effectRight: 0,
+      effectTop: 0,
+      effectBottom: 0,
+      wrapCoordWidth: 21600,
+      wrapCoordHeight: 21600,
+    }],
+    0,
+    40,
+    0,
+    120,
+    20,
+    30,
+  );
+
+  expect(placement).toEqual({ left: 0, right: 120, skipToY: 0 });
+});
