@@ -15,8 +15,10 @@ for (const def of DEFAULT_FONTS) {
   });
 }
 
+const port = Number(Bun.env.PORT ?? "3100");
+
 Bun.serve({
-  port: 3000,
+  port,
   routes: {
     "/": index,
     "/document.docx": new Response(Bun.file("document.docx")),
@@ -29,4 +31,4 @@ Bun.serve({
   },
 });
 
-console.log("OpenWord viewer running at http://localhost:3000");
+console.log(`OpenWord viewer running at http://localhost:${port}`);

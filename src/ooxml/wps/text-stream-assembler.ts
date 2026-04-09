@@ -56,6 +56,33 @@ interface PendingTextbox {
   region: "main" | "hf";
 }
 
+const EMU_PER_TWIP = 635;
+const HREL: Record<string, number> = {
+  margin: 0,
+  page: 1,
+  column: 2,
+  character: 3,
+  leftMargin: 4,
+  rightMargin: 5,
+  insideMargin: 6,
+  outsideMargin: 7,
+};
+const VREL: Record<string, number> = {
+  margin: 0,
+  page: 1,
+  paragraph: 2,
+  line: 3,
+  topMargin: 4,
+  bottomMargin: 5,
+  insideMargin: 6,
+  outsideMargin: 7,
+};
+
+function emuOffsetToTwips(offsetEmu: number | undefined): number {
+  if (!offsetEmu) return 0;
+  return Math.round(offsetEmu / EMU_PER_TWIP);
+}
+
 export interface CollectedRanges {
   bookmarks: WpsBookmarkRange[];
   comments: WpsCommentRange[];
@@ -832,16 +859,14 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
 
       if (d.type === "anchor") {
           const pos = builder.appendDrawingAnchor(chpx);
-          const HREL: Record<string, number> = { margin: 0, page: 1, column: 2, character: 3, leftMargin: 4, rightMargin: 5 };
-          const VREL: Record<string, number> = { margin: 0, page: 1, paragraph: 2, line: 3, topMargin: 4, bottomMargin: 5 };
           const WRAP: Record<string, number> = { none: 3, square: 0, tight: 1, topAndBottom: 4, behind: 3, inFrontOf: 3 };
           const anchorData: WpsAnchorRange["anchorData"] = {
             horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
             vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
             horzAlign: 0,
             vertAlign: 0,
-            relHorzPos: d.positionH?.offset ?? 0,
-            relVertPos: d.positionV?.offset ?? 0,
+            relHorzPos: emuOffsetToTwips(d.positionH?.offset),
+            relVertPos: emuOffsetToTwips(d.positionV?.offset),
             wrapMode: d.wrapType ? (WRAP[d.wrapType] ?? 3) : 3,
             layer: d.behindDoc ? 0 : 1,
             distanceLeft: d.wrapDistanceLeft ?? 0,
@@ -952,8 +977,8 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
                 vertRel: anchorData.vertRel,
                 horzAlign: 0,
                 vertAlign: 0,
-                relHorzPos: Math.round(mappedX),
-                relVertPos: Math.round(mappedY),
+                relHorzPos: emuOffsetToTwips(mappedX),
+                relVertPos: emuOffsetToTwips(mappedY),
                 wrapMode: 3,  // group children don't wrap independently
                 layer: anchorData.layer,
                 distanceLeft: 0,

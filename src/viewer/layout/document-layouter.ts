@@ -17,8 +17,10 @@ import { substitutePageFieldGlyphs } from "./page-field";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid } from "./line-spacing";
 import { createNumberingState, resolveNumbering, type NumberingState } from "./numbering-resolver";
 import { getTableRowAt, lookAheadForTable, scanTable, layoutTableRow, renderRowBorders, getTableLeft, getHeaderRowIndices } from "./table-layouter";
+import { computeRenderGlyphGeometry } from "../line-md";
 import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
 import { resolveShading } from "../../ooxml/wps/shading-texture";
+import { rectFromBox, resolveFloatingAnchorPosition, type FloatingAnchorRect } from "./floating-anchor";
 
 /**
  * WPS AUTO_DEFUALT_SPACING = 280 twips (note: WPS typo "DEFUALT").
@@ -105,7 +107,19 @@ interface WrapFloat {
   wrapMode: number;        // 0=square, 1=tight, 4=topBottom
   horzRel: number;         // horizontal relative position type
   vertRel: number;         // vertical relative position type
+  vertOffsetPx: number;
+  sectionIndex: number;
 }
+
+interface PageRangeEntry {
+  begin: number;
+  end: number;
+  page: LayoutPage;
+  geo: GeoPx;
+  pageNumber: number;
+}
+
+const UNRESOLVED_FLOAT_POS = -1e9;
 
 export class DocumentLayouter {
   private doc: LayoutDocument;
@@ -133,7 +147,7 @@ export class DocumentLayouter {
     let pos = 0;
     let sectionIndex = 0;
     let geo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
-    const wrapFloats = this.preResolveWrapFloats(geo);
+    const wrapFloats = this.preResolveWrapFloats();
     let page = this.createPage(pages.length, sectionIndex, geo);
     let currentY = 0;
     let currentCol = 0;       // current column index (0-based) for multi-column layout
@@ -429,11 +443,11 @@ export class DocumentLayouter {
       // Resolve paragraph-relative floats now that we know the paragraph Y position
       const lineTopAbs = geo.marginTop + currentY + spaceBefore;
       for (const wf of wrapFloats) {
-        if (wf.y < -1e8 && wf.vertRel === 2) {
-          // Paragraph-relative: resolve when anchor pos falls within current paragraph range
+        if (wf.sectionIndex !== sectionIndex) continue;
+        if (wf.y < -1e8 && (wf.vertRel === 2 || wf.vertRel === 3)) {
+          // Paragraph/line-relative: resolve once the anchor paragraph is active.
           if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
-            const storedOffset = wf.y + 1e9; // recover vertPx that was stored as -1e9 + vertPx
-            wf.y = lineTopAbs + storedOffset;
+            wf.y = lineTopAbs + wf.vertOffsetPx;
           }
         }
       }
@@ -752,13 +766,7 @@ export class DocumentLayouter {
    * WPS renders header at header2Top and footer at (pageHeight - footer2Bottom).
    */
   private layoutHeadersFooters(pages: LayoutPage[]): void {
-    // Build a map of section → first page index (for pageNumberStart offset)
-    const sectionFirstPage = new Map<number, number>();
-    for (const page of pages) {
-      if (!sectionFirstPage.has(page.sectionIndex)) {
-        sectionFirstPage.set(page.sectionIndex, page.pageIndex);
-      }
-    }
+    const sectionFirstPage = this.buildSectionFirstPageMap(pages);
 
     for (const page of pages) {
       const sectionIdx = page.sectionIndex;
@@ -770,12 +778,9 @@ export class DocumentLayouter {
       const pageDef = section.props.page;
 
       // Compute actual page number considering section pageNumberStart
-      const pgStart = geo.pageNumberStart;
       const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
       const pageInSection = page.pageIndex - sectionFirstPageIdx;
-      const actualPageNum = pgStart !== undefined && pgStart > 0
-        ? pgStart + pageInSection
-        : page.pageIndex + 1;
+      const actualPageNum = this.getActualPageNumber(page, geo, sectionFirstPage);
 
       // Determine which header/footer to use:
       // 1. First page of section + titlePage → firstHeader/firstFooter
@@ -1013,6 +1018,73 @@ export class DocumentLayouter {
       lines: [],
       backgroundColor: this.doc.backgroundColor,
     };
+  }
+
+  private buildSectionFirstPageMap(pages: LayoutPage[]): Map<number, number> {
+    const sectionFirstPage = new Map<number, number>();
+    for (const page of pages) {
+      if (!sectionFirstPage.has(page.sectionIndex)) {
+        sectionFirstPage.set(page.sectionIndex, page.pageIndex);
+      }
+    }
+    return sectionFirstPage;
+  }
+
+  private getActualPageNumber(
+    page: LayoutPage,
+    geo: GeoPx,
+    sectionFirstPage: Map<number, number>,
+  ): number {
+    const pgStart = geo.pageNumberStart;
+    const sectionFirstPageIdx = sectionFirstPage.get(page.sectionIndex) ?? 0;
+    const pageInSection = page.pageIndex - sectionFirstPageIdx;
+    return pgStart !== undefined && pgStart > 0
+      ? pgStart + pageInSection
+      : page.pageIndex + 1;
+  }
+
+  private findAnchorLine(
+    lines: LayoutLine[],
+    anchorPos: number,
+  ): { line: LayoutLine; lineIndex: number } | null {
+    const lineIndex = lines.findIndex((line) => line.range.begin <= anchorPos && line.range.end > anchorPos);
+    if (lineIndex < 0) return null;
+    return { line: lines[lineIndex]!, lineIndex };
+  }
+
+  private findAnchorLineOnPage(
+    page: LayoutPage,
+    anchorPos: number,
+  ): { line: LayoutLine; lineIndex: number; lines: LayoutLine[] } | null {
+    const lineSets = [
+      page.lines,
+      page.headerLines ?? [],
+      page.footerLines ?? [],
+      page.footnoteLines ?? [],
+      page.endnoteLines ?? [],
+    ];
+    for (const lines of lineSets) {
+      const match = this.findAnchorLine(lines, anchorPos);
+      if (match) return { ...match, lines };
+    }
+    return null;
+  }
+
+  private getParagraphAnchorRect(lines: LayoutLine[], lineIndex: number): FloatingAnchorRect {
+    let paragraphStartIndex = lineIndex;
+    while (paragraphStartIndex > 0 && !lines[paragraphStartIndex]!.isParaFirst) {
+      paragraphStartIndex--;
+    }
+    const line = lines[paragraphStartIndex]!;
+    return rectFromBox(line.rect.left, line.rect.top, line.rect.width, line.rect.height);
+  }
+
+  private getAnchorCharRect(line: LayoutLine, anchorPos: number): FloatingAnchorRect | undefined {
+    const glyphIndex = line.glyphs.findIndex((glyph) => glyph.position === anchorPos);
+    if (glyphIndex < 0) return undefined;
+    const geometry = computeRenderGlyphGeometry(line)[glyphIndex];
+    if (!geometry) return undefined;
+    return rectFromBox(geometry.x, line.rect.top, geometry.width, line.rect.height);
   }
 
   /**
@@ -1523,7 +1595,7 @@ export class DocumentLayouter {
    * Called before the main layout loop so that line-breaking can query
    * which floats overlap a given Y range and adjust available width.
    */
-  private preResolveWrapFloats(geo: GeoPx): WrapFloat[] {
+  private preResolveWrapFloats(): WrapFloat[] {
     const anchors = this.doc.rangeClasses.anchor;
     if (!anchors || anchors.length === 0) return [];
 
@@ -1546,39 +1618,30 @@ export class DocumentLayouter {
 
       const widthPx = widthEmu / 914400 * 96;
       const heightPx = heightEmu / 914400 * 96;
-
-      // Resolve position (simplified: relative to page/margin)
-      const horzRel = ad.relHorzPos ?? 3;
-      const vertRel = ad.relVertPos ?? 3;
-      const horzPosEmu = ad.sizeHorz ?? 0;
-      const vertPosEmu = ad.sizeVert ?? 0;
-      const horzPx = horzPosEmu / 914400 * 96;
-      const vertPx = vertPosEmu / 914400 * 96;
-
-      let x: number;
-      if (horzRel === 3 || horzRel === 5) {
-        x = horzPx; // page-relative
-      } else {
-        x = geo.marginLeft + horzPx; // column/margin-relative
-      }
-
-      // Y is tricky: paragraph-relative requires knowing paragraph position (deferred).
-      // For page/margin-relative, we can resolve now.
-      let y: number;
-      if (vertRel === 3 || vertRel === 5) {
-        y = vertPx; // page-relative
-      } else if (vertRel === 2) {
-        // paragraph-relative: store offset as -1e9 + vertPx, resolve later
-        y = -1e9 + vertPx;
-      } else {
-        y = geo.marginTop + vertPx; // margin-relative
-      }
+      const sectionIndex = this.doc.getSectionIndex(anchor.pos);
+      const sectionGeo = geoToPx(this.doc.getSectionGeometry(sectionIndex));
+      const columnWidth = sectionGeo.columnCount > 1 ? sectionGeo.columnWidthPx : sectionGeo.contentWidth;
+      const pageNumber = sectionGeo.pageNumberStart && sectionGeo.pageNumberStart > 0
+        ? sectionGeo.pageNumberStart
+        : 1;
+      const resolved = resolveFloatingAnchorPosition(ad, widthPx, heightPx, {
+        pageWidth: sectionGeo.pageWidth,
+        pageHeight: sectionGeo.pageHeight,
+        marginLeft: sectionGeo.marginLeft,
+        marginRight: sectionGeo.marginRight,
+        marginTop: sectionGeo.marginTop,
+        marginBottom: sectionGeo.marginBottom,
+        columnLeft: sectionGeo.marginLeft,
+        columnRight: sectionGeo.marginLeft + columnWidth,
+        actualPageNumber: pageNumber,
+      });
 
       const emuToPx = (emu: number) => emu / 914400 * 96;
 
       result.push({
         anchorPos: anchor.pos,
-        x, y,
+        x: resolved.x ?? UNRESOLVED_FLOAT_POS,
+        y: resolved.y ?? UNRESOLVED_FLOAT_POS,
         width: widthPx,
         height: heightPx,
         distLeft: emuToPx(ad.distanceLeft ?? 0),
@@ -1586,8 +1649,10 @@ export class DocumentLayouter {
         distTop: emuToPx(ad.distanceTop ?? 0),
         distBottom: emuToPx(ad.distanceBottom ?? 0),
         wrapMode: wm,
-        horzRel,
-        vertRel,
+        horzRel: ad.horzRel ?? 0,
+        vertRel: ad.vertRel ?? 0,
+        vertOffsetPx: twipsToPixels(ad.relVertPos ?? 0),
+        sectionIndex,
       });
     }
     return result;
@@ -1609,7 +1674,7 @@ export class DocumentLayouter {
     let skipToY = 0;
 
     for (const wf of wrapFloats) {
-      if (wf.y < -1e8) continue; // unresolved paragraph-relative, skip
+      if (wf.x < -1e8 || wf.y < -1e8) continue; // unresolved relative anchor, skip
 
       // Float effective bounds including wrap distances
       const floatTop = wf.y - wf.distTop;
@@ -1656,14 +1721,20 @@ export class DocumentLayouter {
     const anchors = this.doc.rangeClasses.anchor;
     if (!anchors || anchors.length === 0) return;
 
-    // Build page range map: which text positions belong to which page
-    const pageRanges: { begin: number; end: number; page: LayoutPage; geo: GeoPx }[] = [];
+    const sectionFirstPage = this.buildSectionFirstPageMap(pages);
+    const pageRanges: PageRangeEntry[] = [];
     for (const page of pages) {
       if (page.lines.length === 0) continue;
       const begin = page.lines[0]!.range.begin;
       const end = page.lines[page.lines.length - 1]!.range.end;
       const geo = geoToPx(this.doc.getSectionGeometry(page.sectionIndex));
-      pageRanges.push({ begin, end, page, geo });
+      pageRanges.push({
+        begin,
+        end,
+        page,
+        geo,
+        pageNumber: this.getActualPageNumber(page, geo, sectionFirstPage),
+      });
     }
 
     for (const anchor of anchors) {
@@ -1686,40 +1757,37 @@ export class DocumentLayouter {
 
       const { page, geo } = pageEntry;
 
-      // Resolve position from anchor data
+      const lineMatch = this.findAnchorLineOnPage(page, anchor.pos);
+      const lineRect = lineMatch
+        ? rectFromBox(lineMatch.line.rect.left, lineMatch.line.rect.top, lineMatch.line.rect.width, lineMatch.line.rect.height)
+        : undefined;
+      const paragraphRect = lineMatch
+        ? this.getParagraphAnchorRect(lineMatch.lines, lineMatch.lineIndex)
+        : undefined;
+      const charRect = lineMatch
+        ? this.getAnchorCharRect(lineMatch.line, anchor.pos)
+        : undefined;
+
+      const columnLeft = lineMatch?.line.rect.left ?? page.contentRect.left;
+      const columnRight = page.contentRect.left + page.contentRect.width;
+
       const ad = anchor.anchorData;
-      let x = 0;
-      let y = 0;
-
-      if (ad) {
-        const horzPosEmu = ad.sizeHorz ?? 0;
-        const vertPosEmu = ad.sizeVert ?? 0;
-        const horzRel = ad.relHorzPos ?? 3;
-        const vertRel = ad.relVertPos ?? 3;
-
-        const horzPx = horzPosEmu / 914400 * 96;
-        if (horzRel === 3 || horzRel === 5) {
-          x = horzPx;
-        } else if (horzRel === 2) {
-          x = geo.marginLeft + horzPx;
-        } else if (horzRel === 1) {
-          x = geo.marginLeft + horzPx;
-        } else {
-          x = geo.marginLeft + horzPx;
-        }
-
-        const vertPx = vertPosEmu / 914400 * 96;
-        if (vertRel === 3 || vertRel === 5) {
-          y = vertPx;
-        } else if (vertRel === 2) {
-          y = geo.marginTop + vertPx;
-        } else if (vertRel === 1) {
-          const paraLine = page.lines.find(l => l.range.begin <= anchor.pos && l.range.end > anchor.pos);
-          y = (paraLine?.rect.top ?? geo.marginTop) + vertPx;
-        } else {
-          y = geo.marginTop + vertPx;
-        }
-      }
+      const resolved = resolveFloatingAnchorPosition(ad, widthPx, heightPx, {
+        pageWidth: geo.pageWidth,
+        pageHeight: geo.pageHeight,
+        marginLeft: geo.marginLeft,
+        marginRight: geo.marginRight,
+        marginTop: geo.marginTop,
+        marginBottom: geo.marginBottom,
+        columnLeft,
+        columnRight,
+        actualPageNumber: pageEntry.pageNumber,
+        paragraphRect,
+        lineRect,
+        charRect,
+      });
+      const x = resolved.x ?? columnLeft;
+      const y = resolved.y ?? (lineRect?.top ?? page.contentRect.top);
 
       const zOrder = ad?.zorder ?? 0;
       const behindText = (ad?.layer ?? 0) === 0;

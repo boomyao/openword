@@ -1,0 +1,124 @@
+import { expect, test } from "bun:test";
+
+import { rectFromBox, resolveFloatingAnchorPosition } from "./floating-anchor";
+
+test("resolveFloatingAnchorPosition uses page-core offsets in twips", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      horzRel: 0,
+      vertRel: 0,
+      relHorzPos: 150,
+      relVertPos: 300,
+    },
+    40,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 50,
+      columnRight: 530,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(position).toEqual({ x: 60, y: 60 });
+});
+
+test("resolveFloatingAnchorPosition flips inside and outside margins by page parity", () => {
+  const oddInside = resolveFloatingAnchorPosition(
+    { horzRel: 6, relHorzPos: 0 },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 50,
+      columnRight: 530,
+      actualPageNumber: 1,
+    },
+  );
+  const evenInside = resolveFloatingAnchorPosition(
+    { horzRel: 6, relHorzPos: 0 },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 50,
+      columnRight: 530,
+      actualPageNumber: 2,
+    },
+  );
+  const oddOutside = resolveFloatingAnchorPosition(
+    { horzRel: 7, relHorzPos: 0 },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 50,
+      columnRight: 530,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(oddInside.x).toBe(0);
+  expect(evenInside.x).toBe(530);
+  expect(oddOutside.x).toBe(530);
+});
+
+test("resolveFloatingAnchorPosition uses character rect when available and column rect fallback otherwise", () => {
+  const fallback = resolveFloatingAnchorPosition(
+    { horzRel: 3, relHorzPos: 150 },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 80,
+      columnRight: 530,
+      actualPageNumber: 1,
+    },
+  );
+  const withCharRect = resolveFloatingAnchorPosition(
+    { horzRel: 3, relHorzPos: 150, vertRel: 2, relVertPos: 300 },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 80,
+      columnRight: 530,
+      actualPageNumber: 1,
+      charRect: rectFromBox(120, 140, 12, 18),
+      paragraphRect: rectFromBox(90, 100, 320, 24),
+    },
+  );
+
+  expect(fallback).toEqual({ x: 90, y: 40 });
+  expect(withCharRect).toEqual({ x: 130, y: 120 });
+});
