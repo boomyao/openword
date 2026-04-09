@@ -75,6 +75,7 @@ const FIELD_SEP = "\x14";
 const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
+const SECTION_BREAK_CHAR = "\f";
 const LINE_FIT_EPSILON = 1e-6;
 
 type CompressionTier = 0 | 1 | 2 | -1;
@@ -130,6 +131,32 @@ function getCompressionCapacity(char: string, width: number, minWidth: number): 
     tier,
     capacity: tier === 2 ? baseCapacity * 0.5 : baseCapacity,
   };
+}
+
+function normalizeEastAsiaLanguage(language: string | undefined): string {
+  return (language ?? "").trim().toLowerCase();
+}
+
+function isSimplifiedChinese(language: string | undefined): boolean {
+  const normalized = normalizeEastAsiaLanguage(language);
+  return normalized === "zh-cn" || normalized.startsWith("zh-hans");
+}
+
+function canCompressHeadPunctuation(char: string, eastAsiaLanguage: string | undefined): boolean {
+  if (!HEAD_COMPRESS_PUNC.has(char)) return false;
+  return !(isSimplifiedChinese(eastAsiaLanguage) && char === "\u201C");
+}
+
+function canCompressTailPunctuation(char: string, eastAsiaLanguage: string | undefined): boolean {
+  if (!TAIL_COMPRESS_PUNC.has(char)) return false;
+  if (isSimplifiedChinese(eastAsiaLanguage) && "，、；。”".includes(char)) {
+    return false;
+  }
+  return true;
+}
+
+function isCompressiblePunctuation(char: string): boolean {
+  return HEAD_COMPRESS_PUNC.has(char) || TAIL_COMPRESS_PUNC.has(char);
 }
 
 /**
@@ -339,6 +366,7 @@ export class LineBreaker {
     let rubyAnnotations: RubyAnnotation[] | undefined;
     const doAutoSpaceDE = papx.autoSpaceDE;
     const doAutoSpaceDn = papx.autoSpaceDn;
+    const allowKerningPunc = (this.doc.settings.kerningPuncType ?? 1) !== 0;
 
     // Paragraph-level CJK layout flags (WPS papx defaults: kinsoku=true, overflowPunct=true, wordWrap=false)
     // WPS (line 1849): bidi disables hanging punct and overflow punct
@@ -367,8 +395,9 @@ export class LineBreaker {
       const char = text[pos]!;
       const code = char.charCodeAt(0);
 
-      if (char === PARA_MARK || char === "\x07") {
-        // \r = paragraph end, \x07 = cell-end mark (both terminate a paragraph)
+      if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+        // \r = paragraph end, \x07 = cell-end mark, \f = section break replacing the
+        // previous paragraph mark in the WPS text stream. All three terminate a paragraph.
         // WPS: paragraph mark's chpx determines empty line height
         if (maxAscent === 0 && maxDescent === 0) {
           const paraMarkChpx = this.resolver.resolveChpx(pos);
@@ -672,29 +701,28 @@ export class LineBreaker {
         if (char === FULL_WIDTH_SPACE) {
           charMinWidth = Math.min(charMinWidth, font.sizePx * 0.5);
         }
-        if (glyphs.length === 0 && papx.topLinePunct && HEAD_COMPRESS_PUNC.has(char)) {
+        if (glyphs.length === 0 && papx.topLinePunct && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
           charRenderWidth = charWidth;
           charLineHeaderWidth = charWidth * 0.5;
           charWidth = charLineHeaderWidth;
           charMinWidth = Math.min(charMinWidth, charWidth);
         }
-        if (TAIL_COMPRESS_PUNC.has(char)) {
+        if (canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
           charLineTailWidth = Math.min(charLineTailWidth ?? charWidth, charWidth * 0.5);
           charMinWidth = Math.min(charMinWidth, charLineTailWidth);
         }
         // Adjacent punctuation kerning (WPS adjPuncMeasurer kerning path):
         // When two CJK punctuation chars are adjacent (e.g., ）（ or 。「), the second
-        // one is compressed to half-width. WPS only does this when bKerningPunc is true
-        // and kerning is enabled. We simplify by always applying to adjacent punc pairs.
-        if (glyphs.length > 0) {
+        // one is compressed to half-width only when punctuation kerning is enabled.
+        if (allowKerningPunc && glyphs.length > 0) {
           const prevChar = glyphs[glyphs.length - 1]!.char;
-          const isPrevPunc = HEAD_COMPRESS_PUNC.has(prevChar) || TAIL_COMPRESS_PUNC.has(prevChar);
-          if (isPrevPunc && HEAD_COMPRESS_PUNC.has(char)) {
+          const isPrevPunc = isCompressiblePunctuation(prevChar);
+          if (isPrevPunc && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
             // Head punc preceded by punc → compress current to half-width
             charRenderWidth = charRenderWidth ?? charWidth;
             charWidth = charWidth * 0.5;
             charMinWidth = charWidth;
-          } else if (isPrevPunc && TAIL_COMPRESS_PUNC.has(char)) {
+          } else if (isPrevPunc && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
             // Tail punc preceded by punc → compress current to half-width
             charRenderWidth = charRenderWidth ?? charWidth;
             charWidth = charWidth * 0.5;

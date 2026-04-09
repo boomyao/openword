@@ -188,6 +188,18 @@ test("breakLine uses punctuation minWidth compression before dropping the last d
   expect(result.nextPos).toBe(9);
 });
 
+test("breakLine keeps zh-CN opening double quote at full width after punctuation", () => {
+  const text = "：“1\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const quote = result.line.glyphs[1]!;
+
+  expect(quote.char).toBe("“");
+  expect(quote.width).toBeCloseTo(21.333333333333332, 6);
+  expect(quote.renderWidth).toBeUndefined();
+});
+
 test("breakLine keeps glyph x positions monotonic after multiple punctuation compressions", () => {
   const text = "经营者：白莉，女，汉族，****年**月**日出生，住贵州省****，联系电话：138********。\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -299,6 +311,18 @@ test("breakLine uses the WPS 420-twip default tab stop when no custom stop appli
   expect(result.line.glyphs[0]!.char).toBe("\t");
   expect(result.line.glyphs[0]!.width).toBeCloseTo(28, 6);
   expect(result.line.glyphs[1]!.x).toBeCloseTo(28, 6);
+});
+
+test("breakLine treats a section break marker as a paragraph end marker instead of a visible glyph", () => {
+  const text = "段落\f下一段\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 400, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.isParaEnd).toBe(true);
+  expect(result.nextPos).toBe(3);
+  expect(result.line.range).toEqual({ begin: 0, end: 3 });
+  expect(result.line.glyphs.map((glyph) => glyph.char)).toEqual(["段", "落"]);
 });
 
 test("breakLine resolves custom tab stops from the page text margin instead of the paragraph indent", () => {

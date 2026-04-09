@@ -190,6 +190,8 @@ export interface ResolvedPapx {
   tabStops?: WpsPapxPropBag["tabStops"];
   /** Whether the paragraph is backed by a resolved numbering level. */
   hasNumbering?: boolean;
+  /** Raw list id for WPS auto-number spacing merge special cases. */
+  listId?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -421,6 +423,7 @@ export class PropertyResolver {
       bidi: this.resolveVal(direct.bidi, stylePapx.bidi, false),
       tabStops: direct.tabStops ?? stylePapx.tabStops ?? numberingPapx.tabStops,
       hasNumbering: !!this.getNumberingLevel(direct.listId, direct.listLevel),
+      listId: direct.listId,
     };
   }
 

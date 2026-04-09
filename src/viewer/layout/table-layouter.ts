@@ -675,6 +675,93 @@ function isTransposedCell(tcPr: WpsTableCellProperties): boolean {
   return td === 1 || td === 2 || td === 4 || td === 5; // tbRl, btLr, tbRlV, tbLrV
 }
 
+function hasVisibleLineContent(line: LayoutLine): boolean {
+  return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
+}
+
+interface CellContentInsets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function resolveCellContentInsetsForAxis(
+  startPadding: number,
+  endPadding: number,
+  startBorderWidth: number,
+  endBorderWidth: number,
+  separatedBorders: boolean,
+): { start: number; end: number } {
+  if (separatedBorders) {
+    return {
+      start: startPadding + startBorderWidth,
+      end: endPadding + endBorderWidth,
+    };
+  }
+
+  const start = Math.max(startPadding, startBorderWidth * 0.5);
+  const total = Math.max(startPadding + endPadding, (startBorderWidth + endBorderWidth) * 0.5);
+  return {
+    start,
+    end: Math.max(0, total - start),
+  };
+}
+
+function getCellContentInsets(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+  cell: TableCell,
+  cellIndex: number,
+): CellContentInsets {
+  const cellPadding = getCellPaddingPx(table, cell);
+  const isFirstCol = cellIndex === 0;
+  const isLastCol = cellIndex === row.cells.length - 1;
+  const isFirstRow = rowIndex === 0;
+  const isLastRow = rowIndex === table.rows.length - 1;
+  const separatedBorders = !!(table.tblPr.cellSpacing && table.tblPr.cellSpacing > 0);
+
+  const leftBorder = resolveCellBorder(
+    cell.tcPr.borderLeft,
+    isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV,
+  );
+  const rightBorder = resolveCellBorder(
+    cell.tcPr.borderRight,
+    isLastCol ? table.tblPr.borderRight : table.tblPr.borderInsideV,
+  );
+  const topBorder = resolveCellBorder(
+    cell.tcPr.borderTop,
+    isFirstRow ? table.tblPr.borderTop : table.tblPr.borderInsideH,
+  );
+  const bottomBorder = resolveCellBorder(
+    cell.tcPr.borderBottom,
+    isLastRow ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+  );
+
+  const horizontal = resolveCellContentInsetsForAxis(
+    cellPadding.left,
+    cellPadding.right,
+    leftBorder?.widthPx ?? 0,
+    rightBorder?.widthPx ?? 0,
+    separatedBorders,
+  );
+  const vertical = resolveCellContentInsetsForAxis(
+    cellPadding.top,
+    cellPadding.bottom,
+    topBorder?.widthPx ?? 0,
+    bottomBorder?.widthPx ?? 0,
+    separatedBorders,
+  );
+
+  return {
+    left: horizontal.start,
+    right: horizontal.end,
+    top: vertical.start,
+    bottom: vertical.end,
+  };
+}
+
 /**
  * Layout cell content with the line-breaker. Returns content height.
  * Handles nested tables by splitting cell range into text/nested-table segments.
@@ -688,8 +775,9 @@ function layoutCellContent(
   cellLeftPx: number,
   cellTopPx: number,
   cellWidthPx: number,
+  topInsetPx: number,
+  bottomInsetPx: number,
 ): number {
-  const { top: padTop, bottom: padBottom } = getCellPaddingPx(table, cell);
   const availableWidthPx = Math.max(1, cellWidthPx);
 
   cell.lines = [];
@@ -704,7 +792,7 @@ function layoutCellContent(
   // Split cell content into text segments and nested tables
   const segments = splitCellSegments(doc, cell.startPos, cell.endPos, table.tblPr);
 
-  let cellY = padTop;
+  let cellY = 0;
 
   for (const seg of segments) {
     if (seg.type === "nestedTable") {
@@ -762,7 +850,10 @@ function layoutCellContent(
 
       const line = result.line;
       const naturalHeight = line.ascent + line.descent;
-      const targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight);
+      const targetHeight = resolveLineHeight(
+        papx.lineSpacing?.rule === "exact" && !hasVisibleLineContent(line) ? undefined : papx.lineSpacing,
+        naturalHeight,
+      );
       line.rect.height = targetHeight;
 
       // Clip when exact spacing < natural content height (WPS isNeedClip)
@@ -788,7 +879,7 @@ function layoutCellContent(
   // Restore auto-color context after cell layout (WPS typoContext.outShd = prevOutShd)
   resolver.autoColorContext.outerShadingColor = prevOuterShading;
 
-  cell.contentHeight = cellY + padBottom;
+  cell.contentHeight = topInsetPx + cellY + bottomInsetPx;
   return cell.contentHeight;
 }
 
@@ -820,7 +911,8 @@ export function layoutTableRow(
   let colX = tableLeft + cellSpacingPx;  // left edge spacing
   let maxRowHeight = 0;
 
-  for (const cell of row.cells) {
+  for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+    const cell = row.cells[cellIndex]!;
     if (cell.isMergeContinue) { colX += cell.widthPx + cellSpacingPx; continue; }
 
     if (hasTransposed && isTransposedCell(cell.tcPr)) {
@@ -829,11 +921,23 @@ export function layoutTableRow(
       continue;
     }
 
-    const { left: padLeft, right: padRight } = getCellPaddingPx(table, cell);
-    const cellLeft = colX + padLeft;
-    const cellWidth = Math.max(1, cell.widthPx - padLeft - padRight);
+    const insets = getCellContentInsets(table, row, rowIndex, cell, cellIndex);
+    const cellLeft = colX + insets.left;
+    const cellWidth = Math.max(1, cell.widthPx - insets.left - insets.right);
+    const cellTop = currentY + cellSpacingPx + insets.top;
 
-    const h = layoutCellContent(cell, table, doc, resolver, measurer, cellLeft, currentY + cellSpacingPx, cellWidth);
+    const h = layoutCellContent(
+      cell,
+      table,
+      doc,
+      resolver,
+      measurer,
+      cellLeft,
+      cellTop,
+      cellWidth,
+      insets.top,
+      insets.bottom,
+    );
     let rowHeightContribution = h;
     if (cell.rowSpan > 1) {
       const continuationHeightPx = estimateMergedContinuationHeightPx(table.rows, rowIndex, cell.rowSpan);
@@ -849,7 +953,8 @@ export function layoutTableRow(
   // Pass 2: layout transposed cells using rowHeight as available text width
   if (hasTransposed) {
     colX = tableLeft + cellSpacingPx;
-    for (const cell of row.cells) {
+    for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+      const cell = row.cells[cellIndex]!;
       if (cell.isMergeContinue) { colX += cell.widthPx + cellSpacingPx; continue; }
 
       if (!isTransposedCell(cell.tcPr)) {
@@ -857,22 +962,33 @@ export function layoutTableRow(
         continue;
       }
 
-      const { left: padLeft, top: padTop, bottom: padBottom } = getCellPaddingPx(table, cell);
+      const insets = getCellContentInsets(table, row, rowIndex, cell, cellIndex);
 
       // For transposed cells: text width = row height, line stacking space = cell width
       // Layout at LOCAL coordinates (0, 0) so SVG transform can place them
-      const textWidth = Math.max(1, rowHeight - padTop - padBottom);
-      layoutCellContent(cell, table, doc, resolver, measurer, padLeft, padTop, textWidth);
+      const textWidth = Math.max(1, rowHeight - insets.top - insets.bottom);
+      layoutCellContent(
+        cell,
+        table,
+        doc,
+        resolver,
+        measurer,
+        insets.left,
+        insets.top,
+        textWidth,
+        insets.top,
+        insets.bottom,
+      );
 
       // The cell's "height need" in physical space = longest line width (what becomes vertical extent)
       let maxLineWidth = 0;
       for (const line of cell.lines) {
-        const lw = line.rect.left + line.rect.width - padLeft;
+        const lw = line.rect.left + line.rect.width - insets.left;
         if (lw > maxLineWidth) maxLineWidth = lw;
       }
       // contentHeight in physical space = text stacking height → becomes cell width need
       // maxLineWidth → becomes row height contribution
-      const transposedRowContrib = maxLineWidth + padTop + padBottom;
+      const transposedRowContrib = maxLineWidth + insets.top + insets.bottom;
       if (transposedRowContrib > rowHeight) rowHeight = transposedRowContrib;
 
       // Mark all lines with cellTransform

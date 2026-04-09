@@ -16,7 +16,17 @@ import { applyAlignment } from "./alignment";
 import { substitutePageFieldGlyphs } from "./page-field";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid } from "./line-spacing";
 import { createNumberingState, resolveNumbering, type NumberingState } from "./numbering-resolver";
-import { getTableRowAt, lookAheadForTable, scanTable, layoutTableRow, renderRowBorders, getTableLeft, getHeaderRowIndices } from "./table-layouter";
+import {
+  getTableRowAt,
+  lookAheadForTable,
+  scanTable,
+  layoutTableRow,
+  renderRowBorders,
+  getTableLeft,
+  getHeaderRowIndices,
+  isRowUnsplittable,
+  type TableRow,
+} from "./table-layouter";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
 import { resolveShading } from "../../ooxml/wps/shading-texture";
@@ -158,6 +168,13 @@ interface LineVerticalBands {
 
 const UNRESOLVED_FLOAT_POS = -1e9;
 
+function hasVisibleLineContent(line: Pick<LayoutLine, "glyphs">): boolean {
+  if (!Array.isArray(line.glyphs)) {
+    return true;
+  }
+  return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
+}
+
 export class DocumentLayouter {
   private doc: LayoutDocument;
   private resolver: PropertyResolver;
@@ -290,41 +307,14 @@ export class DocumentLayouter {
             currentY += hdrH;
           }
 
-          while (ri < table.rows.length) {
-            const row = table.rows[ri]!;
-            const tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-            const tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
-            const tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
-
-            // Layout the row to determine its height
-            layoutTableRow(row, table, this.doc, this.resolver, this.measurer, tblLeft, geo.marginTop + currentY);
-
-            const remainingHeight = geo.contentHeight - currentY;
-
-            // Check if row fits on current page
-            if (row.heightPx > remainingHeight && (page.lines.length > 0 || !isFirstRowOnPage)) {
-              // Row doesn't fit — move to next page/column
-              advancePageOrColumn();
-              isFirstRowOnPage = true;
-
-              // Repeat header rows on the new page
-              if (headerIndices.length > 0) {
-                const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-                const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
-                const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
-                const hdrH = layoutHeaders(newTblLeft, geo.marginTop + currentY);
-                currentY += hdrH;
-              }
-
-              // Re-layout the row at the new position
-              const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
-              const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
-              const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
-              layoutTableRow(row, table, this.doc, this.resolver, this.measurer, newTblLeft, geo.marginTop + currentY);
-            }
-
-            // Add row lines and nested table borders to current page
-            for (const cell of row.cells) {
+          const appendRowToPage = (
+            rowToAppend: TableRow,
+            rowIndex: number,
+            firstVisible: boolean,
+            lastVisible: boolean,
+            includeBorders: boolean = true,
+          ) => {
+            for (const cell of rowToAppend.cells) {
               page.lines.push(...cell.lines);
               if (cell.nestedShadings && cell.nestedShadings.length > 0) {
                 if (!page.tableShading) page.tableShading = [];
@@ -336,11 +326,12 @@ export class DocumentLayouter {
               }
             }
 
-            const isLastRow = ri === table.rows.length - 1;
-            const rowResult = renderRowBorders(row, ri, table,
+            if (!includeBorders) return;
+
+            const rowResult = renderRowBorders(rowToAppend, rowIndex, table,
               getTableLeft(table, geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx),
                 geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth),
-              isFirstRowOnPage, isLastRow);
+              firstVisible, lastVisible);
             if (rowResult.shadings.length > 0) {
               if (!page.tableShading) page.tableShading = [];
               page.tableShading.push(...rowResult.shadings);
@@ -349,7 +340,65 @@ export class DocumentLayouter {
               if (!page.tableBorders) page.tableBorders = [];
               page.tableBorders.push(...rowResult.borders);
             }
+          };
 
+          while (ri < table.rows.length) {
+            let row = table.rows[ri]!;
+            const tblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+            const tblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+            const tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
+
+            layoutTableRow(row, table, this.doc, this.resolver, this.measurer, tblLeft, geo.marginTop + currentY, ri);
+
+            while (true) {
+              const remainingHeight = geo.contentHeight - currentY;
+              if (row.heightPx <= remainingHeight || (page.lines.length === 0 && isFirstRowOnPage)) {
+                break;
+              }
+
+              if (!isRowUnsplittable(row) && remainingHeight > 0) {
+                const split = this.splitTableRow(row, remainingHeight);
+                if (split) {
+                  appendRowToPage(split.head, ri, isFirstRowOnPage, false, false);
+                  currentY += split.head.heightPx;
+
+                  advancePageOrColumn();
+                  isFirstRowOnPage = true;
+
+                  if (headerIndices.length > 0) {
+                    const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+                    const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+                    const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+                    const hdrH = layoutHeaders(newTblLeft, geo.marginTop + currentY);
+                    currentY += hdrH;
+                  }
+
+                  const newTop = geo.marginTop + currentY;
+                  this.shiftTableRow(split.tail, newTop - split.tail.topPx);
+                  row = split.tail;
+                  continue;
+                }
+              }
+
+              advancePageOrColumn();
+              isFirstRowOnPage = true;
+
+              if (headerIndices.length > 0) {
+                const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+                const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+                const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+                const hdrH = layoutHeaders(newTblLeft, geo.marginTop + currentY);
+                currentY += hdrH;
+              }
+
+              const newTblColLeft = geo.marginLeft + currentCol * (geo.columnWidthPx + geo.columnSpacePx);
+              const newTblColWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
+              const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+              layoutTableRow(row, table, this.doc, this.resolver, this.measurer, newTblLeft, geo.marginTop + currentY, ri);
+            }
+
+            const isLastRow = ri === table.rows.length - 1;
+            appendRowToPage(row, ri, table.rows[ri] === row ? isFirstRowOnPage : true, isLastRow);
             currentY += row.heightPx;
             isFirstRowOnPage = false;
             ri++;
@@ -530,7 +579,7 @@ export class DocumentLayouter {
       // Break one line — all values in CSS px
       // Character grid snapping: pass grid width when snapMode=CharAndLine (1)
       // WPS charAndLineGridSpacingMeasurer: gridMode == Typo_GridMode_CharAndLine
-      const charGridPx = geo.gridSnapMode === 1 ? geo.gridCharWidthPx : 0;
+      const charGridPx = geo.gridSnapMode === 1 && papx.snapToGrid ? geo.gridCharWidthPx : 0;
 
       let result = this.lineBreaker.breakLine(
         pos,
@@ -1306,6 +1355,19 @@ export class DocumentLayouter {
       beforeSpace = 0;
     }
 
+    // WPS onLineBegin: when adjacent paragraphs belong to the same auto-numbered list
+    // and the current paragraph uses auto before-spacing, that spacing is suppressed.
+    if (
+      papx.paraMarginBeforeAuto
+      && papx.hasNumbering
+      && prevPapx?.hasNumbering
+      && papx.listId !== undefined
+      && papx.listId > 0
+      && prevPapx.listId === papx.listId
+    ) {
+      return 0;
+    }
+
     // Step 3: Merge spacing (default on) — WPS compares against both the previous
     // paragraph's origin after-space and its effective after-space after contextual
     // collapsing. This avoids reintroducing space when the previous paragraph's
@@ -1371,6 +1433,18 @@ export class DocumentLayouter {
         nextPapx.baseStyleId !== undefined && papx.baseStyleId !== undefined &&
         nextPapx.baseStyleId === papx.baseStyleId) {
       afterSpace = 0;
+    }
+
+    // WPS onLineEnd: same-list auto-number paragraphs suppress auto after-spacing.
+    if (
+      papx.paraMarginAfterAuto
+      && papx.hasNumbering
+      && nextPapx?.hasNumbering
+      && papx.listId !== undefined
+      && papx.listId > 0
+      && nextPapx.listId === papx.listId
+    ) {
+      return 0;
     }
 
     return afterSpace;
@@ -1938,6 +2012,73 @@ export class DocumentLayouter {
     return isPageBreak && page.lines.length === 0 && line.glyphs.length === 0;
   }
 
+  private shiftTableRow(row: TableRow, deltaY: number): void {
+    if (Math.abs(deltaY) < 0.01) return;
+
+    row.topPx += deltaY;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        line.rect.top += deltaY;
+        if (line.cellTransform) {
+          line.cellTransform.cellY += deltaY;
+        }
+      }
+    }
+  }
+
+  private splitTableRow(row: TableRow, headHeightPx: number): { head: TableRow; tail: TableRow } | null {
+    if (headHeightPx <= 0 || headHeightPx >= row.heightPx - 0.01) {
+      return null;
+    }
+
+    const desiredSplitY = row.topPx + headHeightPx;
+    let actualSplitY = Number.POSITIVE_INFINITY;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        const lineBottom = line.rect.top + line.rect.height;
+        if (lineBottom > desiredSplitY + 0.01 && line.rect.top < actualSplitY) {
+          actualSplitY = line.rect.top;
+        }
+      }
+    }
+    if (!Number.isFinite(actualSplitY) || actualSplitY <= row.topPx + 0.01) {
+      return null;
+    }
+
+    const head = structuredClone(row) as TableRow;
+    const tail = structuredClone(row) as TableRow;
+
+    head.heightPx = actualSplitY - row.topPx;
+    tail.topPx = actualSplitY;
+    tail.heightPx = row.heightPx - head.heightPx;
+
+    for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+      const sourceCell = row.cells[cellIndex]!;
+      const headCell = head.cells[cellIndex]!;
+      const tailCell = tail.cells[cellIndex]!;
+
+      headCell.lines = [];
+      tailCell.lines = [];
+      headCell.nestedShadings = undefined;
+      headCell.nestedBorders = undefined;
+      tailCell.nestedShadings = undefined;
+      tailCell.nestedBorders = undefined;
+
+      for (const line of sourceCell.lines) {
+        if (line.rect.top < actualSplitY - 0.01) {
+          headCell.lines.push(structuredClone(line));
+        } else {
+          tailCell.lines.push(structuredClone(line));
+        }
+      }
+
+      headCell.contentHeight = Math.min(sourceCell.contentHeight, head.heightPx);
+      tailCell.contentHeight = Math.max(0, sourceCell.contentHeight - head.heightPx);
+    }
+
+    return { head, tail };
+  }
+
   private computeLineVerticalBands(
     lineTop: number,
     line: LayoutLine,
@@ -1947,8 +2088,9 @@ export class DocumentLayouter {
     const naturalHeight = line.ascent + line.descent;
     const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid;
     const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
+    const preserveNaturalHeight = papx.lineSpacing?.rule === "exact" && !hasVisibleLineContent(line);
     let targetHeight = resolveLineHeight(
-      papx.lineSpacing,
+      preserveNaturalHeight ? undefined : papx.lineSpacing,
       naturalHeight,
       useGrid ? geo.gridHeightTw : undefined,
       line.baseHeight,

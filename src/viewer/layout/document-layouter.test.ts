@@ -326,6 +326,40 @@ test("calcRawSpaceBefore falls back to default grid height when section snap mod
   expect(beforeSpace).toBeCloseTo(twipsToPixels(240), 5);
 });
 
+test("calcSpaceBefore suppresses auto spacing between paragraphs in the same numbering list", () => {
+  const layouter = createLayouter() as any;
+  const current = makePapx({
+    paraMarginBeforeAuto: true,
+    hasNumbering: true,
+    listId: 7,
+  });
+  const previous = makePapx({
+    hasNumbering: true,
+    listId: 7,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(current, previous, 0, 0, true, false, 0, 0);
+
+  expect(beforeSpace).toBe(0);
+});
+
+test("calcSpaceAfter suppresses auto spacing between paragraphs in the same numbering list", () => {
+  const layouter = createLayouter() as any;
+  const current = makePapx({
+    paraMarginAfterAuto: true,
+    hasNumbering: true,
+    listId: 7,
+  });
+  const next = makePapx({
+    hasNumbering: true,
+    listId: 7,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 0, 0);
+
+  expect(afterSpace).toBe(0);
+});
+
 test("computeLineVerticalBands only snaps to section grid when the paragraph opts in", () => {
   const layouter = createLayouter() as any;
   const line = {
@@ -343,6 +377,53 @@ test("computeLineVerticalBands only snaps to section grid when the paragraph opt
 
   expect(noSnapBands.targetHeight).toBe(14);
   expect(snapBands.targetHeight).toBeCloseTo(twipsToPixels(312), 5);
+});
+
+test("computeLineVerticalBands keeps exact spacing fixed even when snapToGrid is true", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 10,
+    descent: 4,
+    baseHeight: 14,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+
+  const exactBands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "exact", value: 400 } }),
+    geo,
+  );
+
+  expect(exactBands.targetHeight).toBeCloseTo(twipsToPixels(400), 5);
+});
+
+test("splitTableRow keeps only fully fitting lines in the head segment", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 100,
+    heightPx: 80,
+    trPr: {},
+    cells: [{
+      lines: [
+        { rect: { top: 100, height: 20 }, cellTransform: undefined },
+        { rect: { top: 125, height: 20 }, cellTransform: undefined },
+        { rect: { top: 160, height: 20 }, cellTransform: undefined },
+      ],
+      contentHeight: 80,
+    }],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 50);
+
+  expect(split).not.toBeNull();
+  expect(split.head.heightPx).toBe(60);
+  expect(split.head.cells[0].lines).toHaveLength(2);
+  expect(split.tail.heightPx).toBe(20);
+  expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {

@@ -351,6 +351,49 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
   expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
 });
 
+test("layoutTableRow reduces usable width by collapsed border widths before breaking text", () => {
+  const doc = createStubLayoutDocument("AAAA\r");
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  const row: Table["rows"][number] = {
+    cells: [{
+      startPos: 0,
+      endPos: 5,
+      tcPr: {
+        marginLeft: 0,
+        marginRight: 0,
+        borderLeft: { type: 1, size: 8, color: "#000000", space: 0 },
+        borderRight: { type: 1, size: 8, color: "#000000", space: 0 },
+      },
+      widthPx: 24,
+      lines: [],
+      contentHeight: 0,
+      colIndex: 0,
+      gridSpan: 1,
+      rowSpan: 1,
+      isMergeContinue: false,
+    }],
+    trPr: {},
+    heightPx: 0,
+    topPx: 0,
+  };
+  const table: Table = {
+    tblPr: {},
+    rows: [row],
+    startPos: 0,
+    endPos: 5,
+    totalWidthPx: 24,
+    leftOffsetPx: 0,
+    columnWidthsPx: [24],
+  };
+
+  layoutTableRow(row, table, doc, resolver, measurer, 0, 0, 0);
+
+  expect(row.cells[0]?.lines[0]?.rect.left).toBeCloseTo((8 / 8) * (96 / 72) * 0.5, 4);
+  expect(row.cells[0]?.lines[0]?.range).toEqual({ begin: 0, end: 3 });
+});
+
 test("layoutTableRow keeps vertically merged content within the full rowspan region", async () => {
   const { doc, table, tableLeft, startY } = await loadSampleTable();
   const resolver = new PropertyResolver(doc);
