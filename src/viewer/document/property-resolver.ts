@@ -109,7 +109,8 @@ export interface ResolvedChpx {
   highlightColor: string | undefined;
   shadingColor: string | undefined;  // character-level shading background (rPr w:shd)
   shadingTexture: number | undefined;  // WPS texture type for pattern shading
-  shadingBackColor: string | undefined;  // foreground/pattern color (OOXML color attr)
+  shadingBackColor: string | undefined;  // resolved pattern background color
+  shadingPattern?: { texture: number; back: string; fill: string };
   shadow: boolean;        // text shadow
   outLine: boolean;       // outline (stroke only, no fill)
   emboss: boolean;        // raised text effect
@@ -297,6 +298,11 @@ export class PropertyResolver {
     const chpxShdResolved = (chpxShdFill || chpxShdTex !== undefined)
       ? resolveShading(chpxShdFill, chpxShdBack, chpxShdTex, false)
       : null;
+    const chpxShadingPattern = chpxShdResolved?.isPattern ? {
+      texture: chpxShdResolved.texture,
+      back: chpxShdResolved.patternBack,
+      fill: chpxShdResolved.patternFill,
+    } : undefined;
 
     const result: ResolvedChpx = {
       font: {
@@ -322,8 +328,9 @@ export class PropertyResolver {
       eastAsiaLanguage: direct.eastAsiaLanguage ?? styleChpx.eastAsiaLanguage,
       highlightColor: direct.highlightColor ?? styleChpx.highlightColor,
       shadingColor: chpxShdResolved?.color,
-      shadingTexture: chpxShdResolved?.isPattern ? chpxShdResolved.texture : undefined,
-      shadingBackColor: chpxShdResolved?.isPattern ? chpxShdResolved.patternFill : undefined,
+      shadingTexture: chpxShadingPattern?.texture,
+      shadingBackColor: chpxShadingPattern?.back,
+      shadingPattern: chpxShadingPattern,
       shadow: !!(this.resolveVal(direct.shadow, styleChpx.shadow, CHPX_DEFAULTS.shadow)),
       outLine: !!(this.resolveVal(direct.outLine, styleChpx.outLine, CHPX_DEFAULTS.outLine)),
       emboss: !!(this.resolveVal(direct.emboss, styleChpx.emboss, CHPX_DEFAULTS.emboss)),

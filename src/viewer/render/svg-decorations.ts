@@ -186,12 +186,12 @@ export function renderHighlightToString(parts: string[], run: TextRun): void {
 export function renderShadingToString(parts: string[], run: TextRun): void {
   if (!run.shadingColor && !run.shadingPattern) return;
   const { x1, x2 } = getRunExtent(run);
-  // WPS _doRenderColorBlock (line 7291): shading rect uses font metrics + height*(1/8) padding
-  // Padded ascent ≈ fontSize * (0.85 + 0.15) = fontSize * 1.0
-  // Padded height ≈ fontSize * (1.2 + 0.3) = fontSize * 1.5
-  const padding = run.fontSizePx * 0.15; // height*(1/8) ≈ 1.2*fontSize/8 ≈ 0.15*fontSize
-  const y = run.yPositions[0]! - run.fontSizePx * 0.85 - padding;
-  const h = run.fontSizePx * 1.2 + padding * 2;
+  // WPS _doRenderColorBlock uses the glyph-group metrics rather than the nominal
+  // font size: padding = metrics.height * 1/8, top = baselineY - (ascent + padding).
+  const metricHeight = Math.max(run.measureAscent + run.measureDescent, run.fontSizePx * 1.2);
+  const padding = metricHeight / 8;
+  const y = run.yPositions[0]! - (run.measureAscent + padding);
+  const h = metricHeight + padding * 2;
 
   if (run.shadingPattern) {
     const pat = generateShadingPatternSvg(

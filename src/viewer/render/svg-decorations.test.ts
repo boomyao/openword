@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
+import { renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
 
 import type { TextRun } from "./svg-text-run";
 
@@ -38,6 +38,7 @@ function createRun(overrides: Partial<TextRun> = {}): TextRun {
     charBorderColor: null,
     charBorderSize: 0,
     shadingColor: undefined,
+    shadingPattern: undefined,
     isRTL: false,
     lineTop: 0,
     lineBottom: 24,
@@ -73,4 +74,38 @@ test("renderStrikeToString centers strike and stacks double strike upward", () =
   expect(svg).toContain('y2="16.50"');
   expect(svg).toContain('y1="13.50"');
   expect(svg).toContain('y2="13.50"');
+});
+
+test("renderShadingToString uses glyph metrics for shading bounds", () => {
+  const parts: string[] = [];
+
+  renderShadingToString(parts, createRun({
+    fontSizePx: 10,
+    measureAscent: 12,
+    measureDescent: 6,
+    yPositions: [30],
+    shadingColor: "#ffeeaa",
+  }));
+
+  expect(parts.join("")).toContain('y="15.75"');
+  expect(parts.join("")).toContain('height="22.50"');
+  expect(parts.join("")).toContain('fill="#ffeeaa"');
+});
+
+test("renderShadingToString preserves pattern back and fill colors", () => {
+  const parts: string[] = [];
+
+  renderShadingToString(parts, createRun({
+    shadingPattern: {
+      texture: 3,
+      back: "#112233",
+      fill: "#abcdef",
+    },
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('<defs><pattern id="shd_3_112233_abcdef"');
+  expect(svg).toContain('fill="#112233"');
+  expect(svg).toContain('fill="#abcdef"');
+  expect(svg).toContain('fill="url(#shd_3_112233_abcdef)"');
 });

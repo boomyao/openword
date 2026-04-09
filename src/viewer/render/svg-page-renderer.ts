@@ -76,6 +76,14 @@ function buildFontSynthesisStyle(fontWeight: string, fontStyle: string): string 
   return `font-synthesis: ${synthesis.join(" ")};`;
 }
 
+function formatScaledXPositions(
+  xPositions: number[],
+  horzScale: number,
+  offset: number = 0,
+): string {
+  return xPositions.map((x) => ((x + offset) / horzScale).toFixed(2) + " ").join("");
+}
+
 // ---------------------------------------------------------------------------
 // DOM-based renderer (browser)
 // ---------------------------------------------------------------------------
@@ -374,16 +382,15 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
     attrs.push(`fill="${effectiveFill}"`);
 
-    // WPS: space-separated, toFixed(2), trailing space
-    const xStr = run.xPositions.map(x => x.toFixed(2) + " ").join("");
+    // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
+    const horzScale = run.characterScale !== undefined ? run.characterScale / 100 : 1;
+    const needScale = horzScale !== 1;
+    // WPS emits unscaled X coordinates inside the scaled text group.
+    const xStr = formatScaledXPositions(run.xPositions, horzScale);
     const yStr = run.yPositions.map(y => y.toFixed(2) + " ").join("");
     attrs.push(`x="${xStr}"`);
     attrs.push(`y="${yStr}"`);
     if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
-
-    // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
-    const horzScale = run.characterScale !== undefined ? run.characterScale / 100 : 1;
-    const needScale = horzScale !== 1;
     const textContent = escapeXml(run.chars.join(""));
 
     if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
@@ -403,11 +410,11 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
         : [shadowColor, highlightColor];
 
       // Bottom-right offset layer (rendered first = behind)
-      const brX = run.xPositions.map(x => (x + offset).toFixed(2) + " ").join("");
+      const brX = formatScaledXPositions(run.xPositions, horzScale, offset);
       const brY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
       parts.push(`<text ${buildTextAttrs(run, brX, brY, bottomRightColor)}>${textContent}</text>`);
       // Top-left offset layer
-      const tlX = run.xPositions.map(x => (x - offset).toFixed(2) + " ").join("");
+      const tlX = formatScaledXPositions(run.xPositions, horzScale, -offset);
       const tlY = run.yPositions.map(y => (y - offset).toFixed(2) + " ").join("");
       parts.push(`<text ${buildTextAttrs(run, tlX, tlY, topLeftColor)}>${textContent}</text>`);
       // Main text in face color
@@ -426,7 +433,7 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
       // Shadow: duplicate text offset by ~1px
       // WPS (doc_canvas_manager): shadow offset = fontSize / 18, color = #808080
       const offset = Math.max(run.fontSizePx / 18, 0.8);
-      const shadowX = run.xPositions.map(x => (x + offset).toFixed(2) + " ").join("");
+      const shadowX = formatScaledXPositions(run.xPositions, horzScale, offset);
       const shadowY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
       parts.push(`<text ${buildTextAttrs(run, shadowX, shadowY, "#808080")}>${textContent}</text>`);
       parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
@@ -665,12 +672,14 @@ function renderTabLeaderToString(
   const tabWidth = renderGlyph.width;
   const yPx = line.rect.top + line.baseline;
   const fontSize = glyph.font.sizePx;
+  const horzScale = glyph.characterScale ? glyph.characterScale / 100 : 1;
 
   // Measure leader char width — approximate from font size
-  // WPS uses fontServer measurement; we approximate
+  // WPS uses the measured leader glyph width, then applies character scale
+  // before emitting absolute x positions in screen coordinates.
   const charWidth = leadType === 3
-    ? fontSize * 0.5  // underscore is wider
-    : fontSize * 0.35;
+    ? fontSize * 0.5 * horzScale  // underscore is wider
+    : fontSize * 0.35 * horzScale;
 
   if (charWidth < 0.5 || tabWidth < charWidth) return;
 
@@ -680,7 +689,7 @@ function renderTabLeaderToString(
   let x = tabX;
   while (tabWidth - (x - tabX) > charWidth && tabWidth - (x - tabX) > 0.1) {
     chars.push(leaderChar);
-    xPositions.push((x + charWidth).toFixed(2) + " ");
+    xPositions.push(x.toFixed(2) + " ");
     x += charWidth;
   }
 

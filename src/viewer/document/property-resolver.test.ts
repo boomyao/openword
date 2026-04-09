@@ -74,3 +74,47 @@ test("resolveChpx applies default hyperlink styling only inside hyperlink result
   expect(instructionChpx.color).toBe("#000000");
   expect(instructionChpx.underline).toBe(false);
 });
+
+test("resolveChpx preserves shading pattern back and fill colors", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {
+        shadingFillColor: "#112233",
+        shadingBackColor: "#abcdef",
+        shadingTexture: 3,
+      };
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  const chpx = resolver.resolveChpx(0);
+
+  expect(chpx.shadingPattern).toEqual({
+    texture: 3,
+    back: "#112233",
+    fill: "#abcdef",
+  });
+  expect(chpx.shadingBackColor).toBe("#112233");
+});

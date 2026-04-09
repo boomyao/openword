@@ -32,6 +32,13 @@ const ITALIC_SONG_FONT: ResolvedFont = {
   italic: true,
 };
 
+const TAB_FONT: ResolvedFont = {
+  family: "Calibri",
+  sizePx: 10,
+  bold: false,
+  italic: false,
+};
+
 function createLine(): LayoutLine {
   return {
     range: { begin: 0, end: 7 },
@@ -142,6 +149,64 @@ test("renderPageToString marks italic CJK runs for style synthesis", () => {
   expect(svg).toContain('font-family="华文宋体"');
   expect(svg).toContain('font-style="italic"');
   expect(svg).toContain('style="font-synthesis: style;"');
+});
+
+test("renderPageToString divides x positions before applying characterScale", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 220, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 2 },
+      rect: { left: 0, top: 0, width: 120, height: 24 },
+      baseline: 18,
+      ascent: 14,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "A", x: 0, width: 16, font: CALIBRI_FONT, color: "#000000", characterScale: 80 },
+        { position: 1, char: "B", x: 16, width: 16, font: CALIBRI_FONT, color: "#000000", characterScale: 80 },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('<g transform="scale(0.8,1)">');
+  expect(svg).toContain('x="0.00 20.00 "');
+  expect(svg).toContain(">AB</text>");
+});
+
+test("renderPageToString starts tab leaders at the tab origin", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 120, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 0, top: 0, width: 40, height: 18 },
+      baseline: 12,
+      ascent: 10,
+      descent: 3,
+      glyphs: [
+        { position: 0, char: "\t", x: 5, width: 14, font: TAB_FONT, color: "#000000", tabLeader: 1 },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('x="5.00 8.50 12.00 "');
+  expect(svg).toContain(">...</text>");
 });
 
 test("renderPageToString skips invisible plain-space-only runs", () => {

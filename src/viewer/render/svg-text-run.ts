@@ -67,6 +67,17 @@ function isFangSongFont(family: string): boolean {
   return FANGSONG_FONTS.some(f => family.includes(f));
 }
 
+function sameShadingPattern(
+  left: TextRun["shadingPattern"] | LayoutLine["glyphs"][number]["shadingPattern"],
+  right: TextRun["shadingPattern"] | LayoutLine["glyphs"][number]["shadingPattern"],
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.texture === right.texture &&
+    left.back === right.back &&
+    left.fill === right.fill;
+}
+
 /**
  * Batch consecutive glyphs with the same font/color into text runs.
  * WPS batches when font-family, font-size, font-style, font-weight, fill all match.
@@ -138,6 +149,7 @@ export function batchGlyphs(
         Math.abs(current.yPositions[0]! - yPx) < 0.01 &&
         current.underline === !!glyph.underline &&
         current.underlineType === underlineType &&
+        current.underlineColor === underlineColor &&
         current.strike === !!glyph.strike &&
         current.doubleStrike === !!glyph.doubleStrike &&
         current.isCJKBold === isCJKBoldChar &&
@@ -152,7 +164,10 @@ export function batchGlyphs(
         current.revisionAuthor === (glyph.revisionAuthor ?? null) &&
         current.isFangSongBold === isFangSongBoldChar &&
         current.charBorderType === (glyph.charBorderType ?? 0) &&
+        current.charBorderColor === (glyph.charBorderColor ?? null) &&
+        current.charBorderSize === (glyph.charBorderSize ?? 0) &&
         current.shadingColor === glyph.shadingColor &&
+        sameShadingPattern(current.shadingPattern, glyph.shadingPattern) &&
         current.isRTL === isRTLGlyph) {
       current.chars.push(glyph.char);
       current.xPositions.push(xPx);

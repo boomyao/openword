@@ -663,6 +663,7 @@ export class LineBreaker {
             italic: resolved.font.italic,
             highlightColor: resolved.highlightColor,
             shadingColor: resolved.shadingColor,
+            shadingPattern: resolved.shadingPattern,
             scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
             scriptScale,
             caps: resolved.caps || undefined,
@@ -987,9 +988,7 @@ export class LineBreaker {
               italic: resolved.font.italic,
               highlightColor: resolved.highlightColor,
               shadingColor: resolved.shadingColor,
-              shadingPattern: resolved.shadingTexture !== undefined
-                ? { texture: resolved.shadingTexture, back: resolved.shadingColor ?? "#ffffff", fill: resolved.shadingBackColor ?? "#000000" }
-                : undefined,
+              shadingPattern: resolved.shadingPattern,
               scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
               scriptScale,
               caps: resolved.caps || undefined,
@@ -1040,6 +1039,7 @@ export class LineBreaker {
         italic: resolved.font.italic,
         highlightColor: resolved.highlightColor,
         shadingColor: resolved.shadingColor,
+        shadingPattern: resolved.shadingPattern,
         scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
         scriptScale,
         caps: resolved.caps || undefined,
@@ -1112,6 +1112,9 @@ export class LineBreaker {
         measureAscent: metrics.measureAscent,
         measureDescent: metrics.measureDescent,
         font, color: resolved.color,
+        highlightColor: resolved.highlightColor,
+        shadingColor: resolved.shadingColor,
+        shadingPattern: resolved.shadingPattern,
         scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
         scriptScale,
       }, w, w);
