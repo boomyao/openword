@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
+import { renderEnclosureToString, renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
 
 import type { TextRun } from "./svg-text-run";
 
@@ -108,4 +108,28 @@ test("renderShadingToString preserves pattern back and fill colors", () => {
   expect(svg).toContain('fill="#112233"');
   expect(svg).toContain('fill="#abcdef"');
   expect(svg).toContain('fill="url(#shd_3_112233_abcdef)"');
+});
+
+test("renderEnclosureToString expands the box by the rounded border width", () => {
+  const parts: string[] = [];
+
+  renderEnclosureToString(parts, createRun({
+    chars: ["A"],
+    xPositions: [10],
+    widths: [8],
+    yPositions: [20],
+    measureAscent: 10,
+    measureDescent: 4,
+    charBorderType: 1,
+    charBorderColor: "#123456",
+    charBorderSize: 8,
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('x="9.00"');
+  expect(svg).toContain('y="9.50"');
+  expect(svg).toContain('width="10.00"');
+  expect(svg).toContain('height="15.50"');
+  expect(svg).toContain('stroke="#123456"');
+  expect(svg).toContain('stroke-width="1.00"');
 });

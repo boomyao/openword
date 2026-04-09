@@ -314,6 +314,26 @@ test("calcSpaceBefore subtracts only the previous effective after-space once raw
   expect(beforeSpace).toBe(20);
 });
 
+test("calcSpaceBefore and calcSpaceAfter zero contextual spacing for adjacent paragraphs with the same base style", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    contextualSpacing: true,
+    baseStyleId: 7,
+    paraMarginBefore: 240,
+    paraMarginAfter: 240,
+  });
+  const adjacentPapx = makePapx({
+    baseStyleId: 7,
+    paraMarginAfter: 240,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(papx, adjacentPapx, 0, 0, true, false, 0, 0);
+  const afterSpace = layouter.calcSpaceAfter(papx, adjacentPapx, 0, 0);
+
+  expect(beforeSpace).toBe(0);
+  expect(afterSpace).toBe(0);
+});
+
 test("substitutePageFieldsInLines updates PAGE field results for header/footer text", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {
@@ -1171,6 +1191,120 @@ test("layoutAll re-breaks an overflowing line with the next column's exact width
     { pos: 2, width: twipsToPixels(600), left: twipsToPixels(1800) },
   ]);
   expect(pages[0]!.lines[1]!.rect.left).toBe(twipsToPixels(1800));
+});
+
+test("layoutAll keeps drop caps to the leading glyph and wraps the same paragraph beside them", () => {
+  const layouter = createLayouter() as any;
+  const breakCalls: Array<{ pos: number; width: number; left: number }> = [];
+  const papx = makePapx({
+    dropCap: { position: 1, lines: 2 },
+    widowControl: false,
+  });
+
+  layouter.doc = {
+    text: "AB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 3;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 900,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+    resolveChpx() {
+      return {
+        font: TEST_FONT,
+        color: "#000000",
+      };
+    },
+  };
+  layouter.measurer = {
+    measureChar(_char: string, font: ResolvedFont) {
+      return font.sizePx * 0.5;
+    },
+  } satisfies Pick<FontMeasurer, "measureChar">;
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, width: number, _top: number, left: number) {
+      breakCalls.push({ pos, width, left });
+      return {
+        line: {
+          ...makeLine("B", pos, 0, left),
+          range: { begin: pos, end: 3 },
+          rect: { left, top: 0, width, height: 24 },
+        },
+        nextPos: 3,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+  const page = pages[0]!;
+  const firstBreakCall = breakCalls[0]!;
+
+  expect(page.lines).toHaveLength(2);
+  expect(page.lines[0]!.glyphs.map((glyph) => glyph.char).join("")).toBe("A");
+  expect(page.lines[0]!.range).toEqual({ begin: 0, end: 1 });
+  expect(page.lines[1]!.glyphs.map((glyph) => glyph.char).join("")).toBe("B");
+  expect(firstBreakCall.pos).toBe(1);
+  expect(firstBreakCall.left).toBeGreaterThan(twipsToPixels(600));
+  expect(firstBreakCall.width).toBeLessThan(twipsToPixels(1800));
 });
 
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {

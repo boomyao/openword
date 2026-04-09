@@ -247,6 +247,60 @@ test("renderPageToString skips invisible plain-space-only runs", () => {
   expect(svg).not.toContain('font-family="Calibri"');
 });
 
+test("renderPageToString uses WPS footnote separator geometry from the page content rect", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 400,
+    pageHeight: 300,
+    contentRect: { left: 20, top: 30, width: 500, height: 220 },
+    lines: [],
+    hasFootnoteSeparator: true,
+    footnoteLines: [{
+      range: { begin: 10, end: 11 },
+      rect: { left: 20, top: 160, width: 160, height: 18 },
+      baseline: 12,
+      ascent: 10,
+      descent: 4,
+      glyphs: [{ position: 10, char: "1", x: 0, width: 8, font: CALIBRI_FONT, color: "#000000" }],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('x1="20.00"');
+  expect(svg).toContain('y1="151.90"');
+  expect(svg).toContain('x2="212.00"');
+  expect(svg).toContain('stroke-width="1.00"');
+});
+
+test("renderPageToString encodes watermark tiles as embedded SVG images", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 200,
+    contentRect: { left: 0, top: 0, width: 300, height: 200 },
+    lines: [createLine()],
+    watermark: {
+      text: "CONFIDENTIAL",
+      font: "bold 48px Serif",
+      color: "#d8d8d8",
+      rotateDeg: 315,
+      horizontalGap: 120,
+      verticalGap: 80,
+    },
+  });
+
+  expect(svg).toContain('<pattern id="wmk-0"');
+  expect(svg).toContain('patternTransform="rotate(315 0 0)"');
+  expect(svg).toContain('preserveAspectRatio="none"');
+  expect(svg).toContain('xlink:href="data:image/svg+xml;base64,');
+});
+
 test("renderPageToString clips textbox text to the inner textbox rect", () => {
   const svg = renderPageToString({
     pageIndex: 0,

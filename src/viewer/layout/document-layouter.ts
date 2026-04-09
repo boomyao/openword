@@ -57,6 +57,7 @@ const WRAP_SIDE_LARGEST = 3;
 
 const MIN_SUBLINE_WIDTH_PX = twipsToPixels(360);
 const MIN_TIGHT_SUBLINE_WIDTH_PX = twipsToPixels(180);
+const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
 
 /** Section geometry in CSS px (converted from twips). */
 interface GeoPx {
@@ -258,11 +259,11 @@ export class DocumentLayouter {
     let prevRawAfterSpace = 0; // WPS originParaSpace.afterSpace before contextual collapsing
     let isFirstLineInPara = true;
     // Drop cap state: when a drop cap paragraph is encountered, store its layout
-    // info so subsequent paragraph lines can wrap around it.
+    // info so subsequent lines in the same paragraph can wrap around it.
     let activeDropCap: {
       widthPx: number;    // width of the drop cap character(s) + gap
       heightPx: number;   // height (spans N lines)
-      linesRemaining: number; // how many lines of the next para still need indent
+      linesRemaining: number; // how many lines of the current para still need indent
       line: LayoutLine;   // the drop cap layout line (already placed)
     } | null = null;
     const footnoteRefs = this.doc.rangeClasses.footnote ?? [];
@@ -483,104 +484,6 @@ export class DocumentLayouter {
 
       const papx = this.resolver.resolvePapx(pos);
 
-      // Drop cap paragraph: render at enlarged size, store for next para wrapping
-      if (isFirstLineInPara && papx.dropCap) {
-        const dc = papx.dropCap;
-        // Find the paragraph end
-        let dcEnd = pos;
-        while (dcEnd < mainEnd && this.doc.text[dcEnd] !== "\r") dcEnd++;
-
-        // Extract the drop cap text (usually 1-3 characters)
-        let dcText = "";
-        for (let i = pos; i < dcEnd; i++) {
-          const ch = this.doc.text[i];
-          if (ch && ch !== "\r" && ch !== "\n") dcText += ch;
-        }
-
-        if (dcText.length > 0) {
-          // Resolve font for the drop cap character
-          const dcChpx = this.resolver.resolveChpx(pos);
-
-          // Calculate the enlarged font size to span N lines
-          // WPS: drop cap height = N * line height of the following paragraph
-          // Approximate: N * default line height (~20px per line)
-          const normalLineH = resolveLineHeight(papx.lineSpacing, dcChpx.font.sizePx * 1.2);
-          const dcHeightPx = normalLineH * dc.lines;
-          // Scale the font to fill that height (roughly fontSize ≈ 0.85 * height for ascent)
-          const dcFontSizePx = dcHeightPx * 0.85;
-
-          const dcFont = { ...dcChpx.font, sizePx: dcFontSizePx };
-
-          // Measure the drop cap text width
-          let dcWidthPx = 0;
-          for (const ch of dcText) {
-            dcWidthPx += this.measurer.measureChar(ch, dcFont);
-          }
-          const dcGapPx = dcFontSizePx * 0.1; // small gap after drop cap
-
-          // Create a layout line for the drop cap
-          const dcGlyphs = [];
-          let dcX = 0;
-          for (const ch of dcText) {
-            const w = this.measurer.measureChar(ch, dcFont);
-            dcGlyphs.push({
-              position: pos,
-              char: ch,
-              x: dcX,
-              width: w,
-              font: dcFont,
-              color: dcChpx.color,
-            });
-            dcX += w;
-          }
-
-          const spaceBefore = this.calcSpaceBefore(
-            papx,
-            prevPapx,
-            prevAfterSpace,
-            prevRawAfterSpace,
-            true,
-            currentY === 0,
-            geo.gridHeightTw,
-            geo.gridSnapMode,
-          );
-          const dcLeft = dc.position === 2 ? geo.marginLeft - dcWidthPx - dcGapPx : geo.marginLeft;
-
-          const dcLine: LayoutLine = {
-            range: { begin: pos, end: dcEnd },
-            rect: { left: dcLeft, top: geo.marginTop + currentY + spaceBefore, width: dcWidthPx, height: dcHeightPx },
-            baseline: dcHeightPx * 0.85,
-            ascent: dcHeightPx * 0.85,
-            descent: dcHeightPx * 0.15,
-            glyphs: dcGlyphs,
-            isParaFirst: true,
-            isParaLast: true,
-            alignment: 0,
-            beforeSpace: spaceBefore,
-            afterSpace: 0,
-          };
-
-          page.lines.push(dcLine);
-
-          // Store the active drop cap state for the next paragraph
-          activeDropCap = {
-            widthPx: dc.position === 2 ? 0 : dcWidthPx + dcGapPx,
-            heightPx: dcHeightPx,
-            linesRemaining: dc.lines,
-            line: dcLine,
-          };
-
-          // Skip past the drop cap paragraph
-          pos = dcEnd + 1;
-          isFirstLineInPara = true;
-          prevPapx = papx;
-          prevAfterSpace = 0;
-          prevRawAfterSpace = 0;
-          // Don't add currentY for drop cap — the next para overlaps it
-          continue;
-        }
-      }
-
       // Page break before paragraph
       if (isFirstLineInPara && papx.pageBreakBefore && page.lines.length > 0) {
         pages.push(page);
@@ -593,6 +496,66 @@ export class DocumentLayouter {
         activeDropCap = null;
         currentPageFootnoteRefIndices = new Set<number>();
         currentPageFootnoteReservePx = 0;
+      }
+
+      // WPS drop caps are frame/snippet cards. Keep this implementation scoped to
+      // the leading visible glyph so the paragraph body still lays out normally.
+      if (isFirstLineInPara && papx.dropCap && !activeDropCap) {
+        const dcChar = this.doc.text[pos];
+        if (dcChar && dcChar !== "\r" && dcChar !== "\n" && dcChar !== "\t" && dcChar !== " ") {
+          const dc = papx.dropCap;
+          const dcChpx = this.resolver.resolveChpx(pos);
+          const normalLineH = resolveLineHeight(papx.lineSpacing, dcChpx.font.sizePx * 1.2);
+          const dcHeightPx = normalLineH * dc.lines;
+          const dcFontSizePx = dcHeightPx * 0.85;
+          const dcFont = { ...dcChpx.font, sizePx: dcFontSizePx };
+          const dcWidthPx = this.measurer.measureChar(dcChar, dcFont);
+          const dcGapPx = dcFontSizePx * 0.1;
+          const dropCapColumnLeft = getColumnLeftPx(geo, currentCol);
+          const spaceBefore = this.calcSpaceBefore(
+            papx,
+            prevPapx,
+            prevAfterSpace,
+            prevRawAfterSpace,
+            true,
+            currentY === 0,
+            geo.gridHeightTw,
+            geo.gridSnapMode,
+          );
+          const dcLeft = dc.position === 2
+            ? dropCapColumnLeft - dcWidthPx - dcGapPx
+            : dropCapColumnLeft;
+          const dcLine: LayoutLine = {
+            range: { begin: pos, end: pos + 1 },
+            rect: { left: dcLeft, top: geo.marginTop + currentY + spaceBefore, width: dcWidthPx, height: dcHeightPx },
+            baseline: dcHeightPx * 0.85,
+            ascent: dcHeightPx * 0.85,
+            descent: dcHeightPx * 0.15,
+            glyphs: [{
+              position: pos,
+              char: dcChar,
+              x: 0,
+              width: dcWidthPx,
+              font: dcFont,
+              color: dcChpx.color,
+            }],
+            isParaFirst: true,
+            isParaLast: false,
+            alignment: 0,
+            beforeSpace: spaceBefore,
+            afterSpace: 0,
+          };
+
+          page.lines.push(dcLine);
+          activeDropCap = {
+            widthPx: dc.position === 2 ? 0 : dcWidthPx + dcGapPx,
+            heightPx: dcHeightPx,
+            linesRemaining: dc.lines,
+            line: dcLine,
+          };
+          pos += 1;
+          continue;
+        }
       }
 
       // Paragraph spacing before (in CSS px) — WPS merge logic
@@ -918,6 +881,7 @@ export class DocumentLayouter {
 
       // Paragraph spacing after
       if (result.isParaEnd) {
+        activeDropCap = null;
         // Look ahead to next paragraph for contextual spacing check
         const nextPapx = nextPapxForBorders;
 
@@ -1876,8 +1840,9 @@ export class DocumentLayouter {
         }
       }
 
-      // Add separator line space (WPS: about 8px)
-      const separatorSpace = 8;
+      // WPS note separator block height = 243 twips, with the rule centered
+      // within that block (doc_application_pc/module 5209 + doc_canvas_manager).
+      const separatorSpace = NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
       totalFnHeight += separatorSpace;
 
       // Position footnotes from bottom
@@ -1934,7 +1899,7 @@ export class DocumentLayouter {
 
       const geo = geoToPx(this.doc.getSectionGeometry(sectionIdx));
       const allEnLines: import("../types").LayoutLine[][] = [];
-      let totalEnHeight = 8;
+      let totalEnHeight = NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
       for (const endnote of sectionEndnotes) {
         const lines = this.layoutSubdocLines(
           endnote.pos,
@@ -1950,7 +1915,7 @@ export class DocumentLayouter {
       }
 
       let targetPage = pages[targetPageIndex]!;
-      let enTop = geo.pageHeight - geo.marginBottom - totalEnHeight + 8;
+      let enTop = geo.pageHeight - geo.marginBottom - totalEnHeight + NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
       if (targetPage.footnoteLines && targetPage.footnoteLines.length > 0) {
         enTop = Math.min(enTop, targetPage.footnoteLines[0]!.rect.top - totalEnHeight);
       }
@@ -1962,7 +1927,7 @@ export class DocumentLayouter {
           pages[idx]!.pageIndex = idx;
         }
         targetPage = pages[targetPageIndex]!;
-        enTop = geo.pageHeight - geo.marginBottom - totalEnHeight + 8;
+        enTop = geo.pageHeight - geo.marginBottom - totalEnHeight + NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
       }
 
       const endnoteLines: import("../types").LayoutLine[] = [];

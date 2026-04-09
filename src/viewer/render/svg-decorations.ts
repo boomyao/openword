@@ -261,19 +261,17 @@ export function renderEnclosureToString(parts: string[], run: TextRun): void {
   if (run.charBorderType === 0) return;
 
   const { x1, x2 } = getRunExtent(run);
-  const fontSize = run.fontSizePx;
-  // Border rect: from ascent above to descent below
-  const y = run.yPositions[0]! - fontSize * 0.85;
-  const h = fontSize * 1.2;
-  // Border width: eighths of a point → px (min 0.5)
-  const strokeWidth = Math.max(run.charBorderSize / 6, 0.5);
+  const strokeWidth = Math.max(Math.round(run.charBorderSize / 6), 1);
   const color = run.charBorderColor ?? run.fill;
-  // Small padding around text
-  const pad = 1;
+  const oddPixelAdjust = strokeWidth % 2 === 0 ? 0 : 0.5;
+  const top = run.yPositions[0]! - run.measureAscent;
+  const bottom = run.yPositions[0]! + run.measureDescent;
+  const y = top + oddPixelAdjust - strokeWidth;
+  const height = Math.max(bottom - top + strokeWidth * 2 - oddPixelAdjust, strokeWidth);
 
   parts.push(
-    `<rect x="${(x1 - pad).toFixed(2)}" y="${y.toFixed(2)}" ` +
-    `width="${(x2 - x1 + pad * 2).toFixed(2)}" height="${h.toFixed(2)}" ` +
+    `<rect x="${(x1 - strokeWidth).toFixed(2)}" y="${y.toFixed(2)}" ` +
+    `width="${(x2 - x1 + strokeWidth * 2).toFixed(2)}" height="${height.toFixed(2)}" ` +
     `fill="none" stroke="${color}" stroke-width="${strokeWidth.toFixed(2)}"/>`
   );
 }

@@ -35,6 +35,9 @@ const REVISION_COLORS = [
   "#1F78B4", "#0BBE00", "#CA6400", "#6003C3", "#009788",
   "#C38D00", "#BD006C", "#1800CC", "#A0B200", "#D20002",
 ];
+const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = 243 / 15;
+const NOTE_SEPARATOR_MAX_LENGTH_PX = 2880 / 15;
+const NOTE_SEPARATOR_STROKE_WIDTH_PX = 1;
 
 function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean {
   return run.chars.some((char) => char === " ");
@@ -176,12 +179,11 @@ export function renderPageToString(page: LayoutPage): string {
 
   // Footnotes at page bottom with separator line
   if (page.footnoteLines && page.footnoteLines.length > 0) {
-    // WPS footnote separator: short horizontal line (doc_canvas_manager Sa class, line 9315)
     if (page.hasFootnoteSeparator) {
-      const sepY = page.footnoteLines[0]!.rect.top - 4;
-      const sepX1 = page.footnoteLines[0]!.rect.left;
-      const sepX2 = sepX1 + Math.min(page.footnoteLines[0]!.rect.width * 0.33, 120);
-      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="0.67"/>`);
+      const sepY = page.footnoteLines[0]!.rect.top - NOTE_SEPARATOR_BLOCK_HEIGHT_PX / 2;
+      const sepX1 = page.contentRect.left;
+      const sepX2 = sepX1 + Math.min(page.contentRect.width, NOTE_SEPARATOR_MAX_LENGTH_PX);
+      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="${NOTE_SEPARATOR_STROKE_WIDTH_PX.toFixed(2)}"/>`);
     }
     for (const line of page.footnoteLines) renderLineToString(parts, line);
   }
@@ -189,10 +191,10 @@ export function renderPageToString(page: LayoutPage): string {
   // Endnotes at page bottom (similar to footnotes)
   if (page.endnoteLines && page.endnoteLines.length > 0) {
     if (page.hasEndnoteSeparator) {
-      const sepY = page.endnoteLines[0]!.rect.top - 4;
-      const sepX1 = page.endnoteLines[0]!.rect.left;
-      const sepX2 = sepX1 + Math.min(page.endnoteLines[0]!.rect.width * 0.33, 120);
-      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="0.67"/>`);
+      const sepY = page.endnoteLines[0]!.rect.top - NOTE_SEPARATOR_BLOCK_HEIGHT_PX / 2;
+      const sepX1 = page.contentRect.left;
+      const sepX2 = sepX1 + Math.min(page.contentRect.width, NOTE_SEPARATOR_MAX_LENGTH_PX);
+      parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="${NOTE_SEPARATOR_STROKE_WIDTH_PX.toFixed(2)}"/>`);
     }
     for (const line of page.endnoteLines) renderLineToString(parts, line);
   }
@@ -1376,32 +1378,42 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
  * Each tile contains centered text with the watermark string.
  */
 function buildWatermarkPattern(wm: LayoutWatermark, _pageW: number, _pageH: number): string {
-  // Estimate text dimensions from font size
-  // Extract font size from CSS font shorthand (e.g. "bold 48px Serif" → 48)
-  const fontSizeMatch = wm.font.match(/(\d+)px/);
-  const fontSize = fontSizeMatch ? parseInt(fontSizeMatch[1]!) : 48;
-
-  // Approximate text width: ~0.6 * fontSize * charCount
-  const textWidth = wm.text.length * fontSize * 0.6;
-  const textHeight = fontSize * 1.2;
-
-  // Pattern tile size includes gaps
+  const fontSizeMatch = wm.font.match(/([\d.]+)px/);
+  const fontSize = fontSizeMatch ? parseFloat(fontSizeMatch[1]!) : 48;
+  const lineHeight = fontSize * 1.2;
+  const lines = wm.text.replace(/\r\n?/g, "\n").split("\n");
+  const measuredLines = lines.map((line) => ({
+    text: line,
+    height: lineHeight,
+    width: line.length * fontSize * 0.6,
+  }));
+  const textHeight = measuredLines.reduce((sum, line) => sum + line.height, 0);
+  const textWidth = measuredLines.reduce((max, line) => Math.max(max, line.width), 0);
   const tileW = textWidth + (wm.horizontalGap || 50);
   const tileH = textHeight + (wm.verticalGap || 100);
 
-  const parts: string[] = [];
-  parts.push(
-    `<pattern id="wmk-0" width="${tileW}" height="${tileH}" ` +
-    `patternUnits="userSpaceOnUse" ` +
-    `patternTransform="rotate(${wm.rotateDeg} 0 0)">`
+  const innerTextParts: string[] = [];
+  let currentY = 0;
+  for (const line of measuredLines) {
+    innerTextParts.push(
+      `<text style="font: ${escapeXml(wm.font)}; fill: ${wm.color}; text-anchor: middle; dominant-baseline: text-before-edge; white-space: pre;" ` +
+      `x="${(tileW / 2).toFixed(2)}" y="${(currentY + (tileH - line.height) / 2).toFixed(2)}">${escapeXml(line.text)}</text>`
+    );
+    currentY += line.height;
+  }
+
+  const encodedInnerSvg = Buffer.from(
+    `<svg xmlns="${SVG_NS}" height="${tileH}px" width="${tileW}px">${innerTextParts.join("")}</svg>`,
+    "utf8",
+  ).toString("base64");
+
+  return (
+    `<pattern id="wmk-0" width="${tileW.toFixed(2)}" height="${tileH.toFixed(2)}" ` +
+    `patternUnits="userSpaceOnUse" patternTransform="rotate(${wm.rotateDeg} 0 0)">` +
+    `<image x="0" y="0" width="${tileW.toFixed(2)}" height="${tileH.toFixed(2)}" preserveAspectRatio="none" ` +
+    `xlink:href="data:image/svg+xml;base64,${encodedInnerSvg}" transform="translate(0 0)"/>` +
+    `</pattern>`
   );
-  parts.push(
-    `<text style="font: ${escapeXml(wm.font)}; fill: ${wm.color}; ` +
-    `text-anchor: middle; dominant-baseline: text-before-edge; white-space: pre;" ` +
-    `x="${(tileW / 2).toFixed(1)}" y="${((tileH - textHeight) / 2).toFixed(1)}">${escapeXml(wm.text)}</text>`
-  );
-  parts.push(`</pattern>`);
-  return parts.join("");
 }
 
 // ---------------------------------------------------------------------------
