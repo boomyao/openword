@@ -105,6 +105,9 @@ export async function loadWpsWebFontsForRequestedNames(requestedNames: Iterable<
     const remoteFamily = await resolveRemoteFamily(aliasName);
     if (!remoteFamily) continue;
     aliasLoads.set(aliasName, remoteFamily);
+    if (remoteFamily !== aliasName) {
+      aliasLoads.set(remoteFamily, remoteFamily);
+    }
   }
 
   await Promise.all(

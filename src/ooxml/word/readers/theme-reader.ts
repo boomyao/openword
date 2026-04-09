@@ -6,6 +6,30 @@ export interface ThemeReaderOptions {
   xmlParser?: XmlParser;
 }
 
+function readTypeface(node: ReturnType<typeof findDescendants>[number] | undefined): string | undefined {
+  const typeface = getAttribute(node, "typeface")?.trim();
+  return typeface ? typeface : undefined;
+}
+
+function resolveScriptTypeface(
+  fontNode: ReturnType<typeof findDescendants>[number] | undefined,
+  preferredScripts: string[],
+): string | undefined {
+  if (!fontNode) return undefined;
+
+  const directEa = readTypeface(findDescendants(fontNode, "ea")[0]);
+  if (directEa) return directEa;
+
+  const scriptFonts = findDescendants(fontNode, "font");
+  for (const script of preferredScripts) {
+    const scriptNode = scriptFonts.find((candidate) => getAttribute(candidate, "script") === script);
+    const typeface = readTypeface(scriptNode);
+    if (typeface) return typeface;
+  }
+
+  return undefined;
+}
+
 export function readThemePart(
   xml: string,
   options: ThemeReaderOptions = {},
@@ -32,11 +56,11 @@ export function readThemePart(
           }),
         )
       : undefined,
-    majorLatinFont: getAttribute(findDescendants(majorFontNode, "latin")[0], "typeface"),
-    majorEaFont: getAttribute(findDescendants(majorFontNode, "ea")[0], "typeface"),
-    majorCsFont: getAttribute(findDescendants(majorFontNode, "cs")[0], "typeface"),
-    minorLatinFont: getAttribute(findDescendants(minorFontNode, "latin")[0], "typeface"),
-    minorEaFont: getAttribute(findDescendants(minorFontNode, "ea")[0], "typeface"),
-    minorCsFont: getAttribute(findDescendants(minorFontNode, "cs")[0], "typeface"),
+    majorLatinFont: readTypeface(findDescendants(majorFontNode, "latin")[0]),
+    majorEaFont: resolveScriptTypeface(majorFontNode, ["Hans", "Hant", "Jpan", "Hang"]),
+    majorCsFont: readTypeface(findDescendants(majorFontNode, "cs")[0]),
+    minorLatinFont: readTypeface(findDescendants(minorFontNode, "latin")[0]),
+    minorEaFont: resolveScriptTypeface(minorFontNode, ["Hans", "Hant", "Jpan", "Hang"]),
+    minorCsFont: readTypeface(findDescendants(minorFontNode, "cs")[0]),
   };
 }

@@ -57,6 +57,12 @@ const REMOTE_FONT_ALIASES = new Map<string, string>([
   ["华文仿宋", "华文仿宋"],
 ]);
 
+export function resolveKnownWpsRemoteFamily(requestedName: string): string | undefined {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return undefined;
+  return REMOTE_FONT_ALIASES.get(normalized);
+}
+
 function isMacPlatform(): boolean {
   const userAgentData = (navigator as Navigator & {
     userAgentData?: { platform?: string };
@@ -77,7 +83,7 @@ export function resolveWpsRemoteFamily(
   const normalized = normalizeWpsRequestedName(requestedName);
   if (!normalized) return undefined;
 
-  const aliasTarget = REMOTE_FONT_ALIASES.get(normalized);
+  const aliasTarget = resolveKnownWpsRemoteFamily(normalized);
   if (aliasTarget && hasFamily(aliasTarget)) return aliasTarget;
 
   if (hasFamily(normalized)) return normalized;

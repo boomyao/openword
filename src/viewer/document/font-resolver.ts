@@ -17,6 +17,7 @@
  */
 
 import type { WpsTheme, WpsThemeFontLanguage } from "../../ooxml/wps/types";
+import { resolveKnownWpsRemoteFamily } from "../font/wps-web-font-common";
 
 const DEFAULT_LATIN = "Calibri";
 const DEFAULT_EA = "宋体";
@@ -152,5 +153,6 @@ export function resolveFontFamily(
 ): string {
   const slots = normalizeSlots(asciiFont, eastAsiaFont, hAnsiFont, complexFont, theme);
   const slot = chooseSlot(charCode, shareHint, complexScript, rightToLeftText);
-  return resolveSlotFamily(slot, slots);
+  const family = resolveSlotFamily(slot, slots);
+  return resolveKnownWpsRemoteFamily(family) ?? family;
 }

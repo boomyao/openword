@@ -16,7 +16,7 @@ test("resolveFontFamily keeps a single CJK face for CJK runs", () => {
       undefined,
       undefined,
     ),
-  ).toBe("仿宋_GB2312");
+  ).toBe("汉仪仿宋KW");
 });
 
 test("resolveFontFamily uses ascii slot for ASCII letters", () => {
@@ -67,7 +67,7 @@ test("resolveFontFamily uses east asia slot for hinted shared non-ascii characte
       undefined,
       undefined,
     ),
-  ).toBe("宋体");
+  ).toBe("华文宋体");
 });
 
 test("resolveFontFamily uses complex slot for complex scripts", () => {

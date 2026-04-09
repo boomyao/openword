@@ -18,6 +18,13 @@ const CALIBRI_FONT: ResolvedFont = {
   italic: false,
 };
 
+const BOLD_SONG_FONT: ResolvedFont = {
+  family: "华文宋体",
+  sizePx: 29.33,
+  bold: true,
+  italic: false,
+};
+
 function createLine(): LayoutLine {
   return {
     range: { begin: 0, end: 7 },
@@ -59,4 +66,38 @@ test("renderPageToString preserves run-leading spaces after a font change", () =
   expect(svg).toContain(">本表</text>");
   expect(svg).toContain('xml:space="preserve"');
   expect(svg).toContain("> word</text>");
+});
+
+test("renderPageToString uses native bold weight for CJK title runs", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 200,
+    contentRect: { left: 0, top: 0, width: 300, height: 200 },
+    lines: [{
+      range: { begin: 0, end: 7 },
+      rect: { left: 0, top: 0, width: 240, height: 40 },
+      baseline: 30,
+      ascent: 24,
+      descent: 6,
+      glyphs: [..."强制执行申请书"].map((char, index) => ({
+        position: index,
+        char,
+        x: index * 29,
+        width: 29,
+        font: BOLD_SONG_FONT,
+        color: "#231F20",
+      })),
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 1,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('font-family="华文宋体"');
+  expect(svg).toContain('font-weight="bold"');
+  expect(svg).not.toContain("custom-stroke-bold");
 });
