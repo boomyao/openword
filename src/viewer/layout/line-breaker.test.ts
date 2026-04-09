@@ -179,6 +179,16 @@ test("breakLine does not over-compress punctuation to keep a following CJK char 
   expect(result.nextPos).toBe(4);
 });
 
+test("breakLine wraps CJK text at character boundaries even when wordWrap is disabled", () => {
+  const text = "中文测试\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 45, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("中文");
+  expect(result.nextPos).toBe(2);
+});
+
 test("breakLine does not apply CJK-digit auto spacing across punctuation", () => {
   const text = "甲：1234\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());

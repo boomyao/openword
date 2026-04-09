@@ -1149,7 +1149,9 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
 
   // Render shape geometry based on preset type
   const geo = shape.presetGeometry ?? "rect";
-  if (geo === "ellipse" || geo === "circle") {
+  if (geo.startsWith("text")) {
+    // WordArt/text-effect presets do not render a normal enclosing shape path.
+  } else if (geo === "ellipse" || geo === "circle") {
     const cx = shape.x + shape.width / 2;
     const cy = shape.y + shape.height / 2;
     const rx = shape.width / 2;
@@ -1359,10 +1361,48 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
     const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
     const rx = shape.width / 2, ry = shape.height / 2;
     parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "rightTriangle") {
+  } else if (geo === "rightTriangle" || geo === "rtTriangle") {
     const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
     const pts = `${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
     parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "homePlate") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const inset = w * 0.75;
+    const pts = `${(x + inset).toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + inset).toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)}`;
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "bevel") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const inset = Math.min(w, h) * 0.125;
+    const pts = [
+      `${(x + inset).toFixed(2)},${y.toFixed(2)}`,
+      `${(x + w - inset).toFixed(2)},${y.toFixed(2)}`,
+      `${(x + w).toFixed(2)},${(y + inset).toFixed(2)}`,
+      `${(x + w).toFixed(2)},${(y + h - inset).toFixed(2)}`,
+      `${(x + w - inset).toFixed(2)},${(y + h).toFixed(2)}`,
+      `${(x + inset).toFixed(2)},${(y + h).toFixed(2)}`,
+      `${x.toFixed(2)},${(y + h - inset).toFixed(2)}`,
+      `${x.toFixed(2)},${(y + inset).toFixed(2)}`,
+    ].join(" ");
+    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "can") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const rim = h * 0.125;
+    const top = y + rim;
+    const bottom = y + h - rim;
+    parts.push(
+      `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
+      `Q ${(x + w / 2).toFixed(2)} ${y.toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)} ` +
+      `L ${(x + w).toFixed(2)} ${bottom.toFixed(2)} ` +
+      `Q ${(x + w / 2).toFixed(2)} ${(y + h).toFixed(2)} ${x.toFixed(2)} ${bottom.toFixed(2)} Z" ` +
+      `fill="${fillAttr}"${strokeAttr}/>`
+    );
+    if (shape.strokeColor) {
+      parts.push(
+        `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
+        `Q ${(x + w / 2).toFixed(2)} ${(y + rim * 0.25).toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)}" ` +
+        `fill="none"${strokeAttr || ` stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"`}/>`
+      );
+    }
   } else if (geo === "noSmoking") {
     const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
     const rx = shape.width / 2, ry = shape.height / 2;

@@ -591,30 +591,25 @@ function pushWavyBorder(
   start: number, center: number, end: number,
   width: number, color: string, isVertical: boolean,
 ): void {
-  const amplitude = 1.5;
-  const wavelength = 4;
+  const step = 3;
   let d: string;
   if (isVertical) {
-    d = `M${center.toFixed(2)},${start.toFixed(2)}`;
-    let pos = start;
-    let left = true;
-    while (pos < end) {
-      const np = Math.min(pos + wavelength, end);
-      const cx = left ? center - amplitude : center + amplitude;
-      d += ` Q${cx.toFixed(2)},${((pos + np) / 2).toFixed(2)} ${center.toFixed(2)},${np.toFixed(2)}`;
-      pos = np;
-      left = !left;
+    const sx = Math.round(center) + 1;
+    const sy = Math.round(start) + 1;
+    d = `M${sx},${sy} q2,1.5 0,3`;
+    let remaining = (end - start) - step;
+    while (remaining > step) {
+      d += " t0,3";
+      remaining -= step;
     }
   } else {
-    d = `M${start.toFixed(2)},${center.toFixed(2)}`;
-    let pos = start;
-    let up = true;
-    while (pos < end) {
-      const np = Math.min(pos + wavelength, end);
-      const cy = up ? center - amplitude : center + amplitude;
-      d += ` Q${((pos + np) / 2).toFixed(2)},${cy.toFixed(2)} ${np.toFixed(2)},${center.toFixed(2)}`;
-      pos = np;
-      up = !up;
+    const sx = Math.round(start) + 1;
+    const sy = Math.round(center) + 1;
+    d = `M${sx},${sy} q1.5,2 3,0`;
+    let remaining = (end - start) - step;
+    while (remaining > step) {
+      d += " t3,0";
+      remaining -= step;
     }
   }
   parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width.toFixed(2)}"/>`);

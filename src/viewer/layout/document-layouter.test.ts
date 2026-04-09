@@ -784,6 +784,54 @@ test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color c
   expect(layouter.resolver.autoColorContext.outerShadingColor).toBeUndefined();
 });
 
+test("layoutDecorativeTextboxLines preserves bodyPr wrap=none by disabling width-based wrapping", () => {
+  const layouter = createLayouter() as any;
+  let seenWidth = 0;
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (_start: number, _end: number, width: number) => {
+    seenWidth = width;
+    return [makeLine("T", 100)];
+  };
+
+  layouter.layoutDecorativeTextboxLines(
+    {
+      anchorData: {},
+      shapeData: {
+        hasTextbox: true,
+        textboxWrap: "none",
+        textRange: { pos: 100, len: 2 },
+        transform2D: { extentCx: 914400, extentCy: 457200 },
+        leftPadding: 0,
+        topPadding: 0,
+        rightPadding: 0,
+        bottomPadding: 0,
+      },
+    },
+    0,
+    0,
+    { PAGE: 1 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+    1,
+  );
+
+  expect(seenWidth).toBeGreaterThan(9000);
+});
 test("applyTextboxAutoFit expands textbox bounds for spAutoFit", () => {
   const layouter = createLayouter() as any;
   const shape: LayoutFloatingShape = {

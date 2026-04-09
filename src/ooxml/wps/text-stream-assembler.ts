@@ -784,6 +784,7 @@ function applyTextboxPropsToShapeData(
   mutable.rightPadding = tbp?.paddingRightEmu ?? 91440;
   mutable.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
   if (tbp?.verticalAlign) mutable.textboxVerticalAlign = tbp.verticalAlign;
+  if (tbp?.wrap) mutable.textboxWrap = tbp.wrap;
   if (tbp?.autoFit) mutable.textboxAutoFit = tbp.autoFit;
   return true;
 }

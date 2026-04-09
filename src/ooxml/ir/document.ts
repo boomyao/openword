@@ -241,6 +241,7 @@ export interface TextboxBodyPropertiesIR {
   paddingRightEmu?: number;
   paddingBottomEmu?: number;
   verticalAlign?: string;
+  wrap?: string;
   autoFit?: "spAutoFit" | "noAutofit" | "normAutofit";
 }
 

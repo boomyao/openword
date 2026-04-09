@@ -82,4 +82,6 @@ test("renderHorizontalBorder renders doubleWave as two wave paths", () => {
   });
 
   expect(countOccurrences(svg, "<path ")).toBe(2);
+  expect(svg).toContain('q1.5,2 3,0');
+  expect(svg).toContain("t3,0");
 });

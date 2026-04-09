@@ -381,6 +381,113 @@ test("renderPageToString clips textbox text to the inner textbox rect", () => {
   expect(svg).not.toContain('<svg x="10.00" y="12.00" width="80.00" height="60.00" overflow="hidden">');
 });
 
+test("renderPageToString skips fallback rectangles for text-effect preset shapes", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 12,
+      width: 80,
+      height: 60,
+      fillColor: "#ffcc00",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+      presetGeometry: "textNoShape",
+      textLines: [{
+        range: { begin: 0, end: 2 },
+        rect: { left: 18, top: 24, width: 54, height: 20 },
+        baseline: 16,
+        ascent: 12,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "文", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      }],
+    }],
+  });
+
+  expect(svg).not.toContain('<rect x="10.00" y="12.00" width="80.00" height="60.00"');
+  expect(svg).toContain(">文</text>");
+});
+
+test("renderPageToString renders WPS preset aliases and common shapes without falling back to a rectangle", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 320,
+    pageHeight: 180,
+    contentRect: { left: 0, top: 0, width: 320, height: 180 },
+    lines: [],
+    floatingShapes: [
+      {
+        x: 10,
+        y: 12,
+        width: 60,
+        height: 40,
+        fillColor: "#eeeeee",
+        strokeColor: "#000000",
+        strokeWidth: 1,
+        zOrder: 1,
+        behindText: false,
+        presetGeometry: "rtTriangle",
+      },
+      {
+        x: 90,
+        y: 12,
+        width: 60,
+        height: 40,
+        fillColor: "#eeeeee",
+        strokeColor: "#000000",
+        strokeWidth: 1,
+        zOrder: 2,
+        behindText: false,
+        presetGeometry: "homePlate",
+      },
+      {
+        x: 170,
+        y: 12,
+        width: 60,
+        height: 40,
+        fillColor: "#eeeeee",
+        strokeColor: "#000000",
+        strokeWidth: 1,
+        zOrder: 3,
+        behindText: false,
+        presetGeometry: "can",
+      },
+      {
+        x: 250,
+        y: 12,
+        width: 60,
+        height: 40,
+        fillColor: "#eeeeee",
+        strokeColor: "#000000",
+        strokeWidth: 1,
+        zOrder: 4,
+        behindText: false,
+        presetGeometry: "bevel",
+      },
+    ],
+  });
+
+  expect(svg).toContain('<polygon points="10.00,52.00 70.00,52.00 10.00,12.00"');
+  expect(svg).toContain('<polygon points="135.00,12.00 90.00,12.00 90.00,52.00 135.00,52.00 150.00,32.00"');
+  expect(svg).toContain('<path d="M 170.00 17.00 Q 200.00 12.00 230.00 17.00');
+  expect(svg).toContain('<polygon points="255.00,12.00 305.00,12.00 310.00,17.00');
+});
+
 test("renderPageToString renders paragraph shading and borders behind text", () => {
   const line = createLine();
   line.shadingColor = "#ffeeaa";

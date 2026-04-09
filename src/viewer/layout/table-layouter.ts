@@ -1733,19 +1733,13 @@ function pushBorderLine(
 
   // Wave / doubleWave — approximate with wavy path
   if (style === 18 || style === 19) {
-    const amp = 1.5;
-    const wl = 4;
     if (isHoriz) {
       const renderWave = (cy: number) => {
-        let d = `M${x1.toFixed(2)},${cy.toFixed(2)}`;
-        let pos = x1;
-        let up = true;
-        while (pos < x2) {
-          const np = Math.min(pos + wl, x2);
-          const qy = up ? cy - amp : cy + amp;
-          d += ` Q${((pos + np) / 2).toFixed(2)},${qy.toFixed(2)} ${np.toFixed(2)},${cy.toFixed(2)}`;
-          pos = np;
-          up = !up;
+        let d = `M${Math.round(x1) + 1},${Math.round(cy) + 1} q1.5,2 3,0`;
+        let remaining = (x2 - x1) - 3;
+        while (remaining > 3) {
+          d += " t3,0";
+          remaining -= 3;
         }
         parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${w.toFixed(2)}"/>`);
       };
@@ -1758,15 +1752,11 @@ function pushBorderLine(
       }
     } else {
       const renderWave = (cx: number) => {
-        let d = `M${cx.toFixed(2)},${y1.toFixed(2)}`;
-        let pos = y1;
-        let left = true;
-        while (pos < y2) {
-          const np = Math.min(pos + wl, y2);
-          const qx = left ? cx - amp : cx + amp;
-          d += ` Q${qx.toFixed(2)},${((pos + np) / 2).toFixed(2)} ${cx.toFixed(2)},${np.toFixed(2)}`;
-          pos = np;
-          left = !left;
+        let d = `M${Math.round(cx) + 1},${Math.round(y1) + 1} q2,1.5 0,3`;
+        let remaining = (y2 - y1) - 3;
+        while (remaining > 3) {
+          d += " t0,3";
+          remaining -= 3;
         }
         parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${w.toFixed(2)}"/>`);
       };

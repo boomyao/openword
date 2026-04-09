@@ -458,6 +458,7 @@ test("convertDocumentIRToWps preserves textbox auto-fit and image crop rectangle
                     },
                   ],
                   textboxBodyProperties: {
+                    wrap: "none",
                     autoFit: "spAutoFit",
                   },
                 },
@@ -478,6 +479,7 @@ test("convertDocumentIRToWps preserves textbox auto-fit and image crop rectangle
   const { wpsOutput } = convertDocumentIRToWps(doc);
   const anchor = wpsOutput.document.rangeClasses.anchor[0];
 
+  expect(anchor?.shapeData?.textboxWrap).toBe("none");
   expect(anchor?.shapeData?.textboxAutoFit).toBe("spAutoFit");
   expect(anchor?.shapeData?.cropRect).toEqual({ l: 10000, t: 5000, r: 15000, b: 20000 });
   expect(anchor?.shapeData?.fill?.srcRect).toEqual({ l: 10000, t: 5000, r: 15000, b: 20000 });

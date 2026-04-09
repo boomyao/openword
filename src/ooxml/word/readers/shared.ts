@@ -1090,6 +1090,7 @@ function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: Pa
     if (rIns !== undefined) tbProps.paddingRightEmu = rIns;
     if (bIns !== undefined) tbProps.paddingBottomEmu = bIns;
     tbProps.verticalAlign = readStringAttribute(bodyPrNode, "anchor");
+    tbProps.wrap = readStringAttribute(bodyPrNode, "wrap");
     const autoFitNode = childElements(bodyPrNode).find((child) =>
       child.localName === "spAutoFit" ||
       child.localName === "noAutofit" ||

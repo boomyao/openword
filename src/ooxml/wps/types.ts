@@ -523,6 +523,8 @@ export interface WpsShapeData {
   bottomPadding?: number;
   /** Textbox body vertical alignment (from wps:bodyPr anchor): "t" | "ctr" | "b". */
   textboxVerticalAlign?: string;
+  /** Textbox body wrap mode (from wps:bodyPr wrap): e.g. "square" | "none". */
+  textboxWrap?: string;
   /** Textbox body auto-fit mode (from bodyPr spAutoFit/noAutofit/normAutofit). */
   textboxAutoFit?: "spAutoFit" | "noAutofit" | "normAutofit";
   /** Whether this shape contains a textbox. */

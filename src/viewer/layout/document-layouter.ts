@@ -59,6 +59,7 @@ const WRAP_SIDE_LARGEST = 3;
 const MIN_SUBLINE_WIDTH_PX = twipsToPixels(360);
 const MIN_TIGHT_SUBLINE_WIDTH_PX = twipsToPixels(180);
 const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
+const TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER = 1024;
 const LAYOUT_EPSILON = 1e-6;
 
 /** Section geometry in CSS px (converted from twips). */
@@ -1429,7 +1430,7 @@ export class DocumentLayouter {
     const lines = this.layoutSubdocLines(
       tr.pos,
       tr.pos + tr.len,
-      tbWidth,
+      this.resolveTextboxLayoutWidth(tbWidth, shape.textboxWrap),
       y + padT,
       x + padL,
       pageFieldValues,
@@ -1460,6 +1461,13 @@ export class DocumentLayouter {
     }
 
     return lines;
+  }
+
+  private resolveTextboxLayoutWidth(innerWidth: number, wrapMode: string | undefined): number {
+    if (wrapMode === "none") {
+      return Math.max(innerWidth, 1) * TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER;
+    }
+    return innerWidth;
   }
 
   private applyTextboxAutoFit(
@@ -3174,7 +3182,7 @@ export class DocumentLayouter {
             }
             const tbLines = this.layoutSubdocLines(
               tr.pos, tr.pos + tr.len,
-              tbWidth, y + padT, x + padL,
+              this.resolveTextboxLayoutWidth(tbWidth, shape.textboxWrap), y + padT, x + padL,
               undefined,
               page.pageIndex,
             );

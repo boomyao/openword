@@ -221,7 +221,7 @@ test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", 
                 <a:graphic>
                   <a:graphicData>
                     <wps:wsp>
-                      <wps:bodyPr lIns="1000" tIns="2000" rIns="3000" bIns="4000">
+                      <wps:bodyPr lIns="1000" tIns="2000" rIns="3000" bIns="4000" wrap="none">
                         <a:spAutoFit/>
                       </wps:bodyPr>
                       <wps:spPr/>
@@ -257,6 +257,7 @@ test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", 
       paddingTopEmu: 2000,
       paddingRightEmu: 3000,
       paddingBottomEmu: 4000,
+      wrap: "none",
       autoFit: "spAutoFit",
     },
   });
