@@ -1194,6 +1194,159 @@ test("layoutEndnotes inserts a dedicated page when the section's last page is fu
   expect(pages[1]!.endnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["n"]);
 });
 
+test("getNoteReserveAddition matches note bodies by noteId instead of separator slots", () => {
+  const layouter = createLayouter() as any;
+  layouter.measureSubdocContentHeight = (begin: number) => (begin === 200 ? 42 : 9);
+
+  const reserve = layouter.getNoteReserveAddition(
+    0,
+    10,
+    [{ pos: 5, len: 0, noteId: "7" }],
+    [
+      { pos: 100, len: 1, noteId: "-1" },
+      { pos: 101, len: 1, noteId: "0" },
+      { pos: 200, len: 5, noteId: "7" },
+    ],
+    new Set<number>(),
+    new Map<number, number>(),
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+    },
+  );
+
+  expect(reserve.noteIndices).toEqual([0]);
+  expect(reserve.height).toBe(50);
+});
+
+test("layoutFootnotes matches note bodies by noteId and skips separator stubs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    rangeClasses: {
+      footnote: [{ pos: 5, len: 0, noteId: "9" }],
+      footnoteBody: [
+        { pos: 100, len: 1, noteId: "-1" },
+        { pos: 101, len: 1, noteId: "0" },
+        { pos: 200, len: 5, noteId: "9" },
+      ],
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 3000,
+        marginLeft: 150,
+        marginRight: 150,
+        marginTop: 150,
+        marginBottom: 150,
+        contentWidth: 2700,
+        contentHeight: 2700,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutSubdocLines = (startPos: number) => [
+    { ...makeLine(startPos === 200 ? "f" : "x", startPos), rect: { left: 0, top: 0, width: 50, height: 20 } },
+  ];
+
+  const pages = [{
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 200,
+    contentRect: { left: 10, top: 10, width: 180, height: 180 },
+    lines: [
+      {
+        ...makeLine("x", 0),
+        range: { begin: 0, end: 10 },
+        rect: { left: 10, top: 40, width: 120, height: 30 },
+      },
+    ],
+  }];
+
+  layouter.layoutFootnotes(pages);
+
+  expect(pages[0]!.footnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["f"]);
+});
+
+test("layoutEndnotes matches note bodies by noteId and skips separator stubs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    rangeClasses: {
+      endnote: [{ pos: 5, len: 0, noteId: "11" }],
+      endnoteBody: [
+        { pos: 100, len: 1, noteId: "-1" },
+        { pos: 101, len: 1, noteId: "0" },
+        { pos: 200, len: 5, noteId: "11" },
+      ],
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 3000,
+        marginLeft: 150,
+        marginRight: 150,
+        marginTop: 150,
+        marginBottom: 150,
+        contentWidth: 2700,
+        contentHeight: 2700,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutSubdocLines = (startPos: number) => [
+    { ...makeLine(startPos === 200 ? "e" : "x", startPos), rect: { left: 0, top: 0, width: 50, height: 20 } },
+  ];
+
+  const pages = [{
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 200,
+    contentRect: { left: 10, top: 10, width: 180, height: 180 },
+    lines: [
+      {
+        ...makeLine("x", 0),
+        rect: { left: 10, top: 40, width: 120, height: 30 },
+        baseline: 20,
+        ascent: 20,
+        descent: 10,
+      },
+    ],
+  }];
+
+  layouter.layoutEndnotes(pages);
+
+  expect(pages[0]!.endnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["e"]);
+});
+
 test("calcSpaceBefore keeps auto spacing between numbering paragraphs when merge is disabled", () => {
   const layouter = createLayouter() as any;
   layouter.doc = { settings: { noMegerParaSpacing: true } };
@@ -1472,6 +1625,111 @@ test("layoutAll breaks a grid-snapped auto line before its full line box overflo
       return { line: makeStubLine(2, 4, "B"), nextPos: 4, isParaEnd: true, isPageBreak: false };
     },
   };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines[0]!.range.begin).toBe(2);
+});
+
+test("layoutAll breaks a line when its adjusted bottom exceeds the committed line box", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+  const templateLine = {
+    rect: { left: 40, top: 0, width: 120, height: 24 },
+    baseline: 26.933333333333334,
+    ascent: 29.866666666666667,
+    descent: 0,
+    glyphs: [{ position: 0, char: "\u0001", x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const makeStubLine = (begin: number, end: number) => ({
+    ...structuredClone(templateLine),
+    range: { begin, end },
+    glyphs: [{ position: begin, char: "\u0001", x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+  });
+
+  layouter.doc = {
+    text: "\u0001\r\u0001\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 1800,
+        pageHeight: 1200,
+        marginLeft: 0,
+        marginRight: 0,
+        marginTop: 0,
+        marginBottom: 450,
+        contentWidth: 1800,
+        contentHeight: 750,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makeStubLine(0, 2), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makeStubLine(2, 4), nextPos: 4, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
   layouter.preResolveWrapFloats = () => [];
   layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
     left,

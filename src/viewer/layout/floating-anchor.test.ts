@@ -122,3 +122,55 @@ test("resolveFloatingAnchorPosition uses character rect when available and colum
   expect(fallback).toEqual({ x: 90, y: 40 });
   expect(withCharRect).toEqual({ x: 130, y: 120 });
 });
+
+test("resolveFloatingAnchorPosition clamps negative paragraph-relative offsets for wrapped anchors", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 0,
+      vertRel: 2,
+      relVertPos: -300,
+    },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 80,
+      columnRight: 530,
+      actualPageNumber: 1,
+      paragraphRect: rectFromBox(90, 100, 320, 24),
+    },
+  );
+
+  expect(position).toEqual({ x: 50, y: 100 });
+});
+
+test("resolveFloatingAnchorPosition keeps negative paragraph-relative offsets for wrap-none anchors", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 3,
+      vertRel: 2,
+      relVertPos: -300,
+    },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 80,
+      columnRight: 530,
+      actualPageNumber: 1,
+      paragraphRect: rectFromBox(90, 100, 320, 24),
+    },
+  );
+
+  expect(position).toEqual({ x: 50, y: 80 });
+});

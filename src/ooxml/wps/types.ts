@@ -435,6 +435,7 @@ export interface WpsSubdocRange {
   pos: number;
   len: number;
   refId?: number;
+  noteId?: string;
 }
 
 export interface WpsSubdocMap {

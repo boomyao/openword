@@ -1338,14 +1338,14 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     // Footnote references
     if (run.footnoteIds) {
       for (let ni = 0; ni < run.footnoteIds.length; ni++) {
-        ranges.footnotes.push({ pos: builder.pos, len: 0 });
+        ranges.footnotes.push({ pos: builder.pos, len: 0, noteId: run.footnoteIds[ni] });
       }
     }
 
     // Endnote references
     if (run.endnoteIds) {
       for (let ni = 0; ni < run.endnoteIds.length; ni++) {
-        ranges.endnotes.push({ pos: builder.pos, len: 0 });
+        ranges.endnotes.push({ pos: builder.pos, len: 0, noteId: run.endnoteIds[ni] });
       }
     }
 
@@ -1721,7 +1721,7 @@ function processNotes(
     const start = ctx.builder.markPosition();
     processBlocks(note.blocks, ctx);
     const end = ctx.builder.markPosition();
-    bodyRanges.push({ pos: start, len: end - start });
+    bodyRanges.push({ pos: start, len: end - start, noteId: note.id });
   }
 }
 

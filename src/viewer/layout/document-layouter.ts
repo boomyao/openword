@@ -31,7 +31,12 @@ import {
 import { computeRenderGlyphGeometry } from "../line-md";
 import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
 import { resolveShading } from "../../ooxml/wps/shading-texture";
-import { rectFromBox, resolveFloatingAnchorPosition, type FloatingAnchorRect } from "./floating-anchor";
+import {
+  getFloatingAnchorVerticalOffsetPx,
+  rectFromBox,
+  resolveFloatingAnchorPosition,
+  type FloatingAnchorRect,
+} from "./floating-anchor";
 import { getPageBottomAdjBottom, getPageBottomAdjHeight } from "./page-bottom";
 
 /**
@@ -59,6 +64,7 @@ const WRAP_SIDE_LARGEST = 3;
 const MIN_SUBLINE_WIDTH_PX = twipsToPixels(360);
 const MIN_TIGHT_SUBLINE_WIDTH_PX = twipsToPixels(180);
 const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
+const SPECIAL_NOTE_IDS = new Set(["-1", "0"]);
 const TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER = 1024;
 const LAYOUT_EPSILON = 1e-6;
 
@@ -722,12 +728,13 @@ export class DocumentLayouter {
 
       line.beforeSpace = spaceBefore;
 
-      // WPS acceptUpdatingLine uses the full committed line box (`rect.height`)
-      // when deciding whether a line still fits on the current page. The
-      // adjusted text bottom is still needed elsewhere (for diagnostics,
-      // anchors, etc.), but using it here leaves grid-snapped auto lines one
-      // box too low and causes visible page-bottom overflow.
-      const overflowHeight = targetHeight;
+      // WPS keeps the committed line box for normal fit checks, but some
+      // inline-object lines extend their adjusted text bottom beyond the box.
+      // Using only rect.height keeps those lines on the current page even when
+      // the rendered bottom overflows the content area. Clamp to whichever
+      // height is larger so grid-snapped auto lines still use the committed box
+      // while tall inline-object baselines paginate like WPS.
+      const overflowHeight = Math.max(targetHeight, getPageBottomAdjHeight(line));
       let footnoteReserveAddition = this.getNoteReserveAddition(
         line.range.begin,
         line.range.end,
@@ -1638,8 +1645,8 @@ export class DocumentLayouter {
   private getNoteReserveAddition(
     begin: number,
     end: number,
-    noteRefs: Array<{ pos: number; len: number }>,
-    noteBodies: Array<{ pos: number; len: number }>,
+    noteRefs: Array<{ pos: number; len: number; noteId?: string }>,
+    noteBodies: Array<{ pos: number; len: number; noteId?: string }>,
     seenNoteIndices: Set<number>,
     heightCache: Map<number, number>,
     geo: GeoPx,
@@ -1655,7 +1662,7 @@ export class DocumentLayouter {
       if (ref.pos < begin || ref.pos >= end || seenNoteIndices.has(idx)) {
         continue;
       }
-      const body = noteBodies[idx];
+      const body = this.resolveNoteBodyRange(ref, noteBodies, idx);
       if (!body || body.len <= 0) {
         continue;
       }
@@ -1687,6 +1694,22 @@ export class DocumentLayouter {
       bottom = Math.max(bottom, getPageBottomAdjBottom(line));
     }
     return bottom;
+  }
+
+  private resolveNoteBodyRange(
+    noteRef: { noteId?: string },
+    noteBodies: Array<{ pos: number; len: number; noteId?: string }>,
+    fallbackIndex: number,
+  ): { pos: number; len: number; noteId?: string } | undefined {
+    if (noteRef.noteId) {
+      const matchedBody = noteBodies.find((body) => body.noteId === noteRef.noteId);
+      if (matchedBody) {
+        return matchedBody;
+      }
+    }
+
+    const orderedBodies = noteBodies.filter((body) => !body.noteId || !SPECIAL_NOTE_IDS.has(body.noteId));
+    return orderedBodies[fallbackIndex] ?? noteBodies[fallbackIndex];
   }
 
   private findAnchorLine(
@@ -2037,11 +2060,11 @@ export class DocumentLayouter {
       const geo = this.getPageGeo(page.sectionIndex, page.pageIndex);
 
       // Find footnote references on this page
-      const pageFootnotes: { refIndex: number; bodyRange: { pos: number; len: number } }[] = [];
+      const pageFootnotes: { refIndex: number; bodyRange: { pos: number; len: number; noteId?: string } }[] = [];
       for (let i = 0; i < footnoteRefs.length; i++) {
         const ref = footnoteRefs[i]!;
         if (ref.pos >= pageBegin && ref.pos < pageEnd) {
-          const body = footnoteBodies[i];
+          const body = this.resolveNoteBodyRange(ref, footnoteBodies, i);
           if (body && body.len > 0) {
             pageFootnotes.push({ refIndex: i, bodyRange: { pos: body.pos, len: body.len } });
           }
@@ -2108,10 +2131,10 @@ export class DocumentLayouter {
     const endnoteBodies = this.doc.rangeClasses.endnoteBody;
     if (!endnoteRefs || endnoteRefs.length === 0 || !endnoteBodies || endnoteBodies.length === 0) return;
 
-    const endnotesBySection = new Map<number, Array<{ pos: number; len: number }>>();
+    const endnotesBySection = new Map<number, Array<{ pos: number; len: number; noteId?: string }>>();
     for (let i = 0; i < endnoteRefs.length; i++) {
       const ref = endnoteRefs[i];
-      const body = endnoteBodies[i];
+      const body = ref ? this.resolveNoteBodyRange(ref, endnoteBodies, i) : undefined;
       if (!ref || !body || body.len <= 0) {
         continue;
       }
@@ -2418,7 +2441,7 @@ export class DocumentLayouter {
         wrapSide: ad.wrapSide ?? WRAP_SIDE_BOTH,
         horzRel: ad.horzRel ?? 0,
         vertRel: ad.vertRel ?? 0,
-        vertOffsetPx: twipsToPixels(ad.relVertPos ?? 0),
+        vertOffsetPx: getFloatingAnchorVerticalOffsetPx(ad),
         sectionIndex,
         effectLeft: twipsToPixels(ad.effectExtents?.left ?? 0),
         effectRight: twipsToPixels(ad.effectExtents?.right ?? 0),

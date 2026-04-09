@@ -47,6 +47,7 @@ const VREL_TOP_MARGIN = 4;
 const VREL_BOTTOM_MARGIN = 5;
 const VREL_INSIDE_MARGIN = 6;
 const VREL_OUTSIDE_MARGIN = 7;
+const WRAP_MODE_NONE = 3;
 
 function rectFromEdges(left: number, top: number, right: number, bottom: number): FloatingAnchorRect {
   return {
@@ -202,6 +203,29 @@ function resolveVerticalAlign(
   }
 }
 
+function getFloatingAnchorVerticalOffsetTwips(anchorData: WpsAnchorData | undefined): number {
+  const offsetTw = anchorData?.relVertPos ?? 0;
+  const wrapMode = anchorData?.wrapMode ?? WRAP_MODE_NONE;
+  const vertRel = anchorData?.vertRel ?? VREL_MARGIN;
+
+  // WPS wrap-card flow keeps paragraph/line-relative wrapped objects from
+  // rising above the anchor line. Negative offsets still apply for wrap:none
+  // and page/margin-relative positioning.
+  if (
+    wrapMode !== WRAP_MODE_NONE
+    && (vertRel === VREL_PARAGRAPH || vertRel === VREL_LINE)
+    && offsetTw < 0
+  ) {
+    return 0;
+  }
+
+  return offsetTw;
+}
+
+export function getFloatingAnchorVerticalOffsetPx(anchorData: WpsAnchorData | undefined): number {
+  return twipsToPixels(getFloatingAnchorVerticalOffsetTwips(anchorData));
+}
+
 export function resolveFloatingAnchorPosition(
   anchorData: WpsAnchorData | undefined,
   widthPx: number,
@@ -218,7 +242,7 @@ export function resolveFloatingAnchorPosition(
 
   const x = alignedX ?? (horizontalRect.left + twipsToPixels(anchorData?.relHorzPos ?? 0));
   const y = verticalRect
-    ? (alignedY ?? (verticalRect.top + twipsToPixels(anchorData?.relVertPos ?? 0)))
+    ? (alignedY ?? (verticalRect.top + getFloatingAnchorVerticalOffsetPx(anchorData)))
     : null;
 
   return { x, y };
