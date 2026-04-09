@@ -101,3 +101,41 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
   expect(svg).toContain('font-weight="bold"');
   expect(svg).not.toContain("custom-stroke-bold");
 });
+
+test("renderPageToString skips invisible plain-space-only runs", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 300, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 13 },
+      rect: { left: 0, top: 0, width: 240, height: 24 },
+      baseline: 18,
+      ascent: 14,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "申", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+        { position: 1, char: "请", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+        { position: 2, char: "：", x: 28, width: 14, font: SONG_FONT, color: "#000000" },
+        { position: 3, char: " ", x: 42, width: 7, font: CALIBRI_FONT, color: "#000000" },
+        { position: 4, char: " ", x: 49, width: 7, font: CALIBRI_FONT, color: "#000000" },
+        { position: 5, char: " ", x: 56, width: 7, font: CALIBRI_FONT, color: "#000000" },
+        { position: 6, char: "日", x: 77, width: 14, font: SONG_FONT, color: "#000000" },
+        { position: 7, char: "期", x: 91, width: 14, font: SONG_FONT, color: "#000000" },
+        { position: 8, char: "：", x: 105, width: 14, font: SONG_FONT, color: "#000000" },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 2,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain(">申请：</text>");
+  expect(svg).toContain(">日期：</text>");
+  expect(svg).not.toContain(">   </text>");
+  expect(svg).not.toContain('font-family="Calibri"');
+});

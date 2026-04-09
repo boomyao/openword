@@ -76,6 +76,10 @@ function isComplexScript(code: number): boolean {
   );
 }
 
+function isPlaceholderEmSpace(code: number): boolean {
+  return code === 0x2003;
+}
+
 function getThemeFont(
   category: "latin" | "eastAsia" | "cs",
   theme: WpsTheme | undefined,
@@ -151,6 +155,13 @@ export function resolveFontFamily(
   theme: WpsTheme | undefined,
   _themeFontLang: WpsThemeFontLanguage | undefined,
 ): string {
+  // WPS Web renders form placeholder EM SPACE runs with a western face
+  // even when the surrounding run is East Asian themed. The source page
+  // for table.docx emits these U+2003 placeholders as separate Arial runs.
+  if (isPlaceholderEmSpace(charCode)) {
+    return "Arial";
+  }
+
   const slots = normalizeSlots(asciiFont, eastAsiaFont, hAnsiFont, complexFont, theme);
   const slot = chooseSlot(charCode, shareHint, complexScript, rightToLeftText);
   const family = resolveSlotFamily(slot, slots);

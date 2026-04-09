@@ -70,6 +70,23 @@ test("resolveFontFamily uses east asia slot for hinted shared non-ascii characte
   ).toBe("华文宋体");
 });
 
+test("resolveFontFamily uses Arial for placeholder EM SPACE runs", () => {
+  expect(
+    resolveFontFamily(
+      0x2003,
+      "宋体",
+      "宋体",
+      "宋体",
+      "宋体",
+      1,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Arial");
+});
+
 test("resolveFontFamily uses complex slot for complex scripts", () => {
   expect(
     resolveFontFamily(

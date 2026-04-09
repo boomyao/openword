@@ -40,6 +40,23 @@ function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean 
   return run.chars.some((char) => char === " ");
 }
 
+function shouldSkipInvisibleSpaceRun(run: import("./svg-text-run").TextRun): boolean {
+  if (run.chars.length === 0) return true;
+  if (!run.chars.every((char) => char === " ")) return false;
+  return !run.underline &&
+    !run.strike &&
+    !run.doubleStrike &&
+    !run.highlightColor &&
+    !run.shadingColor &&
+    !run.shadingPattern &&
+    !run.shadow &&
+    !run.outLine &&
+    !run.emboss &&
+    !run.imprint &&
+    run.charBorderType === 0 &&
+    run.revisionType === null;
+}
+
 function getRevisionColor(author: string | null): string {
   if (!author) return "#fc0d1b";
   let hash = 0;
@@ -322,6 +339,8 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
   const runs = batchGlyphs(line, renderGlyphs);
 
   for (const run of runs) {
+    if (shouldSkipInvisibleSpaceRun(run)) continue;
+
     // Character shading background (rPr w:shd, rendered before highlight)
     if (run.shadingColor || run.shadingPattern) {
       renderShadingToString(parts, run);
