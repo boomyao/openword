@@ -841,16 +841,25 @@ export class DocumentLayouter {
           const nextSectionIndex = this.doc.getSectionIndex(nextContentPos);
           if (nextSectionIndex !== sectionIndex) {
             const nextGeo = this.doc.getSectionGeometry(nextSectionIndex);
-            // Continuous section break: content flows on same page without page break
-            // Only if page dimensions match (same page size); otherwise force new page.
             const curGeo = this.doc.getSectionGeometry(sectionIndex);
-            if (nextGeo.breakType === 1 &&
-                nextGeo.pageWidth === curGeo.pageWidth && nextGeo.pageHeight === curGeo.pageHeight) {
+            const samePageBreak =
+              nextGeo.pageWidth === curGeo.pageWidth
+              && nextGeo.pageHeight === curGeo.pageHeight
+              && (nextGeo.breakType === 1 || nextGeo.breakType === 4);
+            if (samePageBreak) {
               sectionIndex = nextSectionIndex;
               geo = geoToPx(nextGeo);
               page.sectionIndex = sectionIndex;
-              // Reset column to 0 for new section geometry
-              currentCol = 0;
+              if (nextGeo.breakType === 4) {
+                if (currentCol < geo.columnCount - 1) {
+                  currentCol++;
+                } else {
+                  pages.push(page);
+                  page = this.createPage(pages.length, sectionIndex, geo);
+                  currentY = 0;
+                  currentCol = 0;
+                }
+              }
               prevPapx = null;
               prevAfterSpace = 0;
               prevRawAfterSpace = 0;

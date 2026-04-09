@@ -88,6 +88,36 @@ function sumColumnWidths(columnWidthsPx: number[], start: number, span: number):
   return total;
 }
 
+function getCellColumnEnd(cell: TableCell): number {
+  return cell.colIndex + Math.max(cell.gridSpan, 1);
+}
+
+function isFirstTableColumn(cell: TableCell): boolean {
+  return cell.colIndex === 0;
+}
+
+function isLastTableColumn(table: Table, cell: TableCell): boolean {
+  return getCellColumnEnd(cell) >= table.columnWidthsPx.length;
+}
+
+function getCellBottomRowIndex(table: Table, rowIndex: number, cell: TableCell): number {
+  return Math.min(table.rows.length - 1, rowIndex + Math.max(cell.rowSpan, 1) - 1);
+}
+
+function getGridColumnX(table: Table, tableLeft: number, columnIndex: number): number {
+  const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
+  return tableLeft + sumColumnWidths(table.columnWidthsPx, 0, columnIndex) + cellSpacingPx * columnIndex;
+}
+
+function getOverlappingCells(row: TableRow | undefined, startCol: number, endCol: number): TableCell[] {
+  if (!row) {
+    return [];
+  }
+  return row.cells
+    .filter((candidate) => candidate.colIndex < endCol && getCellColumnEnd(candidate) > startCol)
+    .sort((left, right) => left.colIndex - right.colIndex);
+}
+
 function resolvePreferredTableWidthPx(
   tblPr: WpsTableProperties,
   contentWidthPx: number | undefined,
@@ -717,10 +747,10 @@ function getCellContentInsets(
   cellIndex: number,
 ): CellContentInsets {
   const cellPadding = getCellPaddingPx(table, cell);
-  const isFirstCol = cellIndex === 0;
-  const isLastCol = cellIndex === row.cells.length - 1;
+  const isFirstCol = isFirstTableColumn(cell);
+  const isLastCol = isLastTableColumn(table, cell);
   const isFirstRow = rowIndex === 0;
-  const isLastRow = rowIndex === table.rows.length - 1;
+  const isLastRow = getCellBottomRowIndex(table, rowIndex, cell) === table.rows.length - 1;
   const separatedBorders = !!(table.tblPr.cellSpacing && table.tblPr.cellSpacing > 0);
 
   const leftBorder = resolveCellBorder(
@@ -761,6 +791,122 @@ function getCellContentInsets(
     top: vertical.start,
     bottom: vertical.end,
   };
+}
+
+function resolveCurrentTopBorder(
+  table: Table,
+  rowIndex: number,
+  cell: TableCell,
+  isFirstVisible: boolean,
+): ResolvedTableBorder | null {
+  return resolveCellBorder(
+    cell.tcPr.borderTop,
+    (rowIndex === 0 || isFirstVisible) ? table.tblPr.borderTop : table.tblPr.borderInsideH,
+  );
+}
+
+function resolveCurrentBottomBorder(
+  table: Table,
+  rowIndex: number,
+  cell: TableCell,
+  isLastVisible: boolean,
+): ResolvedTableBorder | null {
+  const bottomRowIndex = getCellBottomRowIndex(table, rowIndex, cell);
+  return resolveCellBorder(
+    cell.tcPr.borderBottom,
+    (bottomRowIndex === table.rows.length - 1 || isLastVisible) ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+  );
+}
+
+function resolveAdjacentTopBorder(
+  table: Table,
+  rowIndex: number,
+  cell: TableCell,
+): ResolvedTableBorder | null {
+  if (cell.isMergeContinue) {
+    return null;
+  }
+  return resolveCellBorder(
+    cell.tcPr.borderTop,
+    rowIndex === 0 ? table.tblPr.borderTop : table.tblPr.borderInsideH,
+  );
+}
+
+function resolveAdjacentBottomBorder(
+  table: Table,
+  rowIndex: number,
+  cell: TableCell,
+): ResolvedTableBorder | null {
+  if (cell.isMergeContinue || getCellBottomRowIndex(table, rowIndex, cell) !== rowIndex) {
+    return null;
+  }
+  return resolveCellBorder(
+    cell.tcPr.borderBottom,
+    rowIndex === table.rows.length - 1 ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+  );
+}
+
+function pushHorizontalBorderSegment(
+  borderLines: string[],
+  table: Table,
+  tableLeft: number,
+  startCol: number,
+  endCol: number,
+  y: number,
+  border: ResolvedTableBorder,
+): void {
+  if (endCol <= startCol) {
+    return;
+  }
+  const startX = getGridColumnX(table, tableLeft, startCol);
+  const endX = getGridColumnX(table, tableLeft, endCol);
+  if (endX - startX <= 0.01) {
+    return;
+  }
+  pushBorderLine(borderLines, startX, y, endX, y, border);
+}
+
+function pushSharedHorizontalBorderSegments(
+  borderLines: string[],
+  table: Table,
+  tableLeft: number,
+  cell: TableCell,
+  y: number,
+  border: ResolvedTableBorder | null,
+  adjacentRow: TableRow | undefined,
+  adjacentRowIndex: number,
+  adjacentResolver: (table: Table, rowIndex: number, cell: TableCell) => ResolvedTableBorder | null,
+): void {
+  if (!border) {
+    return;
+  }
+
+  const startCol = cell.colIndex;
+  const endCol = getCellColumnEnd(cell);
+  const overlaps = getOverlappingCells(adjacentRow, startCol, endCol);
+  if (overlaps.length === 0) {
+    pushHorizontalBorderSegment(borderLines, table, tableLeft, startCol, endCol, y, border);
+    return;
+  }
+
+  let cursorCol = startCol;
+  for (const adjacentCell of overlaps) {
+    const overlapStart = Math.max(startCol, adjacentCell.colIndex);
+    const overlapEnd = Math.min(endCol, getCellColumnEnd(adjacentCell));
+    if (overlapStart > cursorCol) {
+      pushHorizontalBorderSegment(borderLines, table, tableLeft, cursorCol, overlapStart, y, border);
+    }
+
+    const adjacentBorder = adjacentResolver(table, adjacentRowIndex, adjacentCell);
+    if (resolveSharedBorder(border, adjacentBorder) === border) {
+      pushHorizontalBorderSegment(borderLines, table, tableLeft, overlapStart, overlapEnd, y, border);
+    }
+    cursorCol = Math.max(cursorCol, overlapEnd);
+  }
+
+  if (cursorCol < endCol) {
+    pushHorizontalBorderSegment(borderLines, table, tableLeft, cursorCol, endCol, y, border);
+  }
 }
 
 /**
@@ -1073,13 +1219,12 @@ export function renderRowBorders(
   const currentY = row.topPx;
   const rowHeight = row.heightPx;
   const isFirstRow = rowIndex === 0;
-  const isLastRow = rowIndex === table.rows.length - 1;
 
   let colX = tableLeft;
   for (let ci = 0; ci < row.cells.length; ci++) {
     const cell = row.cells[ci]!;
-    const isFirstCol = ci === 0;
-    const isLastCol = ci === row.cells.length - 1;
+    const isFirstCol = isFirstTableColumn(cell);
+    const isLastCol = isLastTableColumn(table, cell);
 
     if (cell.isMergeContinue) {
       const lb = resolveCellBorder(cell.tcPr.borderLeft, isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV);
@@ -1125,13 +1270,13 @@ export function renderRowBorders(
     const cellBottomY = cell.rowSpan > 1
       ? currentY + getMergedHeight(table.rows, table.rows[rowIndex]!, cell.rowSpan)
       : currentY + rowHeight;
+    const lastCellRowIndex = getCellBottomRowIndex(table, rowIndex, cell);
+    const isLastCellRow = lastCellRowIndex === table.rows.length - 1;
 
     // Use isFirstVisible/isLastVisible for page-level edge borders,
     // isFirstRow/isLastRow for table-level edge vs inside-H selection
-    let tb = resolveCellBorder(cell.tcPr.borderTop,
-      (isFirstRow || isFirstVisible) ? table.tblPr.borderTop : table.tblPr.borderInsideH);
-    let bb = resolveCellBorder(cell.tcPr.borderBottom,
-      (isLastRow || isLastVisible) ? table.tblPr.borderBottom : table.tblPr.borderInsideH);
+    const tb = resolveCurrentTopBorder(table, rowIndex, cell, isFirstVisible);
+    const bb = resolveCurrentBottomBorder(table, rowIndex, cell, isLastVisible);
     const lb = resolveCellBorder(cell.tcPr.borderLeft,
       isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV);
     const rb = resolveCellBorder(cell.tcPr.borderRight,
@@ -1156,26 +1301,42 @@ export function renderRowBorders(
       const winner = resolveSharedBorder(rb, nextLb);
       drawRb = winner === rb ? rb : null; // Only draw if this cell's right border wins
     }
-    // Internal horizontal edges: resolve with adjacent row
-    if (!isFirstRow && !isFirstVisible && rowIndex > 0) {
-      const prevRow = table.rows[rowIndex - 1];
-      if (prevRow && ci < prevRow.cells.length) {
-        const prevBb = resolveCellBorder(prevRow.cells[ci]!.tcPr.borderBottom, table.tblPr.borderInsideH);
-        const winner = resolveSharedBorder(tb, prevBb);
-        tb = winner === tb ? tb : null; // Only draw if this row's top border wins
+
+    if (isFirstRow || isFirstVisible || rowIndex === 0) {
+      if (tb) {
+        pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, currentY, tb);
       }
-    }
-    if (!isLastRow && !isLastVisible && rowIndex + 1 < table.rows.length) {
-      const nextRow = table.rows[rowIndex + 1];
-      if (nextRow && ci < nextRow.cells.length) {
-        const nextTb = resolveCellBorder(nextRow.cells[ci]!.tcPr.borderTop, table.tblPr.borderInsideH);
-        const winner = resolveSharedBorder(bb, nextTb);
-        bb = winner === bb ? bb : null; // Only draw if this row's bottom border wins
-      }
+    } else {
+      pushSharedHorizontalBorderSegments(
+        borderLines,
+        table,
+        tableLeft,
+        cell,
+        currentY,
+        tb,
+        table.rows[rowIndex - 1],
+        rowIndex - 1,
+        resolveAdjacentBottomBorder,
+      );
     }
 
-    if (tb) pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, currentY, tb);
-    if (bb) pushBorderLine(borderLines, colX, cellBottomY, colX + cell.widthPx, cellBottomY, bb);
+    if (isLastCellRow || isLastVisible || lastCellRowIndex >= table.rows.length - 1) {
+      if (bb) {
+        pushBorderLine(borderLines, colX, cellBottomY, colX + cell.widthPx, cellBottomY, bb);
+      }
+    } else {
+      pushSharedHorizontalBorderSegments(
+        borderLines,
+        table,
+        tableLeft,
+        cell,
+        cellBottomY,
+        bb,
+        table.rows[lastCellRowIndex + 1],
+        lastCellRowIndex + 1,
+        resolveAdjacentTopBorder,
+      );
+    }
     if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, cellBottomY, drawLb);
     if (drawRb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, cellBottomY, drawRb);
 

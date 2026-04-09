@@ -203,11 +203,18 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
 
 function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableBuilder): WpsAutoNumEntry {
   const levels: WpsNumLevel[] = numDef.levels.map((level) => {
+    const justifyMap: Record<string, number> = {
+      left: 0,
+      start: 0,
+      center: 1,
+      right: 2,
+      end: 2,
+    };
     const wpLevel: WpsNumLevel = {
       xst: level.text ?? "",
       startAt: level.start ?? 1,
       nfc: convertNumberFormatCode(level.format),
-      jc: 0,
+      jc: justifyMap[level.justification ?? "left"] ?? 0,
       charFollow: level.suffix === "space" ? 1 : level.suffix === "nothing" ? 2 : 0,
       linkStyle: level.pStyle,
     };

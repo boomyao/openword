@@ -18,6 +18,7 @@ import type { LayoutDocument } from "../document/layout-document";
 import type { WpsAutoNumEntry, WpsPapxPropBag } from "../../ooxml/wps/types";
 import type { FontMeasurer, ResolvedFont } from "../types";
 import { resolveFontFamily } from "../document/font-resolver";
+import { twipsToPixels } from "../types";
 
 // ---------------------------------------------------------------------------
 // Number format converters (WPS nfc codes)
@@ -286,24 +287,20 @@ export function resolveNumbering(
   // Measure each character to get x positions (WPS calcAutoNumInfo)
   const xPositions: number[] = [];
   let totalWidth = 0;
-  for (const ch of text) {
+  let visibleWidth = 0;
+  for (let index = 0; index < text.length; index++) {
+    const ch = text[index]!;
     xPositions.push(totalWidth);
     if (ch === "\t") {
-      // Tab in auto-num: fixed width based on indent
-      totalWidth += measurer.measureChar(" ", font) * 2;
-    } else {
-      totalWidth += measurer.measureChar(ch, font);
+      totalWidth += resolveNumberingTabAdvancePx(level.papx, totalWidth);
+      continue;
     }
+    const charWidth = measurer.measureChar(ch, font);
+    totalWidth += charWidth;
+    visibleWidth += charWidth;
   }
 
-  // Numbering justification (WPS calcJCOffset)
-  // jc: 0=left, 1=center, 2=right
-  let jcOffset = 0;
-  if (level.jc === 2) {
-    jcOffset = -totalWidth;
-  } else if (level.jc === 1) {
-    jcOffset = -Math.floor(totalWidth / 2);
-  }
+  const jcOffset = calcNumberingJustifyOffset(level.jc, level.charFollow === 0 ? visibleWidth : totalWidth);
   if (jcOffset !== 0) {
     for (let i = 0; i < xPositions.length; i++) {
       xPositions[i]! += jcOffset;
@@ -327,4 +324,53 @@ function findNumberingEntry(doc: LayoutDocument, listId: number): WpsAutoNumEntr
   // In WPS, listId maps to the index in autoNums array
   // The actual mapping depends on the document, but typically listId = autoNum.listId
   return doc.numbering.find(entry => entry.autoNum.listId === listId);
+}
+
+function calcNumberingJustifyOffset(jc: number | undefined, width: number): number {
+  if (jc === 2) {
+    return -width;
+  }
+  if (jc === 1) {
+    return -Math.floor(width / 2);
+  }
+  return 0;
+}
+
+function resolveNumberingTabAdvancePx(
+  papx: Partial<WpsPapxPropBag> | undefined,
+  currentWidth: number,
+): number {
+  const firstLineIndentPx = twipsToPixels(papx?.firstLineIndentAbs ?? 0);
+  const leftIndentPx = twipsToPixels(papx?.leftIndentAbs ?? 0);
+  const numOriginPx = leftIndentPx + Math.min(0, firstLineIndentPx);
+  const hangingFirstTabStopX = firstLineIndentPx < 0 ? -firstLineIndentPx : undefined;
+
+  let tabTargetX: number | undefined;
+  const stops = papx?.tabStops?.stops;
+  if (stops) {
+    for (const stop of stops) {
+      const stopPx = twipsToPixels(stop.pos) - numOriginPx;
+      if (stopPx > currentWidth + 0.5) {
+        tabTargetX = stopPx;
+        break;
+      }
+    }
+  }
+
+  if (tabTargetX === undefined) {
+    if (hangingFirstTabStopX !== undefined && currentWidth < hangingFirstTabStopX) {
+      tabTargetX = hangingFirstTabStopX;
+    } else {
+      const defaultTabWidth = twipsToPixels(papx?.tabStops?.defTabLen ?? 420);
+      tabTargetX = Math.ceil((currentWidth + 1) / defaultTabWidth) * defaultTabWidth;
+    }
+  } else if (
+    hangingFirstTabStopX !== undefined
+    && currentWidth < hangingFirstTabStopX
+    && hangingFirstTabStopX < tabTargetX
+  ) {
+    tabTargetX = hangingFirstTabStopX;
+  }
+
+  return Math.max(0, tabTargetX - currentWidth);
 }

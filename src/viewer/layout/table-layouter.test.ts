@@ -8,7 +8,7 @@ import { createLayoutDocument, type LayoutDocument } from "../document/layout-do
 import { PropertyResolver } from "../document/property-resolver";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels, type FontMeasurer, type ResolvedFont } from "../types";
-import { getTableLeft, layoutTableRow, scanTable } from "./table-layouter";
+import { getTableLeft, layoutTableRow, renderRowBorders, scanTable } from "./table-layouter";
 
 import type { Table } from "./table-layouter";
 import type {
@@ -487,4 +487,151 @@ test("layoutTableRow keeps vertically merged content within the full rowspan reg
   expect(mergedCell.rowSpan).toBe(3);
   expect(mergedCell.contentHeight).toBeLessThanOrEqual(mergedRegionBottom - mergedRow.topPx);
   expect(lastMergedLine.rect.top + lastMergedLine.rect.height).toBeLessThanOrEqual(mergedRegionBottom);
+});
+
+test("renderRowBorders resolves collapsed horizontal borders per overlapping grid segment", () => {
+  const table: Table = {
+    tblPr: {
+      borderInsideH: { type: 0, size: 0, color: "#000000", space: 0 },
+    },
+    rows: [
+      {
+        cells: [{
+          startPos: 0,
+          endPos: 1,
+          tcPr: {
+            borderBottom: { type: 1, size: 4, color: "#ff0000", space: 0 },
+            gridSpan: 2,
+          },
+          widthPx: 100,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 2,
+          rowSpan: 1,
+          isMergeContinue: false,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 0,
+      },
+      {
+        cells: [
+          {
+            startPos: 1,
+            endPos: 2,
+            tcPr: {
+              borderTop: { type: 1, size: 16, color: "#0000ff", space: 0 },
+            },
+            widthPx: 50,
+            lines: [],
+            contentHeight: 0,
+            colIndex: 0,
+            gridSpan: 1,
+            rowSpan: 1,
+            isMergeContinue: false,
+          },
+          {
+            startPos: 2,
+            endPos: 3,
+            tcPr: {},
+            widthPx: 50,
+            lines: [],
+            contentHeight: 0,
+            colIndex: 1,
+            gridSpan: 1,
+            rowSpan: 1,
+            isMergeContinue: false,
+          },
+        ],
+        trPr: {},
+        heightPx: 20,
+        topPx: 20,
+      },
+    ],
+    startPos: 0,
+    endPos: 3,
+    totalWidthPx: 100,
+    leftOffsetPx: 0,
+    columnWidthsPx: [50, 50],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
+
+  expect(result.borders.some((border) => border.includes('x1="50.00"') && border.includes('x2="100.00"') && border.includes('y1="20.00"'))).toBe(true);
+  expect(result.borders.some((border) => border.includes('x1="0.00"') && border.includes('x2="100.00"') && border.includes('y1="20.00"'))).toBe(false);
+});
+
+test("renderRowBorders compares rowspan bottoms against the row after the merged region", () => {
+  const table: Table = {
+    tblPr: {
+      borderInsideH: { type: 0, size: 0, color: "#000000", space: 0 },
+    },
+    rows: [
+      {
+        cells: [{
+          startPos: 0,
+          endPos: 1,
+          tcPr: {
+            borderBottom: { type: 1, size: 4, color: "#ff0000", space: 0 },
+          },
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 2,
+          isMergeContinue: false,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 0,
+      },
+      {
+        cells: [{
+          startPos: 1,
+          endPos: 2,
+          tcPr: {},
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: true,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 20,
+      },
+      {
+        cells: [{
+          startPos: 2,
+          endPos: 3,
+          tcPr: {
+            borderTop: { type: 1, size: 16, color: "#0000ff", space: 0 },
+          },
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: false,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 40,
+      },
+    ],
+    startPos: 0,
+    endPos: 3,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
+
+  expect(result.borders.some((border) => border.includes('y1="40.00"') && border.includes('y2="40.00"'))).toBe(false);
 });

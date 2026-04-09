@@ -527,6 +527,7 @@ export interface NumberingLevelIR {
   text?: string;
   start?: number;
   suffix?: string;
+  justification?: string;
   pStyle?: string;
   isLegalNumberingStyle?: boolean;
   paragraphProperties?: Record<string, string>;

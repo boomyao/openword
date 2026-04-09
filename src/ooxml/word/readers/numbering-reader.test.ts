@@ -13,6 +13,7 @@ test("readNumberingPart preserves lvl indents, tabs, and rFonts attributes", asy
           <w:numFmt w:val="decimal"/>
           <w:lvlText w:val="%1."/>
           <w:suff w:val="tab"/>
+          <w:lvlJc w:val="right"/>
           <w:pPr>
             <w:ind w:left="720" w:hanging="360"/>
             <w:tabs>
@@ -32,6 +33,7 @@ test("readNumberingPart preserves lvl indents, tabs, and rFonts attributes", asy
   const [definition] = readNumberingPart(xml, { xmlParser });
   const level = definition?.levels[0];
 
+  expect(level?.justification).toBe("right");
   expect(level?.paragraphProperties).toMatchObject({
     "ind.left": "720",
     "ind.hanging": "360",

@@ -1,0 +1,74 @@
+import { expect, test } from "bun:test";
+
+import { createNumberingState, resolveNumbering } from "./numbering-resolver";
+
+import type { LayoutDocument } from "../document/layout-document";
+import type { FontMeasurer, ResolvedFont } from "../types";
+
+const TEST_FONT: ResolvedFont = {
+  family: "Test",
+  sizePx: 12,
+  bold: false,
+  italic: false,
+};
+
+const TEST_MEASURER: FontMeasurer = {
+  measureChar() {
+    return 5;
+  },
+  getFontMetrics() {
+    return { ascent: 8, descent: 2 };
+  },
+};
+
+test("resolveNumbering applies lvlJc to the numbering text width before follow-tab expansion", () => {
+  const doc = {
+    numbering: [
+      {
+        autoNum: {
+          listId: 7,
+          levelCount: 1,
+          levelFrom: 0,
+          levels: [
+            {
+              xst: "%1.",
+              startAt: 1,
+              nfc: 0,
+              jc: 2,
+              charFollow: 0,
+              papx: {
+                leftIndentAbs: 720,
+                firstLineIndentAbs: -360,
+                tabStops: {
+                  defTabLen: 420,
+                  stops: [{ pos: 720, type: 0 }],
+                },
+              },
+              chpx: {},
+            },
+          ],
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    getFontName() {
+      return TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+
+  const info = resolveNumbering(
+    { listId: 7, listLevel: 0 },
+    doc,
+    createNumberingState(),
+    TEST_MEASURER,
+  );
+
+  expect(info).not.toBeNull();
+  expect(info?.text).toBe("1.\t");
+  expect(info?.xPositions).toEqual([-10, -5, 0]);
+  expect(info?.width).toBeGreaterThan(10);
+});
