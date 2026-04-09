@@ -16,6 +16,17 @@ bun tools/audit-corpus-fonts.ts
 - `fontMappings`
 - `resolvedFamilies`
 
+其中 `fontMappings.strategy` 会把每个 family 标成：
+
+- `remote`
+  - 已确认走 WPS 公共字体仓库
+- `local-canonical`
+  - 已被收敛到确定的本地 canonical family，但不是公共字体仓库直连
+- `system`
+  - 当前按 WPS 风格保留为系统字体，不视为缺失映射
+- `unresolved`
+  - 还没有明确策略，才是下一步真正要追的对象
+
 ## 本轮已收敛的映射
 
 这一轮把高频但此前未 canonical 化的 sans 族补进了主路径：
@@ -59,7 +70,8 @@ bun tools/audit-corpus-fonts.ts
 
 - 西文字体
   - `Calibri`、`Calibri Light`、`Cambria`、`Times New Roman`
-  - 当前仍保持原 family，主要依赖浏览器/系统字体
+  - 当前在审计里会被标成 `system`
+  - reverse 没有给出它们到 WPS 公共中文字体的 remap 依据，所以现在不把它们算作缺失映射
   - 是否需要进一步向 WPS 的西文字体策略靠拢，后续要结合更多样本和实际 WPS 页面实测再收
 
 ## 使用建议

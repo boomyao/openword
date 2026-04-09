@@ -9,15 +9,19 @@ import { createLayoutDocument } from "../src/viewer/document/layout-document";
 import { PropertyResolver } from "../src/viewer/document/property-resolver";
 import { collectRequestedFontNames } from "../src/viewer/font/collect-requested-font-names";
 import {
+  isExpectedWpsSystemFont,
   resolveKnownWpsRemoteFamily,
   resolveWpsRenderFamily,
 } from "../src/viewer/font/wps-web-font-common";
+
+type FontResolutionStrategy = "remote" | "local-canonical" | "system" | "unresolved";
 
 interface FontMappingEntry {
   requested: string;
   renderFamily: string;
   remoteFamily?: string;
   changed: boolean;
+  strategy: FontResolutionStrategy;
 }
 
 interface CorpusFontAuditEntry {
@@ -46,6 +50,13 @@ function sortFamilies(entries: Map<string, number>): Array<{ family: string; cou
     .map(([family, count]) => ({ family, count }));
 }
 
+function resolveStrategy(requested: string, renderFamily: string, remoteFamily: string | undefined): FontResolutionStrategy {
+  if (remoteFamily) return "remote";
+  if (renderFamily !== requested) return "local-canonical";
+  if (isExpectedWpsSystemFont(requested)) return "system";
+  return "unresolved";
+}
+
 async function auditDocx(filePath: string, xmlParser: Awaited<ReturnType<typeof createXmldomXmlParser>>): Promise<CorpusFontAuditEntry> {
   const reader = createNodeZipReader(filePath);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -71,6 +82,7 @@ async function auditDocx(filePath: string, xmlParser: Awaited<ReturnType<typeof 
         renderFamily,
         remoteFamily,
         changed: renderFamily !== requested,
+        strategy: resolveStrategy(requested, renderFamily, remoteFamily),
       };
     }),
   );

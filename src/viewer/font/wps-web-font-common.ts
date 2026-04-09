@@ -33,6 +33,16 @@ export const WPS_WEB_FONTS_MANIFEST_URL = `${WPS_WEB_FONTS_BASE_URL}/wps-fonts.j
 export const WPS_WEB_FONT_METRICS_BASE_URL = "https://multiapp2-cache-weboffice.wpscdn.cn/app/weboffice-static/font-metrics-wps/fontmetrics";
 export const WPS_WEB_FONT_METRICS_MANIFEST_URL = `${WPS_WEB_FONT_METRICS_BASE_URL}/fontmetrics.json`;
 
+const EXPECTED_SYSTEM_FONT_NAMES = new Set([
+  "Arial",
+  "Arial Unicode MS",
+  "Calibri",
+  "Calibri Light",
+  "Cambria",
+  "Georgia",
+  "Times New Roman",
+]);
+
 /**
  * Cross-name aliases observed in OOXML files and in WPS's own runtime tables.
  * The value is the public WPS web font family we can actually download.
@@ -112,6 +122,12 @@ export function resolveWpsRenderFamily(requestedName: string): string | undefine
 
 export function normalizeWpsRequestedName(name: string): string {
   return name.trim();
+}
+
+export function isExpectedWpsSystemFont(requestedName: string): boolean {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return false;
+  return EXPECTED_SYSTEM_FONT_NAMES.has(normalized);
 }
 
 export function resolveWpsRemoteFamily(

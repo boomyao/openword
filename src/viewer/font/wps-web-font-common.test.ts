@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 
-import { resolveKnownWpsRemoteFamily, resolveWpsRenderFamily } from "./wps-web-font-common";
+import {
+  isExpectedWpsSystemFont,
+  resolveKnownWpsRemoteFamily,
+  resolveWpsRenderFamily,
+} from "./wps-web-font-common";
 
 test("resolveKnownWpsRemoteFamily maps Wingdings variants to WPS symbol font", () => {
   expect(resolveKnownWpsRemoteFamily("Wingdings")).toBe("Kingsoft Confetti");
@@ -26,4 +30,12 @@ test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", 
   expect(resolveWpsRenderFamily("Symbol")).toBe("Kingsoft Sign");
   expect(resolveWpsRenderFamily("等线")).toBe("汉仪中等线KW");
   expect(resolveWpsRenderFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
+});
+
+test("isExpectedWpsSystemFont marks western office fonts as system-managed", () => {
+  expect(isExpectedWpsSystemFont("Calibri")).toBe(true);
+  expect(isExpectedWpsSystemFont("Calibri Light")).toBe(true);
+  expect(isExpectedWpsSystemFont("Cambria")).toBe(true);
+  expect(isExpectedWpsSystemFont("Times New Roman")).toBe(true);
+  expect(isExpectedWpsSystemFont("方正舒体")).toBe(false);
 });
