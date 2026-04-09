@@ -8,7 +8,7 @@
 import type { TextRun } from "./svg-text-run";
 import { getRunExtent } from "./svg-text-run";
 import { generateShadingPatternSvg } from "../../ooxml/wps/shading-texture";
-import { resolveKnownWpsRemoteFamily } from "../font/wps-web-font-common";
+import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
 import { fixFontFamilyName } from "./svg-utils";
 
 // ---------------------------------------------------------------------------
@@ -319,7 +319,7 @@ export function renderEmphasisToString(parts: string[], run: TextRun): void {
 
   // Emphasis font size is smaller than the text — roughly 50% per WPS
   const emphFontSize = fontSize * 0.5;
-  const emphFontFamily = fixFontFamilyName(resolveKnownWpsRemoteFamily(run.fontFamily) ?? run.fontFamily);
+  const emphFontFamily = fixFontFamilyName(resolveWpsRenderFamily(run.fontFamily) ?? run.fontFamily);
   parts.push(
     `<text font-family="${emphFontFamily}" font-size="${emphFontSize.toFixed(2)}" fill="${run.fill}" ` +
     `text-anchor="middle" x="${emphX.join("")}" y="${emphYArr.join("")}">${emphChars.join("")}</text>`

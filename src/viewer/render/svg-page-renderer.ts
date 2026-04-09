@@ -10,7 +10,7 @@
  */
 
 import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutWatermark } from "../types";
-import { resolveKnownWpsRemoteFamily } from "../font/wps-web-font-common";
+import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
 import { SVG_NS, XLINK_NS, escapeXml, fixFontFamilyName } from "./svg-utils";
@@ -48,7 +48,7 @@ function getRevisionColor(author: string | null): string {
 }
 
 function getRenderFontFamilyName(fontFamily: string): string {
-  return fixFontFamilyName(resolveKnownWpsRemoteFamily(fontFamily) ?? fontFamily);
+  return fixFontFamilyName(resolveWpsRenderFamily(fontFamily) ?? fontFamily);
 }
 
 // ---------------------------------------------------------------------------

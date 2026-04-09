@@ -74,12 +74,31 @@ export function resolveKnownWpsRemoteFamily(requestedName: string): string | und
 }
 
 function isMacPlatform(): boolean {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
   const userAgentData = (navigator as Navigator & {
     userAgentData?: { platform?: string };
   }).userAgentData;
 
   const platform = userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
   return /mac/i.test(platform);
+}
+
+export function resolveWpsRenderFamily(requestedName: string): string | undefined {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return undefined;
+
+  const knownFamily = resolveKnownWpsRemoteFamily(normalized);
+  if (knownFamily) return knownFamily;
+
+  if (isMacPlatform()) {
+    if (normalized === "黑体" || normalized === "SimHei") {
+      return "冬青黑体简体中文";
+    }
+  }
+
+  return undefined;
 }
 
 export function normalizeWpsRequestedName(name: string): string {
