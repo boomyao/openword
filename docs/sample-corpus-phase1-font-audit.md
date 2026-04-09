@@ -1,0 +1,73 @@
+# Phase 1 Font Audit
+
+这份文档记录 `corpus/phase1` 首批 10 份中文样本在当前主路径上的字体审计结果，目标是把字体对齐从“单文件修补”切成“样本集回归”。
+
+## 审计入口
+
+运行：
+
+```bash
+bun tools/audit-corpus-fonts.ts
+```
+
+脚本会输出每份样本的：
+
+- `requestedFonts`
+- `fontMappings`
+- `resolvedFamilies`
+
+## 本轮已收敛的映射
+
+这一轮把高频但此前未 canonical 化的 sans 族补进了主路径：
+
+- `等线` / `DengXian` / `等线 Light` / `DengXian Light` → `汉仪中等线KW`
+- `微软雅黑` / `Microsoft YaHei` / `微软雅黑 Light` / `Microsoft YaHei Light` → `汉仪旗黑KW 55S`
+
+已有映射继续保留：
+
+- `宋体` / `SimSun` → `华文宋体`
+- `仿宋` / `仿宋_GB2312` → `汉仪仿宋KW`
+- `楷体` / `楷体_GB2312` → `汉仪楷体KW`
+- `Wingdings*` / `Webdings` → `Kingsoft Confetti`
+
+## 当前样本结果
+
+### 重点样本
+
+- `corpus-bid-001-procurement-needs-survey-template.docx`
+  - `等线` 与 `等线 Light` 已切到 `汉仪中等线KW`
+  - 当前主 resolved family：`华文宋体`、`汉仪中等线KW`
+
+- `corpus-edu-001-general-document-format.docx`
+  - `等线` 与 `等线 Light` 已切到 `汉仪中等线KW`
+  - 主 resolved family：`汉仪仿宋KW`、`Times New Roman`、`冬青黑体简体中文`、`方正小标宋简体`、`汉仪楷体KW`
+
+- `corpus-edu-002-speech-template.docx`
+  - `等线` 与 `等线 Light` 已切到 `汉仪中等线KW`
+  - 主 resolved family：`Times New Roman`、`冬青黑体简体中文`、`汉仪仿宋KW`、`方正小标宋简体`、`汉仪楷体KW`
+
+- `corpus-edu-004-safety-board-template.docx`
+  - `微软雅黑` 已切到 `汉仪旗黑KW 55S`
+  - 主 resolved family：`汉仪仿宋KW`、`汉仪旗黑KW 55S`
+
+## 仍待处理的点
+
+- `方正舒体`
+  - 当前出现在 `corpus-court-001-guarantee-insurance-complaint.docx`
+  - reverse 里存在 `方正舒体 -> FZShuTi` 线索，但当前 WPS 公共字体清单没有可直接下载的 `方正舒体` family
+  - 这条需要继续确认 WPS Web 在 macOS 上到底走本地字体、私有 CDN，还是别的 fallback
+
+- 西文字体
+  - `Calibri`、`Calibri Light`、`Cambria`、`Times New Roman`
+  - 当前仍保持原 family，主要依赖浏览器/系统字体
+  - 是否需要进一步向 WPS 的西文字体策略靠拢，后续要结合更多样本和实际 WPS 页面实测再收
+
+## 使用建议
+
+以后字体相关改动至少回归这几份样本：
+
+- `corpus-bid-001-procurement-needs-survey-template.docx`
+- `corpus-edu-001-general-document-format.docx`
+- `corpus-edu-002-speech-template.docx`
+- `corpus-edu-004-safety-board-template.docx`
+- `corpus-court-001-guarantee-insurance-complaint.docx`

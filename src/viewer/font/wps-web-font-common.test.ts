@@ -14,7 +14,16 @@ test("resolveKnownWpsRemoteFamily maps Symbol and math faces to WPS public fonts
   expect(resolveKnownWpsRemoteFamily("Cambria Math")).toBe("Kingsoft Math");
 });
 
+test("resolveKnownWpsRemoteFamily maps DengXian and YaHei families to hosted WPS CJK fonts", () => {
+  expect(resolveKnownWpsRemoteFamily("等线")).toBe("汉仪中等线KW");
+  expect(resolveKnownWpsRemoteFamily("DengXian Light")).toBe("汉仪中等线KW");
+  expect(resolveKnownWpsRemoteFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
+  expect(resolveKnownWpsRemoteFamily("Microsoft YaHei Light")).toBe("汉仪旗黑KW 55S");
+});
+
 test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", () => {
   expect(resolveWpsRenderFamily("宋体")).toBe("华文宋体");
   expect(resolveWpsRenderFamily("Symbol")).toBe("Kingsoft Sign");
+  expect(resolveWpsRenderFamily("等线")).toBe("汉仪中等线KW");
+  expect(resolveWpsRenderFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
 });
