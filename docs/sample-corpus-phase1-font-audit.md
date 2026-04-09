@@ -12,6 +12,7 @@ bun tools/audit-corpus-fonts.ts
 
 脚本会输出每份样本的：
 
+- `summary`
 - `requestedFonts`
 - `fontMappings`
 - `resolvedFamilies`
@@ -26,6 +27,11 @@ bun tools/audit-corpus-fonts.ts
   - 当前按 WPS 风格保留为系统字体，不视为缺失映射
 - `unresolved`
   - 还没有明确策略，才是下一步真正要追的对象
+
+当前 phase1 的预期是：
+
+- `summary.unresolvedInUse` 为空
+  - 代表样本里已经没有“既未对齐、又实际落到页面”的 active family
 
 ## 本轮已收敛的映射
 
@@ -42,6 +48,12 @@ bun tools/audit-corpus-fonts.ts
 - `Wingdings*` / `Webdings` → `Kingsoft Confetti`
 
 ## 当前样本结果
+
+### 当前总览
+
+- `summary.unresolvedInUse = []`
+- 也就是说，phase1 当前没有 active unresolved font family
+- 剩下的 `方正舒体` 只出现在请求清单里，但在当前法院样本里 `used=0`
 
 ### 重点样本
 

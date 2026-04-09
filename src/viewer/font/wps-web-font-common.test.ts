@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   isExpectedWpsSystemFont,
   resolveKnownWpsRemoteFamily,
+  resolveWpsRemoteFamily,
   resolveWpsRenderFamily,
 } from "./wps-web-font-common";
 
@@ -23,6 +24,13 @@ test("resolveKnownWpsRemoteFamily maps DengXian and YaHei families to hosted WPS
   expect(resolveKnownWpsRemoteFamily("DengXian Light")).toBe("汉仪中等线KW");
   expect(resolveKnownWpsRemoteFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
   expect(resolveKnownWpsRemoteFamily("Microsoft YaHei Light")).toBe("汉仪旗黑KW 55S");
+});
+
+test("resolveWpsRemoteFamily keeps direct manifest families and alias families", () => {
+  const hosted = new Set(["方正小标宋简体", "华文楷体", "汉仪中等线KW"]);
+  expect(resolveWpsRemoteFamily("方正小标宋简体", (family) => hosted.has(family))).toBe("方正小标宋简体");
+  expect(resolveWpsRemoteFamily("华文楷体", (family) => hosted.has(family))).toBe("华文楷体");
+  expect(resolveWpsRemoteFamily("等线", (family) => hosted.has(family))).toBe("汉仪中等线KW");
 });
 
 test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", () => {
