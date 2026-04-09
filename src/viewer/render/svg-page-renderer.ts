@@ -1114,6 +1114,38 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
   const dashArr = shape.strokeDashType ? dashMap[shape.strokeDashType] : undefined;
   let strokeAttr = shape.strokeColor ? ` stroke="${shape.strokeColor}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"` : "";
   if (dashArr && shape.strokeColor) strokeAttr += ` stroke-dasharray="${dashArr}"`;
+  const buildConnectorMarkerAttr = (): string => {
+    let markerAttr = "";
+    const strokeWidth = shape.strokeWidth ?? 0.67;
+    const strokeColor = shape.strokeColor ?? "#000000";
+    if (shape.headEndType && shape.headEndType !== "none") {
+      const markerId = `mh-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+      parts.push(renderArrowMarkerDef(
+        markerId,
+        shape.headEndType,
+        shape.headEndWidth,
+        shape.headEndLength,
+        strokeWidth,
+        strokeColor,
+        true,
+      ));
+      markerAttr += ` marker-start="url(#${markerId})"`;
+    }
+    if (shape.tailEndType && shape.tailEndType !== "none") {
+      const markerId = `mt-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+      parts.push(renderArrowMarkerDef(
+        markerId,
+        shape.tailEndType,
+        shape.tailEndWidth,
+        shape.tailEndLength,
+        strokeWidth,
+        strokeColor,
+        false,
+      ));
+      markerAttr += ` marker-end="url(#${markerId})"`;
+    }
+    return markerAttr;
+  };
 
   // Render shape geometry based on preset type
   const geo = shape.presetGeometry ?? "rect";
@@ -1137,35 +1169,7 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
   } else if (geo === "line" || geo === "straightConnector1") {
     // Line shape: render as SVG <line>
     // Arrow head markers (WPS sr() function, pc chunk line 40364)
-    let markerAttr = "";
-    const sw = shape.strokeWidth ?? 0.67;
-    const sc = shape.strokeColor ?? "#000000";
-    if (shape.headEndType && shape.headEndType !== "none") {
-      const mid = `mh-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(
-        mid,
-        shape.headEndType,
-        shape.headEndWidth,
-        shape.headEndLength,
-        sw,
-        sc,
-        true,
-      ));
-      markerAttr += ` marker-start="url(#${mid})"`;
-    }
-    if (shape.tailEndType && shape.tailEndType !== "none") {
-      const mid = `mt-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(
-        mid,
-        shape.tailEndType,
-        shape.tailEndWidth,
-        shape.tailEndLength,
-        sw,
-        sc,
-        false,
-      ));
-      markerAttr += ` marker-end="url(#${mid})"`;
-    }
+    const markerAttr = buildConnectorMarkerAttr();
     parts.push(`<line x1="${shape.x.toFixed(2)}" y1="${shape.y.toFixed(2)}" x2="${(shape.x + shape.width).toFixed(2)}" y2="${(shape.y + shape.height).toFixed(2)}"${strokeAttr || ` stroke="#000000" stroke-width="0.67"`}${markerAttr}/>`);
   } else if (geo === "rightArrow" || geo === "leftArrow") {
     const w = shape.width, h = shape.height;
@@ -1254,12 +1258,27 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
       `${x.toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
     ].join(" ");
     parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "bentConnector2" || geo === "bentConnector3" || geo === "curvedConnector3") {
-    // Bent connectors: L-shaped line
+  } else if (geo === "bentConnector2" || geo === "bentConnector3") {
     const x1 = shape.x, y1 = shape.y;
     const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
+    const midX = shape.x + shape.width / 2;
     const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
-    parts.push(`<polyline points="${x2.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x1.toFixed(2)},${y2.toFixed(2)}" fill="none"${s}/>`);
+    parts.push(
+      `<polyline points="${x1.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y2.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
+    );
+  } else if (geo === "curvedConnector3") {
+    const x1 = shape.x, y1 = shape.y;
+    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
+    const midX = shape.x + shape.width / 2;
+    const quarterX = shape.x + shape.width * 0.25;
+    const threeQuarterX = shape.x + shape.width * 0.75;
+    const quarterY = shape.y + shape.height * 0.25;
+    const midY = shape.y + shape.height / 2;
+    const threeQuarterY = shape.y + shape.height * 0.75;
+    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
+    parts.push(
+      `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} C ${quarterX.toFixed(2)} ${y1.toFixed(2)}, ${midX.toFixed(2)} ${quarterY.toFixed(2)}, ${midX.toFixed(2)} ${midY.toFixed(2)} C ${midX.toFixed(2)} ${threeQuarterY.toFixed(2)}, ${threeQuarterX.toFixed(2)} ${y2.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
+    );
   } else if (geo === "heart") {
     const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
     const cx = x + w / 2;

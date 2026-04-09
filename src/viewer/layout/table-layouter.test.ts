@@ -204,8 +204,11 @@ function createStubTableDocument(
   } as unknown as LayoutDocument;
 }
 
-function createNestedTableCloneTestDocument(originalOuterTblPr: WpsTableProperties): LayoutDocument {
-  const innerTblPr: WpsTableProperties = {
+function createNestedTableCloneTestDocument(
+  originalOuterTblPr: WpsTableProperties,
+  providedInnerTblPr?: WpsTableProperties,
+): LayoutDocument {
+  const innerTblPr: WpsTableProperties = providedInnerTblPr ?? {
     tableId: 2,
     gridColumnsTwip: [2400, 2400],
   };
@@ -666,6 +669,56 @@ test("layoutTableRow keeps outer paragraphs around a nested table after cloning 
 
   const texts = row.cells[0]!.lines.map((line) => line.glyphs.map((glyph) => glyph.char).join(""));
   expect(texts).toEqual(["P", "I1", "I2", "S"]);
+});
+
+test("layoutTableRow keeps nested table border fallback isolated from the outer table", () => {
+  const outerTblPr: WpsTableProperties = {
+    tableId: 1,
+    gridColumnsTwip: [4800],
+    borderLeft: { type: 1, size: 8, color: "#ff0000", space: 0 },
+    borderRight: { type: 1, size: 8, color: "#ff0000", space: 0 },
+    borderInsideV: { type: 1, size: 8, color: "#ff0000", space: 0 },
+  };
+  const innerTblPr: WpsTableProperties = {
+    tableId: 2,
+    gridColumnsTwip: [2400, 2400],
+    borderLeft: { type: 1, size: 8, color: "#0000ff", space: 0 },
+    borderRight: { type: 1, size: 8, color: "#0000ff", space: 0 },
+    borderInsideV: { type: 1, size: 8, color: "#0000ff", space: 0 },
+  };
+  const doc = createNestedTableCloneTestDocument(outerTblPr, innerTblPr);
+  const table: Table = {
+    tblPr: structuredClone(outerTblPr),
+    rows: [{
+      cells: [{
+        startPos: 0,
+        endPos: doc.text.length,
+        tcPr: {},
+        widthPx: 240,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      }],
+      trPr: {},
+      heightPx: 0,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: doc.text.length,
+    totalWidthPx: 240,
+    leftOffsetPx: 0,
+    columnWidthsPx: [240],
+  };
+
+  const row = table.rows[0]!;
+  layoutTableRow(row, table, doc, createStubResolver(), createStubMeasurer(), 0, 0);
+
+  const nestedBorders = row.cells[0]!.nestedBorders ?? [];
+  expect(nestedBorders.some((border) => border.includes('stroke="#0000ff"'))).toBe(true);
+  expect(nestedBorders.some((border) => border.includes('stroke="#ff0000"'))).toBe(false);
 });
 
 test("layoutTableRow keeps vertically merged content within the full rowspan region", async () => {

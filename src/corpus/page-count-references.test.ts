@@ -9,6 +9,7 @@ import {
 test("getCorpusSampleId keeps the stable corpus prefix for docx samples", () => {
   expect(getCorpusSampleId("corpus-gov-001-admin-inspection-format.docx")).toBe("corpus-gov-001");
   expect(getCorpusSampleId("/tmp/corpus-openxmlsdk-041-picture-srcrect-crop.docx")).toBe("corpus-openxmlsdk-041");
+  expect(getCorpusSampleId("/tmp/corpus-python-docx-014-nested-tables.docx")).toBe("corpus-python-docx-014");
 });
 
 test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts", () => {
@@ -18,4 +19,32 @@ test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts
   expect(phase1).toHaveProperty("corpus-bid-002", 85);
   expect(phase1).toHaveProperty("corpus-gov-001", 23);
   expect(Object.keys(phase1 ?? {})).toHaveLength(16);
+});
+
+test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 6", () => {
+  const phase2 = getCorpusPageCountReference("corpus/phase2");
+  const phase3 = getCorpusPageCountReference("corpus/phase3");
+  const phase4 = getCorpusPageCountReference("corpus/phase4");
+  const phase5 = getCorpusPageCountReference("corpus/phase5");
+  const phase6 = getCorpusPageCountReference("corpus/phase6");
+
+  expect(phase2).toBe(WPS_REFERENCE_PAGE_COUNTS.phase2);
+  expect(phase2).toHaveProperty("corpus-gov-008", 52);
+  expect(Object.keys(phase2 ?? {})).toHaveLength(10);
+
+  expect(phase3).toBe(WPS_REFERENCE_PAGE_COUNTS.phase3);
+  expect(phase3).toHaveProperty("corpus-openxmlsdk-004", 19);
+  expect(Object.keys(phase3 ?? {})).toHaveLength(8);
+
+  expect(phase4).toBe(WPS_REFERENCE_PAGE_COUNTS.phase4);
+  expect(phase4).toHaveProperty("corpus-openxmlsdk-015", 10);
+  expect(Object.keys(phase4 ?? {})).toHaveLength(12);
+
+  expect(phase5).toBe(WPS_REFERENCE_PAGE_COUNTS.phase5);
+  expect(phase5).toHaveProperty("corpus-openxmlsdk-030", 4);
+  expect(Object.keys(phase5 ?? {})).toHaveLength(11);
+
+  expect(phase6).toBe(WPS_REFERENCE_PAGE_COUNTS.phase6);
+  expect(phase6).toHaveProperty("corpus-openxmlsdk-036", 26);
+  expect(Object.keys(phase6 ?? {})).toHaveLength(12);
 });

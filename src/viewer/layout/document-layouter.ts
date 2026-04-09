@@ -339,7 +339,7 @@ export class DocumentLayouter {
           const advancePageOrColumn = () => {
             if (currentCol < geo.columnCount - 1) {
               currentCol++;
-              currentY = 0;
+              currentY = sectionStartY;
               prevPapx = null;
               prevAfterSpace = 0;
               prevRawAfterSpace = 0;
@@ -776,7 +776,7 @@ export class DocumentLayouter {
         // Multi-column: advance to next column before creating new page
         if (currentCol < geo.columnCount - 1) {
           currentCol++;
-          currentY = 0;
+          currentY = sectionStartY;
           prevPapx = null;
           prevAfterSpace = 0;
           prevRawAfterSpace = 0;
@@ -1050,8 +1050,12 @@ export class DocumentLayouter {
     lineStartIndex: number,
     sectionStartY: number,
   ): number {
-    if (geo.columnCount <= 1 || lineStartIndex >= page.lines.length) {
+    if (lineStartIndex >= page.lines.length) {
       return sectionStartY;
+    }
+
+    if (geo.columnCount <= 1) {
+      return this.getSectionBottomY(page, geo, lineStartIndex, sectionStartY);
     }
 
     const sectionLines = page.lines.slice(lineStartIndex);
@@ -1064,8 +1068,12 @@ export class DocumentLayouter {
         blockHeight: line.beforeSpace + line.rect.height + (line.isParaLast ? line.afterSpace : 0),
       };
     });
+    const availableHeight = Math.max(0, geo.contentHeight - sectionStartY);
 
     const fitsWithinColumns = (limit: number): boolean => {
+      if (limit > availableHeight + LAYOUT_EPSILON) {
+        return false;
+      }
       let column = 0;
       let used = 0;
       for (const item of items) {
@@ -1085,13 +1093,18 @@ export class DocumentLayouter {
     };
 
     let low = Math.max(...items.map((item) => item.blockHeight));
-    let high = items.reduce((sum, item) => sum + item.blockHeight, 0);
-    for (let i = 0; i < 24; i += 1) {
-      const mid = (low + high) / 2;
-      if (fitsWithinColumns(mid)) {
-        high = mid;
-      } else {
-        low = mid;
+    if (availableHeight <= low + LAYOUT_EPSILON) {
+      return sectionStartY + low;
+    }
+    let high = Math.min(items.reduce((sum, item) => sum + item.blockHeight, 0), availableHeight);
+    if (fitsWithinColumns(high)) {
+      for (let i = 0; i < 24; i += 1) {
+        const mid = (low + high) / 2;
+        if (fitsWithinColumns(mid)) {
+          high = mid;
+        } else {
+          low = mid;
+        }
       }
     }
 
@@ -1117,6 +1130,24 @@ export class DocumentLayouter {
     return sectionStartY + Math.max(maxUsed, used);
   }
 
+  private getSectionBottomY(
+    page: LayoutPage,
+    geo: GeoPx,
+    lineStartIndex: number,
+    sectionStartY: number,
+  ): number {
+    let sectionBottomY = sectionStartY;
+    for (const line of page.lines.slice(lineStartIndex)) {
+      const blockBottom =
+        line.rect.top
+        - geo.marginTop
+        + line.rect.height
+        + (line.isParaLast ? line.afterSpace : 0);
+      sectionBottomY = Math.max(sectionBottomY, blockBottom);
+    }
+    return sectionBottomY;
+  }
+
   private skipBoundaryMarkers(pos: number, endPos: number): number {
     while (pos < endPos) {
       const char = this.doc.text[pos];
@@ -1131,12 +1162,12 @@ export class DocumentLayouter {
    * WPS renders header at header2Top and footer at (pageHeight - footer2Bottom).
    */
   private layoutHeadersFooters(pages: LayoutPage[]): void {
-    const sectionFirstPage = this.buildSectionFirstPageMap(pages);
-    const sectionPageCounts = this.buildSectionPageCountMap(pages);
+    const sectionFirstPage = this.buildSectionFirstPageMapBy(pages, (page) => this.getHeaderFooterSectionIndex(page));
+    const sectionPageCounts = this.buildSectionPageCountMapBy(pages, (page) => this.getHeaderFooterSectionIndex(page));
     const totalPages = pages.length;
 
     for (const page of pages) {
-      const sectionIdx = page.sectionIndex;
+      const sectionIdx = this.getHeaderFooterSectionIndex(page);
       const section = this.doc.sections[sectionIdx];
       if (!section?.props?.headerFooters) continue;
 
@@ -1147,7 +1178,7 @@ export class DocumentLayouter {
       // Compute actual page number considering section pageNumberStart
       const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
       const pageInSection = page.pageIndex - sectionFirstPageIdx;
-      const actualPageNum = this.getActualPageNumber(page, geo, sectionFirstPage);
+      const actualPageNum = this.getActualPageNumber(page, geo, sectionFirstPage, sectionIdx);
       const pageFieldValues: PageFieldValues = {
         PAGE: actualPageNum,
         NUMPAGES: totalPages,
@@ -1519,30 +1550,52 @@ export class DocumentLayouter {
   }
 
   private buildSectionFirstPageMap(pages: LayoutPage[]): Map<number, number> {
+    return this.buildSectionFirstPageMapBy(pages, (page) => page.sectionIndex);
+  }
+
+  private buildSectionFirstPageMapBy(
+    pages: LayoutPage[],
+    getSectionIndex: (page: LayoutPage) => number,
+  ): Map<number, number> {
     const sectionFirstPage = new Map<number, number>();
     for (const page of pages) {
-      if (!sectionFirstPage.has(page.sectionIndex)) {
-        sectionFirstPage.set(page.sectionIndex, page.pageIndex);
+      const sectionIndex = getSectionIndex(page);
+      if (!sectionFirstPage.has(sectionIndex)) {
+        sectionFirstPage.set(sectionIndex, page.pageIndex);
       }
     }
     return sectionFirstPage;
   }
 
   private buildSectionPageCountMap(pages: LayoutPage[]): Map<number, number> {
+    return this.buildSectionPageCountMapBy(pages, (page) => page.sectionIndex);
+  }
+
+  private buildSectionPageCountMapBy(
+    pages: LayoutPage[],
+    getSectionIndex: (page: LayoutPage) => number,
+  ): Map<number, number> {
     const sectionPageCounts = new Map<number, number>();
     for (const page of pages) {
-      sectionPageCounts.set(page.sectionIndex, (sectionPageCounts.get(page.sectionIndex) ?? 0) + 1);
+      const sectionIndex = getSectionIndex(page);
+      sectionPageCounts.set(sectionIndex, (sectionPageCounts.get(sectionIndex) ?? 0) + 1);
     }
     return sectionPageCounts;
+  }
+
+  private getHeaderFooterSectionIndex(page: LayoutPage): number {
+    const pageStartPos = page.lines[0]?.range.begin;
+    return pageStartPos === undefined ? page.sectionIndex : this.doc.getSectionIndex(pageStartPos);
   }
 
   private getActualPageNumber(
     page: LayoutPage,
     geo: GeoPx,
     sectionFirstPage: Map<number, number>,
+    sectionIndex: number = page.sectionIndex,
   ): number {
     const pgStart = geo.pageNumberStart;
-    const sectionFirstPageIdx = sectionFirstPage.get(page.sectionIndex) ?? 0;
+    const sectionFirstPageIdx = sectionFirstPage.get(sectionIndex) ?? 0;
     const pageInSection = page.pageIndex - sectionFirstPageIdx;
     return pgStart !== undefined && pgStart > 0
       ? pgStart + pageInSection

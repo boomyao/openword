@@ -463,6 +463,44 @@ test("renderPageToString renders WPS dash patterns and arrow marker sizing for l
   expect(svg).toContain('markerWidth="4.00" markerHeight="10.00"');
 });
 
+test("renderPageToString uses connector preset routing for bent and curved connectors", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 220, height: 160 },
+    lines: [],
+    floatingShapes: [
+      {
+        x: 10,
+        y: 20,
+        width: 80,
+        height: 60,
+        strokeColor: "#123456",
+        strokeWidth: 2,
+        presetGeometry: "bentConnector3",
+        zOrder: 1,
+        behindText: false,
+      },
+      {
+        x: 100,
+        y: 20,
+        width: 80,
+        height: 60,
+        strokeColor: "#654321",
+        strokeWidth: 2,
+        presetGeometry: "curvedConnector3",
+        zOrder: 2,
+        behindText: false,
+      },
+    ],
+  });
+
+  expect(svg).toContain('<polyline points="10.00,20.00 50.00,20.00 50.00,80.00 90.00,80.00" fill="none" stroke="#123456" stroke-width="2.00"/>');
+  expect(svg).toContain('<path d="M 100.00 20.00 C 120.00 20.00, 140.00 35.00, 140.00 50.00 C 140.00 65.00, 160.00 80.00, 180.00 80.00" fill="none" stroke="#654321" stroke-width="2.00"/>');
+});
+
 test("renderPageToString applies VML washout adjustments to floating images", () => {
   const svg = renderPageToString({
     pageIndex: 0,

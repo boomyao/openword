@@ -17,13 +17,77 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
     "corpus-gov-004": 2,
     "corpus-gov-005": 2,
   },
+  phase2: {
+    "corpus-court-002": 1,
+    "corpus-edu-007": 1,
+    "corpus-edu-008": 1,
+    "corpus-edu-009": 1,
+    "corpus-gov-006": 9,
+    "corpus-gov-007": 18,
+    "corpus-gov-008": 52,
+    "corpus-gov-009": 3,
+    "corpus-gov-010": 7,
+    "corpus-gov-011": 3,
+  },
+  phase3: {
+    "corpus-docx4j-006": 1,
+    "corpus-docx4j-008": 1,
+    "corpus-openxmlsdk-001": 1,
+    "corpus-openxmlsdk-002": 1,
+    "corpus-openxmlsdk-003": 1,
+    "corpus-openxmlsdk-004": 19,
+    "corpus-openxmlsdk-005": 2,
+    "corpus-openxmlsdk-007": 6,
+  },
+  phase4: {
+    "corpus-docx4j-009": 1,
+    "corpus-docx4j-010": 1,
+    "corpus-docx4j-011": 3,
+    "corpus-docx4j-012": 4,
+    "corpus-docx4j-020": 1,
+    "corpus-openxmlsdk-015": 10,
+    "corpus-openxmlsdk-016": 1,
+    "corpus-openxmlsdk-017": 1,
+    "corpus-openxmlsdk-018": 1,
+    "corpus-openxmlsdk-019": 1,
+    "corpus-python-docx-013": 1,
+    "corpus-python-docx-014": 1,
+  },
+  phase5: {
+    "corpus-docx4j-024": 4,
+    "corpus-openxmlsdk-021": 1,
+    "corpus-openxmlsdk-022": 1,
+    "corpus-openxmlsdk-023": 1,
+    "corpus-openxmlsdk-025": 1,
+    "corpus-openxmlsdk-026": 1,
+    "corpus-openxmlsdk-027": 1,
+    "corpus-openxmlsdk-028": 1,
+    "corpus-openxmlsdk-029": 1,
+    "corpus-openxmlsdk-030": 4,
+    "corpus-openxmlsdk-031": 1,
+  },
+  phase6: {
+    "corpus-docx4j-034": 2,
+    "corpus-docx4j-039": 1,
+    "corpus-openxmlsdk-032": 1,
+    "corpus-openxmlsdk-033": 1,
+    "corpus-openxmlsdk-035": 1,
+    "corpus-openxmlsdk-036": 26,
+    "corpus-openxmlsdk-037": 3,
+    "corpus-openxmlsdk-038": 1,
+    "corpus-openxmlsdk-040": 3,
+    "corpus-openxmlsdk-041": 1,
+    "corpus-openxmlsdk-042": 1,
+    "corpus-openxmlsdk-043": 1,
+  },
 };
 
 export function getCorpusSampleId(fileName: string): string {
   const baseName = fileName.replace(/^.*[\\/]/, "").replace(/\.docx$/i, "");
   const parts = baseName.split("-");
-  if (parts.length >= 3) {
-    return parts.slice(0, 3).join("-");
+  const numericPartIndex = parts.findIndex((part, index) => index > 0 && /^\d+$/.test(part));
+  if (numericPartIndex >= 0) {
+    return parts.slice(0, numericPartIndex + 1).join("-");
   }
   return baseName;
 }

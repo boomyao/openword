@@ -507,6 +507,106 @@ test("layoutHeadersFooters picks first-page and even-page variants with section-
   ]);
 });
 
+test("layoutHeadersFooters resolves header/footer fields from the page-start section after a continuous section change", () => {
+  const layouter = createLayouter() as any;
+  const seenCalls: Array<{ startPos: number; page: number; sectionPages: number }> = [];
+
+  layouter.doc = {
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 10, len: 1 },
+          },
+          page: {
+            header2Top: 720,
+            footer2Bottom: 720,
+          },
+        },
+      },
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 20, len: 1 },
+          },
+          page: {
+            header2Top: 720,
+            footer2Bottom: 720,
+          },
+          grid: undefined,
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        pageWidth: 12240,
+        pageHeight: 15840,
+        marginLeft: 1440,
+        marginRight: 1440,
+        marginTop: 1440,
+        marginBottom: 1440,
+        headerDistance: 720,
+        footerDistance: 720,
+        contentWidth: 9360,
+        contentHeight: 12960,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        pageNumberStart: sectionIndex === 0 ? 1 : 5,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 50 ? 1 : 0;
+    },
+  };
+  layouter.layoutDecorativeSubdocLines = (
+    startPos: number,
+    _endPos: number,
+    _contentWidth: number,
+    _startY: number,
+    _contentLeft: number,
+    pageFieldValues: { PAGE?: number; SECTIONPAGES?: number },
+  ) => {
+    seenCalls.push({
+      startPos,
+      page: pageFieldValues.PAGE ?? -1,
+      sectionPages: pageFieldValues.SECTIONPAGES ?? -1,
+    });
+    return [makeLine(String(startPos), startPos)];
+  };
+
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 1,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("A", 0), range: { begin: 0, end: 10 } }],
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 1,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("B", 50), range: { begin: 50, end: 60 } }],
+    },
+  ];
+
+  layouter.layoutHeadersFooters(pages);
+
+  expect(seenCalls).toEqual([
+    { startPos: 10, page: 1, sectionPages: 1 },
+    { startPos: 20, page: 5, sectionPages: 1 },
+  ]);
+});
+
 test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is also present", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {
@@ -1367,6 +1467,190 @@ test("layoutAll balances a completed multi-column section before a continuous se
   expect(page.lines[3]!.rect.top).toBe(twipsToPixels(900));
   expect(page.lines[4]!.rect.left).toBe(twipsToPixels(600));
   expect(page.lines[4]!.rect.top).toBe(twipsToPixels(1200));
+});
+
+test("layoutAll keeps later columns in a continuous section aligned to that section's start Y", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+  const makeStubLine = (begin: number, end: number, char: string, left: number, height: number) => ({
+    ...makeLine(char, begin, 0, left),
+    range: { begin, end },
+    rect: { left, top: 0, width: 50, height },
+  });
+
+  layouter.doc = {
+    text: "A\rB\rC\rD\rE\rF\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 12;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      if (sectionIndex === 0) {
+        return {
+          pageWidth: 3000,
+          pageHeight: 2400,
+          marginLeft: 600,
+          marginRight: 600,
+          marginTop: 600,
+          marginBottom: 600,
+          contentWidth: 1800,
+          contentHeight: 1200,
+          gridHeightTw: 0,
+          gridSnapMode: 0,
+          gridCharWidthTw: 0,
+          columnCount: 1,
+          columnSpaceTw: 0,
+          columnSeparator: false,
+          breakType: 0,
+        };
+      }
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 1200,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 2,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        breakType: 1,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, width: number, _top: number, left: number) {
+      const height = pos === 0 ? 20 : 20;
+      const char = String.fromCharCode("A".charCodeAt(0) + pos / 2);
+      return {
+        line: makeStubLine(pos, pos + 2, char, left, height),
+        nextPos: pos + 2,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+  const page = pages[0]!;
+  const secondColumnLeft = twipsToPixels(600 + ((1800 - 300) / 2) + 300);
+  const secondColumnLines = page.lines.filter((line) => line.rect.left === secondColumnLeft);
+
+  expect(pages).toHaveLength(1);
+  expect(page.lines.map((line) => line.glyphs[0]!.char)).toEqual(["A", "B", "C", "D", "E", "F"]);
+  expect(secondColumnLines).toHaveLength(2);
+  expect(secondColumnLines.map((line) => line.rect.top)).toEqual([
+    twipsToPixels(900),
+    twipsToPixels(1200),
+  ]);
+});
+
+test("balanceColumnsForContinuousSection preserves consumed height for single-column continuous sections", () => {
+  const layouter = createLayouter() as any;
+  const geo = {
+    marginTop: 100,
+    contentHeight: 400,
+    columnCount: 1,
+  };
+  const page = {
+    lines: [
+      {
+        ...makeLine("A", 0),
+        rect: { left: 0, top: 130, width: 50, height: 20 },
+        afterSpace: 0,
+      },
+      {
+        ...makeLine("B", 1),
+        rect: { left: 0, top: 160, width: 50, height: 20 },
+        afterSpace: 12,
+      },
+    ],
+  };
+
+  const sectionBottomY = layouter.balanceColumnsForContinuousSection(page, geo, 0, 20);
+
+  expect(sectionBottomY).toBe(92);
+});
+
+test("balanceColumnsForContinuousSection keeps balanced columns within the remaining page height", () => {
+  const layouter = createLayouter() as any;
+  const geo = {
+    marginTop: 100,
+    contentHeight: 260,
+    columnCount: 2,
+    columnWidthPx: 100,
+    columnSpacePx: 20,
+    columnItemsPx: [
+      { width: 100, space: 20 },
+      { width: 100, space: 20 },
+    ],
+    marginLeft: 40,
+  };
+  const page = {
+    lines: [
+      {
+        ...makeLine("A", 0, 0, 40),
+        rect: { left: 40, top: 130, width: 50, height: 50 },
+      },
+      {
+        ...makeLine("B", 1, 0, 40),
+        rect: { left: 40, top: 210, width: 50, height: 50 },
+      },
+    ],
+  };
+
+  const sectionBottomY = layouter.balanceColumnsForContinuousSection(page, geo, 0, 20);
+
+  expect(page.lines[0]!.rect.left).toBe(40);
+  expect(page.lines[0]!.rect.top).toBe(120);
+  expect(page.lines[1]!.rect.left).toBe(160);
+  expect(page.lines[1]!.rect.top).toBe(120);
+  expect(sectionBottomY).toBe(70);
 });
 
 test("layoutAll keeps drop caps to the leading glyph and wraps the same paragraph beside them", () => {
