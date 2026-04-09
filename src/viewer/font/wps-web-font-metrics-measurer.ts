@@ -1,0 +1,479 @@
+import type { DetailedFontMetrics, FontMeasurer, ResolvedFont } from "../types";
+import {
+  WPS_WEB_FONT_METRICS_BASE_URL,
+  WPS_WEB_FONT_METRICS_MANIFEST_URL,
+  getWpsFaceStylePreference,
+  normalizeWpsFaceStyle,
+  normalizeWpsRequestedName,
+  resolveDesiredWpsFaceStyle,
+  resolveWpsRemoteFamily,
+  type WpsWebFaceStyle,
+  type WpsWebFontMetricsEntry,
+} from "./wps-web-font-common";
+import { decodeWpsBinVar } from "./wps-binvar";
+
+interface WpsWebFontCmap {
+  format: number;
+  glyph: number[];
+  seg: number[][];
+}
+
+interface WpsWebFontHmtx {
+  advance: number[];
+  bearing: number[];
+}
+
+interface WpsWebFontMetricsFile {
+  cmap: WpsWebFontCmap;
+  header: number[];
+  hmtx: WpsWebFontHmtx;
+  kern?: unknown;
+  name: {
+    familyName?: string;
+    familyNameCN?: string;
+    names?: string;
+    postScriptName?: string;
+    subFamilyName?: string;
+  };
+  os2: number[];
+  panose?: unknown;
+  version: number;
+  vmtx: WpsWebFontHmtx;
+}
+
+function isMetricsFileLike(value: Partial<WpsWebFontMetricsFile> | undefined): value is WpsWebFontMetricsFile {
+  return !!value
+    && Array.isArray(value.header)
+    && Array.isArray(value.os2)
+    && Array.isArray(value.cmap?.seg)
+    && Array.isArray(value.hmtx?.advance)
+    && Array.isArray(value.vmtx?.advance);
+}
+
+interface WpsWebFontMetricsOs2 {
+  fsSelection: number;
+  sTypoAscender: number;
+  sTypoDescender: number;
+  sTypoLineGap: number;
+  ulCodePageRange1: number;
+  usWeightClass: number;
+  usWinAscent: number;
+  usWinDescent: number;
+  xAvgCharWidth: number;
+  yStrikeoutPosition: number;
+  yStrikeoutSize: number;
+  ySubscriptYOffset: number;
+  ySubscriptYSize: number;
+  ySuperscriptYOffset: number;
+  ySuperscriptYSize: number;
+}
+
+interface WpsWebTextMeasure {
+  tmAscent: number;
+  tmDescent: number;
+  tmEmSize: number;
+  tmHeight: number;
+}
+
+interface LoadedWpsMetricsFace {
+  cmap: WpsWebFontCmap;
+  detailedMetrics: DetailedFontMetrics;
+  glyphAdvanceWidths: number[];
+  scriptScaleSubscript?: number;
+  scriptScaleSuperscript?: number;
+  style: WpsWebFaceStyle;
+  textMeasure: WpsWebTextMeasure;
+  unitsPerEm: number;
+}
+
+interface LoadedWpsMetricsFamily {
+  defaultFace: LoadedWpsMetricsFace | undefined;
+  faces: Map<WpsWebFaceStyle, LoadedWpsMetricsFace>;
+  remoteFamily: string;
+}
+
+const manifestPromiseCache: { promise?: Promise<Map<string, WpsWebFontMetricsEntry>> } = {};
+const loadedAliasMetrics = new Map<string, LoadedWpsMetricsFamily>();
+const loadingAliasMetrics = new Map<string, Promise<void>>();
+
+function scaleDetailedMetrics(metrics: DetailedFontMetrics, sizePx: number): DetailedFontMetrics {
+  const emSize = metrics.emSize ?? 1;
+  const scale = sizePx / emSize;
+  return {
+    ascent: metrics.ascent * scale,
+    descent: metrics.descent * scale,
+    height: metrics.height * scale,
+    measureAscent: metrics.measureAscent * scale,
+    measureDescent: metrics.measureDescent * scale,
+    external: metrics.external !== undefined ? metrics.external * scale : undefined,
+    emSize,
+  };
+}
+
+function fontKey(font: ResolvedFont): string {
+  return `${font.italic ? "i" : ""}${font.bold ? "b" : ""}${font.sizePx}|${font.family}`;
+}
+
+function extractPrimaryFamily(family: string): string {
+  return (family.split(",")[0] ?? "").replace(/'/g, "").trim();
+}
+
+function parsePackedOs2(os2Values: number[]): WpsWebFontMetricsOs2 | undefined {
+  if (!Array.isArray(os2Values) || os2Values.length < 14) return undefined;
+
+  const highCodePage = os2Values[15] ?? 0;
+  const lowCodePage = os2Values[14] ?? 0;
+
+  return {
+    xAvgCharWidth: os2Values[0] ?? 0,
+    usWeightClass: os2Values[1] ?? 0,
+    yStrikeoutSize: os2Values[2] ?? 0,
+    yStrikeoutPosition: os2Values[3] ?? 0,
+    sTypoAscender: os2Values[4] ?? 0,
+    sTypoDescender: os2Values[5] ?? 0,
+    sTypoLineGap: os2Values[6] ?? 0,
+    usWinAscent: os2Values[7] ?? 0,
+    usWinDescent: os2Values[8] ?? 0,
+    ySubscriptYSize: os2Values[9] ?? 0,
+    ySubscriptYOffset: os2Values[10] ?? 0,
+    ySuperscriptYSize: os2Values[11] ?? 0,
+    ySuperscriptYOffset: os2Values[12] ?? 0,
+    fsSelection: os2Values[13] ?? 0,
+    ulCodePageRange1: (highCodePage << 16) | (lowCodePage & 0xffff),
+  };
+}
+
+export function deriveWpsTextMeasure(
+  unitsPerEm: number,
+  os2Values: number[],
+  isCjk: boolean,
+): WpsWebTextMeasure | undefined {
+  if (!Number.isFinite(unitsPerEm) || unitsPerEm <= 0) return undefined;
+
+  const os2 = parsePackedOs2(os2Values);
+  if (!os2) return undefined;
+
+  let tmAscent = os2.usWinAscent;
+  let tmDescent = Math.abs(os2.usWinDescent);
+  let tmHeight = tmAscent + tmDescent;
+
+  if (isCjk) {
+    tmHeight = tmAscent + tmDescent + 0.2996 * (tmAscent + tmDescent) / 2;
+  } else if ((os2.fsSelection & 128) !== 0) {
+    tmAscent = Math.max(0, os2.sTypoAscender);
+    tmDescent = Math.abs(os2.sTypoDescender);
+    tmHeight = tmAscent + tmDescent + Math.max(0, os2.sTypoLineGap);
+  }
+
+  if (!Number.isFinite(tmAscent) || !Number.isFinite(tmDescent) || tmAscent <= 0 || tmDescent < 0) {
+    return undefined;
+  }
+
+  return {
+    tmAscent,
+    tmDescent,
+    tmEmSize: unitsPerEm,
+    tmHeight,
+  };
+}
+
+export function deriveAdjustedWpsMetrics(textMeasure: WpsWebTextMeasure, isCjk: boolean): DetailedFontMetrics {
+  const measureAscent = textMeasure.tmAscent;
+  const measureDescent = textMeasure.tmDescent;
+  let height = textMeasure.tmHeight;
+  let external = 0;
+
+  if (isCjk) {
+    external = Math.floor(0.15 * (measureAscent + measureDescent) + 0.5);
+    height = 2 * external + measureAscent + measureDescent;
+  } else {
+    external = Math.max(0, height - measureAscent - measureDescent);
+  }
+
+  const ascent = external + measureAscent;
+  const descent = Math.max(0, height - ascent);
+
+  return {
+    ascent,
+    descent,
+    height,
+    measureAscent,
+    measureDescent,
+    external,
+    emSize: textMeasure.tmEmSize,
+  };
+}
+
+export function deriveWpsScriptScale(
+  emSize: number,
+  os2Values: number[],
+  isSubscript: boolean,
+): number | undefined {
+  if (!Number.isFinite(emSize) || emSize <= 0) return undefined;
+
+  const os2 = parsePackedOs2(os2Values);
+  if (!os2) return undefined;
+
+  const size = isSubscript ? os2.ySubscriptYSize : os2.ySuperscriptYSize;
+  const yOffset = isSubscript ? os2.ySubscriptYOffset : os2.ySuperscriptYOffset;
+  const maxYOffset = (isSubscript ? 0.501953125 : 0.751953125) * emSize;
+  if (!size || !yOffset || yOffset > maxYOffset) return undefined;
+
+  const scale = size / emSize;
+  return scale < 0.5 ? 0.6 : scale;
+}
+
+function parseMetricsFace(file: WpsWebFontMetricsFile, style: WpsWebFaceStyle, isCjk: boolean): LoadedWpsMetricsFace | undefined {
+  const unitsPerEm = file.header[2] ?? 0;
+  if (!Number.isFinite(unitsPerEm) || unitsPerEm <= 0) return undefined;
+  if (!Array.isArray(file.hmtx?.advance) || file.hmtx.advance.length === 0) return undefined;
+  if (!Array.isArray(file.cmap?.seg) || file.cmap.seg.length === 0) return undefined;
+
+  const textMeasure = deriveWpsTextMeasure(unitsPerEm, file.os2, isCjk);
+  if (!textMeasure) return undefined;
+
+  return {
+    cmap: file.cmap,
+    detailedMetrics: deriveAdjustedWpsMetrics(textMeasure, isCjk),
+    glyphAdvanceWidths: file.hmtx.advance,
+    scriptScaleSubscript: deriveWpsScriptScale(unitsPerEm, file.os2, true),
+    scriptScaleSuperscript: deriveWpsScriptScale(unitsPerEm, file.os2, false),
+    style,
+    textMeasure,
+    unitsPerEm,
+  };
+}
+
+function getGlyphAdvanceUnits(face: LoadedWpsMetricsFace, glyphIndex: number): number {
+  if (glyphIndex <= 0) return -1;
+
+  const lastAdvance = face.glyphAdvanceWidths[face.glyphAdvanceWidths.length - 1] ?? -1;
+  const advance = face.glyphAdvanceWidths[glyphIndex] ?? lastAdvance;
+  return Number.isFinite(advance) ? advance : -1;
+}
+
+export function mapCodePointToGlyphIndex(cmap: WpsWebFontCmap, codePoint: number): number {
+  if (cmap.format !== 4 || codePoint < 0 || codePoint > 0xffff) return 0;
+
+  for (const seg of cmap.seg) {
+    const start = seg[0];
+    const end = seg[1];
+    const delta = seg[2] ?? 0;
+    const glyphOffset = seg[3] ?? 0;
+
+    if (start === undefined || end === undefined) continue;
+    if (codePoint < start || codePoint > end) continue;
+
+    if (glyphOffset === 0) {
+      return (codePoint + delta) & 0xffff;
+    }
+
+    const glyphIndex = glyphOffset - 1 + (codePoint - start);
+    const glyph = cmap.glyph[glyphIndex] ?? 0;
+    if (!Number.isFinite(glyph) || glyph === 0) return 0;
+    return (glyph + delta) & 0xffff;
+  }
+
+  return 0;
+}
+
+async function getManifest(): Promise<Map<string, WpsWebFontMetricsEntry>> {
+  if (!manifestPromiseCache.promise) {
+    manifestPromiseCache.promise = fetch(WPS_WEB_FONT_METRICS_MANIFEST_URL)
+      .then((resp) => {
+        if (!resp.ok) throw new Error(`Failed to fetch WPS font metrics manifest: ${resp.status}`);
+        return resp.json() as Promise<WpsWebFontMetricsEntry[]>;
+      })
+      .then((entries) => new Map(entries.map((entry) => [entry.family, entry])));
+  }
+
+  return manifestPromiseCache.promise;
+}
+
+async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promise<void> {
+  if (loadedAliasMetrics.has(aliasName)) return;
+
+  const existing = loadingAliasMetrics.get(aliasName);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    const manifest = await getManifest();
+    const entry = manifest.get(remoteFamily);
+    if (!entry) throw new Error(`Missing WPS font metrics entry for ${remoteFamily}`);
+
+    const loadedFaces = new Map<WpsWebFaceStyle, LoadedWpsMetricsFace>();
+    const faceResults = await Promise.all(
+      entry.faces.map(async (face) => {
+        const file = await loadMetricsFile(face);
+        return parseMetricsFace(file, normalizeWpsFaceStyle(face.fs), entry.cjk);
+      }),
+    );
+
+    for (const face of faceResults) {
+      if (!face) continue;
+      if (!loadedFaces.has(face.style)) {
+        loadedFaces.set(face.style, face);
+      }
+    }
+
+    loadedAliasMetrics.set(aliasName, {
+      defaultFace: loadedFaces.get("regular") ?? [...loadedFaces.values()][0],
+      faces: loadedFaces,
+      remoteFamily,
+    });
+  })()
+    .catch((error) => {
+      console.warn(`[WPSFontMetrics] Failed to load ${aliasName} from ${remoteFamily}:`, error);
+    })
+    .finally(() => {
+      loadingAliasMetrics.delete(aliasName);
+    });
+
+  loadingAliasMetrics.set(aliasName, promise);
+  return promise;
+}
+
+async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWebFontMetricsFile> {
+  const binaryUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.fn}`;
+
+  try {
+    const response = await fetch(binaryUrl);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ${face.fn}: ${response.status}`);
+    }
+
+    const decoded = decodeWpsBinVar(await response.arrayBuffer()) as Partial<WpsWebFontMetricsFile>;
+    if (!isMetricsFileLike(decoded)) {
+      throw new Error(`Decoded ${face.fn} but required tables were missing`);
+    }
+    return decoded;
+  } catch (error) {
+    console.warn(`[WPSFontMetrics] Falling back to JSON metrics for ${face.fn}:`, error);
+  }
+
+  const jsonUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.js}`;
+  const response = await fetch(jsonUrl);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${face.js}: ${response.status}`);
+  }
+  return await response.json() as WpsWebFontMetricsFile;
+}
+
+function getLoadedFaceForFont(font: ResolvedFont): LoadedWpsMetricsFace | undefined {
+  const familyName = extractPrimaryFamily(font.family);
+  const loadedFamily = loadedAliasMetrics.get(familyName);
+  if (!loadedFamily) return undefined;
+
+  const desiredStyle = resolveDesiredWpsFaceStyle(font);
+  for (const style of getWpsFaceStylePreference(desiredStyle)) {
+    const face = loadedFamily.faces.get(style);
+    if (face) return face;
+  }
+
+  return loadedFamily.defaultFace;
+}
+
+export async function preloadWpsWebFontMetricsForRequestedNames(requestedNames: Iterable<string>): Promise<void> {
+  const aliasLoads = new Map<string, string>();
+  const manifest = await getManifest();
+
+  for (const requestedName of requestedNames) {
+    const aliasName = normalizeWpsRequestedName(requestedName);
+    if (!aliasName) continue;
+
+    const remoteFamily = resolveWpsRemoteFamily(aliasName, (family) => manifest.has(family));
+    if (!remoteFamily) continue;
+    aliasLoads.set(aliasName, remoteFamily);
+  }
+
+  await Promise.all(
+    [...aliasLoads.entries()].map(([aliasName, remoteFamily]) => loadAliasMetrics(aliasName, remoteFamily)),
+  );
+}
+
+export class WpsWebFontMetricsMeasurer implements FontMeasurer {
+  private detailedMetricsCache = new Map<string, DetailedFontMetrics>();
+  private scriptScaleCache = new Map<string, number>();
+  private widthCache = new Map<string, number>();
+
+  constructor(
+    private fallback: FontMeasurer,
+  ) {}
+
+  measureChar(char: string, font: ResolvedFont): number {
+    const cacheKey = `${fontKey(font)}|${char}`;
+    const cached = this.widthCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
+    let result: number | undefined;
+    const face = getLoadedFaceForFont(font);
+    const codePoint = char.codePointAt(0);
+
+    if (face && codePoint !== undefined) {
+      const glyphIndex = mapCodePointToGlyphIndex(face.cmap, codePoint);
+      const advanceUnits = getGlyphAdvanceUnits(face, glyphIndex);
+      if (advanceUnits > 0) {
+        result = advanceUnits * font.sizePx / face.unitsPerEm;
+      }
+    }
+
+    if (result === undefined || !Number.isFinite(result) || result <= 0) {
+      result = this.fallback.measureChar(char, font);
+    }
+
+    this.widthCache.set(cacheKey, result);
+    return result;
+  }
+
+  getDetailedFontMetrics(font: ResolvedFont): DetailedFontMetrics | undefined {
+    const cacheKey = fontKey(font);
+    const cached = this.detailedMetricsCache.get(cacheKey);
+    if (cached) return cached;
+
+    let result: DetailedFontMetrics | undefined;
+    const face = getLoadedFaceForFont(font);
+    if (face) {
+      result = scaleDetailedMetrics(face.detailedMetrics, font.sizePx);
+    } else {
+      result = this.fallback.getDetailedFontMetrics?.(font);
+    }
+
+    if (result) {
+      this.detailedMetricsCache.set(cacheKey, result);
+    }
+
+    return result;
+  }
+
+  getFontMetrics(font: ResolvedFont): { ascent: number; descent: number } {
+    const detailed = this.getDetailedFontMetrics(font);
+    if (detailed) {
+      return {
+        ascent: detailed.ascent,
+        descent: detailed.descent,
+      };
+    }
+
+    return this.fallback.getFontMetrics(font);
+  }
+
+  getScriptScale(font: ResolvedFont, scriptPos: 1 | 2): number | undefined {
+    const cacheKey = `${fontKey(font)}|${scriptPos}`;
+    const cached = this.scriptScaleCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
+    let result: number | undefined;
+    const face = getLoadedFaceForFont(font);
+    if (face) {
+      result = scriptPos === 1 ? face.scriptScaleSuperscript : face.scriptScaleSubscript;
+    } else {
+      result = this.fallback.getScriptScale?.(font, scriptPos);
+    }
+
+    if (result !== undefined) {
+      this.scriptScaleCache.set(cacheKey, result);
+    }
+
+    return result;
+  }
+}

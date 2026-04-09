@@ -174,6 +174,9 @@ export async function importDocxPackage(
   const fontTableXml = mainDocument.targets.fontTable
     ? await readOpcPartText(pkg, mainDocument.targets.fontTable)
     : undefined;
+  const fontTableRelationships = mainDocument.targets.fontTable
+    ? await readOpcPartRelationships(pkg, mainDocument.targets.fontTable, resolvedOptions)
+    : [];
   const commentsXml = mainDocument.targets.comments
     ? await readOpcPartText(pkg, mainDocument.targets.comments)
     : undefined;
@@ -212,7 +215,16 @@ export async function importDocxPackage(
     fields: collectFields(mainDocument.document.sections),
     styles: stylesXml ? readStylesPart(stylesXml, resolvedOptions) : [],
     numbering: numberingXml ? readNumberingPart(numberingXml, resolvedOptions) : [],
-    fontTable: fontTableXml ? readFontTablePart(fontTableXml, resolvedOptions) : [],
+    fontTable: fontTableXml
+      ? readFontTablePart(fontTableXml, {
+          xmlParser: resolvedOptions.xmlParser,
+          relationshipsById: new Map(
+            fontTableRelationships
+              .filter((relationship) => !!relationship.partName)
+              .map((relationship) => [relationship.id, relationship.partName!]),
+          ),
+        })
+      : [],
     theme: themeXml ? readThemePart(themeXml, resolvedOptions) : null,
     comments: commentsXml
       ? readCommentsPart(commentsXml, {

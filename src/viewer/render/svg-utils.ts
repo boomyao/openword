@@ -62,6 +62,8 @@ export function escapeXml(s: string): string {
  * Also strips any embedded double quotes (getFixFontFamilyName line 74782).
  */
 export function fixFontFamilyName(name: string): string {
-  const cleaned = name.replace(/"/g, "");
-  return /[\s()+]/.test(cleaned) ? `'${cleaned}'` : cleaned;
+  return name.split(",").map(part => {
+    const cleaned = part.trim().replace(/"/g, "");
+    return /[\s()+]/.test(cleaned) ? `'${cleaned}'` : cleaned;
+  }).join(", ");
 }

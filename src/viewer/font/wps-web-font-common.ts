@@ -1,0 +1,130 @@
+export interface WpsWebFontFace {
+  fn: string;
+  sf: string;
+}
+
+export interface WpsWebFontEntry {
+  cssConfig: string;
+  faces: WpsWebFontFace[];
+  name: string;
+}
+
+export interface WpsWebFontMetricsFaceEntry {
+  fn: string;
+  fs: string;
+  js: string;
+  jz: number;
+  sz: number;
+  ts: number;
+}
+
+export interface WpsWebFontMetricsEntry {
+  cjk: boolean;
+  faces: WpsWebFontMetricsFaceEntry[];
+  family: string;
+  names: string;
+}
+
+export type WpsWebFaceStyle = "regular" | "bold" | "italic" | "bold-italic";
+
+export const WPS_WEB_FONTS_BASE_URL = "https://multiapp2-cache-weboffice.wpscdn.cn/app/weboffice-static/fonts";
+export const WPS_WEB_FONTS_MANIFEST_URL = `${WPS_WEB_FONTS_BASE_URL}/wps-fonts.json`;
+
+export const WPS_WEB_FONT_METRICS_BASE_URL = "https://multiapp2-cache-weboffice.wpscdn.cn/app/weboffice-static/font-metrics-wps/fontmetrics";
+export const WPS_WEB_FONT_METRICS_MANIFEST_URL = `${WPS_WEB_FONT_METRICS_BASE_URL}/fontmetrics.json`;
+
+/**
+ * Cross-name aliases observed in OOXML files and in WPS's own runtime tables.
+ * The value is the public WPS web font family we can actually download.
+ */
+const REMOTE_FONT_ALIASES = new Map<string, string>([
+  ["FZXBSJW--GB1-0", "方正小标宋简体"],
+  ["FZXiaoBiaoSong-B05S", "方正小标宋简体"],
+  ["FangSong_GB2312", "汉仪仿宋KW"],
+  ["仿宋", "汉仪仿宋KW"],
+  ["仿宋_GB2312", "汉仪仿宋KW"],
+  ["FangSong", "汉仪仿宋KW"],
+  ["HYFangSongKW", "汉仪仿宋KW"],
+  ["KaiTi", "汉仪楷体KW"],
+  ["KaiTi_GB2312", "汉仪楷体KW"],
+  ["楷体", "汉仪楷体KW"],
+  ["楷体_GB2312", "汉仪楷体KW"],
+  ["HYKaiTiKW", "汉仪楷体KW"],
+  ["STSong", "华文宋体"],
+  ["SimSun", "华文宋体"],
+  ["宋体", "华文宋体"],
+  ["STFangsong", "华文仿宋"],
+  ["华文仿宋", "华文仿宋"],
+]);
+
+function isMacPlatform(): boolean {
+  const userAgentData = (navigator as Navigator & {
+    userAgentData?: { platform?: string };
+  }).userAgentData;
+
+  const platform = userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
+  return /mac/i.test(platform);
+}
+
+export function normalizeWpsRequestedName(name: string): string {
+  return name.trim();
+}
+
+export function resolveWpsRemoteFamily(
+  requestedName: string,
+  hasFamily: (family: string) => boolean,
+): string | undefined {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return undefined;
+
+  const aliasTarget = REMOTE_FONT_ALIASES.get(normalized);
+  if (aliasTarget && hasFamily(aliasTarget)) return aliasTarget;
+
+  if (hasFamily(normalized)) return normalized;
+
+  // Match the current WPS web behavior more closely on macOS:
+  // Songti/FangSong families resolve to WPS-hosted CJK fonts instead of
+  // whatever local serif fallback the browser picks.
+  if (isMacPlatform()) {
+    if ((normalized === "宋体" || normalized === "SimSun") && hasFamily("华文宋体")) {
+      return "华文宋体";
+    }
+    if ((normalized === "仿宋" || normalized === "仿宋_GB2312") && hasFamily("汉仪仿宋KW")) {
+      return "汉仪仿宋KW";
+    }
+  }
+
+  return undefined;
+}
+
+export function normalizeWpsFaceStyle(styleFlag: string): WpsWebFaceStyle {
+  const normalized = styleFlag.trim().toLowerCase().replace(/\s+/g, "-");
+  const isBold = normalized.includes("bold");
+  const isItalic = normalized.includes("italic") || normalized.includes("oblique");
+
+  if (isBold && isItalic) return "bold-italic";
+  if (isBold) return "bold";
+  if (isItalic) return "italic";
+  return "regular";
+}
+
+export function resolveDesiredWpsFaceStyle(font: { bold: boolean; italic: boolean }): WpsWebFaceStyle {
+  if (font.bold && font.italic) return "bold-italic";
+  if (font.bold) return "bold";
+  if (font.italic) return "italic";
+  return "regular";
+}
+
+export function getWpsFaceStylePreference(style: WpsWebFaceStyle): WpsWebFaceStyle[] {
+  switch (style) {
+    case "bold-italic":
+      return ["bold-italic", "bold", "italic", "regular"];
+    case "bold":
+      return ["bold", "regular", "bold-italic", "italic"];
+    case "italic":
+      return ["italic", "regular", "bold-italic", "bold"];
+    case "regular":
+    default:
+      return ["regular", "bold", "italic", "bold-italic"];
+  }
+}

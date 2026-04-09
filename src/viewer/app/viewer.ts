@@ -10,8 +10,17 @@ import { importDocxFromZip } from "../../ooxml/import/document-importer";
 import { createLayoutDocument } from "../document/layout-document";
 import { DocumentLayouter } from "../layout/document-layouter";
 import { CanvasFontMeasurer } from "../measurement/canvas-measurer";
+import { FontServer, loadDefaultFontsFromUrls, DEFAULT_FONTS } from "../font";
+import { loadOoxmlEmbeddedFonts } from "../font/ooxml-embedded-font-loader";
+import { loadWpsWebFontsForRequestedNames } from "../font/wps-web-font-loader";
+import {
+  preloadWpsWebFontMetricsForRequestedNames,
+  WpsWebFontMetricsMeasurer,
+} from "../font/wps-web-font-metrics-measurer";
 import { renderPageToString } from "../render/svg-page-renderer";
+import { parseViewerSearchParams } from "./viewer-options";
 
+import type { FontMeasurer } from "../types";
 import type { LayoutPage } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -71,15 +80,37 @@ async function loadAndRender(file: File | ArrayBuffer) {
     statusEl.textContent = "Converting to layout format...";
     const { wpsOutput } = convertDocumentIRToWps(documentIR);
     const layoutDoc = createLayoutDocument(wpsOutput);
+    const requestedFontNames = layoutDoc.fontTable.fonts.map((font) => font.name);
+    const runtimeOptions = parseViewerSearchParams(window.location.search);
+
+    statusEl.textContent = "Loading fonts...";
+    if (fontsReadyPromise) await fontsReadyPromise;
+    let remoteFontNames = requestedFontNames;
+    let embeddedFontNames: string[] = [];
+
+    if (runtimeOptions.preferEmbeddedFonts) {
+      statusEl.textContent = "Loading fonts (embedded experimental)...";
+      const loadedEmbeddedFonts = await loadOoxmlEmbeddedFonts(documentIR.fontTable, reader, requestedFontNames);
+      embeddedFontNames = [...loadedEmbeddedFonts];
+      remoteFontNames = requestedFontNames.filter((fontName) => !loadedEmbeddedFonts.has(fontName.trim()));
+    }
+
+    await loadDocumentFonts(remoteFontNames);
+    await loadDocumentFontMetrics(remoteFontNames);
 
     statusEl.textContent = "Measuring fonts & laying out...";
-    const measurer = new CanvasFontMeasurer();
+    const measurer = createMeasurer();
     const layouter = new DocumentLayouter(layoutDoc, measurer);
     const pages = layouter.layoutAll();
 
     // Debug: expose pages for inspection
     (window as any).__owPages = pages;
     (window as any).__owDoc = layoutDoc;
+    (window as any).__owFontMode = {
+      preferEmbeddedFonts: runtimeOptions.preferEmbeddedFonts,
+      embeddedFontNames,
+      remoteFontNames,
+    };
 
     statusEl.textContent = `Rendering ${pages.length} page(s)...`;
     renderPages(viewerEl, pages);
@@ -91,6 +122,26 @@ async function loadAndRender(file: File | ArrayBuffer) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Font server — global instance for loaded fonts
+// ---------------------------------------------------------------------------
+
+const globalFontServer = new FontServer();
+
+/** Expose font server for external font loading:
+ *  window.__owFontServer.loadFont("SimSun", arrayBuffer) */
+(window as any).__owFontServer = globalFontServer;
+
+
+/**
+ * Create the font measurer.
+ * In the browser, CanvasFontMeasurer uses system fonts through CSS font-family
+ * fallback — giving correct metrics matching what the browser actually renders.
+ */
+function createMeasurer(): FontMeasurer {
+  return new WpsWebFontMetricsMeasurer(new CanvasFontMeasurer());
+}
+
 function renderPages(container: HTMLElement, pages: LayoutPage[]): void {
   for (const page of pages) {
     const wrapper = document.createElement("div");
@@ -100,7 +151,6 @@ function renderPages(container: HTMLElement, pages: LayoutPage[]): void {
     // when the full <svg> tag with xmlns is present.
     const svgStr = renderPageToString(page);
     wrapper.innerHTML = svgStr;
-    const svg = wrapper.firstElementChild!;
     container.appendChild(wrapper);
   }
 }
@@ -137,13 +187,63 @@ function init() {
   }
 
   // Check for pre-loaded document (via URL parameter)
-  const params = new URLSearchParams(window.location.search);
-  const docUrl = params.get("doc");
+  const { docUrl } = parseViewerSearchParams(window.location.search);
   if (docUrl) {
     fetch(docUrl)
       .then(r => r.arrayBuffer())
       .then(buf => loadAndRender(buf));
   }
+}
+
+/** Load bundled fonts and register CSS @font-face for SVG rendering. */
+let fontsReadyPromise: Promise<void> | null = null;
+
+async function loadFonts() {
+  try {
+    await loadDefaultFontsFromUrls(globalFontServer, "/fonts/");
+    registerCssFontFaces();
+    console.log(`[FontServer] Loaded ${globalFontServer.getLoadedFonts().length} fonts:`, globalFontServer.getLoadedFonts());
+  } catch (err) {
+    console.warn("[FontServer] Font loading failed, using canvas fallback:", err);
+  }
+}
+
+async function loadDocumentFonts(fontNames: string[]): Promise<void> {
+  if (fontNames.length === 0) return;
+
+  try {
+    await loadWpsWebFontsForRequestedNames(fontNames);
+  } catch (err) {
+    console.warn("[FontServer] WPS web font loading failed, using local fallbacks:", err);
+  }
+}
+
+async function loadDocumentFontMetrics(fontNames: string[]): Promise<void> {
+  if (fontNames.length === 0) return;
+
+  try {
+    await preloadWpsWebFontMetricsForRequestedNames(fontNames);
+  } catch (err) {
+    console.warn("[WPSFontMetrics] Metrics loading failed, using canvas measurement:", err);
+  }
+}
+
+/**
+ * Register CSS @font-face rules ONLY for bundled font names.
+ * DOCX font aliases are NOT registered — they rely on the SVG font-family
+ * fallback chain to find system fonts (Songti SC, Hiragino Sans GB, etc.)
+ * or ultimately the bundled fonts (Noto Sans SC, Liberation Sans, etc.).
+ */
+function registerCssFontFaces() {
+  const style = document.createElement("style");
+  const rules: string[] = [];
+
+  for (const def of DEFAULT_FONTS) {
+    rules.push(`@font-face { font-family: '${def.name}'; src: url('/fonts/${def.file}') format('truetype'); }`);
+  }
+
+  style.textContent = rules.join("\n");
+  document.head.appendChild(style);
 }
 
 // Auto-init when DOM ready
@@ -152,3 +252,5 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+// Start loading fonts — document rendering awaits this
+fontsReadyPromise = loadFonts();

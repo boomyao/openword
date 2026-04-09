@@ -531,11 +531,21 @@ export interface NumberingDefinitionIR {
   levels: NumberingLevelIR[];
 }
 
+export interface EmbeddedFontReferenceIR {
+  relationshipId?: string;
+  partName?: string;
+  fontKey?: string;
+}
+
 export interface FontDefinitionIR {
   name: string;
   family?: string;
   pitch?: string;
   charset?: string;
+  embedRegular?: EmbeddedFontReferenceIR;
+  embedBold?: EmbeddedFontReferenceIR;
+  embedItalic?: EmbeddedFontReferenceIR;
+  embedBoldItalic?: EmbeddedFontReferenceIR;
 }
 
 export interface ThemeDefinitionIR {

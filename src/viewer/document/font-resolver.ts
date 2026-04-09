@@ -15,8 +15,18 @@ const DEFAULT_LATIN = "Calibri";
 const DEFAULT_EA = "宋体";
 const DEFAULT_CS = "Arial";
 const FALLBACK_LATIN = "sans-serif";
-const FALLBACK_EA = "SimSun, 宋体, STSong, Songti SC, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif";
+const FALLBACK_EA_SERIF = "Songti SC, STSong, SimSun, 宋体, Noto Serif SC, serif";
+const FALLBACK_EA_SANS = "Hiragino Sans GB, PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif";
 const FALLBACK_CS = "Arial, sans-serif";
+
+/** CJK sans-serif font names (黑体 family). Others default to serif fallback. */
+const CJK_SANS_FONTS = new Set([
+  "SimHei", "黑体", "Microsoft YaHei", "微软雅黑",
+  "PingFang SC", "苹方-简", "Heiti SC", "STHeiti", "华文黑体",
+  "冬青黑体简体中文", "Hiragino Sans GB",
+  "WenQuanYi Micro Hei", "Noto Sans CJK SC", "Noto Sans SC",
+  "方正黑体_GBK", "FZHei-B01",
+]);
 
 /**
  * Determine if a character code falls in the CJK range.
@@ -83,7 +93,9 @@ export function resolveFontFamily(
   _themeFontLang: WpsThemeFontLanguage | undefined,
 ): string {
   if (isCJK(charCode)) {
-    return pickFont(eastAsiaFont, getThemeFont("eastAsia", theme), DEFAULT_EA, FALLBACK_EA);
+    const primary = eastAsiaFont || getThemeFont("eastAsia", theme) || DEFAULT_EA;
+    const fallback = CJK_SANS_FONTS.has(primary) ? FALLBACK_EA_SANS : FALLBACK_EA_SERIF;
+    return `${primary}, ${fallback}`;
   }
   if (isComplexScript(charCode)) {
     return pickFont(complexFont, getThemeFont("cs", theme), DEFAULT_CS, FALLBACK_CS);

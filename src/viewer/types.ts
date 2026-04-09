@@ -25,9 +25,21 @@ export interface GlyphMetrics {
   descent: number;          // below baseline in twips
 }
 
+export interface DetailedFontMetrics {
+  ascent: number;
+  descent: number;
+  height: number;
+  measureAscent: number;
+  measureDescent: number;
+  external?: number;
+  emSize?: number;
+}
+
 export interface FontMeasurer {
   measureChar(char: string, font: ResolvedFont): number;  // returns width in twips
   getFontMetrics(font: ResolvedFont): { ascent: number; descent: number };
+  getDetailedFontMetrics?(font: ResolvedFont): DetailedFontMetrics | undefined;
+  getScriptScale?(font: ResolvedFont, scriptPos: 1 | 2): number | undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -77,6 +89,7 @@ export interface LayoutGlyph {
   shadingColor?: string;    // character shading background (rPr w:shd), may be pattern fill URL
   shadingPattern?: { texture: number; back: string; fill: string };  // texture pattern data
   scriptPos?: number;       // 0=normal, 1=superscript, -1=subscript
+  scriptScale?: number;     // superscript/subscript font scale (defaults to 0.6)
   caps?: boolean;           // all caps
   smallCaps?: boolean;      // small caps
   characterScale?: number;  // horizontal scale percent (100 = normal)
@@ -124,6 +137,8 @@ export interface LayoutLine {
   baseline: number;         // Y offset from line top to baseline (twips)
   ascent: number;
   descent: number;
+  measureAscent?: number;   // pre-adjust ascent used by script positioning
+  measureDescent?: number;  // pre-adjust descent used by script positioning
   glyphs: LayoutGlyph[];
   isParaFirst: boolean;
   isParaLast: boolean;

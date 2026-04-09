@@ -7,7 +7,7 @@
 
 import type { LayoutDocument } from "../document/layout-document";
 import type { PropertyResolver } from "../document/property-resolver";
-import type { CombineZone, FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont, RubyAnnotation } from "../types";
+import type { CombineZone, DetailedFontMetrics, FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont, RubyAnnotation } from "../types";
 import { twipsToPixels } from "../types";
 import bidiFactory from "bidi-js";
 
@@ -167,6 +167,52 @@ export class LineBreaker {
     private measurer: FontMeasurer,
   ) {}
 
+  private resolveFontMetrics(
+    font: ResolvedFont,
+    options: { charCode?: number; preferFontCjkLeading?: boolean } = {},
+  ): DetailedFontMetrics {
+    const detailed = this.measurer.getDetailedFontMetrics?.(font);
+    if (detailed) {
+      return isCJKFont(font.family)
+        ? {
+            ...detailed,
+            descent: detailed.descent * 1.03616,
+            height: detailed.ascent + detailed.descent * 1.03616,
+          }
+        : detailed;
+    }
+
+    const base = this.measurer.getFontMetrics(font);
+    const measureAscent = base.ascent;
+    const measureDescent = base.descent;
+
+    let ascent = measureAscent;
+    let descent = measureDescent;
+    const shouldApplyCjkLeading = options.preferFontCjkLeading
+      ? isCJKFont(font.family)
+      : options.charCode !== undefined && isCJKChar(options.charCode);
+
+    if (shouldApplyCjkLeading) {
+      ({ ascent, descent } = applyCJKLeading(ascent, descent));
+    }
+    if (isCJKFont(font.family)) {
+      descent *= 1.03616;
+    }
+
+    return {
+      ascent,
+      descent,
+      height: ascent + descent,
+      measureAscent,
+      measureDescent,
+      external: Math.max(0, ascent - measureAscent),
+    };
+  }
+
+  private resolveScriptScale(font: ResolvedFont, scriptPos: 1 | 2): number {
+    return this.measurer.getScriptScale?.(font, scriptPos) ?? 0.6;
+  }
+
   /**
    * Break one line of text.
    * All parameters and return values in CSS px.
@@ -205,6 +251,8 @@ export class LineBreaker {
     let lastBreakGlyphCount = 0;
     let maxAscent = 0;
     let maxDescent = 0;
+    let maxMeasureAscent = 0;
+    let maxMeasureDescent = 0;
     // WPS baseHeight tracking: text-only height (excludes inline images/embeds).
     // Used in auto spacing: height = maxCharHeight + baseHeight * (spacing/240 - 1)
     let textMaxAscent = 0;
@@ -244,14 +292,11 @@ export class LineBreaker {
         // WPS: paragraph mark's chpx determines empty line height
         if (maxAscent === 0 && maxDescent === 0) {
           const paraMarkChpx = this.resolver.resolveChpx(pos);
-          let pmMetrics = this.measurer.getFontMetrics(paraMarkChpx.font);
-          // WPS applies CJK leading based on FONT being CJK, not character.
-          // Para mark \r is ASCII but may use a CJK font (e.g. 仿宋_GB2312).
-          if (isCJKFont(paraMarkChpx.font.family)) {
-            pmMetrics = applyCJKLeading(pmMetrics.ascent, pmMetrics.descent);
-          }
+          const pmMetrics = this.resolveFontMetrics(paraMarkChpx.font, { preferFontCjkLeading: true });
           maxAscent = pmMetrics.ascent;
           maxDescent = pmMetrics.descent;
+          maxMeasureAscent = pmMetrics.measureAscent;
+          maxMeasureDescent = pmMetrics.measureDescent;
         }
         isParaEnd = true;
         pos++;
@@ -269,12 +314,11 @@ export class LineBreaker {
         // Use paragraph mark formatting for empty lines
         if (maxAscent === 0 && maxDescent === 0) {
           const pbChpx = this.resolver.resolveChpx(pos);
-          let pbm = this.measurer.getFontMetrics(pbChpx.font);
-          if (isCJKFont(pbChpx.font.family)) {
-            pbm = applyCJKLeading(pbm.ascent, pbm.descent);
-          }
+          const pbm = this.resolveFontMetrics(pbChpx.font, { preferFontCjkLeading: true });
           maxAscent = pbm.ascent;
           maxDescent = pbm.descent;
+          maxMeasureAscent = pbm.measureAscent;
+          maxMeasureDescent = pbm.measureDescent;
         }
         pos++;
         const lh = maxAscent + maxDescent;
@@ -282,6 +326,8 @@ export class LineBreaker {
           range: { begin: startPos, end: pos },
           rect: { left: effectiveLeft, top: lineTop, width: effectiveWidth, height: lh },
           baseline: maxAscent, ascent: maxAscent, descent: maxDescent,
+          measureAscent: maxMeasureAscent || maxAscent,
+          measureDescent: maxMeasureDescent || maxDescent,
           glyphs, isParaFirst: isFirstLineInPara, isParaLast: false,
           alignment: papx.alignMode, beforeSpace: 0, afterSpace: 0,
           firstLineIndentPx: firstLineIndent,
@@ -380,6 +426,8 @@ export class LineBreaker {
           const zoneDescent = zoneResult.zoneHeight * 0.25;
           if (zoneAscent > maxAscent) maxAscent = zoneAscent;
           if (zoneDescent > maxDescent) maxDescent = zoneDescent;
+          if (zoneAscent > maxMeasureAscent) maxMeasureAscent = zoneAscent;
+          if (zoneDescent > maxMeasureDescent) maxMeasureDescent = zoneDescent;
           if (zoneAscent > textMaxAscent) textMaxAscent = zoneAscent;
           if (zoneDescent > textMaxDescent) textMaxDescent = zoneDescent;
           currentX += zoneWidth;
@@ -392,10 +440,12 @@ export class LineBreaker {
 
       let font = resolved.font;
 
-      // WPS superscript/subscript: font size *= 0.6
+      // WPS superscript/subscript: prefer OS/2-derived size ratio, else 0.6.
       const scriptPos = resolved.scriptPos;
+      let scriptScale: number | undefined;
       if (scriptPos === 1 || scriptPos === 2) {
-        font = { ...font, sizePx: font.sizePx * 0.6 };
+        scriptScale = this.resolveScriptScale(font, scriptPos);
+        font = { ...font, sizePx: font.sizePx * scriptScale };
       }
 
       // Symbol character substitution (WPS: special + symbol_char/symbol_fontname)
@@ -550,18 +600,11 @@ export class LineBreaker {
         if (curCharType !== 0) prevCharType = curCharType;
       }
 
-      // Font metrics (measurer returns CSS px)
-      // WPS (line 28010): CJK fonts get 15% leading added to ascent and descent
-      let metrics = this.measurer.getFontMetrics(font);
-      if (isCJKChar(code)) {
-        metrics = applyCJKLeading(metrics.ascent, metrics.descent);
-      }
-      // WPS calcGlyphMeasure (line 48374): CJK font descent × 1.03616 in non-coreTypo mode
-      if (isCJKFont(font.family)) {
-        metrics = { ascent: metrics.ascent, descent: metrics.descent * 1.03616 };
-      }
+      const metrics = this.resolveFontMetrics(font, { charCode: code });
       if (metrics.ascent > maxAscent) maxAscent = metrics.ascent;
       if (metrics.descent > maxDescent) maxDescent = metrics.descent;
+      if (metrics.measureAscent > maxMeasureAscent) maxMeasureAscent = metrics.measureAscent;
+      if (metrics.measureDescent > maxMeasureDescent) maxMeasureDescent = metrics.measureDescent;
       // Track text-only metrics for baseHeight (WPS: strong char height)
       if (metrics.ascent > textMaxAscent) textMaxAscent = metrics.ascent;
       if (metrics.descent > textMaxDescent) textMaxDescent = metrics.descent;
@@ -669,6 +712,7 @@ export class LineBreaker {
                 ? { texture: resolved.shadingTexture, back: resolved.shadingColor ?? "#ffffff", fill: resolved.shadingBackColor ?? "#000000" }
                 : undefined,
               scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+              scriptScale,
               caps: resolved.caps || undefined,
               smallCaps: resolved.smallCaps || undefined,
               characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
@@ -716,6 +760,7 @@ export class LineBreaker {
         highlightColor: resolved.highlightColor,
         shadingColor: resolved.shadingColor,
         scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+        scriptScale,
         caps: resolved.caps || undefined,
         smallCaps: resolved.smallCaps || undefined,
         characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
@@ -769,20 +814,27 @@ export class LineBreaker {
     if (glyphs.length === 0 && !isParaEnd && pos < endPos) {
       const char = text[pos]!;
       const resolved = this.resolver.resolveChpx(pos);
-      const font = resolved.font;
-      const w = this.measurer.measureChar(char, font);
-      let metrics = this.measurer.getFontMetrics(font);
-      if (isCJKChar(char.charCodeAt(0))) {
-        metrics = applyCJKLeading(metrics.ascent, metrics.descent);
+      let font = resolved.font;
+      const scriptPos = resolved.scriptPos;
+      let scriptScale: number | undefined;
+      if (scriptPos === 1 || scriptPos === 2) {
+        scriptScale = this.resolveScriptScale(font, scriptPos);
+        font = { ...font, sizePx: font.sizePx * scriptScale };
       }
+      const w = this.measurer.measureChar(char, font);
+      const metrics = this.resolveFontMetrics(font, { charCode: char.charCodeAt(0) });
       glyphs.push({
         position: pos, char,
         x: 0, width: w,
         font, color: resolved.color,
+        scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+        scriptScale,
       });
       origWidths.push(w);
       maxAscent = metrics.ascent;
       maxDescent = metrics.descent;
+      maxMeasureAscent = metrics.measureAscent;
+      maxMeasureDescent = metrics.measureDescent;
       pos++;
     }
 
@@ -790,12 +842,11 @@ export class LineBreaker {
     if (maxAscent === 0 && maxDescent === 0) {
       const paraMarkPos = Math.max(startPos, pos - 1);
       const emptyChpx = this.resolver.resolveChpx(paraMarkPos);
-      let emptyMetrics = this.measurer.getFontMetrics(emptyChpx.font);
-      if (isCJKFont(emptyChpx.font.family)) {
-        emptyMetrics = applyCJKLeading(emptyMetrics.ascent, emptyMetrics.descent);
-      }
+      const emptyMetrics = this.resolveFontMetrics(emptyChpx.font, { preferFontCjkLeading: true });
       maxAscent = emptyMetrics.ascent;
       maxDescent = emptyMetrics.descent;
+      maxMeasureAscent = emptyMetrics.measureAscent;
+      maxMeasureDescent = emptyMetrics.measureDescent;
     }
 
     // Collect ruby annotations from glyphs
@@ -847,6 +898,8 @@ export class LineBreaker {
       baseline: maxAscent,
       ascent: maxAscent,
       descent: maxDescent,
+      measureAscent: maxMeasureAscent || maxAscent,
+      measureDescent: maxMeasureDescent || maxDescent,
       glyphs,
       isParaFirst: isFirstLineInPara,
       isParaLast: isParaEnd,
@@ -1089,7 +1142,7 @@ export class LineBreaker {
       // Bracket sizing: for one-line case, WPS halves bracket size
       const bracketInfo = this.resolveCombineBrackets(brackets, font, true);
       const bracketWidth = bracketInfo ? bracketInfo.width : 0;
-      const metrics = this.measurer.getFontMetrics(font);
+      const metrics = this.resolveFontMetrics(font, { preferFontCjkLeading: true });
       return {
         charCount: chars.length,
         firstLineLen: chars.length,
@@ -1134,7 +1187,7 @@ export class LineBreaker {
 
     const bracketInfo = this.resolveCombineBrackets(brackets, font, false);
     const bracketWidth = bracketInfo ? bracketInfo.width : 0;
-    const metrics = this.measurer.getFontMetrics(font);
+    const metrics = this.resolveFontMetrics(font, { preferFontCjkLeading: true });
     const subLineHeight = metrics.ascent + metrics.descent;
 
     return {

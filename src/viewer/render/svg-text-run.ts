@@ -86,14 +86,16 @@ export function batchGlyphs(line: LayoutLine): TextRun[] {
     // All positions are already in CSS pixels
     const xPx = line.rect.left + glyph.x;
     let yPx = line.rect.top + line.baseline;
+    const measureAscent = line.measureAscent ?? line.ascent;
+    const measureDescent = line.measureDescent ?? line.descent;
+    const scriptScale = glyph.scriptScale ?? 0.6;
 
-    // WPS superscript/subscript Y offset (module 2e59)
-    // Superscript: move up by ascent * (1/0.6 - 1) ≈ ascent * 0.667
-    // Subscript: move down by descent * (1 - 0.6) = descent * 0.4
+    // WPS superscript/subscript Y offset (module 2e59, non-core measure path).
+    // The offset uses measureAscent/measureDescent and the script scale ratio.
     if (glyph.scriptPos === 1) {
-      yPx -= line.ascent * (1 / 0.6 - 1);
+      yPx -= measureAscent * (1 - scriptScale);
     } else if (glyph.scriptPos === -1) {
-      yPx += line.descent * (1 - 0.6);
+      yPx += measureDescent * (1 - scriptScale);
     }
     // WPS chpx.position: vertical shift in CSS px (negative = upward)
     if (glyph.verticalShift) {
