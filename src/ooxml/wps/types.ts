@@ -477,8 +477,18 @@ export interface WpsFieldRange {
   fieldType?: string;
   instruction?: string;
   separatorOffset?: number;
-  data?: unknown;
+  data?: WpsFormFieldData;
 }
+
+export interface WpsFormCheckboxData {
+  type: "checkbox";
+  defaultCheck?: boolean;
+  checked?: boolean;
+  autoSize?: boolean;
+  size?: number;
+}
+
+export type WpsFormFieldData = WpsFormCheckboxData;
 
 export interface WpsAnchorRange {
   pos: number;

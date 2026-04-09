@@ -204,6 +204,72 @@ test("breakLine does not apply CJK-digit auto spacing across punctuation", () =>
   expect(result.nextPos).toBe(7);
 });
 
+test("breakLine turns legacy FORMCHECKBOX fields into dedicated checkbox glyphs", () => {
+  const text = "\x13\x14☒\x15\r";
+  const fieldData = {
+    type: "checkbox" as const,
+    autoSize: true,
+    defaultCheck: true,
+    checked: false,
+  };
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getFieldRangeAt(pos: number) {
+      return pos === 0
+        ? {
+            pos: 0,
+            len: 4,
+            fieldType: "FORMCHECKBOX",
+            separatorOffset: 1,
+            data: fieldData,
+          }
+        : undefined;
+    },
+    getChpxAt() {
+      return {
+        fontSizeNormal: 240,
+        characterScale: 100,
+        spacing: 0,
+      };
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "SimSun",
+          sizePx: 16,
+          bold: false,
+          italic: false,
+        },
+        color: "#445566",
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const result = new LineBreaker(doc, resolver, createAsciiMeasurer())
+    .breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs).toHaveLength(1);
+  expect(result.line.glyphs[0]).toMatchObject({
+    char: "\x01",
+    isFormCheckbox: true,
+    formCheckboxChecked: false,
+    color: "#445566",
+  });
+  expect(result.line.glyphs[0]?.width).toBeCloseTo(twipsToPixels(276), 6);
+  expect(result.line.glyphs[0]?.formCheckboxHeight).toBeCloseTo(twipsToPixels(240), 6);
+  expect(result.nextPos).toBe(text.length);
+});
+
 test("breakLine uses punctuation minWidth compression before dropping the last digit", () => {
   const text = "甲甲：12501\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());

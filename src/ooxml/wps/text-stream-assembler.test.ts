@@ -228,6 +228,61 @@ test("convertDocumentIRToWps preserves field instruction text for PAGE switch fo
   expect(field?.instruction).toBe("PAGE \\* roman \\* MERGEFORMAT");
 });
 
+test("convertDocumentIRToWps carries legacy checkbox form field data into WPS field ranges", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "☒",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                fieldCharType: "begin",
+                formFieldData: {
+                  type: "checkbox",
+                  autoSize: true,
+                  defaultCheck: true,
+                  checked: false,
+                },
+              },
+              { kind: "run", text: "", fieldInstruction: " FORMCHECKBOX " },
+              { kind: "run", text: "", fieldCharType: "separate" },
+              { kind: "run", text: "☒" },
+              { kind: "run", text: "", fieldCharType: "end" },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const field = wpsOutput.document.rangeClasses.field[0];
+
+  expect(field?.fieldType).toBe("FORMCHECKBOX");
+  expect(field?.data).toEqual({
+    type: "checkbox",
+    autoSize: true,
+    defaultCheck: true,
+    checked: false,
+  });
+});
+
 test("convertDocumentIRToWps maps run highlights and paragraph borders to the WPS palette and enum order", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",
@@ -741,4 +796,174 @@ test("convertDocumentIRToWps keeps field instructions out of visible text while 
   expect(text).not.toContain("HYPERLINK");
   expect(visibleText).toContain("Entry\t1");
   expect(fields.map((field) => field.fieldType)).toEqual(["PAGEREF", "HYPERLINK", "TOC"]);
+});
+
+test("convertDocumentIRToWps layers table style conditionals onto both cell borders and cell text", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "AccentTable",
+        type: "table",
+        name: "Accent Table",
+        runProperties: {
+          color: "365F91",
+        },
+        tblStyleProperties: [
+          {
+            type: "firstRow",
+            paragraphProperties: {
+              "spacing.before": "0",
+              "spacing.after": "0",
+              "spacing.line": "240",
+              "spacing.lineRule": "auto",
+            },
+            runProperties: {
+              b: "1",
+              bCs: "1",
+            },
+            cellBorderTop: { type: "single", size: 8, color: "4F81BD", space: 0 },
+            cellBorderBottom: { type: "single", size: 8, color: "4F81BD", space: 0 },
+          },
+          {
+            type: "firstCol",
+            runProperties: {
+              b: "1",
+            },
+          },
+          {
+            type: "band1Horz",
+            cellShading: "#D3DFEE",
+          },
+        ],
+      },
+    ],
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              style: "AccentTable",
+              look: "00A0",
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {},
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "A",
+                        runs: [{ kind: "run", text: "A" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                  {
+                    properties: {},
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "B",
+                        runs: [{ kind: "run", text: "B" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {},
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "C",
+                        runs: [{ kind: "run", text: "C" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                  {
+                    properties: {},
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "D",
+                        runs: [{ kind: "run", text: "D" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const chpxRuns = wpsOutput.textContent.chpxRuns;
+  const papxRuns = wpsOutput.textContent.papxRuns;
+
+  const headerFirstCellText = chpxRuns.find((run) => run.pos === 0)?.prop;
+  const headerSecondCellText = chpxRuns.find((run) => run.pos === 2)?.prop;
+  const bodyFirstCellText = chpxRuns.find((run) => run.pos === 4)?.prop;
+  const bodySecondCellText = chpxRuns.find((run) => run.pos === 6)?.prop;
+  const headerFirstCellPara = papxRuns.find((run) => run.pos === 0)?.prop;
+  const bodyFirstCellPara = papxRuns.find((run) => run.pos === 4)?.prop;
+
+  expect(headerFirstCellText?.bold).toBe(1);
+  expect(headerFirstCellText?.boldCs).toBe(1);
+  expect(headerFirstCellText?.fontColor).toBe("#365F91");
+  expect(headerSecondCellText?.bold).toBe(1);
+  expect(bodyFirstCellText?.bold).toBe(1);
+  expect(bodyFirstCellText?.fontColor).toBe("#365F91");
+  expect(bodySecondCellText?.bold).toBeUndefined();
+  expect(bodySecondCellText?.fontColor).toBe("#365F91");
+
+  expect(headerFirstCellPara?.lineSpacing).toEqual({ rule: "auto", value: 240 });
+  expect(headerFirstCellPara?.tableRow).toMatchObject({
+    tcPr: {
+      borderTop: { type: 1, color: "#4F81BD", size: 8, space: 0 },
+      borderBottom: { type: 1, color: "#4F81BD", size: 8, space: 0 },
+    },
+  });
+  expect(bodyFirstCellPara?.tableRow).toMatchObject({
+    tcPr: {
+      shading: "#D3DFEE",
+    },
+  });
 });

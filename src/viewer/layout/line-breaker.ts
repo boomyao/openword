@@ -80,6 +80,31 @@ const SOFT_HYPHEN = "\u00AD";
 const OPTIONAL_BREAK_CHAR = "\u200B";
 const LINE_FIT_EPSILON = 1e-6;
 
+interface FormCheckboxFieldData {
+  type: "checkbox";
+  defaultCheck?: boolean;
+  checked?: boolean;
+  autoSize?: boolean;
+  size?: number;
+}
+
+function isFormCheckboxFieldData(data: unknown): data is FormCheckboxFieldData {
+  return !!data && typeof data === "object" && (data as { type?: unknown }).type === "checkbox";
+}
+
+function computeFormCheckboxSizeTwips(
+  fieldData: FormCheckboxFieldData,
+  rawChpx: { fontSizeNormal?: number; characterScale?: number; spacing?: number },
+): number {
+  if (fieldData.autoSize === true || (fieldData.size === undefined && fieldData.autoSize !== false)) {
+    const fontSize = rawChpx.fontSizeNormal ?? 200;
+    const scale = rawChpx.characterScale ?? 100;
+    const spacing = rawChpx.spacing ?? 0;
+    return Math.trunc(fontSize * scale / 100 + 2 * spacing);
+  }
+  return Math.max(0, (fieldData.size ?? 10) * 20);
+}
+
 type CompressionTier = 0 | 1 | 2 | -1;
 
 function isWordSeparator(code: number): boolean {
@@ -486,7 +511,53 @@ export class LineBreaker {
       }
 
       // Field characters
-      if (char === FIELD_BEGIN) { inFieldCode = true; pos++; continue; }
+      if (char === FIELD_BEGIN) {
+        const field = this.doc.getFieldRangeAt(pos);
+        if (field?.fieldType === "FORMCHECKBOX" && isFormCheckboxFieldData(field.data)) {
+          const checkboxPos = field.separatorOffset !== undefined
+            ? Math.min(pos + field.separatorOffset + 1, pos + field.len - 1)
+            : pos;
+          const rawChpx = this.doc.getChpxAt(checkboxPos);
+          const resolved = this.resolver.resolveChpx(checkboxPos);
+          const sizeTwips = computeFormCheckboxSizeTwips(field.data, rawChpx);
+          const widthPx = twipsToPixels(sizeTwips + 36);
+          const heightPx = twipsToPixels(sizeTwips);
+          if (currentX + widthPx > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0) {
+            break;
+          }
+          const checkboxAscent = heightPx * 0.85;
+          const checkboxDescent = heightPx * 0.15;
+          pushGlyph({
+            position: pos,
+            char: OBJECT_CHAR,
+            x: currentX,
+            width: widthPx,
+            measureAscent: checkboxAscent,
+            measureDescent: checkboxDescent,
+            font: resolved.font,
+            color: resolved.color,
+            isFormCheckbox: true,
+            formCheckboxChecked: field.data.checked ?? field.data.defaultCheck ?? false,
+            formCheckboxHeight: heightPx,
+          }, widthPx, widthPx);
+          maxAscent = Math.max(maxAscent, checkboxAscent);
+          maxDescent = Math.max(maxDescent, checkboxDescent);
+          maxMeasureAscent = Math.max(maxMeasureAscent, checkboxAscent);
+          maxMeasureDescent = Math.max(maxMeasureDescent, checkboxDescent);
+          textMaxAscent = Math.max(textMaxAscent, checkboxAscent);
+          textMaxDescent = Math.max(textMaxDescent, checkboxDescent);
+          currentX += widthPx;
+          pos = field.pos + field.len;
+          lastBreakPos = pos;
+          lastBreakGlyphCount = glyphs.length;
+          deferredBreakGlyph = null;
+          inFieldCode = false;
+          continue;
+        }
+        inFieldCode = true;
+        pos++;
+        continue;
+      }
       if (char === FIELD_SEP) { inFieldCode = false; pos++; continue; }
       if (char === FIELD_END) { inFieldCode = false; pos++; continue; }
       if (inFieldCode) { pos++; continue; }
@@ -519,6 +590,7 @@ export class LineBreaker {
               objectWidth: widthPx,
               objectHeight: heightPx,
               imageDataUrl: anchor.shapeData?.imageDataUrl,
+              inlineObjectLabel: anchor.shapeData?.name,
             }, widthPx, widthPx);
             // WPS processEmbedDrawing: default (bottom) alignment → ascent=height, descent=0
             if (heightPx > maxAscent) maxAscent = heightPx;

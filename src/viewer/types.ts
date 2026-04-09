@@ -127,6 +127,10 @@ export interface LayoutGlyph {
   objectWidth?: number;     // CSS px
   objectHeight?: number;    // CSS px
   imageDataUrl?: string;    // base64 data URL for images
+  inlineObjectLabel?: string;
+  isFormCheckbox?: boolean;
+  formCheckboxChecked?: boolean;
+  formCheckboxHeight?: number;
 }
 
 export interface LayoutBorder {

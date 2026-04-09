@@ -3,6 +3,7 @@ import type {
   BookmarkIR,
   BorderDefIR,
   DrawingIR,
+  FormFieldDataIR,
   GradientStopIR,
   HeaderFooterReferenceIR,
   HyperlinkIR,
@@ -70,6 +71,31 @@ function shouldPreserveUnsupportedNodes(context: PartReaderContext): boolean {
 function readOptionalOnOff(parent: XmlNode, childName: string): boolean | undefined {
   const child = findChild(parent, childName);
   return child ? readOnOffAttribute(child) : undefined;
+}
+
+function readRunFormFieldData(node: XmlNode): FormFieldDataIR | undefined {
+  const ffData = findChild(node, "ffData");
+  if (!ffData) {
+    return undefined;
+  }
+
+  const checkBox = findChild(ffData, "checkBox");
+  if (!checkBox) {
+    return undefined;
+  }
+
+  const defaultCheck = readOptionalOnOff(checkBox, "default");
+  const checked = readOptionalOnOff(checkBox, "checked");
+  const autoSize = readOptionalOnOff(checkBox, "sizeAuto");
+  const size = readIntegerAttribute(findChild(checkBox, "size"), "val") ?? undefined;
+
+  return {
+    type: "checkbox",
+    defaultCheck,
+    checked,
+    autoSize,
+    size,
+  };
 }
 
 function readSrcRect(node: XmlNode | undefined): SrcRectIR | undefined {
@@ -1257,6 +1283,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
   let breakType: string | undefined;
   let fieldInstruction: string | undefined;
   let fieldCharType: string | undefined;
+  let formFieldData: RunIR["formFieldData"];
   let tab = false;
   let pTabAlignment: number | undefined;
   let pTabLeader: number | undefined;
@@ -1306,6 +1333,9 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         break;
       case "fldChar":
         fieldCharType = readStringAttribute(child, "fldCharType");
+        if (fieldCharType === "begin") {
+          formFieldData = readRunFormFieldData(child);
+        }
         break;
       case "drawing": {
         const inlineEl = findDescendants(child, "inline")[0];
@@ -1471,7 +1501,8 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         textParts.push(ruby.baseText);
         break;
       }
-      case "pict": {
+      case "pict":
+      case "object": {
         // VML legacy drawing — extract shapes, textboxes, and images
         const vShape = findDescendants(child, "shape")[0] ?? findDescendants(child, "rect")[0]
           ?? findDescendants(child, "oval")[0] ?? findDescendants(child, "roundrect")[0]
@@ -1604,6 +1635,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
     pTabRelativeTo,
     fieldInstruction,
     fieldCharType,
+    formFieldData,
     drawing,
     ruby,
     commentStartIds: commentStartIds.length > 0 ? commentStartIds : undefined,

@@ -1298,6 +1298,28 @@ test("computeLineVerticalBands keeps exact spacing fixed even when snapToGrid is
   expect(exactBands.targetHeight).toBeCloseTo(twipsToPixels(400), 5);
 });
 
+test("computeLineVerticalBands snaps atLeast spacing up to whole grid rows when snapToGrid is enabled", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 10,
+    descent: 4,
+    baseHeight: 14,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+
+  const bands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "atLeast", value: 420 } }),
+    geo,
+  );
+
+  expect(bands.targetHeight).toBeCloseTo(twipsToPixels(624), 5);
+});
+
 test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   const layouter = createLayouter() as any;
   const row = {

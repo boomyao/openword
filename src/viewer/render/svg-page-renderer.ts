@@ -38,6 +38,17 @@ const REVISION_COLORS = [
 const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = 243 / 15;
 const NOTE_SEPARATOR_MAX_LENGTH_PX = 2880 / 15;
 const NOTE_SEPARATOR_STROKE_WIDTH_PX = 1;
+const SYMBOL_FONT_FAMILIES = new Set([
+  "Wingdings",
+  "Wingdings 2",
+  "Wingdings 3",
+  "Webdings",
+  "Symbol",
+  "SymbolMT",
+]);
+const INLINE_OBJECT_PLACEHOLDER_FILL = "#f5f5f5";
+const INLINE_OBJECT_PLACEHOLDER_STROKE = "#808080";
+const INLINE_OBJECT_PLACEHOLDER_TEXT = "#4d4d4d";
 
 function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean {
   return run.chars.some((char) => char === " ");
@@ -68,6 +79,9 @@ function getRevisionColor(author: string | null): string {
 }
 
 function getRenderFontFamilyName(fontFamily: string): string {
+  if (SYMBOL_FONT_FAMILIES.has(fontFamily)) {
+    return fixFontFamilyName(fontFamily);
+  }
   return fixFontFamilyName(resolveWpsRenderFamily(fontFamily) ?? fontFamily);
 }
 
@@ -121,6 +135,73 @@ function buildFlipRotateMatrixTransform(
   const f = cy - b * cx - d * cy;
 
   return `matrix(${formatTransformNumber(a)} ${formatTransformNumber(b)} ${formatTransformNumber(c)} ${formatTransformNumber(d)} ${formatTransformNumber(e)} ${formatTransformNumber(f)})`;
+}
+
+function renderInlineObjectPlaceholderToString(
+  parts: string[],
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  label?: string,
+): void {
+  const roundedWidth = Math.max(1, Math.round(width));
+  const roundedHeight = Math.max(1, Math.round(height));
+  const escapedLabel = escapeXml((label ?? "").trim() || "Object");
+  const placeholderFontSize = Math.max(8, Math.min(12, roundedHeight / 3));
+
+  parts.push(`<g>`);
+  parts.push(
+    `<rect x="${x}" y="${y}" width="${roundedWidth}" height="${roundedHeight}" fill="${INLINE_OBJECT_PLACEHOLDER_FILL}" stroke="${INLINE_OBJECT_PLACEHOLDER_STROKE}" stroke-width="1" stroke-dasharray="4 2"/>`,
+  );
+  parts.push(
+    `<line x1="${x}" y1="${y}" x2="${x + roundedWidth}" y2="${y + roundedHeight}" stroke="${INLINE_OBJECT_PLACEHOLDER_STROKE}" stroke-width="1"/>`,
+  );
+  parts.push(
+    `<line x1="${x + roundedWidth}" y1="${y}" x2="${x}" y2="${y + roundedHeight}" stroke="${INLINE_OBJECT_PLACEHOLDER_STROKE}" stroke-width="1"/>`,
+  );
+
+  if (roundedWidth >= 24 && roundedHeight >= 16) {
+    parts.push(
+      `<text font-family="sans-serif" font-size="${toFixFontSize(placeholderFontSize)}" fill="${INLINE_OBJECT_PLACEHOLDER_TEXT}" text-anchor="middle" x="${(x + roundedWidth / 2).toFixed(2)} " y="${(y + roundedHeight / 2 + placeholderFontSize / 3).toFixed(2)} ">${escapedLabel}</text>`,
+    );
+  }
+
+  parts.push(`</g>`);
+}
+
+function renderFormCheckboxToString(
+  parts: string[],
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  stroke: string,
+  checked: boolean,
+): void {
+  const roundedWidth = Math.max(1, Math.round(width));
+  const roundedHeight = Math.max(1, Math.round(height));
+  const strokeWidth = Math.max(0.5, Math.min(roundedWidth, roundedHeight) / 28);
+  const insetX = roundedWidth / 14;
+  const insetY = roundedHeight / 14;
+  const left = x + insetX;
+  const top = y + insetY;
+  const right = x + roundedWidth - insetX;
+  const bottom = y + roundedHeight - insetY;
+
+  parts.push(`<g>`);
+  parts.push(
+    `<rect x="${left.toFixed(2)}" y="${top.toFixed(2)}" width="${Math.max(1, right - left).toFixed(2)}" height="${Math.max(1, bottom - top).toFixed(2)}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth.toFixed(2)}"/>`,
+  );
+  if (checked) {
+    parts.push(
+      `<line x1="${left.toFixed(2)}" y1="${top.toFixed(2)}" x2="${right.toFixed(2)}" y2="${bottom.toFixed(2)}" stroke="${stroke}" stroke-width="${strokeWidth.toFixed(2)}"/>`,
+    );
+    parts.push(
+      `<line x1="${right.toFixed(2)}" y1="${top.toFixed(2)}" x2="${left.toFixed(2)}" y2="${bottom.toFixed(2)}" stroke="${stroke}" stroke-width="${strokeWidth.toFixed(2)}"/>`,
+    );
+  }
+  parts.push(`</g>`);
 }
 
 // ---------------------------------------------------------------------------
@@ -378,12 +459,30 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
   for (let idx = 0; idx < line.glyphs.length; idx++) {
     const glyph = line.glyphs[idx]!;
     const renderGlyph = renderGlyphs[idx]!;
-    if (glyph.isInlineObject && glyph.imageDataUrl && glyph.objectWidth && glyph.objectHeight) {
+    if (glyph.isFormCheckbox && glyph.formCheckboxHeight) {
+      const checkboxX = Math.round(renderGlyph.x);
+      const checkboxY = Math.round(line.rect.top + line.baseline - (glyph.measureAscent ?? glyph.formCheckboxHeight * 0.85));
+      renderFormCheckboxToString(
+        parts,
+        checkboxX,
+        checkboxY,
+        renderGlyph.width,
+        glyph.formCheckboxHeight,
+        glyph.color,
+        !!glyph.formCheckboxChecked,
+      );
+      continue;
+    }
+    if (glyph.isInlineObject && glyph.objectWidth && glyph.objectHeight) {
       // WPS processEmbedDrawing: bottom alignment → image top = baseline - height
       // WPS he.render / addImageNode: Math.round() for image positions
       const imgX = Math.round(renderGlyph.x);
       const imgY = Math.round(line.rect.top + line.baseline - glyph.objectHeight);
-      parts.push(`<image x="${imgX}" y="${imgY}" width="${Math.round(glyph.objectWidth)}" height="${Math.round(glyph.objectHeight)}" href="${escapeXml(glyph.imageDataUrl)}" preserveAspectRatio="none"/>`);
+      if (glyph.imageDataUrl) {
+        parts.push(`<image x="${imgX}" y="${imgY}" width="${Math.round(glyph.objectWidth)}" height="${Math.round(glyph.objectHeight)}" href="${escapeXml(glyph.imageDataUrl)}" preserveAspectRatio="none"/>`);
+      } else {
+        renderInlineObjectPlaceholderToString(parts, imgX, imgY, glyph.objectWidth, glyph.objectHeight, glyph.inlineObjectLabel);
+      }
     }
   }
 

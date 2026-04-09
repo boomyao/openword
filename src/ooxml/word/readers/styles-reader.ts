@@ -31,6 +31,39 @@ function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, str
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+function readStructuredPropertyMap(node: ReturnType<typeof findChild>): Record<string, string> | undefined {
+  if (!node) {
+    return undefined;
+  }
+
+  const entries: Array<[string, string]> = [];
+
+  for (const child of childElements(node)) {
+    const attributeEntries = Object.entries(child.attributes);
+    let addedDirectValue = false;
+
+    for (const [attrName, attrValue] of attributeEntries) {
+      if (attrName === "val") {
+        entries.push([child.localName, attrValue]);
+        addedDirectValue = true;
+      } else {
+        entries.push([`${child.localName}.${attrName}`, attrValue]);
+      }
+    }
+
+    if (!addedDirectValue && child.text.trim().length > 0) {
+      entries.push([child.localName, child.text.trim()]);
+      addedDirectValue = true;
+    }
+
+    if (!addedDirectValue && attributeEntries.length === 0) {
+      entries.push([child.localName, "1"]);
+    }
+  }
+
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 function resolveStyleInheritance(styles: StyleDefinitionIR[]): StyleDefinitionIR[] {
   const stylesById = new Map(styles.map((style) => [style.id, style]));
   const resolvedStyleIds = new Set<string>();
@@ -76,10 +109,14 @@ function resolveStyleInheritance(styles: StyleDefinitionIR[]): StyleDefinitionIR
 // Table style conditional formatting (w:tblStylePr)
 // ---------------------------------------------------------------------------
 
-function readBorderDef(node: ReturnType<typeof findChild>): BorderDefIR | undefined {
+function readBorderDef(
+  node: ReturnType<typeof findChild>,
+  options: { preserveNil?: boolean } = {},
+): BorderDefIR | undefined {
   if (!node) return undefined;
   const val = readStringAttribute(node, "val");
-  if (!val || val === "none" || val === "nil") return undefined;
+  if (!val) return undefined;
+  if (!options.preserveNil && (val === "none" || val === "nil")) return undefined;
   return {
     type: val,
     color: readStringAttribute(node, "color"),
@@ -109,18 +146,18 @@ function readTblStylePrList(styleNode: ReturnType<typeof findChild>): TableStyle
       }
       const tcBorders = findChild(tcPr, "tcBorders");
       if (tcBorders) {
-        entry.cellBorderTop = readBorderDef(findChild(tcBorders, "top"));
-        entry.cellBorderBottom = readBorderDef(findChild(tcBorders, "bottom"));
-        entry.cellBorderLeft = readBorderDef(findChild(tcBorders, "left")) ?? readBorderDef(findChild(tcBorders, "start"));
-        entry.cellBorderRight = readBorderDef(findChild(tcBorders, "right")) ?? readBorderDef(findChild(tcBorders, "end"));
-        entry.cellBorderInsideH = readBorderDef(findChild(tcBorders, "insideH"));
-        entry.cellBorderInsideV = readBorderDef(findChild(tcBorders, "insideV"));
+        entry.cellBorderTop = readBorderDef(findChild(tcBorders, "top"), { preserveNil: true });
+        entry.cellBorderBottom = readBorderDef(findChild(tcBorders, "bottom"), { preserveNil: true });
+        entry.cellBorderLeft = readBorderDef(findChild(tcBorders, "left"), { preserveNil: true }) ?? readBorderDef(findChild(tcBorders, "start"), { preserveNil: true });
+        entry.cellBorderRight = readBorderDef(findChild(tcBorders, "right"), { preserveNil: true }) ?? readBorderDef(findChild(tcBorders, "end"), { preserveNil: true });
+        entry.cellBorderInsideH = readBorderDef(findChild(tcBorders, "insideH"), { preserveNil: true });
+        entry.cellBorderInsideV = readBorderDef(findChild(tcBorders, "insideV"), { preserveNil: true });
       }
     }
 
     // Run properties (rPr) and paragraph properties (pPr)
-    entry.runProperties = readPropertyMap(findChild(prNode, "rPr"));
-    entry.paragraphProperties = readPropertyMap(findChild(prNode, "pPr"));
+    entry.runProperties = readStructuredPropertyMap(findChild(prNode, "rPr"));
+    entry.paragraphProperties = readStructuredPropertyMap(findChild(prNode, "pPr"));
 
     return entry;
   });
@@ -183,8 +220,12 @@ export function readStylesPart(
         basedOn: readStringAttribute(findChild(styleNode, "basedOn"), "val"),
         next: readStringAttribute(findChild(styleNode, "next"), "val"),
         isDefault: readStringAttribute(styleNode, "default") === "1",
-        paragraphProperties: readPropertyMap(findChild(styleNode, "pPr")),
-        runProperties: readPropertyMap(findChild(styleNode, "rPr")),
+        paragraphProperties: styleType === "table"
+          ? readStructuredPropertyMap(findChild(styleNode, "pPr"))
+          : readPropertyMap(findChild(styleNode, "pPr")),
+        runProperties: styleType === "table"
+          ? readStructuredPropertyMap(findChild(styleNode, "rPr"))
+          : readPropertyMap(findChild(styleNode, "rPr")),
       };
       // Parse conditional formatting and table-level defaults for table styles
       if (styleType === "table") {

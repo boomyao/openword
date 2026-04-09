@@ -2607,7 +2607,7 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact") {
-      targetHeight = Math.max(targetHeight, snapToGrid(naturalHeight, geo.gridHeightTw, lineSpacingScale));
+      targetHeight = Math.max(targetHeight, snapToGrid(targetHeight, geo.gridHeightTw, lineSpacingScale));
     }
 
     const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);

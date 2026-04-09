@@ -378,6 +378,7 @@ export interface RunIR {
   pTabRelativeTo?: number;
   fieldInstruction?: string;
   fieldCharType?: string;
+  formFieldData?: FormFieldDataIR;
   commentStartIds?: string[];
   commentEndIds?: string[];
   footnoteIds?: string[];
@@ -638,6 +639,16 @@ export interface FieldIR {
   fieldType?: string;
   result?: string;
 }
+
+export interface FormCheckboxFieldDataIR {
+  type: "checkbox";
+  defaultCheck?: boolean;
+  checked?: boolean;
+  autoSize?: boolean;
+  size?: number;
+}
+
+export type FormFieldDataIR = FormCheckboxFieldDataIR;
 
 export interface CommentIR {
   id: string;

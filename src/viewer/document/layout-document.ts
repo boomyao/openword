@@ -20,6 +20,7 @@ import type {
   WpsThemeFontLanguage,
   WpsRangeClasses,
   WpsAnchorRange,
+  WpsFieldRange,
   WpsNumLevel,
   WpsSubdocRange,
   WpsSubdocMap,
@@ -210,16 +211,21 @@ export class LayoutDocument {
     return this.rangeClasses.anchor.find((a) => a.pos === pos);
   }
 
-  /** Get field info at a given position. */
-  getFieldAt(pos: number): { fieldType: string; instruction?: string; separatorOffset: number } | undefined {
-    const field = this.rangeClasses.field.find(
+  getFieldRangeAt(pos: number): WpsFieldRange | undefined {
+    return this.rangeClasses.field.find(
       (f) => pos >= f.pos && pos < f.pos + f.len,
     );
+  }
+
+  /** Get field info at a given position. */
+  getFieldAt(pos: number): { fieldType: string; instruction?: string; separatorOffset: number; data?: unknown } | undefined {
+    const field = this.getFieldRangeAt(pos);
     if (!field) return undefined;
     return {
       fieldType: field.fieldType ?? "",
       instruction: field.instruction,
       separatorOffset: field.separatorOffset ?? 0,
+      data: field.data,
     };
   }
 

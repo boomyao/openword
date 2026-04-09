@@ -35,6 +35,7 @@ import type {
   WpsCommentBody,
   WpsCommentRange,
   WpsFieldRange,
+  WpsFormFieldData,
   WpsHdrFtrRange,
   WpsPapxPropBag,
   WpsPropertyRun,
@@ -179,6 +180,7 @@ class TextStreamBuilder {
     beginPos: number;
     sepPos?: number;
     instrText: string;
+    data?: WpsFormFieldData;
   }> = [];
 
   get pos(): number {
@@ -255,13 +257,14 @@ class TextStreamBuilder {
   }
 
   /** Insert a field begin char (\x13) */
-  appendFieldBegin(chpx?: WpsChpxPropBag): void {
+  appendFieldBegin(chpx?: WpsChpxPropBag, data?: WpsFormFieldData): void {
     this.fieldBeginPos = this.length;
     this.fieldSepPos = undefined;
     this.fieldInstrText = "";
     this.fieldStack.push({
       beginPos: this.length,
       instrText: "",
+      data,
     });
     this.parts.push("\x13");
     this.length += 1;
@@ -314,6 +317,7 @@ class TextStreamBuilder {
         fieldType: fieldType || undefined,
         instruction: instr || undefined,
         separatorOffset: sepOffset >= 0 ? sepOffset : undefined,
+        data: current.data,
       };
       const outer = this.fieldStack[this.fieldStack.length - 1];
       this.fieldBeginPos = outer?.beginPos;
@@ -359,9 +363,30 @@ class TextStreamBuilder {
     return this.papxRuns.length;
   }
 
+  /** Get the current count of chpx runs (for table cell text overlay tracking). */
+  get chpxRunCount(): number {
+    return this.chpxRuns.length;
+  }
+
+  getPapxRun(index: number): WpsPropertyRun<WpsPapxPropBag> | undefined {
+    return this.papxRuns[index];
+  }
+
+  getChpxRun(index: number): WpsPropertyRun<WpsChpxPropBag> | undefined {
+    return this.chpxRuns[index];
+  }
+
   /** Patch the papx run at the given index with additional properties. */
   patchPapxRun(index: number, patch: Partial<WpsPapxPropBag>): void {
     const run = this.papxRuns[index];
+    if (run) {
+      run.prop = { ...run.prop, ...patch };
+    }
+  }
+
+  /** Patch the chpx run at the given index with additional properties. */
+  patchChpxRun(index: number, patch: Partial<WpsChpxPropBag>): void {
+    const run = this.chpxRuns[index];
     if (run) {
       run.prop = { ...run.prop, ...patch };
     }
@@ -425,6 +450,160 @@ const HIGHLIGHT_COLORS: Record<string, string> = {
   black: "#000000",
   white: "#ffffff",
 };
+
+function parseStyleBoolean(value: string | undefined): boolean | undefined {
+  if (value === undefined) return undefined;
+  return value === "1" || value === "true" || value === "on" || value === "";
+}
+
+function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined): Partial<WpsPapxPropBag> | undefined {
+  if (!raw) return undefined;
+
+  const papx: Partial<WpsPapxPropBag> = {};
+
+  if (raw["jc"]) {
+    const map: Record<string, number> = { left: 0, start: 0, center: 1, right: 2, end: 2, both: 3, distribute: 4 };
+    if (map[raw["jc"]] !== undefined) papx.alignMode = map[raw["jc"]];
+  }
+
+  if (parseStyleBoolean(raw["keepNext"]) !== undefined) papx.keepNext = parseStyleBoolean(raw["keepNext"]);
+  if (parseStyleBoolean(raw["keepLines"]) !== undefined) papx.keepLines = parseStyleBoolean(raw["keepLines"]);
+  if (parseStyleBoolean(raw["widowControl"]) !== undefined) papx.windowControl = parseStyleBoolean(raw["widowControl"]);
+  if (parseStyleBoolean(raw["snapToGrid"]) !== undefined) papx.snapToGrid = parseStyleBoolean(raw["snapToGrid"]);
+  if (parseStyleBoolean(raw["pageBreakBefore"]) !== undefined) papx.pageBreakBefore = parseStyleBoolean(raw["pageBreakBefore"]);
+  if (parseStyleBoolean(raw["contextualSpacing"]) !== undefined) papx.contextualSpacing = parseStyleBoolean(raw["contextualSpacing"]);
+  if (parseStyleBoolean(raw["autoSpaceDN"]) !== undefined) papx.autoSpaceDn = parseStyleBoolean(raw["autoSpaceDN"]);
+  if (parseStyleBoolean(raw["autoSpaceDE"]) !== undefined) papx.autoSpaceDE = parseStyleBoolean(raw["autoSpaceDE"]);
+  if (parseStyleBoolean(raw["overflowPunct"]) !== undefined) papx.overflowPunct = parseStyleBoolean(raw["overflowPunct"]);
+  if (parseStyleBoolean(raw["kinsoku"]) !== undefined) papx.kinsoku = parseStyleBoolean(raw["kinsoku"]);
+  if (parseStyleBoolean(raw["wordWrap"]) !== undefined) papx.wordWrap = parseStyleBoolean(raw["wordWrap"]);
+  if (parseStyleBoolean(raw["adjustRightInd"]) !== undefined) papx.adjustRightIndent = parseStyleBoolean(raw["adjustRightInd"]);
+  if (parseStyleBoolean(raw["bidi"]) !== undefined) papx.bidi = parseStyleBoolean(raw["bidi"]);
+
+  if (raw["spacing.before"]) papx.paraMarginBefore = parseInt(raw["spacing.before"], 10);
+  if (raw["spacing.after"]) papx.paraMarginAfter = parseInt(raw["spacing.after"], 10);
+  if (parseStyleBoolean(raw["spacing.beforeAutospacing"]) !== undefined) papx.paraMarginBeforeAuto = parseStyleBoolean(raw["spacing.beforeAutospacing"]);
+  if (parseStyleBoolean(raw["spacing.afterAutospacing"]) !== undefined) papx.paraMarginAfterAuto = parseStyleBoolean(raw["spacing.afterAutospacing"]);
+  if (raw["spacing.line"]) {
+    papx.lineSpacing = {
+      rule: (raw["spacing.lineRule"] as "exact" | "auto" | "atLeast") ?? "auto",
+      value: parseInt(raw["spacing.line"], 10),
+    };
+  }
+
+  if (raw["outlineLvl"]) papx.outLineLevel = parseInt(raw["outlineLvl"], 10);
+  if (raw["ind.left"]) papx.leftIndentAbs = parseInt(raw["ind.left"], 10);
+  if (raw["ind.right"]) papx.rightIndentAbs = parseInt(raw["ind.right"], 10);
+  if (raw["ind.firstLine"]) papx.firstLineIndentAbs = parseInt(raw["ind.firstLine"], 10);
+  if (raw["ind.hanging"]) papx.firstLineIndentAbs = -parseInt(raw["ind.hanging"], 10);
+  if (raw["ind.leftChars"]) papx.leftIndentChars = parseInt(raw["ind.leftChars"], 10);
+  if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
+  if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
+
+  return Object.keys(papx).length > 0 ? papx : undefined;
+}
+
+function convertStylePropertyMapToChpx(
+  raw: Record<string, string> | undefined,
+  fontLookup: FontTableLookup,
+): Partial<WpsChpxPropBag> | undefined {
+  if (!raw) return undefined;
+
+  const chpx: Partial<WpsChpxPropBag> = {};
+
+  if (parseStyleBoolean(raw["b"])) chpx.bold = 1;
+  if (raw["b"] === "0" || raw["b"] === "false") chpx.bold = 0;
+  if (parseStyleBoolean(raw["bCs"])) chpx.boldCs = 1;
+  if (raw["bCs"] === "0" || raw["bCs"] === "false") chpx.boldCs = 0;
+  if (parseStyleBoolean(raw["i"])) chpx.italic = 1;
+  if (raw["i"] === "0" || raw["i"] === "false") chpx.italic = 0;
+  if (parseStyleBoolean(raw["iCs"])) chpx.italicCs = 1;
+  if (raw["iCs"] === "0" || raw["iCs"] === "false") chpx.italicCs = 0;
+  if (raw["sz"]) chpx.fontSizeNormal = parseInt(raw["sz"], 10);
+  if (raw["szCs"]) chpx.fontSizeCs = parseInt(raw["szCs"], 10);
+  if (raw["kern"]) chpx.kerning = parseInt(raw["kern"], 10);
+  if (raw["spacing"]) chpx.spacing = parseInt(raw["spacing"], 10);
+
+  if (raw["rFonts.ascii"]) chpx.fontNameAscii = fontLookup.getIndex(raw["rFonts.ascii"]);
+  if (raw["rFonts.eastAsia"]) chpx.fontNameAsiaEast = fontLookup.getIndex(raw["rFonts.eastAsia"]);
+  if (raw["rFonts.hAnsi"]) chpx.fontNameComplex = fontLookup.getIndex(raw["rFonts.hAnsi"]);
+  if (raw["rFonts.cs"]) chpx.fontNameFtcbi = fontLookup.getIndex(raw["rFonts.cs"]);
+  if (raw["rFonts.hint"]) chpx.shareHint = raw["rFonts.hint"] === "eastAsia" ? 1 : 0;
+
+  if (raw["color"] && raw["color"] !== "auto") {
+    chpx.fontColor = raw["color"].startsWith("#") ? raw["color"] : `#${raw["color"]}`;
+  }
+
+  if (raw["u"] && raw["u"] !== "none") {
+    chpx.underline = 1;
+    const uType: Record<string, number> = {
+      single: 1, words: 2, double: 3, dotted: 4, thick: 6, dash: 7,
+      dotDash: 9, dotDotDash: 10, wave: 11, dottedHeavy: 12, dashedHeavy: 13,
+      dashLong: 14, dashLongHeavy: 15, dashDotHeavy: 16, dashDotDotHeavy: 17,
+      wavyHeavy: 18, wavyDouble: 19,
+    };
+    chpx.underlineType = uType[raw["u"]] ?? 1;
+  }
+  if (parseStyleBoolean(raw["strike"])) chpx.strike = 1;
+  if (raw["strike"] === "0" || raw["strike"] === "false") chpx.strike = 0;
+  if (parseStyleBoolean(raw["dstrike"])) chpx.doubleStrike = 1;
+  if (raw["dstrike"] === "0" || raw["dstrike"] === "false") chpx.doubleStrike = 0;
+  if (parseStyleBoolean(raw["caps"])) chpx.caps = 1;
+  if (raw["caps"] === "0" || raw["caps"] === "false") chpx.caps = 0;
+  if (parseStyleBoolean(raw["smallCaps"])) chpx.smallCaps = 1;
+  if (raw["smallCaps"] === "0" || raw["smallCaps"] === "false") chpx.smallCaps = 0;
+  if (parseStyleBoolean(raw["vanish"])) chpx.vanish = 1;
+  if (raw["vanish"] === "0" || raw["vanish"] === "false") chpx.vanish = 0;
+
+  if (raw["lang.val"]) chpx.language = raw["lang.val"];
+  if (raw["lang.eastAsia"]) chpx.eastAsiaLanguage = raw["lang.eastAsia"];
+  if (raw["lang.bidi"]) chpx.complexLanguage = raw["lang.bidi"];
+
+  if (parseStyleBoolean(raw["outline"])) chpx.outLine = 1;
+  if (raw["outline"] === "0" || raw["outline"] === "false") chpx.outLine = 0;
+  if (parseStyleBoolean(raw["shadow"])) chpx.shadow = 1;
+  if (raw["shadow"] === "0" || raw["shadow"] === "false") chpx.shadow = 0;
+  if (parseStyleBoolean(raw["emboss"])) chpx.emboss = 1;
+  if (raw["emboss"] === "0" || raw["emboss"] === "false") chpx.emboss = 0;
+  if (parseStyleBoolean(raw["imprint"])) chpx.imprint = 1;
+  if (raw["imprint"] === "0" || raw["imprint"] === "false") chpx.imprint = 0;
+
+  if (raw["em"]) {
+    const emMap: Record<string, number> = { dot: 1, comma: 2, circle: 3, underDot: 4 };
+    if (emMap[raw["em"]] !== undefined) chpx.emphasisType = emMap[raw["em"]];
+  }
+  if (raw["position"]) chpx.position = parseInt(raw["position"], 10);
+  if (raw["w"]) chpx.characterScale = parseInt(raw["w"], 10);
+  if (raw["vertAlign"]) {
+    chpx.scriptPos = raw["vertAlign"] === "superscript" ? 1 : raw["vertAlign"] === "subscript" ? 2 : 0;
+  }
+
+  if (raw["highlight"] && raw["highlight"] !== "none") {
+    chpx.highlightColor = HIGHLIGHT_COLORS[raw["highlight"]] ?? raw["highlight"];
+  }
+  if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
+    chpx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
+
+  return Object.keys(chpx).length > 0 ? chpx : undefined;
+}
+
+function applyStyleOverlay<T extends object>(
+  target: T,
+  overlay: Partial<T> | undefined,
+  protectedKeys: ReadonlySet<string>,
+): T {
+  if (!overlay) return target;
+
+  const next = { ...target };
+  for (const [key, value] of Object.entries(overlay) as Array<[keyof T, T[keyof T]]>) {
+    if (value === undefined || protectedKeys.has(String(key))) {
+      continue;
+    }
+    next[key] = value;
+  }
+  return next;
+}
 
 // ---------------------------------------------------------------------------
 // IR → WPS property conversion
@@ -1047,7 +1226,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
 
     // Field characters
     if (run.fieldCharType === "begin") {
-      builder.appendFieldBegin(chpx);
+      builder.appendFieldBegin(chpx, run.formFieldData as WpsFormFieldData | undefined);
     } else if (run.fieldCharType === "separate") {
       builder.appendFieldSeparate(chpx);
     } else if (run.fieldCharType === "end") {
@@ -1233,29 +1412,33 @@ function findTableStyleByName(styles: StyleDefinitionIR[], styleName: string): S
 }
 
 /**
- * Resolve which tblStylePr variant applies to a cell, matching WPS getCellDefaultStyle logic:
- *   1. Start with wholeTable
- *   2. Check banding (band1Horz/band2Horz, band1Vert/band2Vert)
- *   3. Override with firstRow/lastRow/firstCol/lastCol based on tblLook
- * Later entries override earlier ones (priority: wholeTable < band < firstRow/lastRow < firstCol/lastCol).
+ * Resolve the ordered tblStylePr overlays for a cell, matching WPS getCellDefaultStyle logic:
+ *   1. wholeTable
+ *   2. row/column banding
+ *   3. firstRow/lastRow
+ *   4. firstCol/lastCol
  */
-function resolveConditionalStyle(
+function resolveConditionalStyleOverlays(
   variants: TableStylePropertyIR[],
   look: number,
   rowIndex: number,
   colIndex: number,
   totalRows: number,
   totalCols: number,
-): TableStylePropertyIR | undefined {
+): TableStylePropertyIR[] {
   const variantMap = new Map<string, TableStylePropertyIR>();
   for (const v of variants) {
     variantMap.set(v.type, v);
   }
 
-  // Start with wholeTable
-  let result = variantMap.get("wholeTable");
+  const overlays: TableStylePropertyIR[] = [];
+  const pushVariant = (type: string): void => {
+    const variant = variantMap.get(type);
+    if (variant) overlays.push(variant);
+  };
 
-  // Banding (applied before firstRow/lastRow/firstCol/lastCol)
+  pushVariant("wholeTable");
+
   const useFirstRow = (look & TBLLOOK_FIRST_ROW) !== 0;
   const useLastRow = (look & TBLLOOK_LAST_ROW) !== 0;
   const useFirstCol = (look & TBLLOOK_FIRST_COL) !== 0;
@@ -1263,65 +1446,90 @@ function resolveConditionalStyle(
   const useBandH = (look & TBLLOOK_NO_H_BAND) === 0;
   const useBandV = (look & TBLLOOK_NO_V_BAND) === 0;
 
-  // Adjust row index for banding: skip header row if firstRow is enabled
   const bandRowIndex = useFirstRow ? rowIndex - 1 : rowIndex;
   if (useBandH && !(rowIndex === 0 && useFirstRow) && !(rowIndex === totalRows - 1 && useLastRow)) {
-    const bandKey = bandRowIndex % 2 === 0 ? "band1Horz" : "band2Horz";
-    const bandVariant = variantMap.get(bandKey);
-    if (bandVariant) result = bandVariant;
+    pushVariant(bandRowIndex % 2 === 0 ? "band1Horz" : "band2Horz");
   }
 
   if (useBandV && !(colIndex === 0 && useFirstCol) && !(colIndex === totalCols - 1 && useLastCol)) {
-    const bandKey = colIndex % 2 === 0 ? "band1Vert" : "band2Vert";
-    const bandVariant = variantMap.get(bandKey);
-    if (bandVariant) result = bandVariant;
+    pushVariant(colIndex % 2 === 0 ? "band1Vert" : "band2Vert");
   }
 
-  // Spec overrides (matches WPS getCellDefaultStyle priority order)
   if (rowIndex === 0 && useFirstRow) {
-    const v = variantMap.get("firstRow");
-    if (v) result = v;
+    pushVariant("firstRow");
   }
   if (rowIndex === totalRows - 1 && useLastRow) {
-    const v = variantMap.get("lastRow");
-    if (v) result = v;
+    pushVariant("lastRow");
   }
   if (colIndex === 0 && useFirstCol) {
-    const v = variantMap.get("firstCol");
-    if (v) result = v;
+    pushVariant("firstCol");
   }
   if (colIndex === totalCols - 1 && useLastCol) {
-    const v = variantMap.get("lastCol");
-    if (v) result = v;
+    pushVariant("lastCol");
   }
 
-  return result;
+  return overlays;
 }
 
 /**
  * Apply conditional table style formatting to a cell's properties.
- * Only fills in values not already set by explicit cell formatting.
+ * Explicit cell formatting always wins; later conditional overlays may replace
+ * earlier conditional overlays for properties the cell did not set directly.
  */
 function applyConditionalFormatting(
   cellProps: import("./table-mapper").WpsTableCellProperties,
+  explicitCellProps: import("./table-mapper").WpsTableCellProperties,
   variant: TableStylePropertyIR,
+  rowIndex: number,
+  colIndex: number,
+  totalRows: number,
+  totalCols: number,
 ): void {
-  // Shading: only apply if cell doesn't have explicit shading
-  if (!cellProps.shading && variant.cellShading) {
+  const isFirstRow = rowIndex === 0;
+  const isLastRow = rowIndex === totalRows - 1;
+  const isFirstCol = colIndex === 0;
+  const isLastCol = colIndex === totalCols - 1;
+  const isRowRegionVariant = variant.type === "firstRow"
+    || variant.type === "lastRow"
+    || variant.type === "band1Horz"
+    || variant.type === "band2Horz";
+  const isColRegionVariant = variant.type === "firstCol"
+    || variant.type === "lastCol"
+    || variant.type === "band1Vert"
+    || variant.type === "band2Vert";
+
+  const setBorder = (
+    propName: "borderTop" | "borderBottom" | "borderLeft" | "borderRight",
+    border: import("../ir/document").BorderDefIR | undefined,
+  ): void => {
+    if (explicitCellProps[propName] !== undefined || !border) return;
+    cellProps[propName] = convertConditionalBorder(border);
+  };
+
+  if (explicitCellProps.shading === undefined && variant.cellShading) {
     cellProps.shading = variant.cellShading;
   }
-  // Borders: only apply if cell doesn't have explicit borders
-  if (!cellProps.borderTop && variant.cellBorderTop) {
-    cellProps.borderTop = convertConditionalBorder(variant.cellBorderTop);
+
+  if (variant.cellBorderTop && (isFirstRow || isRowRegionVariant)) {
+    setBorder("borderTop", variant.cellBorderTop);
   }
-  if (!cellProps.borderBottom && variant.cellBorderBottom) {
-    cellProps.borderBottom = convertConditionalBorder(variant.cellBorderBottom);
+  if (variant.cellBorderBottom && (isLastRow || isRowRegionVariant)) {
+    setBorder("borderBottom", variant.cellBorderBottom);
   }
-  if (!cellProps.borderLeft && variant.cellBorderLeft) {
-    cellProps.borderLeft = convertConditionalBorder(variant.cellBorderLeft);
+  if (variant.cellBorderLeft && (isFirstCol || isColRegionVariant)) {
+    setBorder("borderLeft", variant.cellBorderLeft);
   }
-  if (!cellProps.borderRight && variant.cellBorderRight) {
-    cellProps.borderRight = convertConditionalBorder(variant.cellBorderRight);
+  if (variant.cellBorderRight && (isLastCol || isColRegionVariant)) {
+    setBorder("borderRight", variant.cellBorderRight);
+  }
+
+  if (variant.cellBorderInsideH) {
+    if (!isFirstRow) setBorder("borderTop", variant.cellBorderInsideH);
+    if (!isLastRow) setBorder("borderBottom", variant.cellBorderInsideH);
+  }
+  if (variant.cellBorderInsideV) {
+    if (!isFirstCol) setBorder("borderLeft", variant.cellBorderInsideV);
+    if (!isLastCol) setBorder("borderRight", variant.cellBorderInsideV);
   }
 }
 
@@ -1359,10 +1567,22 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
 
   // Resolve conditional table style formatting (tblStylePr) and table-level defaults
   let tblStyleVariants: TableStylePropertyIR[] | undefined;
+  let tableStylePapxOverlay: Partial<WpsPapxPropBag> | undefined;
+  let tableStyleChpxOverlay: Partial<WpsChpxPropBag> | undefined;
+  const variantPapxOverlays = new Map<string, Partial<WpsPapxPropBag> | undefined>();
+  const variantChpxOverlays = new Map<string, Partial<WpsChpxPropBag> | undefined>();
   let tblLook = 0;
   if (table.properties?.style) {
     const styleDef = findTableStyleByName(ctx.styles, table.properties.style);
     if (styleDef) {
+      tableStylePapxOverlay = convertStylePropertyMapToPapx(
+        styleDef.resolvedParagraphProperties ?? styleDef.paragraphProperties,
+      );
+      tableStyleChpxOverlay = convertStylePropertyMapToChpx(
+        styleDef.resolvedRunProperties ?? styleDef.runProperties,
+        ctx.fontLookup,
+      );
+
       // Apply table-level defaults from the style (borders, cell margins) if not set by table
       if (styleDef.tableDefaults) {
         const d = styleDef.tableDefaults;
@@ -1381,6 +1601,16 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       if (styleDef.tblStyleProperties && styleDef.tblStyleProperties.length > 0 && table.properties?.look) {
         tblStyleVariants = styleDef.tblStyleProperties;
         tblLook = parseInt(table.properties.look, 16) || 0;
+        for (const variant of styleDef.tblStyleProperties) {
+          variantPapxOverlays.set(
+            variant.type,
+            convertStylePropertyMapToPapx(variant.paragraphProperties),
+          );
+          variantChpxOverlays.set(
+            variant.type,
+            convertStylePropertyMapToChpx(variant.runProperties, ctx.fontLookup),
+          );
+        }
       }
     }
   }
@@ -1396,13 +1626,14 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
     for (let ci = 0; ci < row.cells.length; ci++) {
       const cell = row.cells[ci]!;
       const cellProps = cell.properties ? convertTableCellProperties(cell.properties) : {};
+      const explicitCellProps = { ...cellProps };
+      const conditionalVariants = tblStyleVariants
+        ? resolveConditionalStyleOverlays(tblStyleVariants, tblLook, ri, ci, totalRows, totalCols)
+        : [];
 
       // Apply conditional formatting from table style
-      if (tblStyleVariants) {
-        const variant = resolveConditionalStyle(tblStyleVariants, tblLook, ri, ci, totalRows, totalCols);
-        if (variant) {
-          applyConditionalFormatting(cellProps, variant);
-        }
+      for (const variant of conditionalVariants) {
+        applyConditionalFormatting(cellProps, explicitCellProps, variant, ri, ci, totalRows, totalCols);
       }
 
       const tableRowData = {
@@ -1412,8 +1643,37 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       };
 
       const papxBefore = ctx.builder.papxRunCount;
+      const chpxBefore = ctx.builder.chpxRunCount;
       processBlocks(cell.blocks, ctx);
       const papxAfter = ctx.builder.papxRunCount;
+      const chpxAfter = ctx.builder.chpxRunCount;
+
+      const papxOverlays = [
+        tableStylePapxOverlay,
+        ...conditionalVariants.map((variant) => variantPapxOverlays.get(variant.type)),
+      ].filter((overlay): overlay is Partial<WpsPapxPropBag> => !!overlay);
+      const chpxOverlays = [
+        tableStyleChpxOverlay,
+        ...conditionalVariants.map((variant) => variantChpxOverlays.get(variant.type)),
+      ].filter((overlay): overlay is Partial<WpsChpxPropBag> => !!overlay);
+
+      for (let pi = papxBefore; pi < papxAfter; pi++) {
+        const run = ctx.builder.getPapxRun(pi);
+        if (!run) continue;
+        const protectedKeys = new Set(Object.keys(run.prop));
+        for (const overlay of papxOverlays) {
+          run.prop = applyStyleOverlay(run.prop, overlay, protectedKeys);
+        }
+      }
+
+      for (let ciRun = chpxBefore; ciRun < chpxAfter; ciRun++) {
+        const run = ctx.builder.getChpxRun(ciRun);
+        if (!run) continue;
+        const protectedKeys = new Set(Object.keys(run.prop));
+        for (const overlay of chpxOverlays) {
+          run.prop = applyStyleOverlay(run.prop, overlay, protectedKeys);
+        }
+      }
 
       // Patch ALL papx runs with tableRow so getTableRowAt() detects the table
       // from any paragraph position. Mark only the LAST papx with isCellEnd

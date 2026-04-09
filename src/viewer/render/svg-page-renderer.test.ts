@@ -728,6 +728,83 @@ test("renderPageToString closes clip containers for blank clipped lines", () => 
   expect(svg.match(/<g(?: |>| transform=)/g)?.length).toBe(svg.match(/<\/g>/g)?.length);
 });
 
+test("renderPageToString paints placeholders for inline objects without preview images", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 160, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 10, top: 20, width: 80, height: 40 },
+      baseline: 36,
+      ascent: 36,
+      descent: 4,
+      glyphs: [{
+        position: 0,
+        char: "\x01",
+        x: 0,
+        width: 60,
+        font: CALIBRI_FONT,
+        color: "#000000",
+        isInlineObject: true,
+        objectWidth: 60,
+        objectHeight: 32,
+        inlineObjectLabel: "Chart 1",
+      }],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('stroke-dasharray="4 2"');
+  expect(svg).toContain(">Chart 1</text>");
+});
+
+test("renderPageToString paints legacy checkbox form fields with the WPS box symbols", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 120, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 4 },
+      rect: { left: 10, top: 12, width: 40, height: 20 },
+      baseline: 18,
+      ascent: 12,
+      descent: 4,
+      glyphs: [
+        {
+          position: 0,
+          char: "\x01",
+          x: 0,
+          width: 18,
+          font: CALIBRI_FONT,
+          color: "#445566",
+          isFormCheckbox: true,
+          formCheckboxChecked: true,
+          formCheckboxHeight: 14,
+        },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('stroke="#445566"');
+  expect(svg).toContain("<rect");
+  expect(svg.match(/<line /g)?.length).toBeGreaterThanOrEqual(2);
+  expect(svg).not.toContain(">Object</text>");
+});
+
 test("renderPageToString paints behind-text images before text and in-front images after text", () => {
   const svg = renderPageToString({
     ...createPage(),
@@ -762,4 +839,39 @@ test("renderPageToString paints behind-text images before text and in-front imag
   expect(frontIndex).toBeGreaterThanOrEqual(0);
   expect(behindIndex).toBeLessThan(textIndex);
   expect(frontIndex).toBeGreaterThan(textIndex);
+});
+
+test("renderPageToString preserves symbol font family names in SVG output", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 120, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 0, top: 0, width: 40, height: 20 },
+      baseline: 14,
+      ascent: 12,
+      descent: 4,
+      glyphs: [
+        {
+          position: 0,
+          char: "\uF0A3",
+          x: 10,
+          width: 14,
+          font: { family: "Wingdings", sizePx: 14, bold: false, italic: false },
+          color: "#000000",
+        },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('font-family="Wingdings"');
+  expect(svg).not.toContain("Kingsoft Confetti");
 });

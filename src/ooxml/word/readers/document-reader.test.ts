@@ -175,6 +175,51 @@ test("readDocumentPart preserves w:sym metadata for symbol-font rendering", asyn
   });
 });
 
+test("readDocumentPart preserves legacy checkbox form field metadata from fldChar ffData", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:fldChar w:fldCharType="begin">
+              <w:ffData>
+                <w:name w:val="Check1"/>
+                <w:enabled/>
+                <w:checkBox>
+                  <w:sizeAuto/>
+                  <w:default w:val="1"/>
+                  <w:checked w:val="0"/>
+                </w:checkBox>
+              </w:ffData>
+            </w:fldChar>
+          </w:r>
+          <w:r><w:instrText xml:space="preserve"> FORMCHECKBOX </w:instrText></w:r>
+          <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+          <w:r><w:t>☒</w:t></w:r>
+          <w:r><w:fldChar w:fldCharType="end"/></w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const beginRun = paragraph?.kind === "paragraph" ? paragraph.runs[0] : undefined;
+
+  expect(beginRun?.fieldCharType).toBe("begin");
+  expect(beginRun?.formFieldData).toEqual({
+    type: "checkbox",
+    autoSize: true,
+    defaultCheck: true,
+    checked: false,
+  });
+});
+
 test("readDocumentPart defaults page borders to measure from text when offsetFrom is omitted", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -389,6 +434,47 @@ test("readDocumentPart imports VML line shapes from w:pict", async () => {
       widthEmu: 19050,
     },
     shapeFill: { type: "none" },
+  });
+});
+
+test("readDocumentPart reuses the VML fallback inside w:object for embedded object previews", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:v="urn:schemas-microsoft-com:vml"
+      xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:object>
+              <v:shape style="position:absolute;margin-left:12pt;margin-top:6pt;width:48pt;height:24pt">
+                <v:imagedata r:id="rId5"/>
+                <o:OLEObject ProgID="Package"/>
+              </v:shape>
+            </w:object>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    type: "anchor",
+    relationshipId: "rId5",
+    extentCx: 609600,
+    extentCy: 304800,
+    positionH: { relativeFrom: "column", offset: 152400 },
+    positionV: { relativeFrom: "paragraph", offset: 76200 },
   });
 });
 
