@@ -11,6 +11,7 @@ function createRun(overrides: Partial<TextRun> = {}): TextRun {
     fontWeight: "normal",
     fontStyle: "normal",
     fill: "#000000",
+    scriptPos: 0,
     measureAscent: 10,
     measureDescent: 4,
     chars: ["A"],
@@ -74,6 +75,19 @@ test("renderStrikeToString centers strike and stacks double strike upward", () =
   expect(svg).toContain('y2="16.50"');
   expect(svg).toContain('y1="13.50"');
   expect(svg).toContain('y2="13.50"');
+});
+
+test("renderStrikeToString scales superscript metrics before centering the line", () => {
+  const parts: string[] = [];
+
+  renderStrikeToString(parts, createRun({
+    strike: true,
+    scriptPos: 1,
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('y1="17.50"');
+  expect(svg).toContain('y2="17.50"');
 });
 
 test("renderShadingToString uses glyph metrics for shading bounds", () => {

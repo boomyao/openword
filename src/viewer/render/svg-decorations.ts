@@ -136,12 +136,18 @@ export function renderUnderlineToString(parts: string[], run: TextRun): void {
 export function renderStrikeToString(parts: string[], run: TextRun): void {
   const { x1, x2 } = getRunExtent(run);
   // WPS strike calcYPos (app-ready-common line 9041):
-  //   alphabetic baseline → y - measureAscent + (measureAscent + measureDescent) / 2
+  //   scale = scriptPos ? 0.6 : 1
+  //   s = measureAscent * scale
+  //   c = measureDescent * scale
+  //   alphabetic baseline → y - s + (s + c) / 2
   // Then doc_canvas_manager rounds to a half-pixel scanline.
+  const scriptScale = run.scriptPos !== 0 ? 0.6 : 1;
+  const strikeAscent = run.measureAscent * scriptScale;
+  const strikeDescent = run.measureDescent * scriptScale;
   const rawStrikeY =
     run.yPositions[0]! -
-    run.measureAscent +
-    (run.measureAscent + run.measureDescent) / 2;
+    strikeAscent +
+    (strikeAscent + strikeDescent) / 2;
   const strikeY = Math.round(rawStrikeY) - 0.5;
   // WPS: strikeLineWidth = 0.04 * fontSizePt = fontSizePx * 0.03 (same as underline)
   const w = run.fontSizePx * 0.03 || 1;

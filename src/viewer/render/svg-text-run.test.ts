@@ -53,3 +53,54 @@ test("batchGlyphs splits emphasis runs when east Asia language changes", () => {
   expect(runs[0]?.eastAsiaLanguage).toBe("ja-JP");
   expect(runs[1]?.eastAsiaLanguage).toBe("zh-CN");
 });
+
+test("batchGlyphs offsets superscript and subscript runs from glyph metrics, not line max metrics", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 0, top: 0, width: 40, height: 24 },
+    baseline: 20,
+    ascent: 18,
+    descent: 6,
+    measureAscent: 22,
+    measureDescent: 8,
+    glyphs: [
+      {
+        position: 0,
+        char: "A",
+        x: 0,
+        width: 8,
+        font: FONT,
+        color: "#000000",
+        measureAscent: 10,
+        measureDescent: 4,
+        scriptPos: 1,
+        scriptScale: 0.6,
+      },
+      {
+        position: 1,
+        char: "B",
+        x: 8,
+        width: 8,
+        font: FONT,
+        color: "#000000",
+        measureAscent: 10,
+        measureDescent: 4,
+        scriptPos: -1,
+        scriptScale: 0.6,
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(2);
+  expect(runs[0]?.scriptPos).toBe(1);
+  expect(runs[0]?.yPositions[0]).toBeCloseTo(16, 6);
+  expect(runs[1]?.scriptPos).toBe(-1);
+  expect(runs[1]?.yPositions[0]).toBeCloseTo(21.6, 6);
+});
