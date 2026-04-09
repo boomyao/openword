@@ -74,6 +74,7 @@ const FIELD_SEP = "\x14";
 const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
+const LINE_FIT_EPSILON = 1e-6;
 
 type CompressionTier = 0 | 1 | 2 | -1;
 
@@ -249,6 +250,16 @@ export class LineBreaker {
     return this.measurer.getScriptScale?.(font, scriptPos) ?? 0.6;
   }
 
+  private recomputeGlyphXs(glyphs: LayoutGlyph[], gapBefore: number[]): number {
+    let x = 0;
+    for (let i = 0; i < glyphs.length; i++) {
+      x += gapBefore[i] ?? 0;
+      glyphs[i]!.x = x;
+      x += glyphs[i]!.width;
+    }
+    return x;
+  }
+
   /**
    * Break one line of text.
    * All parameters and return values in CSS px.
@@ -269,6 +280,7 @@ export class LineBreaker {
     // WPS minWidth ensures glyphs never compress below their floor (50% for punc, 75% for CJK).
     const origWidths: number[] = [];
     const minWidths: number[] = [];
+    const gapBefore: number[] = [];
 
     // Convert indentation from twips to CSS px
     // WPS updateRectByIndent (line 1046): bidi swaps left↔right indent
@@ -319,6 +331,14 @@ export class LineBreaker {
     // Kinsoku line break char sets (resolved from settings or defaults)
     const noStartChars = useKinsoku ? this.getNoStartChars() : new Set<string>();
     const noEndChars = useKinsoku ? this.getNoEndChars() : new Set<string>();
+    const pushGlyph = (glyph: LayoutGlyph, originalWidth: number, minWidth: number): void => {
+      const prev = glyphs[glyphs.length - 1];
+      const prevRight = prev ? prev.x + prev.width : 0;
+      gapBefore.push(glyph.x - prevRight);
+      glyphs.push(glyph);
+      origWidths.push(originalWidth);
+      minWidths.push(minWidth);
+    };
 
     while (pos < endPos) {
       const char = text[pos]!;
@@ -388,8 +408,8 @@ export class LineBreaker {
           if (t2d) {
             const widthPx = twipsToPixels(Math.round((t2d.extentCx ?? 0) / 635));
             const heightPx = twipsToPixels(Math.round((t2d.extentCy ?? 0) / 635));
-            if (currentX + widthPx > effectiveWidth && glyphs.length > 0) break;
-            glyphs.push({
+            if (currentX + widthPx > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0) break;
+            pushGlyph({
               position: pos, char: OBJECT_CHAR,
               x: currentX, width: widthPx,
               font: { family: "sans-serif", sizePx: 12, bold: false, italic: false },
@@ -398,9 +418,7 @@ export class LineBreaker {
               objectWidth: widthPx,
               objectHeight: heightPx,
               imageDataUrl: anchor.shapeData?.imageDataUrl,
-            });
-            origWidths.push(widthPx);
-            minWidths.push(widthPx);
+            }, widthPx, widthPx);
             // WPS processEmbedDrawing: default (bottom) alignment → ascent=height, descent=0
             if (heightPx > maxAscent) maxAscent = heightPx;
             hasInlineImage = true;
@@ -423,12 +441,13 @@ export class LineBreaker {
         const zoneResult = this.measureCombineZone(pos, endPos);
         if (zoneResult) {
           const zoneWidth = zoneResult.totalWidth;
-          if (currentX + zoneWidth > effectiveWidth && glyphs.length > 0) {
+          if (currentX + zoneWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0) {
             // Zone doesn't fit — break before it
             if (lastBreakPos > startPos) {
               glyphs.length = lastBreakGlyphCount;
               origWidths.length = lastBreakGlyphCount;
               minWidths.length = lastBreakGlyphCount;
+              gapBefore.length = lastBreakGlyphCount;
               pos = lastBreakPos;
             }
             break;
@@ -451,16 +470,14 @@ export class LineBreaker {
           for (let ci = 0; ci < zoneResult.charCount; ci++) {
             const ch = text[pos + ci]!;
             const zw = ci === 0 ? zoneWidth : 0;
-            glyphs.push({
+            pushGlyph({
               position: pos + ci, char: ch,
               x: currentX, width: zw,
               font: zoneResult.firstLine.font,
               color: zoneResult.firstLine.color,
               combineZoneId: zoneId,
               combineSubLine: ci < zoneResult.firstLineLen ? 0 : 1,
-            });
-            origWidths.push(zw);
-            minWidths.push(zw);
+            }, zw, zw);
           }
           // Update line metrics: zone height = firstLineHeight + secondLineHeight
           const zoneAscent = zoneResult.zoneHeight * 0.75;
@@ -681,7 +698,7 @@ export class LineBreaker {
       const canSpaceExceed = isSpaceOrTab && !isRTL;
 
       // Check if character fits
-      if (currentX + charWidth > effectiveWidth && glyphs.length > 0 && !canSpaceExceed) {
+      if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0 && !canSpaceExceed) {
         // WPS line compression on overflow (doc_viewupdater He.doCompress, line 2415):
         // calcInitSpacing / doCompress: spaces → CJK punctuation → other chars.
         // Savings are derived from width - minWidth, and the "other" bucket only
@@ -707,7 +724,6 @@ export class LineBreaker {
           else if (compression.tier === 2) otherMax += compression.capacity;
         }
         const totalAvailable = spaceMax + puncMax + otherMax;
-
         if (totalAvailable >= overflowAmount) {
           // Distribute compression across tiers in priority order (WPS doCompress)
           let remaining = overflowAmount;
@@ -717,11 +733,10 @@ export class LineBreaker {
           remaining -= puncCompress;
           const otherCompress = Math.min(remaining, otherMax);
 
-          // Apply compression to existing glyphs.
-          let xOffset = 0;
+          // Apply compression to existing glyph widths, then rebuild x positions
+          // from the stable inter-glyph offsets recorded when glyphs were added.
           for (let gi = 0; gi < glyphs.length; gi++) {
             const g = glyphs[gi]!;
-            g.x -= xOffset;
             if (gi < compressStart) continue;
             const compression = getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.capacity <= 0) continue;
@@ -737,19 +752,18 @@ export class LineBreaker {
 
             if (save > 0) {
               g.width = Math.max(minWidths[gi]!, g.width - save);
-              xOffset += save;
             }
           }
-          currentX -= xOffset;
+          currentX = this.recomputeGlyphXs(glyphs, gapBefore);
         }
         // Re-check if character now fits after compression
-        if (currentX + charWidth > effectiveWidth) {
+        if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON) {
           // WPS hanging punctuation (app-ready-common isHangPunc, line 14608):
           // Allow certain punctuation to extend past the right margin.
           // Controlled by papx.overflowPunct (default: true = allow hanging).
           if (useOverflowPunct && DEFAULT_HANG_PUNC.has(char)) {
             // Include this char but break after it
-            glyphs.push({
+            pushGlyph({
               position: pos, char: displayChar,
               x: currentX, width: charWidth,
               font, color: resolved.color,
@@ -783,9 +797,7 @@ export class LineBreaker {
               charBorderSize: resolved.borderSize || undefined,
               verticalShift: resolved.position ? -(resolved.position / 15) : undefined,
               tabLeader: tabLeader || undefined,
-            });
-            origWidths.push(charWidth);
-            minWidths.push(charMinWidth);
+            }, charWidth, charMinWidth);
             currentX += charWidth;
             pos++;
             break;
@@ -794,6 +806,7 @@ export class LineBreaker {
             glyphs.length = lastBreakGlyphCount;
             origWidths.length = lastBreakGlyphCount;
             minWidths.length = lastBreakGlyphCount;
+            gapBefore.length = lastBreakGlyphCount;
             pos = lastBreakPos;
             break;
           }
@@ -802,7 +815,7 @@ export class LineBreaker {
         // Compression succeeded — fall through to normal glyph processing
       }
 
-      glyphs.push({
+      pushGlyph({
         position: pos, char: displayChar,
         x: currentX, width: charWidth,
         font, color: resolved.color,
@@ -839,9 +852,7 @@ export class LineBreaker {
         rubyFontFamily: resolved.rubyData?.rubyFontFamily,
         rubyFontSizePx: resolved.rubyData?.rubyFontSizePx,
         rubyAlignment: resolved.rubyData?.alignment,
-      });
-      origWidths.push(charWidth);
-      minWidths.push(charMinWidth);
+      }, charWidth, charMinWidth);
       currentX += charWidth;
       pos++;
 
@@ -880,15 +891,13 @@ export class LineBreaker {
       }
       const w = this.measurer.measureChar(char, font);
       const metrics = this.resolveFontMetrics(font, { charCode: char.charCodeAt(0) });
-      glyphs.push({
+      pushGlyph({
         position: pos, char,
         x: 0, width: w,
         font, color: resolved.color,
         scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
         scriptScale,
-      });
-      origWidths.push(w);
-      minWidths.push(w);
+      }, w, w);
       maxAscent = metrics.ascent;
       maxDescent = metrics.descent;
       maxMeasureAscent = metrics.measureAscent;

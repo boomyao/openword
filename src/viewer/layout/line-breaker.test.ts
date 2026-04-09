@@ -104,6 +104,29 @@ function createStubMeasurer(): FontMeasurer {
   };
 }
 
+function createWpsLikeMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === "，" || char === "：") return 20.530666666666697;
+      if (char === "*") return 9.088;
+      if (char === "0") return 11.648;
+      if (char === "1") return 10.368;
+      if (char === "2" || char === "4") return 10.453333333333331;
+      if (char === "3") return 10.453333333333331;
+      if (char === "5" || char === "8") return 10.069333333333333;
+      if (char === "6") return 10.154666666666666;
+      if (char === "9") return 10.176;
+      return 21.333333333333332;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 29.86666666666667,
+        descent: 7.466666666666667,
+      };
+    },
+  };
+}
+
 function createStubDocument(text: string): LayoutDocument {
   return {
     text,
@@ -162,4 +185,34 @@ test("breakLine uses punctuation minWidth compression before dropping the last d
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲甲：12501");
   expect(result.nextPos).toBe(9);
+});
+
+test("breakLine keeps glyph x positions monotonic after multiple punctuation compressions", () => {
+  const text = "经营者：白莉，女，汉族，****年**月**日出生，住贵州省****，联系电话：138********。\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 561.6666666666666, 0, 0, false, DEFAULT_PAPX);
+  const xs = result.line.glyphs.map((glyph) => glyph.x);
+
+  expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+  for (let i = 1; i < xs.length; i++) {
+    expect(xs[i]!).toBeGreaterThanOrEqual(xs[i - 1]!);
+  }
+});
+
+test("breakLine tolerates float rounding when compression makes the next digit fit exactly", () => {
+  const text = "原告一：凯里市御景生活超市，统一社会信用代码：92522601\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createWpsLikeMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    alignMode: 3,
+    autoSpaceDE: true,
+    autoSpaceDn: true,
+    wordWrap: true,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 561.6666666666666, 0, 0, false, papx);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("原告一：凯里市御景生活超市，统一社会信用代码：92522601");
+  expect(result.nextPos).toBe(32);
 });
