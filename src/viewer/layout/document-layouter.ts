@@ -13,6 +13,7 @@ import type { FontMeasurer, LayoutBorder, LayoutFloatingImage, LayoutFloatingSha
 import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
+import { substitutePageFieldGlyphs } from "./page-field";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid } from "./line-spacing";
 import { createNumberingState, resolveNumbering, type NumberingState } from "./numbering-resolver";
 import { getTableRowAt, lookAheadForTable, scanTable, layoutTableRow, renderRowBorders, getTableLeft, getHeaderRowIndices } from "./table-layouter";
@@ -985,21 +986,13 @@ export class DocumentLayouter {
 
     // Substitute PAGE field result glyphs with actual page number
     if (pageFieldResultPos >= 0 && pageFieldResultEnd > pageFieldResultPos) {
-      const pageStr = String(pageNumber);
-      for (const line of lines) {
-        for (const glyph of line.glyphs) {
-          if (glyph.position >= pageFieldResultPos && glyph.position < pageFieldResultEnd) {
-            // Replace the character with the actual page digit
-            const digitIdx = glyph.position - pageFieldResultPos;
-            if (digitIdx < pageStr.length) {
-              glyph.char = pageStr[digitIdx]!;
-            } else {
-              glyph.char = ""; // hide extra chars
-              glyph.width = 0;
-            }
-          }
-        }
-      }
+      substitutePageFieldGlyphs(
+        lines,
+        pageFieldResultPos,
+        pageFieldResultEnd,
+        String(pageNumber),
+        this.measurer,
+      );
     }
 
     return lines;

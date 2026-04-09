@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { LineBreaker } from "./line-breaker";
+import { computeRenderGlyphGeometry } from "../line-md";
 
 import type { LayoutDocument } from "../document/layout-document";
 import type { PropertyResolver, ResolvedChpx, ResolvedPapx } from "../document/property-resolver";
@@ -215,4 +216,26 @@ test("breakLine tolerates float rounding when compression makes the next digit f
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("原告一：凯里市御景生活超市，统一社会信用代码：92522601");
   expect(result.nextPos).toBe(32);
+});
+
+test("breakLine keeps WPS line-start punctuation as compressed advance plus render offset", () => {
+  const text = "（甲\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    topLinePunct: true,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, true, papx);
+  const firstGlyph = result.line.glyphs[0]!;
+  const secondGlyph = result.line.glyphs[1]!;
+  const renderGlyphs = computeRenderGlyphGeometry(result.line);
+
+  expect(firstGlyph.width).toBeCloseTo(10.666666666666666, 6);
+  expect(firstGlyph.renderWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(secondGlyph.x).toBeCloseTo(firstGlyph.width, 6);
+  expect(result.line.lineMdInfo?.dxList).toEqual([{ idx: 0, dx: -10.666666666666666 }]);
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([{ idx: 0, dOffset: -10.666666666666666 }]);
+  expect(renderGlyphs[0]!.x).toBeCloseTo(-10.666666666666666, 6);
+  expect(renderGlyphs[1]!.x).toBeCloseTo(0, 6);
 });

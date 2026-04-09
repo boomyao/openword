@@ -10,6 +10,7 @@
  */
 
 import type { LayoutLine } from "../types";
+import { addLineDx } from "../line-md";
 
 export function applyAlignment(line: LayoutLine): void {
   if (line.glyphs.length === 0) return;
@@ -96,21 +97,17 @@ function justifyLine(line: LayoutLine, extraSpace: number): void {
   if (gapCount === 0) return;
 
   const addPerGap = extraSpace / gapCount;
-  let accumulatedAdd = 0;
 
   for (let i = 0; i < glyphs.length; i++) {
     const g = glyphs[i]!;
-    g.x += accumulatedAdd;
-
     if (g.char === " " || g.char === "\t") {
-      accumulatedAdd += addPerGap;
-      g.width += addPerGap;
+      addLineDx(line, i, addPerGap);
     } else if (isCJK(g.char.charCodeAt(0)) && i < glyphs.length - 1) {
-      accumulatedAdd += addPerGap;
+      addLineDx(line, i, addPerGap);
     } else if (i < glyphs.length - 1) {
       const next = glyphs[i + 1]!;
       if (isCJK(next.char.charCodeAt(0))) {
-        accumulatedAdd += addPerGap;
+        addLineDx(line, i, addPerGap);
       }
     }
   }
@@ -131,7 +128,7 @@ function distributeLine(line: LayoutLine, extraSpace: number): void {
   if (line.glyphs.length <= 1) return;
 
   const addPerChar = extraSpace / (line.glyphs.length - 1);
-  for (let i = 0; i < line.glyphs.length; i++) {
-    line.glyphs[i]!.x += addPerChar * i;
+  for (let i = 0; i < line.glyphs.length - 1; i++) {
+    addLineDx(line, i, addPerChar);
   }
 }

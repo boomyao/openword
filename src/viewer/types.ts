@@ -75,7 +75,10 @@ export interface LayoutGlyph {
   position: number;         // document position in text stream
   char: string;
   x: number;                // x offset within line (CSS px, from content left)
-  width: number;            // character width (CSS px)
+  width: number;            // layout advance width (CSS px)
+  renderWidth?: number;     // actual rendered glyph width (CSS px)
+  lineHeaderWidth?: number; // WPS line-start occupancy width
+  lineTailWidth?: number;   // WPS line-end occupancy width
   font: ResolvedFont;
   color: string;            // CSS color string
   underline?: boolean;
@@ -129,6 +132,21 @@ export interface LayoutBorder {
   widthPx: number;  // CSS px
   color: string;
   spacePx: number;  // space from content edge (CSS px)
+}
+
+export interface LayoutLineDx {
+  idx: number;
+  dx: number;
+}
+
+export interface LayoutLineOffset {
+  idx: number;
+  dOffset: number;
+}
+
+export interface LayoutLineMdInfo {
+  dxList: LayoutLineDx[];
+  dOffsetList: LayoutLineOffset[];
 }
 
 export interface LayoutLine {
@@ -189,6 +207,8 @@ export interface LayoutLine {
    *  Used in auto line spacing: height = maxCharHeight + baseHeight * (spacing/240 - 1).
    *  When undefined or equal to naturalHeight, the simplified formula applies. */
   baseHeight?: number;
+  /** WPS line metadata adjustments applied during compression/adjustify. */
+  lineMdInfo?: LayoutLineMdInfo;
 }
 
 /**

@@ -6,6 +6,8 @@
  */
 
 import type { LayoutLine } from "../types";
+import type { RenderGlyphGeometry } from "../line-md";
+import { computeRenderGlyphGeometry } from "../line-md";
 import { isCJKChar } from "./svg-utils";
 
 export interface TextRun {
@@ -67,11 +69,16 @@ function isFangSongFont(family: string): boolean {
  * Batch consecutive glyphs with the same font/color into text runs.
  * WPS batches when font-family, font-size, font-style, font-weight, fill all match.
  */
-export function batchGlyphs(line: LayoutLine): TextRun[] {
+export function batchGlyphs(
+  line: LayoutLine,
+  renderGlyphs: RenderGlyphGeometry[] = computeRenderGlyphGeometry(line),
+): TextRun[] {
   const runs: TextRun[] = [];
   let current: TextRun | null = null;
 
-  for (const glyph of line.glyphs) {
+  for (let idx = 0; idx < line.glyphs.length; idx++) {
+    const glyph = line.glyphs[idx]!;
+    const renderGlyph = renderGlyphs[idx]!;
     if (glyph.char === "\t" || (glyph.char === " " && current === null)) continue;
     if (glyph.char === "\x01") continue;
     // Skip Two-Lines-In-One zone glyphs (rendered separately)
@@ -84,7 +91,7 @@ export function batchGlyphs(line: LayoutLine): TextRun[] {
     const fontFamily = glyph.font.family;
 
     // All positions are already in CSS pixels
-    const xPx = line.rect.left + glyph.x;
+    const xPx = renderGlyph.x;
     let yPx = line.rect.top + line.baseline;
     const measureAscent = line.measureAscent ?? line.ascent;
     const measureDescent = line.measureDescent ?? line.descent;
@@ -146,7 +153,7 @@ export function batchGlyphs(line: LayoutLine): TextRun[] {
       current.chars.push(glyph.char);
       current.xPositions.push(xPx);
       current.yPositions.push(yPx);
-      current.widths.push(glyph.width);
+      current.widths.push(renderGlyph.width);
     } else {
       current = {
         fontFamily,
@@ -157,7 +164,7 @@ export function batchGlyphs(line: LayoutLine): TextRun[] {
         chars: [glyph.char],
         xPositions: [xPx],
         yPositions: [yPx],
-        widths: [glyph.width],
+        widths: [renderGlyph.width],
         underline: !!glyph.underline,
         underlineType,
         underlineColor,

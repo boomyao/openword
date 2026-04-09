@@ -10,6 +10,7 @@
  */
 
 import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutWatermark } from "../types";
+import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
 import { SVG_NS, XLINK_NS, calcBoldStrokeWidth, escapeXml, fixFontFamilyName } from "./svg-utils";
 import { batchGlyphs, getRunExtent } from "./svg-text-run";
@@ -286,26 +287,30 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
   }
 
   if (line.glyphs.length === 0) return;
+  const renderGlyphs = computeRenderGlyphGeometry(line);
 
   // Render inline objects (images) first
-  for (const glyph of line.glyphs) {
+  for (let idx = 0; idx < line.glyphs.length; idx++) {
+    const glyph = line.glyphs[idx]!;
+    const renderGlyph = renderGlyphs[idx]!;
     if (glyph.isInlineObject && glyph.imageDataUrl && glyph.objectWidth && glyph.objectHeight) {
       // WPS processEmbedDrawing: bottom alignment → image top = baseline - height
       // WPS he.render / addImageNode: Math.round() for image positions
-      const imgX = Math.round(line.rect.left + glyph.x);
+      const imgX = Math.round(renderGlyph.x);
       const imgY = Math.round(line.rect.top + line.baseline - glyph.objectHeight);
       parts.push(`<image x="${imgX}" y="${imgY}" width="${Math.round(glyph.objectWidth)}" height="${Math.round(glyph.objectHeight)}" href="${escapeXml(glyph.imageDataUrl)}" preserveAspectRatio="none"/>`);
     }
   }
 
   // Render tab leaders (dots/dashes filling tab space)
-  for (const glyph of line.glyphs) {
+  for (let idx = 0; idx < line.glyphs.length; idx++) {
+    const glyph = line.glyphs[idx]!;
     if (glyph.char === "\t" && glyph.tabLeader && glyph.tabLeader > 0) {
-      renderTabLeaderToString(parts, line, glyph);
+      renderTabLeaderToString(parts, line, glyph, renderGlyphs[idx]!);
     }
   }
 
-  const runs = batchGlyphs(line);
+  const runs = batchGlyphs(line, renderGlyphs);
 
   for (const run of runs) {
     // Character shading background (rPr w:shd, rendered before highlight)
@@ -596,7 +601,12 @@ function renderCombineZoneToString(
  *
  * Leader types: 0=none, 1=dot, 2=hyphen, 3=underscore, 4/5=middleDot
  */
-function renderTabLeaderToString(parts: string[], line: LayoutLine, glyph: import("../types").LayoutGlyph): void {
+function renderTabLeaderToString(
+  parts: string[],
+  line: LayoutLine,
+  glyph: import("../types").LayoutGlyph,
+  renderGlyph: { x: number; width: number },
+): void {
   const leadType = glyph.tabLeader!;
 
   // Get leader character (module 37e5)
@@ -609,8 +619,8 @@ function renderTabLeaderToString(parts: string[], line: LayoutLine, glyph: impor
     default: return;
   }
 
-  const tabX = line.rect.left + glyph.x;
-  const tabWidth = glyph.width;
+  const tabX = renderGlyph.x;
+  const tabWidth = renderGlyph.width;
   const yPx = line.rect.top + line.baseline;
   const fontSize = glyph.font.sizePx;
 

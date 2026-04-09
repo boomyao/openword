@@ -9,6 +9,7 @@ import type { LayoutDocument } from "../document/layout-document";
 import type { PropertyResolver } from "../document/property-resolver";
 import type { CombineZone, DetailedFontMetrics, FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont, RubyAnnotation } from "../types";
 import { twipsToPixels } from "../types";
+import { addLineDxToInfo, addLineOffsetToInfo, createLineMdInfo } from "../line-md";
 import bidiFactory from "bidi-js";
 
 // Initialize bidi-js singleton (factory returns reusable instance)
@@ -260,6 +261,23 @@ export class LineBreaker {
     return x;
   }
 
+  private syncLeadingPunctuationAdjustment(
+    glyphs: LayoutGlyph[],
+    papx: import("../document/property-resolver").ResolvedPapx,
+    lineMdInfo: import("../types").LayoutLineMdInfo,
+  ): void {
+    lineMdInfo.dxList = [];
+    lineMdInfo.dOffsetList = [];
+    if (!papx.topLinePunct || glyphs.length === 0) return;
+    const firstGlyph = glyphs[0]!;
+    const renderWidth = firstGlyph.renderWidth;
+    if (!renderWidth || !HEAD_COMPRESS_PUNC.has(firstGlyph.char)) return;
+    const delta = firstGlyph.width - renderWidth;
+    if (Math.abs(delta) < LINE_FIT_EPSILON) return;
+    addLineDxToInfo(lineMdInfo, 0, delta);
+    addLineOffsetToInfo(lineMdInfo, 0, delta);
+  }
+
   /**
    * Break one line of text.
    * All parameters and return values in CSS px.
@@ -281,6 +299,7 @@ export class LineBreaker {
     const origWidths: number[] = [];
     const minWidths: number[] = [];
     const gapBefore: number[] = [];
+    const lineMdInfo = createLineMdInfo();
 
     // Convert indentation from twips to CSS px
     // WPS updateRectByIndent (line 1046): bidi swaps left↔right indent
@@ -389,6 +408,7 @@ export class LineBreaker {
           alignment: papx.alignMode, beforeSpace: 0, afterSpace: 0,
           firstLineIndentPx: firstLineIndent,
           baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
+          lineMdInfo,
         };
         return { line: pbLine, nextPos: pos, isParaEnd: false, isPageBreak: true };
       }
@@ -531,6 +551,9 @@ export class LineBreaker {
       // Measure character (measurer returns CSS px)
       let charWidth: number;
       let charMinWidth: number;
+      let charRenderWidth: number | undefined;
+      let charLineHeaderWidth: number | undefined;
+      let charLineTailWidth: number | undefined;
       let tabLeader: number | undefined;
       let tabStopType: number | undefined;
       let tabStopX: number | undefined;
@@ -588,12 +611,18 @@ export class LineBreaker {
           charWidth = tabTargetX - currentX;
         }
         charMinWidth = charWidth;
+        charLineHeaderWidth = charWidth;
+        charLineTailWidth = charWidth;
       } else {
         charWidth = this.measurer.measureChar(displayChar, font);
         charMinWidth = charWidth;
+        charLineHeaderWidth = charWidth;
+        charLineTailWidth = charWidth;
         if (char === SPACE) {
           charWidth = font.sizePx * 0.5;
           charMinWidth = charWidth;
+          charLineHeaderWidth = charWidth;
+          charLineTailWidth = charWidth;
         }
         // WPS measurement order (app-ready-common line 29043):
         // charScaleMeasurer runs BEFORE charSpacingMeasurer.
@@ -618,6 +647,8 @@ export class LineBreaker {
           const gridWidth = isCJKGridChar ? gridCharWidthPx : gridCharWidthPx * 0.5;
           charWidth += gridWidth;
           charMinWidth += gridWidth;
+          charLineHeaderWidth = charWidth;
+          charLineTailWidth = charWidth;
         }
         // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
         // Head compress: first char on line, if topline_punct enabled
@@ -626,14 +657,14 @@ export class LineBreaker {
           charMinWidth = Math.min(charMinWidth, font.sizePx * 0.5);
         }
         if (glyphs.length === 0 && papx.topLinePunct && HEAD_COMPRESS_PUNC.has(char)) {
-          charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
-          // Renderer does not carry lineHeaderWidth yet, so keep the existing
-          // half-width visual proxy while the compression floor stays explicit.
-          charWidth = charWidth * 0.5;
+          charRenderWidth = charWidth;
+          charLineHeaderWidth = charWidth * 0.5;
+          charWidth = charLineHeaderWidth;
           charMinWidth = Math.min(charMinWidth, charWidth);
         }
         if (TAIL_COMPRESS_PUNC.has(char)) {
-          charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
+          charLineTailWidth = Math.min(charLineTailWidth ?? charWidth, charWidth * 0.5);
+          charMinWidth = Math.min(charMinWidth, charLineTailWidth);
         }
         // Adjacent punctuation kerning (WPS adjPuncMeasurer kerning path):
         // When two CJK punctuation chars are adjacent (e.g., ）（ or 。「), the second
@@ -644,10 +675,12 @@ export class LineBreaker {
           const isPrevPunc = HEAD_COMPRESS_PUNC.has(prevChar) || TAIL_COMPRESS_PUNC.has(prevChar);
           if (isPrevPunc && HEAD_COMPRESS_PUNC.has(char)) {
             // Head punc preceded by punc → compress current to half-width
+            charRenderWidth = charRenderWidth ?? charWidth;
             charWidth = charWidth * 0.5;
             charMinWidth = charWidth;
           } else if (isPrevPunc && TAIL_COMPRESS_PUNC.has(char)) {
             // Tail punc preceded by punc → compress current to half-width
+            charRenderWidth = charRenderWidth ?? charWidth;
             charWidth = charWidth * 0.5;
             charMinWidth = charWidth;
           }
@@ -696,6 +729,15 @@ export class LineBreaker {
       // WPS (line 2892): RTL disables space overflow (isRTL → s=false).
       const isSpaceOrTab = char === SPACE || char === TAB;
       const canSpaceExceed = isSpaceOrTab && !isRTL;
+      const canUseLineTailWidth = !isSpaceOrTab
+        && charLineTailWidth !== undefined
+        && charLineTailWidth < charWidth
+        && currentX + charLineTailWidth <= effectiveWidth + LINE_FIT_EPSILON;
+
+      if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON && canUseLineTailWidth) {
+        charRenderWidth = charRenderWidth ?? charWidth;
+        charWidth = charLineTailWidth!;
+      }
 
       // Check if character fits
       if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0 && !canSpaceExceed) {
@@ -751,6 +793,9 @@ export class LineBreaker {
             }
 
             if (save > 0) {
+              if (g.char !== SPACE && g.char !== TAB && g.renderWidth === undefined) {
+                g.renderWidth = g.width;
+              }
               g.width = Math.max(minWidths[gi]!, g.width - save);
             }
           }
@@ -766,6 +811,9 @@ export class LineBreaker {
             pushGlyph({
               position: pos, char: displayChar,
               x: currentX, width: charWidth,
+              renderWidth: charRenderWidth,
+              lineHeaderWidth: charLineHeaderWidth,
+              lineTailWidth: charLineTailWidth,
               font, color: resolved.color,
               underline: resolved.underline,
               underlineType: resolved.underlineType,
@@ -818,6 +866,9 @@ export class LineBreaker {
       pushGlyph({
         position: pos, char: displayChar,
         x: currentX, width: charWidth,
+        renderWidth: charRenderWidth,
+        lineHeaderWidth: charLineHeaderWidth,
+        lineTailWidth: charLineTailWidth,
         font, color: resolved.color,
         underline: resolved.underline,
         underlineType: resolved.underlineType,
@@ -951,6 +1002,7 @@ export class LineBreaker {
     if (glyphs.length > 0) {
       this.applyBidiReorder(glyphs, isRTL);
     }
+    this.syncLeadingPunctuationAdjustment(glyphs, papx, lineMdInfo);
 
     const lineHeight = maxAscent + maxDescent;
 
@@ -978,6 +1030,7 @@ export class LineBreaker {
       rubyAnnotations,
       isRTL: isRTL || undefined,
       baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
+      lineMdInfo,
     };
 
     return { line, nextPos: pos, isParaEnd, isPageBreak: false };
