@@ -45,7 +45,8 @@ const PAPX_DEFAULTS = {
   alignMode: 0,           // left
   paraMarginBefore: 0,
   paraMarginAfter: 0,
-  lineSpacing: undefined as WpsPapxPropBag["lineSpacing"],
+  // WPS getLineSpacing() defaults missing paragraph spacing to auto single-space.
+  lineSpacing: { rule: "auto", value: 240 } as WpsPapxPropBag["lineSpacing"],
   leftIndentAbs: 0,
   rightIndentAbs: 0,
   firstLineIndentAbs: 0,
@@ -57,6 +58,7 @@ const PAPX_DEFAULTS = {
   pageBreakBefore: false,
   contextualSpacing: false,
   widowControl: true,
+  snapToGrid: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -148,6 +150,7 @@ export interface ResolvedPapx {
   paraMarginBeforeAuto: boolean;
   paraMarginAfterAuto: boolean;
   lineSpacing: WpsPapxPropBag["lineSpacing"];
+  snapToGrid: boolean;
   leftIndent: number;     // twips (resolved from abs + chars)
   rightIndent: number;
   firstLineIndent: number;
@@ -369,6 +372,7 @@ export class PropertyResolver {
       paraMarginBeforeAuto: this.resolveVal(direct.paraMarginBeforeAuto, stylePapx.paraMarginBeforeAuto, false),
       paraMarginAfterAuto: this.resolveVal(direct.paraMarginAfterAuto, stylePapx.paraMarginAfterAuto, false),
       lineSpacing: direct.lineSpacing ?? stylePapx.lineSpacing ?? PAPX_DEFAULTS.lineSpacing,
+      snapToGrid: this.resolveVal(direct.snapToGrid, stylePapx.snapToGrid, PAPX_DEFAULTS.snapToGrid),
       leftIndent: this.resolveIndentLR(
         direct.leftIndentAbs, stylePapx.leftIndentAbs,
         direct.leftIndentChars, stylePapx.leftIndentChars,

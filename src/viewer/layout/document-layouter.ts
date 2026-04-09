@@ -189,7 +189,8 @@ export class DocumentLayouter {
     let currentY = 0;
     let currentCol = 0;       // current column index (0-based) for multi-column layout
     let prevPapx: ResolvedPapx | null = null;
-    let prevAfterSpace = 0;   // WPS: tracks previous para's after-space for merge logic
+    let prevAfterSpace = 0;   // WPS: tracks previous para's effective after-space for merge logic
+    let prevRawAfterSpace = 0; // WPS originParaSpace.afterSpace before contextual collapsing
     let isFirstLineInPara = true;
     // Drop cap state: when a drop cap paragraph is encountered, store its layout
     // info so subsequent paragraph lines can wrap around it.
@@ -259,6 +260,7 @@ export class DocumentLayouter {
               currentY = 0;
               prevPapx = null;
               prevAfterSpace = 0;
+              prevRawAfterSpace = 0;
             } else {
               pages.push(page);
               const nextSI = this.doc.getSectionIndex(pos);
@@ -271,6 +273,7 @@ export class DocumentLayouter {
               currentCol = 0;
               prevPapx = null;
               prevAfterSpace = 0;
+              prevRawAfterSpace = 0;
             }
           };
 
@@ -356,6 +359,7 @@ export class DocumentLayouter {
           isFirstLineInPara = true;
           prevPapx = null;
           prevAfterSpace = 0;
+          prevRawAfterSpace = 0;
           continue;
         }
       }
@@ -413,7 +417,16 @@ export class DocumentLayouter {
             dcX += w;
           }
 
-          const spaceBefore = this.calcSpaceBefore(papx, prevPapx, prevAfterSpace, true, currentY === 0, geo.gridHeightTw);
+          const spaceBefore = this.calcSpaceBefore(
+            papx,
+            prevPapx,
+            prevAfterSpace,
+            prevRawAfterSpace,
+            true,
+            currentY === 0,
+            geo.gridHeightTw,
+            geo.gridSnapMode,
+          );
           const dcLeft = dc.position === 2 ? geo.marginLeft - dcWidthPx - dcGapPx : geo.marginLeft;
 
           const dcLine: LayoutLine = {
@@ -445,6 +458,7 @@ export class DocumentLayouter {
           isFirstLineInPara = true;
           prevPapx = papx;
           prevAfterSpace = 0;
+          prevRawAfterSpace = 0;
           // Don't add currentY for drop cap — the next para overlaps it
           continue;
         }
@@ -458,11 +472,21 @@ export class DocumentLayouter {
         currentCol = 0;
         prevPapx = null;
         prevAfterSpace = 0;
+        prevRawAfterSpace = 0;
         activeDropCap = null;
       }
 
       // Paragraph spacing before (in CSS px) — WPS merge logic
-      const spaceBefore = this.calcSpaceBefore(papx, prevPapx, prevAfterSpace, isFirstLineInPara, currentY === 0, geo.gridHeightTw);
+      const spaceBefore = this.calcSpaceBefore(
+        papx,
+        prevPapx,
+        prevAfterSpace,
+        prevRawAfterSpace,
+        isFirstLineInPara,
+        currentY === 0,
+        geo.gridHeightTw,
+        geo.gridSnapMode,
+      );
 
       // Multi-column: compute column-specific offsets
       const colContentWidth = geo.columnCount > 1 ? geo.columnWidthPx : geo.contentWidth;
@@ -584,11 +608,10 @@ export class DocumentLayouter {
 
       // WPS getPageBottomAdjHeight (app-ready-common line 79665):
       // For exact spacing: use full line height for overflow check.
-      // For auto/atLeast spacing: use text content height (baseline + descent from top),
-      //   allowing extra auto-spacing to hang below page margin.
+      // For auto/atLeast spacing: use adjHeight = baseline + textHeight - ascent.
       const overflowHeight = (papx.lineSpacing?.rule === "exact")
         ? targetHeight
-        : Math.min(targetHeight, naturalHeight);
+        : line.baseline + naturalHeight - line.ascent;
 
       // Check if line fits on current page
       if (currentY + spaceBefore + overflowHeight > geo.contentHeight && page.lines.length > 0) {
@@ -636,6 +659,7 @@ export class DocumentLayouter {
           currentY = 0;
           prevPapx = null;
           prevAfterSpace = 0;
+          prevRawAfterSpace = 0;
           activeDropCap = null;
         } else {
           pages.push(page);
@@ -651,6 +675,7 @@ export class DocumentLayouter {
           currentCol = 0;
           prevPapx = null;
           prevAfterSpace = 0;
+          prevRawAfterSpace = 0;
           activeDropCap = null;
         }
 
@@ -725,6 +750,7 @@ export class DocumentLayouter {
         currentCol = 0;
         prevPapx = null;
         prevAfterSpace = 0;
+        prevRawAfterSpace = 0;
         activeDropCap = null;
         // Don't update isFirstLineInPara — we're still in the same paragraph
         pos = result.nextPos;
@@ -739,16 +765,27 @@ export class DocumentLayouter {
           nextPapx = this.resolver.resolvePapx(result.nextPos);
         }
 
-        const afterSpacePx = this.calcSpaceAfter(papx, nextPapx, geo.gridHeightTw);
+        const rawAfterSpacePx = this.calcRawSpaceAfter(papx, geo.gridHeightTw, geo.gridSnapMode);
+        const afterSpacePx = this.calcSpaceAfter(
+          papx,
+          nextPapx,
+          geo.gridHeightTw,
+          geo.gridSnapMode,
+          rawAfterSpacePx,
+        );
         line.afterSpace = afterSpacePx;
         currentY += afterSpacePx;
         prevPapx = papx;
         prevAfterSpace = afterSpacePx;
+        prevRawAfterSpace = rawAfterSpacePx;
         isFirstLineInPara = true;
 
-        // Check for section break at paragraph end
-        if (result.nextPos < mainEnd) {
-          const nextSectionIndex = this.doc.getSectionIndex(result.nextPos);
+        // Check for section break at paragraph end. The text stream stores section
+        // boundaries as a standalone \f marker, so skip boundary markers before
+        // querying the next paragraph's section.
+        const nextContentPos = this.skipBoundaryMarkers(result.nextPos, mainEnd);
+        if (nextContentPos < mainEnd) {
+          const nextSectionIndex = this.doc.getSectionIndex(nextContentPos);
           if (nextSectionIndex !== sectionIndex) {
             const nextGeo = this.doc.getSectionGeometry(nextSectionIndex);
             // Continuous section break: content flows on same page without page break
@@ -763,6 +800,7 @@ export class DocumentLayouter {
               currentCol = 0;
               prevPapx = null;
               prevAfterSpace = 0;
+              prevRawAfterSpace = 0;
             } else {
               pages.push(page);
               sectionIndex = nextSectionIndex;
@@ -782,6 +820,7 @@ export class DocumentLayouter {
               currentCol = 0;
               prevPapx = null;
               prevAfterSpace = 0;
+              prevRawAfterSpace = 0;
             }
           }
         }
@@ -823,6 +862,15 @@ export class DocumentLayouter {
     this.layoutColumnSeparators(pages);
 
     return pages;
+  }
+
+  private skipBoundaryMarkers(pos: number, endPos: number): number {
+    while (pos < endPos) {
+      const char = this.doc.text[pos];
+      if (char !== "\x0C" && char !== "\b") break;
+      pos += 1;
+    }
+    return pos;
   }
 
   /**
@@ -1159,32 +1207,24 @@ export class DocumentLayouter {
    *    - auto: isMerge ? AUTO_DEFAULT(280tw) : actual value
    *    - abs: twips→px
    * 2. Contextual spacing: if same basestyle, zero out beforeSpace
-   * 3. onLineBegin merge: beforeSpace = max(0, beforeSpace - prevAfterSpace)
+   * 3. onLineBegin merge:
+   *    - if current before <= previous raw after, collapse to zero
+   *    - otherwise subtract the previous effective after-space
    */
   private calcSpaceBefore(
     papx: ResolvedPapx,
     prevPapx: ResolvedPapx | null,
     prevAfterSpace: number,
+    prevRawAfterSpace: number,
     isFirstLineInPara: boolean,
     isPageTop: boolean,
     gridHeightTw: number = 0,
+    gridSnapMode: number = 0,
   ): number {
     if (!isFirstLineInPara) return 0;
     if (isPageTop) return 0;
 
-    // Step 1: _initParaSpacing — compute raw beforeSpace (CSS px)
-    // WPS (line 3557): lineunit takes priority over absolute
-    let beforeSpace: number;
-    if (papx.paraMarginBeforeAuto) {
-      // WPS: auto + merge → AUTO_DEFUALT_SPACING; auto + no merge → actual value
-      beforeSpace = twipsToPixels(AUTO_DEFAULT_SPACING_TW);
-    } else if (papx.paraLineUnitMarginBefore) {
-      // WPS (line 3546): lineunit → value * gridHeight / 100 (twips)
-      const gh = gridHeightTw > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
-      beforeSpace = twipsToPixels(papx.paraLineUnitMarginBefore * gh / 100);
-    } else {
-      beforeSpace = twipsToPixels(papx.paraMarginBefore);
-    }
+    let beforeSpace = this.calcRawSpaceBefore(papx, gridHeightTw, gridSnapMode);
 
     // Step 2: Contextual spacing — zero out if same basestyle
     // WPS (line 3450): contextual_spacing && _isObjectValueEqual(s.basestyle, r.basestyle)
@@ -1194,17 +1234,47 @@ export class DocumentLayouter {
       beforeSpace = 0;
     }
 
-    // Step 3: Merge spacing (default on) — subtract previous after-space
-    // WPS (line 3500): beforeSpace > prevAfterSpace → before_space = beforeSpace - prevAfterSpace
+    // Step 3: Merge spacing (default on) — WPS compares against both the previous
+    // paragraph's origin after-space and its effective after-space after contextual
+    // collapsing. This avoids reintroducing space when the previous paragraph's
+    // after-space was zeroed later in onLineEnd.
     if (prevPapx) {
-      if (beforeSpace > prevAfterSpace) {
-        beforeSpace = beforeSpace - prevAfterSpace;
-      } else {
-        beforeSpace = 0;
-      }
+      if (beforeSpace <= prevRawAfterSpace) return 0;
+      if (beforeSpace > prevAfterSpace) return beforeSpace - prevAfterSpace;
+      return 0;
     }
 
     return beforeSpace;
+  }
+
+  private calcRawSpaceBefore(
+    papx: ResolvedPapx,
+    gridHeightTw: number = 0,
+    gridSnapMode: number = 0,
+  ): number {
+    if (papx.paraMarginBeforeAuto) {
+      return twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+    }
+    if (papx.paraLineUnitMarginBefore) {
+      const gh = gridHeightTw > 0 && gridSnapMode > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
+      return twipsToPixels(papx.paraLineUnitMarginBefore * gh / 100);
+    }
+    return twipsToPixels(papx.paraMarginBefore);
+  }
+
+  private calcRawSpaceAfter(
+    papx: ResolvedPapx,
+    gridHeightTw: number = 0,
+    gridSnapMode: number = 0,
+  ): number {
+    if (papx.paraMarginAfterAuto) {
+      return twipsToPixels(AUTO_DEFAULT_SPACING_TW);
+    }
+    if (papx.paraLineUnitMarginAfter) {
+      const gh = gridHeightTw > 0 && gridSnapMode > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
+      return twipsToPixels(papx.paraLineUnitMarginAfter * gh / 100);
+    }
+    return twipsToPixels(papx.paraMarginAfter);
   }
 
   /**
@@ -1219,18 +1289,10 @@ export class DocumentLayouter {
     papx: ResolvedPapx,
     nextPapx: ResolvedPapx | null,
     gridHeightTw: number = 0,
+    gridSnapMode: number = 0,
+    rawAfterSpace: number = this.calcRawSpaceAfter(papx, gridHeightTw, gridSnapMode),
   ): number {
-    let afterSpace: number;
-    if (papx.paraMarginAfterAuto) {
-      afterSpace = twipsToPixels(AUTO_DEFAULT_SPACING_TW);
-    } else if (papx.paraLineUnitMarginAfter) {
-      // WPS (line 3548): lineunit → value * gridHeight / 100 (twips)
-      const gh = gridHeightTw > 0 ? gridHeightTw : DEFAULT_GRID_HEIGHT_TW;
-      afterSpace = twipsToPixels(papx.paraLineUnitMarginAfter * gh / 100);
-    } else {
-      afterSpace = twipsToPixels(papx.paraMarginAfter);
-    }
-
+    let afterSpace = rawAfterSpace;
     // Contextual spacing: zero out if same basestyle with next para
     // WPS (line 3519): contextual_spacing && _isObjectValueEqual(s.prop.basestyle, r.prop.basestyle)
     if (nextPapx && papx.contextualSpacing &&
@@ -1807,7 +1869,7 @@ export class DocumentLayouter {
     geo: GeoPx,
   ): LineVerticalBands {
     const naturalHeight = line.ascent + line.descent;
-    const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0;
+    const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid;
     let targetHeight = resolveLineHeight(
       papx.lineSpacing,
       naturalHeight,

@@ -21,6 +21,11 @@
 import type { WpsLineSpacing } from "../../ooxml/wps/types";
 import { twipsToPixels } from "../types";
 
+const DEFAULT_LINE_SPACING: WpsLineSpacing = {
+  rule: "auto",
+  value: 240,
+};
+
 /** WPS baseline alignment modes (Typo_ca* constants). */
 export const enum BaselineAlign {
   Top = 0,
@@ -48,17 +53,15 @@ export function resolveLineHeight(
   gridHeightTw?: number,
   baseHeight?: number,
 ): number {
-  if (!spacing) {
-    return naturalHeight * 1.15;
-  }
+  const effectiveSpacing = spacing?.value !== undefined ? spacing : DEFAULT_LINE_SPACING;
 
-  switch (spacing.rule) {
+  switch (effectiveSpacing.rule) {
     case "auto": {
       // WPS grid-aligned auto spacing (line 79637):
       // If grid enabled and gridHeight > 0: height = gridHeightPx * (value / 240)
       if (gridHeightTw && gridHeightTw > 0) {
         const gridHeightPx = twipsToPixels(gridHeightTw);
-        return gridHeightPx * (spacing.value / 240);
+        return gridHeightPx * (effectiveSpacing.value / 240);
       }
       // WPS formula (app-ready-common line 79637):
       //   240 (single): height = maxCharHeight
@@ -66,21 +69,21 @@ export function resolveLineHeight(
       // When baseHeight is provided and differs from naturalHeight (line has inline images),
       // the extra spacing is applied only to text height, not image height.
       if (baseHeight !== undefined && baseHeight < naturalHeight) {
-        if (spacing.value === 240) return naturalHeight;
-        return naturalHeight + baseHeight * (spacing.value / 240 - 1);
+        if (effectiveSpacing.value === 240) return naturalHeight;
+        return naturalHeight + baseHeight * (effectiveSpacing.value / 240 - 1);
       }
-      const multiplier = spacing.value / 240;
+      const multiplier = effectiveSpacing.value / 240;
       return naturalHeight * multiplier;
     }
     case "exact": {
-      return twipsToPixels(spacing.value);
+      return twipsToPixels(effectiveSpacing.value);
     }
     case "atLeast": {
-      const minHeightPx = twipsToPixels(spacing.value);
+      const minHeightPx = twipsToPixels(effectiveSpacing.value);
       return Math.max(naturalHeight, minHeightPx);
     }
     default:
-      return naturalHeight * 1.15;
+      return naturalHeight;
   }
 }
 
@@ -125,15 +128,9 @@ export function getBaselineAlign(
   textAlign: number = 0,
 ): BaselineAlign {
   const vam = resolveVertAlignMode(textAlign);
+  const effectiveSpacing = spacing?.value !== undefined ? spacing : DEFAULT_LINE_SPACING;
 
-  if (!spacing) {
-    // No spacing defined — WPS sets initial align then getChannelAlignByVertAlign overrides to Fixed
-    return vam === "middle" ? BaselineAlign.FixedMiddle
-      : vam === "top" ? BaselineAlign.FixedTop
-      : BaselineAlign.FixedBottom;
-  }
-
-  switch (spacing.rule) {
+  switch (effectiveSpacing.rule) {
     case "auto":
       // WPS Web mode: always Middle (line 79637: window.APP.isWebMode() override)
       return BaselineAlign.Middle;
@@ -149,7 +146,9 @@ export function getBaselineAlign(
       return BaselineAlign.MinBottom;
 
     default:
-      return BaselineAlign.Middle;
+      return vam === "middle" ? BaselineAlign.FixedMiddle
+        : vam === "top" ? BaselineAlign.FixedTop
+        : BaselineAlign.FixedBottom;
   }
 }
 
