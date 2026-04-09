@@ -35,6 +35,10 @@ const REVISION_COLORS = [
   "#C38D00", "#BD006C", "#1800CC", "#A0B200", "#D20002",
 ];
 
+function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean {
+  return run.chars.some((char) => char === " ");
+}
+
 function getRevisionColor(author: string | null): string {
   if (!author) return "#fc0d1b";
   let hash = 0;
@@ -351,6 +355,7 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     const yStr = run.yPositions.map(y => y.toFixed(2) + " ").join("");
     attrs.push(`x="${xStr}"`);
     attrs.push(`y="${yStr}"`);
+    if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
 
     // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
     const horzScale = run.characterScale !== undefined ? run.characterScale / 100 : 1;
@@ -668,6 +673,7 @@ function buildTextAttrs(run: import("./svg-text-run").TextRun, xStr: string, ySt
   attrs.push(`fill="${fillColor}"`);
   attrs.push(`x="${xStr}"`);
   attrs.push(`y="${yStr}"`);
+  if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
   return attrs.join(" ");
 }
 

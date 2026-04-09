@@ -79,7 +79,7 @@ export function batchGlyphs(
   for (let idx = 0; idx < line.glyphs.length; idx++) {
     const glyph = line.glyphs[idx]!;
     const renderGlyph = renderGlyphs[idx]!;
-    if (glyph.char === "\t" || (glyph.char === " " && current === null)) continue;
+    if (glyph.char === "\t" || (glyph.char === " " && current === null && runs.length === 0)) continue;
     if (glyph.char === "\x01") continue;
     // Skip Two-Lines-In-One zone glyphs (rendered separately)
     if (glyph.combineZoneId) continue;

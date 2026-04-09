@@ -261,21 +261,28 @@ export class LineBreaker {
     return x;
   }
 
-  private syncLeadingPunctuationAdjustment(
+  private syncPunctuationDisplayOffsets(
     glyphs: LayoutGlyph[],
     papx: import("../document/property-resolver").ResolvedPapx,
     lineMdInfo: import("../types").LayoutLineMdInfo,
   ): void {
     lineMdInfo.dxList = [];
     lineMdInfo.dOffsetList = [];
-    if (!papx.topLinePunct || glyphs.length === 0) return;
-    const firstGlyph = glyphs[0]!;
-    const renderWidth = firstGlyph.renderWidth;
-    if (!renderWidth || !HEAD_COMPRESS_PUNC.has(firstGlyph.char)) return;
-    const delta = firstGlyph.width - renderWidth;
-    if (Math.abs(delta) < LINE_FIT_EPSILON) return;
-    addLineDxToInfo(lineMdInfo, 0, delta);
-    addLineOffsetToInfo(lineMdInfo, 0, delta);
+
+    for (let idx = 0; idx < glyphs.length; idx += 1) {
+      const glyph = glyphs[idx]!;
+      const renderWidth = glyph.renderWidth;
+      if (!renderWidth || !HEAD_COMPRESS_PUNC.has(glyph.char)) continue;
+
+      const delta = glyph.width - renderWidth;
+      if (Math.abs(delta) < LINE_FIT_EPSILON) continue;
+
+      if (idx === 0) {
+        if (!papx.topLinePunct) continue;
+        addLineDxToInfo(lineMdInfo, idx, delta);
+      }
+      addLineOffsetToInfo(lineMdInfo, idx, delta);
+    }
   }
 
   /**
@@ -1002,7 +1009,7 @@ export class LineBreaker {
     if (glyphs.length > 0) {
       this.applyBidiReorder(glyphs, isRTL);
     }
-    this.syncLeadingPunctuationAdjustment(glyphs, papx, lineMdInfo);
+    this.syncPunctuationDisplayOffsets(glyphs, papx, lineMdInfo);
 
     const lineHeight = maxAscent + maxDescent;
 

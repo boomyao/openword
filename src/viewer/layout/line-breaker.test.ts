@@ -239,3 +239,21 @@ test("breakLine keeps WPS line-start punctuation as compressed advance plus rend
   expect(renderGlyphs[0]!.x).toBeCloseTo(-10.666666666666666, 6);
   expect(renderGlyphs[1]!.x).toBeCloseTo(0, 6);
 });
+
+test("breakLine applies render offset to internally compressed head punctuation", () => {
+  const text = "： （1\r".replace(" ", "");
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const renderGlyphs = computeRenderGlyphGeometry(result.line);
+  const openParen = result.line.glyphs[1]!;
+  const digit = result.line.glyphs[2]!;
+
+  expect(openParen.char).toBe("（");
+  expect(openParen.width).toBeCloseTo(10.666666666666666, 6);
+  expect(openParen.renderWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(result.line.lineMdInfo?.dxList).toEqual([]);
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([{ idx: 1, dOffset: -10.666666666666666 }]);
+  expect(renderGlyphs[1]!.x + renderGlyphs[1]!.width).toBeCloseTo(renderGlyphs[2]!.x, 6);
+  expect(digit.x).toBeCloseTo(openParen.x + openParen.width, 6);
+});
