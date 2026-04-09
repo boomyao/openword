@@ -1350,9 +1350,8 @@ export function renderRowBorders(
     if (!isFirstCol && ci > 0) {
       const prevCell = row.cells[ci - 1]!;
       const prevRb = resolveCellBorder(prevCell.tcPr.borderRight, table.tblPr.borderInsideV);
-      drawLb = resolveSharedBorder(lb, prevRb);
-      // Only draw if this cell's border won (or tie)
-      if (drawLb !== lb && drawLb !== null) drawLb = null; // prev cell already drew its winning border
+      const winner = resolveSharedBorder(prevRb, lb);
+      drawLb = winner === lb ? lb : null;
     }
     // For right border of non-last cell, compare with next cell's left border
     let drawRb = rb;
@@ -1602,17 +1601,17 @@ const TBL_DRAW_MASK: boolean[][] = [
   [true, false, false, false, false],  // 4
   [true, false, false, false, false],  // 5
   [true, false, false, false, false],  // 6
-  [true, false, true, false, false],   // 7  triple/double
-  [true, false, true, false, true],    // 8  thinThickSmallGap
-  [true, false, true, false, false],   // 9  thickThinSmallGap
-  [true, false, true, false, false],   // 10 thinThickThinSmallGap
-  [true, false, true, false, true],    // 11 thinThickMediumGap
-  [true, false, true, false, false],   // 12 thickThinMediumGap
-  [true, false, true, false, false],   // 13 thinThickThinMediumGap
-  [true, false, true, false, true],    // 14 thinThickLargeGap
-  [true, false, true, false, false],   // 15 thickThinLargeGap
-  [true, false, true, false, false],   // 16 thinThickThinLargeGap
-  [true, false, true, false, true],    // 17
+  [true, false, true, false, false],   // 7  double
+  [true, false, true, false, true],    // 8  triple
+  [true, false, true, false, false],   // 9  small-gap pair
+  [true, false, true, false, false],   // 10 small-gap pair
+  [true, false, true, false, true],    // 11 thinThickThinSmallGap
+  [true, false, true, false, false],   // 12 medium-gap pair
+  [true, false, true, false, false],   // 13 medium-gap pair
+  [true, false, true, false, true],    // 14 thinThickThinMediumGap
+  [true, false, true, false, false],   // 15 large-gap pair
+  [true, false, true, false, false],   // 16 large-gap pair
+  [true, false, true, false, true],    // 17 thinThickThinLargeGap
   [true, false, false, false, false],  // 18
   [true, false, false, false, false],  // 19
   [true, false, false, false, false],  // 20
@@ -1628,14 +1627,14 @@ function tblSubWidths(style: number, w: number): number[] {
   switch (style) {
     case 7: return [w, w, w, 0, 0];           // double
     case 8: return [w, w, w, w, w];           // triple
-    case 9: return [w, 1, 1, 0, 0];           // thickThinSmallGap
-    case 10: return [1, 1, w, 0, 0];          // thinThickSmallGap
+    case 9: return [w, 1, 1, 0, 0];           // WPS st.u
+    case 10: return [1, 1, w, 0, 0];          // WPS st.r
     case 11: return [1, 1, w, 1, 1];          // thinThickThinSmallGap
-    case 12: return [w, w / 2, w / 2, 0, 0];  // thickThinMediumGap
-    case 13: return [w / 2, w / 2, w, 0, 0];  // thinThickMediumGap
+    case 12: return [w, w / 2, w / 2, 0, 0];  // WPS st.t
+    case 13: return [w / 2, w / 2, w, 0, 0];  // WPS st.q
     case 14: return [w / 2, w / 2, w, w / 2, w / 2]; // thinThickThinMediumGap
-    case 15: return [2, w, 1, 0, 0];          // thickThinLargeGap (WPS: 2px-gap-1px)
-    case 16: return [1, w, 2, 0, 0];          // thinThickLargeGap (WPS: 1px-gap-2px)
+    case 15: return [2, w, 1, 0, 0];          // WPS st.s
+    case 16: return [1, w, 2, 0, 0];          // WPS st.p
     case 17: return [1, w, 2, w, 1];          // thinThickThinLargeGap
     case 21: case 22: { const g = w >= 4 ? 2 : 1; return [g, w, g, 0, 0]; }
     default: return [w, 0, 0, 0, 0];

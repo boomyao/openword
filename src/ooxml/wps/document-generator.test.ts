@@ -110,3 +110,41 @@ test("convertDocumentIRToWps preserves non-equal section column definitions", ()
     ],
   });
 });
+
+test("convertDocumentIRToWps keeps WPS highlight colors and section page border enums aligned with the reverse chunks", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "1",
+        type: "character",
+        name: "Accent",
+        runProperties: {
+          highlight: "lightGray",
+        },
+      },
+    ],
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+          pageBorders: {
+            top: { type: "thinThickSmallGap", size: 8, color: "112233", space: 0 },
+            bottom: { type: "thickThinSmallGap", size: 8, color: "445566", space: 0 },
+          },
+        },
+        blocks: [],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const style = wpsOutput.document.styleSheet.find((entry) => entry.id === 1);
+  const pageBorder = wpsOutput.document.rangeClasses.section[0]?.props.pageBorder;
+
+  expect(style?.props?.chpx?.highlightColor).toBe("#c0c0c0");
+  expect(pageBorder?.top?.style).toBe(9);
+  expect(pageBorder?.bottom?.style).toBe(10);
+});

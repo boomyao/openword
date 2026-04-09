@@ -183,9 +183,9 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
   if (raw["highlight"] && raw["highlight"] !== "none") {
     const hlMap: Record<string, string> = {
       yellow: "#ffff00", green: "#00ff00", cyan: "#00ffff", magenta: "#ff00ff",
-      blue: "#0000ff", red: "#ff0000", darkBlue: "#00008b", darkCyan: "#008b8b",
-      darkGreen: "#006400", darkMagenta: "#8b008b", darkRed: "#8b0000",
-      darkYellow: "#8b8b00", darkGray: "#a9a9a9", lightGray: "#d3d3d3",
+      blue: "#0000ff", red: "#ff0000", darkBlue: "#000080", darkCyan: "#008080",
+      darkGreen: "#008000", darkMagenta: "#800080", darkRed: "#800000",
+      darkYellow: "#808000", darkGray: "#808080", lightGray: "#c0c0c0",
       black: "#000000", white: "#ffffff",
     };
     chpx.highlightColor = hlMap[raw["highlight"]] ?? raw["highlight"];
@@ -267,10 +267,10 @@ function convertNumberFormatCode(format: string | undefined): number {
 const PAGE_BORDER_STYLE_MAP: Record<string, number> = {
   single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
   dotDotDash: 6, double: 7, triple: 8,
-  thickThinSmallGap: 9, thinThickSmallGap: 10,
-  thinThickThinSmallGap: 11, thickThinMediumGap: 12,
-  thinThickMediumGap: 13, thinThickThinMediumGap: 14,
-  thickThinLargeGap: 15, thinThickLargeGap: 16,
+  thinThickSmallGap: 9, thickThinSmallGap: 10,
+  thinThickThinSmallGap: 11, thinThickMediumGap: 12,
+  thickThinMediumGap: 13, thinThickThinMediumGap: 14,
+  thinThickLargeGap: 15, thickThinLargeGap: 16,
   thinThickThinLargeGap: 17, wave: 18, doubleWave: 19,
   dashSmallGap: 20, dashDotStroked: 21,
   threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,

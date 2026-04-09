@@ -17,16 +17,46 @@ const HIGHLIGHT_COLORS: Record<string, string> = {
   magenta: "#ff00ff",
   blue: "#0000ff",
   red: "#ff0000",
-  darkBlue: "#00008b",
-  darkCyan: "#008b8b",
-  darkGreen: "#006400",
-  darkMagenta: "#8b008b",
-  darkRed: "#8b0000",
-  darkYellow: "#8b8b00",
-  darkGray: "#a9a9a9",
-  lightGray: "#d3d3d3",
+  darkBlue: "#000080",
+  darkCyan: "#008080",
+  darkGreen: "#008000",
+  darkMagenta: "#800080",
+  darkRed: "#800000",
+  darkYellow: "#808000",
+  darkGray: "#808080",
+  lightGray: "#c0c0c0",
   black: "#000000",
   white: "#ffffff",
+};
+
+const BORDER_STYLE_MAP: Record<string, number> = {
+  none: 0,
+  nil: 0,
+  single: 1,
+  thick: 1,
+  dotted: 3,
+  dashed: 4,
+  dotDash: 5,
+  dotDotDash: 6,
+  double: 7,
+  triple: 8,
+  thinThickSmallGap: 9,
+  thickThinSmallGap: 10,
+  thinThickThinSmallGap: 11,
+  thinThickMediumGap: 12,
+  thickThinMediumGap: 13,
+  thinThickThinMediumGap: 14,
+  thinThickLargeGap: 15,
+  thickThinLargeGap: 16,
+  thinThickThinLargeGap: 17,
+  wave: 18,
+  doubleWave: 19,
+  dashSmallGap: 20,
+  dashDotStroked: 21,
+  threeDEmboss: 22,
+  threeDEngrave: 23,
+  outset: 24,
+  inset: 24,
 };
 
 // OOXML underline val → UnderlineType enum (matches text-stream-assembler utMap & svg-decorations switch)
@@ -340,7 +370,11 @@ export function readChpxFromRPr(
         const bdrVal = readStringAttribute(child, "val");
         if (bdrColor) { bag.borderColor = bdrColor; hasAny = true; }
         if (bdrSz !== undefined) { bag.borderSize = bdrSz; hasAny = true; }
-        if (bdrVal) { bag.border = bdrVal; hasAny = true; }
+        if (bdrVal) {
+          bag.border = bdrVal;
+          bag.borderType = BORDER_STYLE_MAP[bdrVal] ?? 1;
+          hasAny = true;
+        }
         break;
       }
 

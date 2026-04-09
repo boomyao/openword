@@ -7,10 +7,10 @@
  * WPS 968d module style IDs (verified from WPS UI: pc.d51969ce line 93940-93953):
  * 0=none, 1=single/thick, 3=dotted, 4=dashed, 5=dotDash,
  * 6=dotDotDash, 7=double, 8=triple,
- * 9=thickThinSmallGap, 10=thinThickSmallGap,
- * 11=thinThickThinSmallGap, 12=thickThinMediumGap,
- * 13=thinThickMediumGap, 14=thinThickThinMediumGap,
- * 15=thickThinLargeGap, 16=thinThickLargeGap,
+ * 9=thinThickSmallGap, 10=thickThinSmallGap,
+ * 11=thinThickThinSmallGap, 12=thinThickMediumGap,
+ * 13=thickThinMediumGap, 14=thinThickThinMediumGap,
+ * 15=thinThickLargeGap, 16=thickThinLargeGap,
  * 17=thinThickThinLargeGap, 18=wave, 19=doubleWave,
  * 20=dashSmallGap, 21=dashDotStroked, 22=threeDEmboss,
  * 23=threeDEngrave, 24=outset/inset
@@ -119,23 +119,23 @@ const SUB_COUNT = [0, 1, 1, 1, 1, 1, 1, 3, 5, 3, 3, 5, 3, 3, 5, 3, 3, 5, 1, 1, 1
 /** Which sub-positions are drawn (WPS tn[][] array). */
 const DRAW_MASK: boolean[][] = [
   [true, false, false, false, false],  // 0  none
-  [true, false, false, false, false],  // 1  single
-  [true, false, false, false, false],  // 2  thick
-  [true, false, false, false, false],  // 3  double
-  [true, false, false, false, false],  // 4  dotted
-  [true, false, false, false, false],  // 5  dashed
-  [true, false, false, false, false],  // 6  dotDash
-  [true, false, true, false, false],   // 7  triple
-  [true, false, true, false, true],    // 8  thinThickSmallGap
-  [true, false, true, false, false],   // 9  thickThinSmallGap
-  [true, false, true, false, false],   // 10 thinThickThinSmallGap
-  [true, false, true, false, true],    // 11 thinThickMediumGap
-  [true, false, true, false, false],   // 12 thickThinMediumGap
-  [true, false, true, false, false],   // 13 thinThickThinMediumGap
-  [true, false, true, false, true],    // 14 thinThickLargeGap
-  [true, false, true, false, false],   // 15 thickThinLargeGap
-  [true, false, true, false, false],   // 16 thinThickThinLargeGap
-  [true, false, true, false, true],    // 17 (unused)
+  [true, false, false, false, false],  // 1  single-line
+  [true, false, false, false, false],  // 2  single-line
+  [true, false, false, false, false],  // 3  single-line
+  [true, false, false, false, false],  // 4  single-line
+  [true, false, false, false, false],  // 5  single-line
+  [true, false, false, false, false],  // 6  single-line
+  [true, false, true, false, false],   // 7  double
+  [true, false, true, false, true],    // 8  triple
+  [true, false, true, false, false],   // 9  small-gap pair
+  [true, false, true, false, false],   // 10 small-gap pair
+  [true, false, true, false, true],    // 11 thinThickThinSmallGap
+  [true, false, true, false, false],   // 12 medium-gap pair
+  [true, false, true, false, false],   // 13 medium-gap pair
+  [true, false, true, false, true],    // 14 thinThickThinMediumGap
+  [true, false, true, false, false],   // 15 large-gap pair
+  [true, false, true, false, false],   // 16 large-gap pair
+  [true, false, true, false, true],    // 17 thinThickThinLargeGap
   [true, false, false, false, false],  // 18 wave
   [true, false, false, false, false],  // 19 doubleWave
   [true, false, false, false, false],  // 20 dashSmallGap
@@ -193,23 +193,23 @@ function computeSubWidths(style: number, w: number): number[] {
     case 8: // triple: line-gap-line-gap-line (WPS st.y)
       return [w, w, w, w, w];
 
-    case 9: // thickThinSmallGap (WPS st.u): thick-1px_gap-1px_thin
+    case 9: // WPS st.u
       return [w, 1, 1, 0, 0];
-    case 10: // thinThickSmallGap (WPS st.r): 1px_thin-1px_gap-thick
+    case 10: // WPS st.r
       return [1, 1, w, 0, 0];
     case 11: // thinThickThinSmallGap (WPS st.x): 1px-1px-thick-1px-1px
       return [1, 1, w, 1, 1];
 
-    case 12: // thickThinMediumGap (WPS st.t): thick-gap(w/2)-thin(w/2)
+    case 12: // WPS st.t
       return [w, w / 2, w / 2, 0, 0];
-    case 13: // thinThickMediumGap (WPS st.q): thin(w/2)-gap(w/2)-thick
+    case 13: // WPS st.q
       return [w / 2, w / 2, w, 0, 0];
     case 14: // thinThickThinMediumGap (WPS st.w)
       return [w / 2, w / 2, w, w / 2, w / 2];
 
-    case 15: // thickThinLargeGap (WPS st.s): 2px-gap(w)-1px
+    case 15: // WPS st.s
       return [2, w, 1, 0, 0];
-    case 16: // thinThickLargeGap (WPS st.p): 1px-gap(w)-2px
+    case 16: // WPS st.p
       return [1, w, 2, 0, 0];
     case 17: // thinThickThinLargeGap (WPS st.v): 1px-gap(w)-2px-gap(w)-1px
       return [1, w, 2, w, 1];

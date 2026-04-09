@@ -228,6 +228,57 @@ test("convertDocumentIRToWps preserves field instruction text for PAGE switch fo
   expect(field?.instruction).toBe("PAGE \\* roman \\* MERGEFORMAT");
 });
 
+test("convertDocumentIRToWps maps run highlights and paragraph borders to the WPS palette and enum order", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "ABC",
+            runs: [
+              { kind: "run", text: "A", properties: { highlight: "darkBlue", borderType: "thinThickSmallGap", borderSize: 8 } },
+              { kind: "run", text: "B", properties: { highlight: "darkGray" } },
+              { kind: "run", text: "C", properties: { highlight: "lightGray" } },
+            ],
+            properties: {
+              borderTop: { type: "thickThinSmallGap", size: 8, color: "ff0000", space: 0 },
+              borderBottom: { type: "thinThickMediumGap", size: 8, color: "00ff00", space: 0 },
+            },
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const highlightByPos = new Map(
+    wpsOutput.textContent.chpxRuns
+      .filter((run) => run.pos < 3 && run.len === 1)
+      .map((run) => [run.pos, run.prop.highlightColor]),
+  );
+  const runBorder = wpsOutput.textContent.chpxRuns.find((run) => run.pos === 0 && run.len === 1)?.prop.borderType;
+  const papx = wpsOutput.textContent.papxRuns[0]?.prop;
+
+  expect(highlightByPos.get(0)).toBe("#000080");
+  expect(highlightByPos.get(1)).toBe("#808080");
+  expect(highlightByPos.get(2)).toBe("#c0c0c0");
+  expect(runBorder).toBe(9);
+  expect(papx?.borderTop?.type).toBe(10);
+  expect(papx?.borderBottom?.type).toBe(12);
+});
+
 test("convertDocumentIRToWps recursively flattens nested group shapes and preserves textbox metadata", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

@@ -39,7 +39,24 @@ test("renderHorizontalBorder renders double borders as two parallel strokes", ()
   expect(svg).not.toContain("stroke-dasharray");
 });
 
-test("renderHorizontalBorder renders thinThickSmallGap with separate thin and thick strokes", () => {
+test("renderHorizontalBorder renders style 9 with the WPS thick-first small-gap pair", () => {
+  const svg = renderBorder({
+    style: 9,
+    widthPx: 4,
+    color: "#336699",
+    spacePx: 0,
+  });
+
+  const thickIndex = svg.indexOf('stroke-width="4.00"');
+  const thinIndex = svg.indexOf('stroke-width="1.00"');
+
+  expect(countOccurrences(svg, "<line ")).toBe(2);
+  expect(thickIndex).toBeGreaterThanOrEqual(0);
+  expect(thinIndex).toBeGreaterThanOrEqual(0);
+  expect(thickIndex).toBeLessThan(thinIndex);
+});
+
+test("renderHorizontalBorder renders style 10 with the WPS thin-first small-gap pair", () => {
   const svg = renderBorder({
     style: 10,
     widthPx: 4,
@@ -47,9 +64,13 @@ test("renderHorizontalBorder renders thinThickSmallGap with separate thin and th
     spacePx: 0,
   });
 
+  const thinIndex = svg.indexOf('stroke-width="1.00"');
+  const thickIndex = svg.indexOf('stroke-width="4.00"');
+
   expect(countOccurrences(svg, "<line ")).toBe(2);
-  expect(svg).toContain('stroke-width="1.00"');
-  expect(svg).toContain('stroke-width="4.00"');
+  expect(thinIndex).toBeGreaterThanOrEqual(0);
+  expect(thickIndex).toBeGreaterThanOrEqual(0);
+  expect(thinIndex).toBeLessThan(thickIndex);
 });
 
 test("renderHorizontalBorder renders doubleWave as two wave paths", () => {

@@ -935,3 +935,58 @@ test("renderRowBorders emits cell shading and lets explicit cell borders beat ta
   expect(result.borders.some((border) => border.includes('stroke="#ff0000"'))).toBe(true);
   expect(result.borders.some((border) => border.includes('stroke="#00ff00"'))).toBe(false);
 });
+
+test("renderRowBorders uses the WPS equal-width color tiebreak for shared vertical borders", () => {
+  const table: Table = {
+    tblPr: {},
+    rows: [
+      {
+        topPx: 0,
+        heightPx: 20,
+        trPr: {},
+        cells: [
+          {
+            startPos: 0,
+            endPos: 2,
+            widthPx: 50,
+            colIndex: 0,
+            gridSpan: 1,
+            rowSpan: 1,
+            isMergeContinue: false,
+            lines: [],
+            contentHeight: 0,
+            tcPr: {
+              borderRight: { type: 1, size: 8, color: "#00ff00", space: 0 },
+            },
+          },
+          {
+            startPos: 2,
+            endPos: 4,
+            widthPx: 50,
+            colIndex: 1,
+            gridSpan: 1,
+            rowSpan: 1,
+            isMergeContinue: false,
+            lines: [],
+            contentHeight: 0,
+            tcPr: {
+              borderLeft: { type: 1, size: 8, color: "#ff0000", space: 0 },
+            },
+          },
+        ],
+      },
+    ],
+    startPos: 0,
+    endPos: 4,
+    totalWidthPx: 100,
+    leftOffsetPx: 0,
+    columnWidthsPx: [50, 50],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, true);
+  const sharedEdgeBorders = result.borders.filter((border) => border.includes('x1="50.00"') && border.includes('x2="50.00"'));
+
+  expect(sharedEdgeBorders).toHaveLength(1);
+  expect(sharedEdgeBorders[0]).toContain('stroke="#00ff00"');
+  expect(sharedEdgeBorders[0]).not.toContain('stroke="#ff0000"');
+});
