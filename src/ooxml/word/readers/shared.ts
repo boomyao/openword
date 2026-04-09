@@ -19,6 +19,7 @@ import type {
   ShapeFillIR,
   ShapeOutlineIR,
   ShapeShadowIR,
+  SrcRectIR,
   TabStopIR,
   TableCellIR,
   TableCellPropertiesIR,
@@ -69,6 +70,18 @@ function shouldPreserveUnsupportedNodes(context: PartReaderContext): boolean {
 function readOptionalOnOff(parent: XmlNode, childName: string): boolean | undefined {
   const child = findChild(parent, childName);
   return child ? readOnOffAttribute(child) : undefined;
+}
+
+function readSrcRect(node: XmlNode | undefined): SrcRectIR | undefined {
+  if (!node) return undefined;
+  const l = readIntegerAttribute(node, "l");
+  const t = readIntegerAttribute(node, "t");
+  const r = readIntegerAttribute(node, "r");
+  const b = readIntegerAttribute(node, "b");
+  if (l === undefined && t === undefined && r === undefined && b === undefined) {
+    return undefined;
+  }
+  return { l: l ?? undefined, t: t ?? undefined, r: r ?? undefined, b: b ?? undefined };
 }
 
 // ---------------------------------------------------------------------------
@@ -503,7 +516,8 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
       bottom: readBorder("bottom"),
       left: readBorder("left"),
       right: readBorder("right"),
-      offsetFrom: offsetFromStr === "text" ? 1 : 0,
+      // WPS defaults page borders to measure from text when offsetFrom is omitted.
+      offsetFrom: offsetFromStr === "page" ? 0 : 1,
       display: displayStr === "firstPage" ? 1 : displayStr === "notFirstPage" ? 2 : 0,
     };
   }
@@ -1048,7 +1062,23 @@ function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: Pa
     if (rIns !== undefined) tbProps.paddingRightEmu = rIns;
     if (bIns !== undefined) tbProps.paddingBottomEmu = bIns;
     tbProps.verticalAlign = readStringAttribute(bodyPrNode, "anchor");
+    const autoFitNode = childElements(bodyPrNode).find((child) =>
+      child.localName === "spAutoFit" ||
+      child.localName === "noAutofit" ||
+      child.localName === "normAutofit");
+    if (autoFitNode && (
+      autoFitNode.localName === "spAutoFit" ||
+      autoFitNode.localName === "noAutofit" ||
+      autoFitNode.localName === "normAutofit"
+    )) {
+      tbProps.autoFit = autoFitNode.localName;
+    }
     target.textboxBodyProperties = tbProps;
+  }
+  const blipFillNode = findDescendants(wspNode, "blipFill")[0];
+  const cropRect = readSrcRect(findChild(blipFillNode, "srcRect") ?? findDescendants(blipFillNode, "srcRect")[0]);
+  if (cropRect) {
+    target.cropRect = cropRect;
   }
   const spPrNode = findDescendants(wspNode, "spPr")[0];
   if (spPrNode) {
@@ -1145,6 +1175,9 @@ function readGroupShape(wgpNode: XmlNode, target: DrawingIR, context: PartReader
       const childDraw: DrawingIR = { type: "anchor" };
       const blip = findDescendants(childNode, "blip")[0];
       if (blip) childDraw.relationshipId = readStringAttribute(blip, "embed");
+      childDraw.cropRect = readSrcRect(
+        findDescendants(childNode, "srcRect")[0],
+      );
       // pic:spPr for position/size
       const spPrNode = findDescendants(childNode, "spPr")[0];
       if (spPrNode) {
@@ -1250,7 +1283,6 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
         const anchorEl = findDescendants(child, "anchor")[0];
         const container = inlineEl ?? anchorEl;
         const docProperties = findDescendants(child, "docPr")[0];
-        const blip = findDescendants(child, "blip")[0];
         const extent = container ? findDescendants(container, "extent")[0] : undefined;
         const wrapNode = anchorEl
           ? childElements(anchorEl).find((el) =>
@@ -1265,7 +1297,6 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           type: anchorEl ? "anchor" : "inline",
           description: readStringAttribute(docProperties, "descr"),
           name: readStringAttribute(docProperties, "name"),
-          relationshipId: readStringAttribute(blip, "embed"),
           extentCx: readIntegerAttribute(extent, "cx"),
           extentCy: readIntegerAttribute(extent, "cy"),
           wrapType: normalizeDrawingWrapType(wrapNode?.localName),
@@ -1295,6 +1326,22 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           readGroupShape(wgpNode, drawingIR, context);
         } else if (wspNode) {
           readWspShapeProperties(wspNode, drawingIR, context);
+          const blip = findDescendants(wspNode, "blip")[0];
+          if (blip) {
+            drawingIR.relationshipId = readStringAttribute(blip, "embed");
+          }
+        } else {
+          const picNode = findDescendants(searchRoot, "pic")[0];
+          if (picNode) {
+            const blip = findDescendants(picNode, "blip")[0];
+            if (blip) {
+              drawingIR.relationshipId = readStringAttribute(blip, "embed");
+            }
+            const cropRect = readSrcRect(findDescendants(picNode, "srcRect")[0]);
+            if (cropRect) {
+              drawingIR.cropRect = cropRect;
+            }
+          }
         }
         // behindDoc attribute on anchor
         if (anchorEl) {

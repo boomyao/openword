@@ -108,6 +108,7 @@ export interface WpsChpxPropBag {
     rubyText: string;
     rubyFontFamily?: string;
     rubyFontSizePx?: number;     // CSS px (hps / 2 * 4/3)
+    raisePx?: number;            // CSS px (hpsRaise / 2 * 4/3)
     alignment?: number;           // 0=left, 1=center, 2=right, 3=distributed
     baseTextLen: number;          // length of base text this ruby covers
   };
@@ -522,6 +523,8 @@ export interface WpsShapeData {
   bottomPadding?: number;
   /** Textbox body vertical alignment (from wps:bodyPr anchor): "t" | "ctr" | "b". */
   textboxVerticalAlign?: string;
+  /** Textbox body auto-fit mode (from bodyPr spAutoFit/noAutofit/normAutofit). */
+  textboxAutoFit?: "spAutoFit" | "noAutofit" | "normAutofit";
   /** Whether this shape contains a textbox. */
   hasTextbox?: boolean;
   /** Text range for textbox body. */

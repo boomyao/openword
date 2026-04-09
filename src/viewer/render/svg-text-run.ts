@@ -156,6 +156,7 @@ export function batchGlyphs(
         current.highlightColor === highlightColor &&
         current.characterScale === characterScale &&
         current.emphasisType === (glyph.emphasisType ?? 0) &&
+        current.eastAsiaLanguage === glyph.eastAsiaLanguage &&
         current.shadow === !!glyph.shadow &&
         current.outLine === !!glyph.outLine &&
         current.emboss === !!glyph.emboss &&

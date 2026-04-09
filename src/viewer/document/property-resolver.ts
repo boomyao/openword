@@ -128,6 +128,7 @@ export interface ResolvedChpx {
     rubyText: string;
     rubyFontFamily?: string;
     rubyFontSizePx?: number;
+    raisePx?: number;
     alignment?: number;        // 0=left, 1=center, 2=right, 3=distributed
     baseTextLen: number;
   };

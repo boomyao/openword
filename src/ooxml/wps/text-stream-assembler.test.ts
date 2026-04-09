@@ -316,6 +316,122 @@ test("convertDocumentIRToWps recursively flattens nested group shapes and preser
   expect(nestedLeaf?.shapeData?.textRange).toEqual({ pos: expect.any(Number), len: 2, refId: expect.any(Number) });
 });
 
+test("convertDocumentIRToWps carries ruby raise and base span metadata into chpx", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "漢",
+            runs: [
+              {
+                kind: "run",
+                text: "漢",
+                ruby: {
+                  rubyText: "かん",
+                  baseText: "漢",
+                  rubyFontFamily: "MS Mincho",
+                  rubyFontSizeHps: 12,
+                  hpsRaise: 18,
+                  alignment: "distributeLetter",
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const rubyData = wpsOutput.textContent.chpxRuns.find((run) => run.prop.rubyData)?.prop.rubyData;
+
+  expect(rubyData).toEqual({
+    rubyText: "かん",
+    rubyFontFamily: "MS Mincho",
+    rubyFontSizePx: 8,
+    raisePx: 12,
+    alignment: 3,
+    baseTextLen: 1,
+  });
+});
+
+test("convertDocumentIRToWps preserves textbox auto-fit and image crop rectangles on anchors", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                drawing: {
+                  type: "anchor",
+                  extentCx: 914400,
+                  extentCy: 457200,
+                  imageDataUrl: "data:image/png;base64,AAAA",
+                  cropRect: { l: 10000, t: 5000, r: 15000, b: 20000 },
+                  textboxBlocks: [
+                    {
+                      kind: "paragraph",
+                      text: "A",
+                      runs: [{ kind: "run", text: "A" }],
+                      properties: {},
+                      bookmarks: [],
+                      bookmarkEndIds: [],
+                      commentIds: [],
+                      footnoteIds: [],
+                      endnoteIds: [],
+                    },
+                  ],
+                  textboxBodyProperties: {
+                    autoFit: "spAutoFit",
+                  },
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const anchor = wpsOutput.document.rangeClasses.anchor[0];
+
+  expect(anchor?.shapeData?.textboxAutoFit).toBe("spAutoFit");
+  expect(anchor?.shapeData?.cropRect).toEqual({ l: 10000, t: 5000, r: 15000, b: 20000 });
+  expect(anchor?.shapeData?.fill?.srcRect).toEqual({ l: 10000, t: 5000, r: 15000, b: 20000 });
+});
+
 test("convertDocumentIRToWps maps drawing alignment and anchor flags into WPS anchor data", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

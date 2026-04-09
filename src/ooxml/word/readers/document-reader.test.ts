@@ -175,6 +175,93 @@ test("readDocumentPart preserves w:sym metadata for symbol-font rendering", asyn
   });
 });
 
+test("readDocumentPart defaults page borders to measure from text when offsetFrom is omitted", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:r><w:t>Bordered</w:t></w:r>
+          <w:pPr>
+            <w:sectPr>
+              <w:pgBorders>
+                <w:top w:val="single" w:sz="8" w:space="24" w:color="000000"/>
+              </w:pgBorders>
+            </w:sectPr>
+          </w:pPr>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  expect(part.sections[0]?.properties.pageBorders).toMatchObject({
+    offsetFrom: 1,
+    top: { type: "single", size: 8, space: 24, color: "000000" },
+  });
+});
+
+test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:drawing>
+              <wp:inline>
+                <wp:extent cx="914400" cy="457200"/>
+                <a:graphic>
+                  <a:graphicData>
+                    <wps:wsp>
+                      <wps:bodyPr lIns="1000" tIns="2000" rIns="3000" bIns="4000">
+                        <a:spAutoFit/>
+                      </wps:bodyPr>
+                      <wps:spPr/>
+                      <a:blipFill>
+                        <a:blip r:embed="rId5"/>
+                        <a:srcRect l="10000" t="5000" r="15000" b="20000"/>
+                      </a:blipFill>
+                    </wps:wsp>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:inline>
+            </w:drawing>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    relationshipId: "rId5",
+    cropRect: { l: 10000, t: 5000, r: 15000, b: 20000 },
+    textboxBodyProperties: {
+      paddingLeftEmu: 1000,
+      paddingTopEmu: 2000,
+      paddingRightEmu: 3000,
+      paddingBottomEmu: 4000,
+      autoFit: "spAutoFit",
+    },
+  });
+});
+
 test("readDocumentPart preserves section-level docGrid and layout properties", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">

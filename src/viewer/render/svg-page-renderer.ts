@@ -544,13 +544,13 @@ function renderRubyAnnotationToString(
 ): void {
   const baseLeft = line.rect.left + ruby.x;
   const baseCenterX = baseLeft + ruby.baseWidth / 2;
-  // Ruby text is positioned above the baseline
-  // WPS: ruby_y = baseline - ascent (so it sits above the text)
-  const rubyY = line.rect.top + line.baseline - line.ascent - ruby.fontSizePx * 0.2;
+  const raisePx = ruby.raisePx ?? (line.ascent + ruby.fontSizePx * 0.2);
+  const rubyY = line.rect.top + line.baseline - raisePx;
 
   // Alignment
   let textAnchor: string;
   let rubyX: number;
+  let textLengthAttr = "";
   switch (ruby.alignment) {
     case 0: // left
       textAnchor = "start";
@@ -559,6 +559,11 @@ function renderRubyAnnotationToString(
     case 2: // right
       textAnchor = "end";
       rubyX = baseLeft + ruby.baseWidth;
+      break;
+    case 3: // distributed
+      textAnchor = "start";
+      rubyX = baseLeft;
+      textLengthAttr = ` textLength="${ruby.baseWidth.toFixed(2)}" lengthAdjust="spacing"`;
       break;
     case 1: // center (default)
     default:
@@ -569,7 +574,7 @@ function renderRubyAnnotationToString(
 
   parts.push(
     `<text font-family="${escapeXml(getRenderFontFamilyName(ruby.fontFamily))}" font-size="${toFixFontSize(ruby.fontSizePx)}" ` +
-    `fill="${ruby.color}" text-anchor="${textAnchor}" ` +
+    `fill="${ruby.color}" text-anchor="${textAnchor}"${textLengthAttr} ` +
     `x="${rubyX.toFixed(2)} " y="${rubyY.toFixed(2)} ">${escapeXml(ruby.text)}</text>`
   );
 }

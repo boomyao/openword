@@ -209,6 +209,44 @@ test("renderPageToString starts tab leaders at the tab origin", () => {
   expect(svg).toContain(">...</text>");
 });
 
+test("renderPageToString uses ruby raise and distributed spacing for phonetic guides", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 220, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 20, top: 10, width: 80, height: 28 },
+      baseline: 24,
+      ascent: 14,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "漢", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+      ],
+      rubyAnnotations: [{
+        text: "かん",
+        x: 14,
+        baseWidth: 28,
+        fontFamily: "MS Mincho",
+        fontSizePx: 8,
+        color: "#333333",
+        alignment: 3,
+        raisePx: 18,
+      }],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('text-anchor="start" textLength="28.00" lengthAdjust="spacing" x="34.00 " y="16.00 "');
+  expect(svg).toContain('>かん</text>');
+});
+
 test("renderPageToString skips invisible plain-space-only runs", () => {
   const svg = renderPageToString({
     pageIndex: 0,

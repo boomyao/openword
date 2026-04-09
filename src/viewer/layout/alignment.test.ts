@@ -107,3 +107,17 @@ test("justify leaves Latin-only runs untouched when no adjustify boundary exists
   expect(line.lineMdInfo?.dxList).toBeUndefined();
   expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 10, 20]);
 });
+
+test("applyAlignment swaps left and right alignment for RTL paragraphs", () => {
+  const rtlLeftAligned = createLine(0);
+  rtlLeftAligned.isRTL = true;
+  applyAlignment(rtlLeftAligned);
+
+  expect(rtlLeftAligned.glyphs.map((glyph) => glyph.x)).toEqual([10, 20, 30]);
+
+  const rtlRightAligned = createLine(2);
+  rtlRightAligned.isRTL = true;
+  applyAlignment(rtlRightAligned);
+
+  expect(rtlRightAligned.glyphs.map((glyph) => glyph.x)).toEqual([0, 10, 20]);
+});

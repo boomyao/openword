@@ -253,6 +253,8 @@ export interface RubyAnnotation {
   color: string;
   /** Alignment: 0=left, 1=center, 2=right, 3=distributed. */
   alignment: number;
+  /** Baseline raise in CSS px (from OOXML hpsRaise when present). */
+  raisePx?: number;
 }
 
 export interface LayoutFloatingImage {

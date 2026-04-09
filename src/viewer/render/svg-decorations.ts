@@ -8,8 +8,6 @@
 import type { TextRun } from "./svg-text-run";
 import { getRunExtent } from "./svg-text-run";
 import { generateShadingPatternSvg } from "../../ooxml/wps/shading-texture";
-import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
-import { fixFontFamilyName } from "./svg-utils";
 
 // ---------------------------------------------------------------------------
 // Primitive SVG element builders
@@ -222,27 +220,28 @@ export function renderShadingToString(parts: string[], run: TextRun): void {
  * Emphasis text resolution (module 7ed4):
  * Returns { renderText, renderAbove } based on emphasis type + east_asia_language.
  */
-function getEmphasisInfo(emphasisType: number, lang: string | undefined): { text: string | null; above: boolean } {
+function getEmphasisInfo(
+  emphasisType: number,
+  lang: string | undefined,
+): { kind: "dot" | "circle" | null; above: boolean } {
   const ea = lang ?? "zh-CN";
   switch (emphasisType) {
     case 1: // Dot
-      if (ea === "ja-JP") return { text: "．", above: true };
+      if (ea === "ja-JP") return { kind: "dot", above: true };
       if (ea.startsWith("zh")) {
-        return ea === "zh-CN" ? { text: "．", above: false } : { text: "‧", above: true };
+        return ea === "zh-CN" ? { kind: "dot", above: false } : { kind: "dot", above: true };
       }
-      return { text: "˙", above: true };
+      return { kind: "dot", above: true };
     case 2: // Circle
-      return (ea === "zh-TW" || ea === "zh-HK" || ea === "zh-MO" || ea === "ko-KR")
-        ? { text: "。", above: true }
-        : { text: "、", above: true };
+      return { kind: "circle", above: true };
     case 3: // UnderDot
       return (ea.startsWith("zh") && ea !== "zh-CN")
-        ? { text: "。", above: true }
-        : { text: "˚", above: true };
+        ? { kind: "circle", above: true }
+        : { kind: "dot", above: true };
     case 4: // UnderDotAlt
-      return { text: "．", above: false };
+      return { kind: "dot", above: false };
     default:
-      return { text: null, above: true };
+      return { kind: null, above: true };
   }
 }
 
@@ -291,41 +290,32 @@ export function renderEmphasisToString(parts: string[], run: TextRun): void {
   if (run.emphasisType === 0) return;
 
   const info = getEmphasisInfo(run.emphasisType, run.eastAsiaLanguage);
-  if (!info.text) return;
+  if (!info.kind) return;
 
   const baseY = run.yPositions[0]!;
-  const fontSize = run.fontSizePx;
-  // WPS emphasis mark Y (pe.render line 1044):
-  // Above: originY - ascent + measureAscent + external - fontSize
-  //   ≈ baseline - fontSize * 0.85 (ascent proxy) - fontSize * 0.15 gap
-  // Below: originY - ascent + measureAscent + external + fontSize/5 + 35/15
-  const emphY = info.above
-    ? baseY - fontSize * 1.0
-    : baseY + fontSize * 0.35;
-
-  // Build emphasis marks as <text text-anchor="middle">
-  const emphChars: string[] = [];
-  const emphX: string[] = [];
-  const emphYArr: string[] = [];
+  const radius = info.kind === "circle"
+    ? Math.max(run.fontSizePx * 0.12, 1.2)
+    : Math.max(run.fontSizePx * 0.08, 0.8);
+  const centerY = info.above
+    ? baseY - run.measureAscent - radius * 1.25
+    : baseY + run.measureDescent + radius * 1.25;
+  const strokeWidth = Math.max(radius * 0.45, 0.6);
 
   for (let i = 0; i < run.chars.length; i++) {
     if (run.chars[i] === " " || run.chars[i] === "\t") continue;
     const charWidth = (i + 1 < run.xPositions.length)
       ? run.xPositions[i + 1]! - run.xPositions[i]!
-      : fontSize * 0.6;
+      : run.fontSizePx * 0.6;
     const cx = run.xPositions[i]! + charWidth / 2;
-    emphChars.push(info.text);
-    emphX.push(cx.toFixed(2) + " ");
-    emphYArr.push(emphY.toFixed(2) + " ");
+    if (info.kind === "circle") {
+      parts.push(
+        `<circle cx="${cx.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${radius.toFixed(2)}" ` +
+        `fill="none" stroke="${run.fill}" stroke-width="${strokeWidth.toFixed(2)}"/>`,
+      );
+    } else {
+      parts.push(
+        `<circle cx="${cx.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${radius.toFixed(2)}" fill="${run.fill}"/>`,
+      );
+    }
   }
-
-  if (emphChars.length === 0) return;
-
-  // Emphasis font size is smaller than the text — roughly 50% per WPS
-  const emphFontSize = fontSize * 0.5;
-  const emphFontFamily = fixFontFamilyName(resolveWpsRenderFamily(run.fontFamily) ?? run.fontFamily);
-  parts.push(
-    `<text font-family="${emphFontFamily}" font-size="${emphFontSize.toFixed(2)}" fill="${run.fill}" ` +
-    `text-anchor="middle" x="${emphX.join("")}" y="${emphYArr.join("")}">${emphChars.join("")}</text>`
-  );
 }

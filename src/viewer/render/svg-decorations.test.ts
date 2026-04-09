@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { renderEnclosureToString, renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
+import { renderEmphasisToString, renderEnclosureToString, renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
 
 import type { TextRun } from "./svg-text-run";
 
@@ -132,4 +132,51 @@ test("renderEnclosureToString expands the box by the rounded border width", () =
   expect(svg).toContain('height="15.50"');
   expect(svg).toContain('stroke="#123456"');
   expect(svg).toContain('stroke-width="1.00"');
+});
+
+test("renderEmphasisToString renders filled dots above or below the baseline from glyph metrics", () => {
+  const aboveParts: string[] = [];
+  renderEmphasisToString(aboveParts, createRun({
+    chars: ["漢"],
+    widths: [16],
+    fontSizePx: 20,
+    yPositions: [30],
+    measureAscent: 12,
+    measureDescent: 4,
+    emphasisType: 1,
+    eastAsiaLanguage: "ja-JP",
+  }));
+
+  expect(aboveParts.join("")).toContain('<circle cx="16.00" cy="16.00" r="1.60" fill="#000000"/>');
+
+  const belowParts: string[] = [];
+  renderEmphasisToString(belowParts, createRun({
+    chars: ["汉"],
+    widths: [16],
+    fontSizePx: 20,
+    yPositions: [30],
+    measureAscent: 12,
+    measureDescent: 4,
+    emphasisType: 1,
+    eastAsiaLanguage: "zh-CN",
+  }));
+
+  expect(belowParts.join("")).toContain('<circle cx="16.00" cy="36.00" r="1.60" fill="#000000"/>');
+});
+
+test("renderEmphasisToString renders circle emphasis marks with stroke only", () => {
+  const parts: string[] = [];
+
+  renderEmphasisToString(parts, createRun({
+    chars: ["韓"],
+    widths: [18],
+    fontSizePx: 18,
+    yPositions: [28],
+    measureAscent: 11,
+    measureDescent: 4,
+    emphasisType: 2,
+    eastAsiaLanguage: "ko-KR",
+  }));
+
+  expect(parts.join("")).toContain('<circle cx="15.40" cy="14.30" r="2.16" fill="none" stroke="#000000" stroke-width="0.97"/>');
 });

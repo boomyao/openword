@@ -432,8 +432,7 @@ const HIGHLIGHT_COLORS: Record<string, string> = {
 
 function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
   const bag: WpsChpxPropBag = {};
-  const rp = run.properties;
-  if (!rp) return bag;
+  const rp = run.properties ?? {};
 
   // Style reference
   if (rp.styleId) {
@@ -563,10 +562,14 @@ function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
     const rubyFontSizePx = run.ruby.rubyFontSizeHps
       ? (run.ruby.rubyFontSizeHps / 2) * (4 / 3)  // WPS: hps/2 * 4/3
       : undefined;
+    const raisePx = run.ruby.hpsRaise
+      ? (run.ruby.hpsRaise / 2) * (4 / 3)
+      : undefined;
     bag.rubyData = {
       rubyText: run.ruby.rubyText,
       rubyFontFamily: run.ruby.rubyFontFamily,
       rubyFontSizePx,
+      raisePx,
       alignment: RUBY_ALIGN_MAP[run.ruby.alignment ?? "center"] ?? 1,
       baseTextLen: run.ruby.baseText.length,
     };
@@ -775,6 +778,7 @@ function applyTextboxPropsToShapeData(
   mutable.rightPadding = tbp?.paddingRightEmu ?? 91440;
   mutable.bottomPadding = tbp?.paddingBottomEmu ?? 45720;
   if (tbp?.verticalAlign) mutable.textboxVerticalAlign = tbp.verticalAlign;
+  if (tbp?.autoFit) mutable.textboxAutoFit = tbp.autoFit;
   return true;
 }
 
@@ -832,6 +836,10 @@ function applyDrawingAppearanceToShapeData(
       type: 2,
       blipSrc: drawing.imageDataUrl,
     };
+    if (drawing.cropRect) {
+      shapeData.cropRect = { ...drawing.cropRect };
+      shapeData.fill.srcRect = { ...drawing.cropRect };
+    }
   }
 
   if (drawing.imageAdjust) {

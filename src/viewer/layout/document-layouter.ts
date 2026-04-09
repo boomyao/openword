@@ -1337,6 +1337,32 @@ export class DocumentLayouter {
     return lines;
   }
 
+  private applyTextboxAutoFit(
+    shape: LayoutFloatingShape,
+    textLines: LayoutLine[],
+    padding: { left: number; top: number; right: number; bottom: number },
+    autoFitMode: "spAutoFit" | "noAutofit" | "normAutofit" | undefined,
+  ): void {
+    if (autoFitMode !== "spAutoFit" || textLines.length === 0) {
+      return;
+    }
+
+    const contentOriginX = shape.x + padding.left;
+    const contentOriginY = shape.y + padding.top;
+    let contentRight = contentOriginX;
+    let contentBottom = contentOriginY;
+
+    for (const line of textLines) {
+      contentRight = Math.max(contentRight, line.rect.left + line.rect.width);
+      contentBottom = Math.max(contentBottom, line.rect.top + line.rect.height);
+    }
+
+    const fittedWidth = contentRight - contentOriginX + padding.left + padding.right;
+    const fittedHeight = contentBottom - contentOriginY + padding.top + padding.bottom;
+    shape.width = Math.max(shape.width, fittedWidth);
+    shape.height = Math.max(shape.height, fittedHeight);
+  }
+
   private substitutePageFieldsInLines(
     lines: import("../types").LayoutLine[],
     startPos: number,
@@ -2985,15 +3011,10 @@ export class DocumentLayouter {
           const padT = (shape.topPadding ?? 45720) / 914400 * 96;
           const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
           const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
-          const tbWidth = widthPx - padL - padR;
-          const tbHeight = heightPx - padT - padB;
+          const autoFitMode = shape.textboxAutoFit as "spAutoFit" | "noAutofit" | "normAutofit" | undefined;
+          let tbWidth = widthPx - padL - padR;
+          let tbHeight = heightPx - padT - padB;
           if (tbWidth > 0 && tbHeight > 0) {
-            floatShape.textBoxRect = {
-              x: x + padL,
-              y: y + padT,
-              width: Math.max(tbWidth, 1),
-              height: Math.max(tbHeight, 1),
-            };
             // Set auto-color context for textbox (WPS typoContext.outShd + outFontColor)
             const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
             const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
@@ -3010,6 +3031,20 @@ export class DocumentLayouter {
               page.pageIndex,
             );
             if (tbLines.length > 0) {
+              this.applyTextboxAutoFit(floatShape, tbLines, {
+                left: padL,
+                top: padT,
+                right: padR,
+                bottom: padB,
+              }, autoFitMode);
+              tbWidth = floatShape.width - padL - padR;
+              tbHeight = floatShape.height - padT - padB;
+              floatShape.textBoxRect = {
+                x: x + padL,
+                y: y + padT,
+                width: Math.max(tbWidth, 1),
+                height: Math.max(tbHeight, 1),
+              };
               // Textbox vertical alignment: t=top (default), ctr=center, b=bottom
               const vAlign = shape.textboxVerticalAlign;
               if (vAlign === "ctr" || vAlign === "b") {

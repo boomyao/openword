@@ -1142,8 +1142,9 @@ export class LineBreaker {
       if (g.rubyText) {
         // Find the span of base text covered by this ruby annotation
         // The rubyData is on the first char of the base span
+        const rubyData = this.resolver.resolveChpx(g.position).rubyData;
         let baseWidth = g.width;
-        const rubyBaseLen = this.resolver.resolveChpx(g.position).rubyData?.baseTextLen ?? 1;
+        const rubyBaseLen = rubyData?.baseTextLen ?? 1;
         for (let j = gi + 1; j < gi + rubyBaseLen && j < glyphs.length; j++) {
           baseWidth += glyphs[j]!.width;
         }
@@ -1156,6 +1157,7 @@ export class LineBreaker {
           fontSizePx: g.rubyFontSizePx ?? g.font.sizePx * 0.5,
           color: g.color,
           alignment: g.rubyAlignment ?? 1,
+          raisePx: rubyData?.raisePx,
         });
       }
     }

@@ -6,6 +6,7 @@ import { computeRenderGlyphGeometry } from "../line-md";
 import type { LayoutDocument } from "../document/layout-document";
 import type { PropertyResolver, ResolvedChpx, ResolvedPapx } from "../document/property-resolver";
 import type { FontMeasurer, ResolvedFont } from "../types";
+import { twipsToPixels } from "../types";
 
 const DEFAULT_FONT: ResolvedFont = {
   family: "仿宋_GB2312, Songti SC, STSong, SimSun, 宋体, Noto Serif SC, serif",
@@ -531,4 +532,41 @@ test("resolveFontMetrics does not inflate horizontal CJK fallback descent beyond
   expect(metrics.ascent).toBeCloseTo(28.8, 6);
   expect(metrics.descent).toBeCloseTo(12.8, 6);
   expect(metrics.height).toBeCloseTo(41.6, 6);
+});
+
+test("breakLine swaps paragraph indents for bidi paragraphs", () => {
+  const text = "אב\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    bidi: true,
+    leftIndent: 720,
+    rightIndent: 1440,
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 240, 0, 12, false, papx);
+
+  expect(result.line.rect.left).toBeCloseTo(12 + twipsToPixels(1440), 6);
+  expect(result.line.rect.width).toBeCloseTo(240 - twipsToPixels(1440) - twipsToPixels(720), 6);
+  expect(result.line.isRTL).toBe(true);
+});
+
+test("breakLine assigns RTL glyph positions in visual order for bidi paragraphs", () => {
+  const text = "אבג\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(
+    0,
+    text.length,
+    240,
+    0,
+    0,
+    false,
+    { ...DEFAULT_PAPX, bidi: true },
+  );
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("אבג");
+  expect(result.line.glyphs[0]!.x).toBeCloseTo(42.666666666666664, 6);
+  expect(result.line.glyphs[1]!.x).toBeCloseTo(21.333333333333332, 6);
+  expect(result.line.glyphs[2]!.x).toBeCloseTo(0, 6);
 });

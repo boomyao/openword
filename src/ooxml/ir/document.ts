@@ -241,6 +241,14 @@ export interface TextboxBodyPropertiesIR {
   paddingRightEmu?: number;
   paddingBottomEmu?: number;
   verticalAlign?: string;
+  autoFit?: "spAutoFit" | "noAutofit" | "normAutofit";
+}
+
+export interface SrcRectIR {
+  l?: number;
+  t?: number;
+  r?: number;
+  b?: number;
 }
 
 export interface GradientStopIR {
@@ -308,6 +316,8 @@ export interface DrawingIR {
     gain?: number;
     blacklevel?: number;
   };
+  /** Crop rectangle for embedded pictures (percentages 0-100000). */
+  cropRect?: SrcRectIR;
   /** Textbox content blocks (from wps:txbx > w:txbxContent). */
   textboxBlocks?: BlockIR[];
   /** Textbox body properties (from wps:bodyPr). */
