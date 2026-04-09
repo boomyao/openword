@@ -33,6 +33,19 @@ const AUTO_DEFAULT_SPACING_TW = 280;
  * From doc_viewupdater line 3589: DEFAULT_GRID_HEIGHT = 240.
  */
 const DEFAULT_GRID_HEIGHT_TW = 240;
+const WRAP_MODE_SQUARE = 0;
+const WRAP_MODE_TIGHT = 1;
+const WRAP_MODE_THROUGH = 2;
+const WRAP_MODE_NONE = 3;
+const WRAP_MODE_TOP_BOTTOM = 4;
+
+const WRAP_SIDE_BOTH = 0;
+const WRAP_SIDE_LEFT = 1;
+const WRAP_SIDE_RIGHT = 2;
+const WRAP_SIDE_LARGEST = 3;
+
+const MIN_SUBLINE_WIDTH_PX = twipsToPixels(360);
+const MIN_TIGHT_SUBLINE_WIDTH_PX = twipsToPixels(180);
 
 /** Section geometry in CSS px (converted from twips). */
 interface GeoPx {
@@ -105,10 +118,23 @@ interface WrapFloat {
   distTop: number;         // wrap distance top (CSS px)
   distBottom: number;      // wrap distance bottom (CSS px)
   wrapMode: number;        // 0=square, 1=tight, 4=topBottom
+  wrapSide: number;        // 0=both, 1=left, 2=right, 3=largest
   horzRel: number;         // horizontal relative position type
   vertRel: number;         // vertical relative position type
   vertOffsetPx: number;
   sectionIndex: number;
+  effectLeft: number;
+  effectRight: number;
+  effectTop: number;
+  effectBottom: number;
+  wrapPoints?: Array<{ x: number; y: number }>;
+  wrapCoordWidth: number;
+  wrapCoordHeight: number;
+}
+
+interface WrapInterval {
+  left: number;
+  right: number;
 }
 
 interface PageRangeEntry {
@@ -163,7 +189,7 @@ export class DocumentLayouter {
       line: LayoutLine;   // the drop cap layout line (already placed)
     } | null = null;
 
-    while (pos < mainEnd) {
+    mainLoop: while (pos < mainEnd) {
       const char = this.doc.text[pos];
 
       // Skip subdocument boundary characters
@@ -451,38 +477,72 @@ export class DocumentLayouter {
           }
         }
       }
-      const estLineBottom = lineTopAbs + 20; // rough estimate of line height for initial query
-      const wrapAdj = this.calcWrapAdjustment(wrapFloats, lineTopAbs, estLineBottom, effectiveMarginLeft, effectiveMarginLeft + effectiveContentWidth);
+      let wrapPlacement = this.calcWrapPlacement(
+        wrapFloats,
+        lineTopAbs,
+        lineTopAbs + 20,
+        effectiveMarginLeft,
+        effectiveMarginLeft + effectiveContentWidth,
+      );
 
-      // topAndBottom: skip past the float — advance currentY and retry this position
-      if (wrapAdj.skipToY > 0 && wrapAdj.skipToY > lineTopAbs) {
-        currentY = wrapAdj.skipToY - geo.marginTop;
-        continue;
+      if (wrapPlacement.skipToY > 0 && wrapPlacement.skipToY > lineTopAbs) {
+        currentY = wrapPlacement.skipToY - geo.marginTop;
+        continue mainLoop;
       }
 
-      if (wrapAdj.leftAdj > 0) {
-        effectiveMarginLeft += wrapAdj.leftAdj;
-        effectiveContentWidth -= wrapAdj.leftAdj;
-      }
-      if (wrapAdj.rightAdj > 0) {
-        effectiveContentWidth -= wrapAdj.rightAdj;
-      }
-      if (effectiveContentWidth < 10) effectiveContentWidth = 10; // safety minimum
+      let wrapWidth = Math.max(10, wrapPlacement.right - wrapPlacement.left);
 
       // Break one line — all values in CSS px
       // Character grid snapping: pass grid width when snapMode=CharAndLine (1)
       // WPS charAndLineGridSpacingMeasurer: gridMode == Typo_GridMode_CharAndLine
       const charGridPx = geo.gridSnapMode === 1 ? geo.gridCharWidthPx : 0;
-      const result = this.lineBreaker.breakLine(
+
+      let result = this.lineBreaker.breakLine(
         pos,
         mainEnd,
-        effectiveContentWidth,
-        geo.marginTop + currentY + spaceBefore,
-        effectiveMarginLeft,
+        wrapWidth,
+        lineTopAbs,
+        wrapPlacement.left,
         isFirstLineInPara,
         papx,
         charGridPx,
       );
+
+      for (let pass = 0; pass < 2; pass += 1) {
+        const refinedPlacement = this.calcWrapPlacement(
+          wrapFloats,
+          lineTopAbs,
+          lineTopAbs + Math.max(result.line.rect.height, 20),
+          effectiveMarginLeft,
+          effectiveMarginLeft + effectiveContentWidth,
+        );
+
+        if (refinedPlacement.skipToY > 0 && refinedPlacement.skipToY > lineTopAbs) {
+          currentY = refinedPlacement.skipToY - geo.marginTop;
+          continue mainLoop;
+        }
+
+        const refinedWidth = Math.max(10, refinedPlacement.right - refinedPlacement.left);
+        if (
+          Math.abs(refinedPlacement.left - wrapPlacement.left) < 0.01 &&
+          Math.abs(refinedWidth - wrapWidth) < 0.01
+        ) {
+          break;
+        }
+
+        wrapPlacement = refinedPlacement;
+        wrapWidth = refinedWidth;
+        result = this.lineBreaker.breakLine(
+          pos,
+          mainEnd,
+          wrapWidth,
+          lineTopAbs,
+          wrapPlacement.left,
+          isFirstLineInPara,
+          papx,
+          charGridPx,
+        );
+      }
 
       const line = result.line;
 
@@ -1635,8 +1695,7 @@ export class DocumentLayouter {
         columnRight: sectionGeo.marginLeft + columnWidth,
         actualPageNumber: pageNumber,
       });
-
-      const emuToPx = (emu: number) => emu / 914400 * 96;
+      const geometry2D = shape.geometry2D as { coordWidth?: number; coordHeight?: number } | undefined;
 
       result.push({
         anchorPos: anchor.pos,
@@ -1644,70 +1703,395 @@ export class DocumentLayouter {
         y: resolved.y ?? UNRESOLVED_FLOAT_POS,
         width: widthPx,
         height: heightPx,
-        distLeft: emuToPx(ad.distanceLeft ?? 0),
-        distRight: emuToPx(ad.distanceRight ?? 0),
-        distTop: emuToPx(ad.distanceTop ?? 0),
-        distBottom: emuToPx(ad.distanceBottom ?? 0),
+        distLeft: twipsToPixels(ad.distanceLeft ?? 0),
+        distRight: twipsToPixels(ad.distanceRight ?? 0),
+        distTop: twipsToPixels(ad.distanceTop ?? 0),
+        distBottom: twipsToPixels(ad.distanceBottom ?? 0),
         wrapMode: wm,
+        wrapSide: ad.wrapSide ?? WRAP_SIDE_BOTH,
         horzRel: ad.horzRel ?? 0,
         vertRel: ad.vertRel ?? 0,
         vertOffsetPx: twipsToPixels(ad.relVertPos ?? 0),
         sectionIndex,
+        effectLeft: twipsToPixels(ad.effectExtents?.left ?? 0),
+        effectRight: twipsToPixels(ad.effectExtents?.right ?? 0),
+        effectTop: twipsToPixels(ad.effectExtents?.top ?? 0),
+        effectBottom: twipsToPixels(ad.effectExtents?.bottom ?? 0),
+        wrapPoints: ad.wrapPoints,
+        wrapCoordWidth: geometry2D?.coordWidth ?? 21600,
+        wrapCoordHeight: geometry2D?.coordHeight ?? 21600,
       });
     }
     return result;
   }
 
   /**
-   * Given the current line's Y range, find wrapping adjustments.
-   * Returns the effective left margin addition and content width reduction.
+   * Given the current line's Y range, choose the first WPS-style wrap interval
+   * that remains after applying overlapping floating shapes.
    */
-  private calcWrapAdjustment(
+  private calcWrapPlacement(
     wrapFloats: WrapFloat[],
     lineTop: number,
     lineBottom: number,
-    marginLeft: number,
+    contentLeft: number,
     contentRight: number,
-  ): { leftAdj: number; rightAdj: number; skipToY: number } {
-    let leftAdj = 0;
-    let rightAdj = 0;
-    let skipToY = 0;
+  ): { left: number; right: number; skipToY: number } {
+    let intervals: WrapInterval[] = [{ left: contentLeft, right: contentRight }];
+    let minSkipToY = Number.POSITIVE_INFINITY;
+    let mustMoveDown = false;
 
     for (const wf of wrapFloats) {
       if (wf.x < -1e8 || wf.y < -1e8) continue; // unresolved relative anchor, skip
 
-      // Float effective bounds including wrap distances
-      const floatTop = wf.y - wf.distTop;
-      const floatBottom = wf.y + wf.height + wf.distBottom;
-      const floatLeft = wf.x - wf.distLeft;
-      const floatRight = wf.x + wf.width + wf.distRight;
+      const boundary = this.getWrapBoundaryRect(wf);
+      const floatTop = boundary.top - wf.distTop;
+      const floatBottom = boundary.bottom + wf.distBottom;
 
       // Check vertical overlap
       if (lineTop >= floatBottom || lineBottom <= floatTop) continue;
 
-      // topAndBottom: skip Y past the float
-      if (wf.wrapMode === 4) {
-        const newSkip = floatBottom;
-        if (newSkip > skipToY) skipToY = newSkip;
+      if (wf.wrapMode === WRAP_MODE_TOP_BOTTOM) {
+        mustMoveDown = true;
+        minSkipToY = Math.min(minSkipToY, floatBottom);
         continue;
       }
 
-      // Square/tight: determine if float is on the left or right side of the content area
-      const contentCenter = (marginLeft + contentRight) / 2;
-      const floatCenter = wf.x + wf.width / 2;
+      for (const blocked of this.getBlockedWrapIntervals(wf, lineTop, lineBottom)) {
+        intervals = this.splitWrapIntervals(intervals, blocked, wf.wrapSide)
+          .filter((interval) => interval.right - interval.left >= this.getMinWrapIntervalWidth(wf.wrapMode));
 
-      if (floatCenter <= contentCenter) {
-        // Float is on the left — push text right
-        const adj = floatRight - marginLeft;
-        if (adj > 0 && adj > leftAdj) leftAdj = adj;
-      } else {
-        // Float is on the right — reduce content width from the right
-        const adj = contentRight - floatLeft;
-        if (adj > 0 && adj > rightAdj) rightAdj = adj;
+        if (intervals.length === 0) {
+          minSkipToY = Math.min(minSkipToY, floatBottom);
+          break;
+        }
+      }
+
+      if (intervals.length === 0) break;
+    }
+
+    if (mustMoveDown || intervals.length === 0) {
+      return {
+        left: contentLeft,
+        right: contentRight,
+        skipToY: Number.isFinite(minSkipToY) ? minSkipToY : 0,
+      };
+    }
+
+    const first = intervals[0] ?? { left: contentLeft, right: contentRight };
+    return { left: first.left, right: first.right, skipToY: 0 };
+  }
+
+  private getMinWrapIntervalWidth(wrapMode: number): number {
+    return wrapMode === WRAP_MODE_TIGHT ? MIN_TIGHT_SUBLINE_WIDTH_PX : MIN_SUBLINE_WIDTH_PX;
+  }
+
+  private getWrapBoundaryRect(wf: WrapFloat): FloatingAnchorRect {
+    const points = this.getAbsoluteWrapPoints(wf);
+    if (points && points.length > 0) {
+      let left = points[0]!.x;
+      let right = points[0]!.x;
+      let top = points[0]!.y;
+      let bottom = points[0]!.y;
+      for (let index = 1; index < points.length; index += 1) {
+        const point = points[index]!;
+        left = Math.min(left, point.x);
+        right = Math.max(right, point.x);
+        top = Math.min(top, point.y);
+        bottom = Math.max(bottom, point.y);
+      }
+      return rectFromBox(
+        left - wf.effectLeft,
+        top - wf.effectTop,
+        right - left + wf.effectLeft + wf.effectRight,
+        bottom - top + wf.effectTop + wf.effectBottom,
+      );
+    }
+
+    return rectFromBox(
+      wf.x - wf.effectLeft,
+      wf.y - wf.effectTop,
+      wf.width + wf.effectLeft + wf.effectRight,
+      wf.height + wf.effectTop + wf.effectBottom,
+    );
+  }
+
+  private getAbsoluteWrapPoints(wf: WrapFloat): Array<{ x: number; y: number }> | undefined {
+    if (!wf.wrapPoints || wf.wrapPoints.length === 0) {
+      return undefined;
+    }
+
+    return wf.wrapPoints.map((point) => ({
+      x: wf.x + point.x * wf.width / wf.wrapCoordWidth,
+      y: wf.y + point.y * wf.height / wf.wrapCoordHeight,
+    }));
+  }
+
+  private getBlockedWrapIntervals(
+    wf: WrapFloat,
+    lineTop: number,
+    lineBottom: number,
+  ): WrapInterval[] {
+    switch (wf.wrapMode) {
+      case WRAP_MODE_TIGHT:
+        return this.getTightWrapIntervals(wf, lineTop, lineBottom);
+      case WRAP_MODE_THROUGH:
+        return this.getThroughWrapIntervals(wf, lineTop, lineBottom);
+      case WRAP_MODE_SQUARE:
+      default: {
+        const boundary = this.getWrapBoundaryRect(wf);
+        return [{
+          left: boundary.left - wf.distLeft,
+          right: boundary.right + wf.distRight,
+        }];
+      }
+    }
+  }
+
+  private getTightWrapIntervals(
+    wf: WrapFloat,
+    lineTop: number,
+    lineBottom: number,
+  ): WrapInterval[] {
+    const points = this.getAbsoluteWrapPoints(wf);
+    if (!points || points.length < 2) {
+      return this.getBlockedWrapIntervals({ ...wf, wrapMode: WRAP_MODE_SQUARE }, lineTop, lineBottom);
+    }
+
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const current = points[index]!;
+      const next = points[index + 1]!;
+      if (current.y >= lineTop && current.y < lineBottom) {
+        minX = Math.min(minX, current.x);
+        maxX = Math.max(maxX, current.x);
+      }
+      const topHit = this.intersectSegmentAtY(current, next, lineTop);
+      if (topHit !== null) {
+        minX = Math.min(minX, topHit);
+        maxX = Math.max(maxX, topHit);
+      }
+      const bottomHit = this.intersectSegmentAtY(current, next, lineBottom);
+      if (bottomHit !== null) {
+        minX = Math.min(minX, bottomHit);
+        maxX = Math.max(maxX, bottomHit);
+      }
+      if ((current.y === lineTop && next.y === lineTop) || (current.y === lineBottom && next.y === lineBottom)) {
+        minX = Math.min(minX, current.x, next.x);
+        maxX = Math.max(maxX, current.x, next.x);
       }
     }
 
-    return { leftAdj, rightAdj, skipToY };
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {
+      return [];
+    }
+
+    return [{
+      left: minX - wf.effectLeft - wf.distLeft,
+      right: maxX + wf.effectRight + wf.distRight,
+    }];
+  }
+
+  private getThroughWrapIntervals(
+    wf: WrapFloat,
+    lineTop: number,
+    lineBottom: number,
+  ): WrapInterval[] {
+    const points = this.getAbsoluteWrapPoints(wf);
+    if (!points || points.length < 2) {
+      return this.getTightWrapIntervals(wf, lineTop, lineBottom);
+    }
+
+    type ThroughSegment = {
+      minX: number;
+      maxX: number;
+      throughTop: boolean;
+      throughBottom: boolean;
+      first: { x: number; y: number };
+      last: { x: number; y: number };
+    };
+
+    const segments: ThroughSegment[] = [];
+    let current: ThroughSegment | null = null;
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const start = points[index]!;
+      const end = points[index + 1]!;
+      const startOutside = start.y < lineTop || start.y >= lineBottom;
+      const endOutside = end.y < lineTop || end.y >= lineBottom;
+      if (startOutside && endOutside) {
+        current = null;
+        continue;
+      }
+
+      if (!current) {
+        current = {
+          minX: Number.POSITIVE_INFINITY,
+          maxX: Number.NEGATIVE_INFINITY,
+          throughTop: false,
+          throughBottom: false,
+          first: start,
+          last: end,
+        };
+        segments.push(current);
+      }
+
+      this.updateThroughSegment(current, start, end, lineTop, lineBottom);
+      current.last = end;
+      if (endOutside) {
+        current = null;
+      }
+    }
+
+    if (segments.length === 0) {
+      return [];
+    }
+
+    const first = segments[0]!;
+    const last = segments[segments.length - 1]!;
+    if (
+      segments.length > 1 &&
+      first.first.x === last.last.x &&
+      first.first.y === last.last.y &&
+      first.first.y >= lineTop &&
+      first.first.y < lineBottom
+    ) {
+      segments.pop();
+      first.minX = Math.min(first.minX, last.minX);
+      first.maxX = Math.max(first.maxX, last.maxX);
+      first.throughTop = first.throughTop || last.throughTop;
+      first.throughBottom = first.throughBottom || last.throughBottom;
+    }
+
+    segments.sort((left, right) => left.minX - right.minX);
+
+    const intervals: WrapInterval[] = [];
+    for (let index = 0; index < segments.length; index += 1) {
+      let segment = segments[index]!;
+      let minX = segment.minX;
+      let maxX = segment.maxX;
+      while (segment.throughTop && segment.throughBottom && index + 1 < segments.length) {
+        const next = segments[index + 1]!;
+        minX = Math.min(minX, next.minX);
+        maxX = Math.max(maxX, next.maxX);
+        index += 1;
+        segment = next;
+        if (!segment.throughTop || !segment.throughBottom) {
+          break;
+        }
+      }
+      intervals.push({
+        left: minX - wf.effectLeft - wf.distLeft,
+        right: maxX + wf.effectRight + wf.distRight,
+      });
+    }
+
+    return intervals;
+  }
+
+  private updateThroughSegment(
+    segment: { minX: number; maxX: number; throughTop: boolean; throughBottom: boolean },
+    start: { x: number; y: number },
+    end: { x: number; y: number },
+    lineTop: number,
+    lineBottom: number,
+  ): void {
+    if (start.y >= lineTop && start.y <= lineBottom) {
+      segment.minX = Math.min(segment.minX, start.x);
+      segment.maxX = Math.max(segment.maxX, start.x);
+    }
+    if (end.y >= lineTop && end.y <= lineBottom) {
+      segment.minX = Math.min(segment.minX, end.x);
+      segment.maxX = Math.max(segment.maxX, end.x);
+    }
+
+    const topHit = this.intersectSegmentAtY(start, end, lineTop);
+    if (topHit !== null) {
+      segment.minX = Math.min(segment.minX, topHit);
+      segment.maxX = Math.max(segment.maxX, topHit);
+      segment.throughTop = true;
+    }
+
+    const bottomHit = this.intersectSegmentAtY(start, end, lineBottom);
+    if (bottomHit !== null) {
+      segment.minX = Math.min(segment.minX, bottomHit);
+      segment.maxX = Math.max(segment.maxX, bottomHit);
+      segment.throughBottom = true;
+    }
+  }
+
+  private intersectSegmentAtY(
+    start: { x: number; y: number },
+    end: { x: number; y: number },
+    targetY: number,
+  ): number | null {
+    if ((start.y < targetY && end.y < targetY) || (start.y > targetY && end.y > targetY) || start.y === end.y) {
+      return null;
+    }
+    const ratio = (targetY - start.y) / (end.y - start.y);
+    if (ratio < 0 || ratio > 1) {
+      return null;
+    }
+    return start.x + ratio * (end.x - start.x);
+  }
+
+  private splitWrapIntervals(
+    intervals: WrapInterval[],
+    blocked: WrapInterval,
+    wrapSide: number,
+  ): WrapInterval[] {
+    const next: WrapInterval[] = [];
+    for (const interval of intervals) {
+      let leftSplit: WrapInterval | undefined;
+      let rightSplit: WrapInterval | undefined;
+      let keepOriginal = false;
+
+      if (blocked.left > interval.left) {
+        if (blocked.left < interval.right) {
+          leftSplit = { left: interval.left, right: blocked.left };
+        } else {
+          keepOriginal = true;
+        }
+      }
+
+      if (blocked.right < interval.right) {
+        if (blocked.right > interval.left) {
+          rightSplit = { left: blocked.right, right: interval.right };
+        } else {
+          keepOriginal = true;
+        }
+      }
+
+      if (keepOriginal) {
+        next.push(interval);
+        continue;
+      }
+
+      if (!leftSplit && !rightSplit) {
+        continue;
+      }
+
+      switch (wrapSide) {
+        case WRAP_SIDE_LEFT:
+          if (leftSplit) next.push(leftSplit);
+          break;
+        case WRAP_SIDE_RIGHT:
+          if (rightSplit) next.push(rightSplit);
+          break;
+        case WRAP_SIDE_LARGEST:
+          if (!rightSplit || (leftSplit && leftSplit.right - leftSplit.left >= rightSplit.right - rightSplit.left)) {
+            if (leftSplit) next.push(leftSplit);
+          } else {
+            next.push(rightSplit);
+          }
+          break;
+        case WRAP_SIDE_BOTH:
+        default:
+          if (leftSplit) next.push(leftSplit);
+          if (rightSplit) next.push(rightSplit);
+          break;
+      }
+    }
+    return next;
   }
 
   /**

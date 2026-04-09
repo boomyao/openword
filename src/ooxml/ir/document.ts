@@ -271,6 +271,11 @@ export interface ShapeShadowIR {
   alpha?: number;        // opacity 0-1 (from a:alpha or color alpha)
 }
 
+export interface DrawingWrapPointIR {
+  x: number;
+  y: number;
+}
+
 export interface DrawingIR {
   type: "inline" | "anchor";
   description?: string;
@@ -279,8 +284,11 @@ export interface DrawingIR {
   extentCx?: number;
   extentCy?: number;
   wrapType?: string;
+  wrapSide?: string;
   positionH?: { relativeFrom?: string; offset?: number };
   positionV?: { relativeFrom?: string; offset?: number };
+  effectExtent?: { left: number; right: number; top: number; bottom: number };
+  wrapPolygonPoints?: DrawingWrapPointIR[];
   /** Base64 data URL of the embedded image (resolved from relationshipId). */
   imageDataUrl?: string;
   /** Textbox content blocks (from wps:txbx > w:txbxContent). */

@@ -281,6 +281,63 @@ function parseOffsetText(node: XmlNode | undefined): number | undefined {
   return isNaN(value) ? undefined : value;
 }
 
+function normalizeDrawingWrapType(localName: string | undefined): string | undefined {
+  switch (localName) {
+    case "wrapNone":
+      return "none";
+    case "wrapSquare":
+      return "square";
+    case "wrapTight":
+      return "tight";
+    case "wrapThrough":
+      return "through";
+    case "wrapTopAndBottom":
+      return "topAndBottom";
+    default:
+      return localName;
+  }
+}
+
+function readDrawingEffectExtent(node: XmlNode | undefined): DrawingIR["effectExtent"] {
+  if (!node) {
+    return undefined;
+  }
+  const left = readIntegerAttribute(node, "l");
+  const right = readIntegerAttribute(node, "r");
+  const top = readIntegerAttribute(node, "t");
+  const bottom = readIntegerAttribute(node, "b");
+  if (left === undefined && right === undefined && top === undefined && bottom === undefined) {
+    return undefined;
+  }
+  return {
+    left: left ?? 0,
+    right: right ?? 0,
+    top: top ?? 0,
+    bottom: bottom ?? 0,
+  };
+}
+
+function readWrapPolygonPoints(node: XmlNode | undefined): DrawingIR["wrapPolygonPoints"] {
+  if (!node) {
+    return undefined;
+  }
+  const polygon = findDescendants(node, "wrapPolygon")[0];
+  if (!polygon) {
+    return undefined;
+  }
+
+  const points = childElements(polygon)
+    .filter((child) => child.localName === "start" || child.localName === "lineTo")
+    .map((child) => {
+      const x = readIntegerAttribute(child, "x");
+      const y = readIntegerAttribute(child, "y");
+      return x !== undefined && y !== undefined ? { x, y } : undefined;
+    })
+    .filter((point): point is NonNullable<DrawingIR["wrapPolygonPoints"]>[number] => point !== undefined);
+
+  return points.length > 0 ? points : undefined;
+}
+
 export function createSectionProperties(): SectionPropertiesIR {
   return {
     headerReferences: [],
@@ -1139,6 +1196,7 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           : undefined;
         const posH = anchorEl ? findDescendants(anchorEl, "positionH")[0] : undefined;
         const posV = anchorEl ? findDescendants(anchorEl, "positionV")[0] : undefined;
+        const effectExtent = anchorEl ? findDescendants(anchorEl, "effectExtent")[0] : undefined;
         const drawingIR: DrawingIR = {
           type: anchorEl ? "anchor" : "inline",
           description: readStringAttribute(docProperties, "descr"),
@@ -1146,7 +1204,8 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
           relationshipId: readStringAttribute(blip, "embed"),
           extentCx: readIntegerAttribute(extent, "cx"),
           extentCy: readIntegerAttribute(extent, "cy"),
-          wrapType: wrapNode?.localName,
+          wrapType: normalizeDrawingWrapType(wrapNode?.localName),
+          wrapSide: readStringAttribute(wrapNode, "wrapText"),
           positionH: posH
             ? {
                 relativeFrom: readStringAttribute(posH, "relativeFrom"),
@@ -1159,6 +1218,8 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
                 offset: parseOffsetText(findDescendants(posV, "posOffset")[0]),
               }
             : undefined,
+          effectExtent: readDrawingEffectExtent(effectExtent),
+          wrapPolygonPoints: readWrapPolygonPoints(wrapNode),
         };
         // Parse shape content: single shape (wps:wsp) or group shape (wpg:wgp)
         const searchRoot = container ?? child;

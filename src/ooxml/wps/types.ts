@@ -557,6 +557,7 @@ export interface WpsAnchorData {
   zorder?: number;
   isHorizontalRule?: boolean;
   effectExtents?: { left: number; right: number; top: number; bottom: number };
+  wrapPoints?: Array<{ x: number; y: number }>;
   layoutInCell?: boolean;
 }
 

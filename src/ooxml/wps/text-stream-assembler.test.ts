@@ -102,3 +102,81 @@ test("convertDocumentIRToWps maps hAnsi and cs into the WPS slots used by getFon
   expect(getName(firstChpx?.fontNameFtcbi)).toBe("Traditional Arabic");
   expect(firstChpx?.shareHint).toBe(1);
 });
+
+test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points into WPS anchor data", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                drawing: {
+                  type: "anchor",
+                  extentCx: 914400,
+                  extentCy: 914400,
+                  wrapType: "through",
+                  wrapSide: "largest",
+                  wrapDistanceLeft: 635,
+                  wrapDistanceRight: 1270,
+                  wrapDistanceTop: 1905,
+                  wrapDistanceBottom: 2540,
+                  effectExtent: {
+                    left: 635,
+                    right: 1270,
+                    top: 1905,
+                    bottom: 2540,
+                  },
+                  wrapPolygonPoints: [
+                    { x: 0, y: 0 },
+                    { x: 21600, y: 0 },
+                    { x: 21600, y: 21600 },
+                    { x: 0, y: 21600 },
+                  ],
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const anchor = wpsOutput.document.rangeClasses.anchor[0];
+
+  expect(anchor?.anchorData?.wrapMode).toBe(2);
+  expect(anchor?.anchorData?.wrapSide).toBe(3);
+  expect(anchor?.anchorData?.distanceLeft).toBe(1);
+  expect(anchor?.anchorData?.distanceRight).toBe(2);
+  expect(anchor?.anchorData?.distanceTop).toBe(3);
+  expect(anchor?.anchorData?.distanceBottom).toBe(4);
+  expect(anchor?.anchorData?.effectExtents).toEqual({
+    left: 1,
+    right: 2,
+    top: 3,
+    bottom: 4,
+  });
+  expect(anchor?.anchorData?.wrapPoints).toEqual([
+    { x: 0, y: 0 },
+    { x: 21600, y: 0 },
+    { x: 21600, y: 21600 },
+    { x: 0, y: 21600 },
+  ]);
+});

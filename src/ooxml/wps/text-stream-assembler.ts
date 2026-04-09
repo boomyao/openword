@@ -77,6 +77,21 @@ const VREL: Record<string, number> = {
   insideMargin: 6,
   outsideMargin: 7,
 };
+const WRAP_MODE: Record<string, number> = {
+  none: 3,
+  square: 0,
+  tight: 1,
+  through: 2,
+  topAndBottom: 4,
+  behind: 3,
+  inFrontOf: 3,
+};
+const WRAP_SIDE: Record<string, number> = {
+  bothSides: 0,
+  left: 1,
+  right: 2,
+  largest: 3,
+};
 
 function emuOffsetToTwips(offsetEmu: number | undefined): number {
   if (!offsetEmu) return 0;
@@ -859,7 +874,6 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
 
       if (d.type === "anchor") {
           const pos = builder.appendDrawingAnchor(chpx);
-          const WRAP: Record<string, number> = { none: 3, square: 0, tight: 1, topAndBottom: 4, behind: 3, inFrontOf: 3 };
           const anchorData: WpsAnchorRange["anchorData"] = {
             horzRel: d.positionH?.relativeFrom ? (HREL[d.positionH.relativeFrom] ?? 2) : 2,
             vertRel: d.positionV?.relativeFrom ? (VREL[d.positionV.relativeFrom] ?? 2) : 2,
@@ -867,12 +881,22 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
             vertAlign: 0,
             relHorzPos: emuOffsetToTwips(d.positionH?.offset),
             relVertPos: emuOffsetToTwips(d.positionV?.offset),
-            wrapMode: d.wrapType ? (WRAP[d.wrapType] ?? 3) : 3,
+            wrapMode: d.wrapType ? (WRAP_MODE[d.wrapType] ?? 3) : 3,
+            wrapSide: d.wrapSide ? (WRAP_SIDE[d.wrapSide] ?? 0) : 0,
             layer: d.behindDoc ? 0 : 1,
-            distanceLeft: d.wrapDistanceLeft ?? 0,
-            distanceRight: d.wrapDistanceRight ?? 0,
-            distanceTop: d.wrapDistanceTop ?? 0,
-            distanceBottom: d.wrapDistanceBottom ?? 0,
+            distanceLeft: emuOffsetToTwips(d.wrapDistanceLeft),
+            distanceRight: emuOffsetToTwips(d.wrapDistanceRight),
+            distanceTop: emuOffsetToTwips(d.wrapDistanceTop),
+            distanceBottom: emuOffsetToTwips(d.wrapDistanceBottom),
+            effectExtents: d.effectExtent
+              ? {
+                  left: emuOffsetToTwips(d.effectExtent.left),
+                  right: emuOffsetToTwips(d.effectExtent.right),
+                  top: emuOffsetToTwips(d.effectExtent.top),
+                  bottom: emuOffsetToTwips(d.effectExtent.bottom),
+                }
+              : undefined,
+            wrapPoints: d.wrapPolygonPoints ? [...d.wrapPolygonPoints] : undefined,
           };
           const anchorRange: WpsAnchorRange = { pos, len: 1, shapeData, anchorData };
           ranges.anchors.push(anchorRange);
