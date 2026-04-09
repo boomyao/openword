@@ -432,6 +432,68 @@ test("convertDocumentIRToWps preserves textbox auto-fit and image crop rectangle
   expect(anchor?.shapeData?.fill?.srcRect).toEqual({ l: 10000, t: 5000, r: 15000, b: 20000 });
 });
 
+test("convertDocumentIRToWps maps behindDoc anchors to WPS layer 1 and applies default textbox insets", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [
+              {
+                kind: "run",
+                text: "",
+                drawing: {
+                  type: "anchor",
+                  extentCx: 914400,
+                  extentCy: 457200,
+                  wrapType: "none",
+                  behindDoc: true,
+                  textboxBlocks: [
+                    {
+                      kind: "paragraph",
+                      text: "A",
+                      runs: [{ kind: "run", text: "A" }],
+                      properties: {},
+                      bookmarks: [],
+                      bookmarkEndIds: [],
+                      commentIds: [],
+                      footnoteIds: [],
+                      endnoteIds: [],
+                    },
+                  ],
+                },
+              },
+            ],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const anchor = wpsOutput.document.rangeClasses.anchor[0];
+
+  expect(anchor?.anchorData?.layer).toBe(1);
+  expect(anchor?.shapeData?.leftPadding).toBe(91440);
+  expect(anchor?.shapeData?.topPadding).toBe(45720);
+  expect(anchor?.shapeData?.rightPadding).toBe(91440);
+  expect(anchor?.shapeData?.bottomPadding).toBe(45720);
+});
+
 test("convertDocumentIRToWps maps drawing alignment and anchor flags into WPS anchor data", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

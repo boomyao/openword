@@ -174,6 +174,42 @@ test("calcWrapPlacement keeps the first surviving interval for both-side square 
   expect(placement).toEqual({ left: 0, right: 40, skipToY: 0 });
 });
 
+test("calcWrapPlacement expands square-wrap exclusions by distLeft and distRight", () => {
+  const layouter = createLayouter() as any;
+
+  const placement = layouter.calcWrapPlacement(
+    [{
+      anchorPos: 0,
+      x: 40,
+      y: 20,
+      width: 30,
+      height: 30,
+      distLeft: 5,
+      distRight: 10,
+      distTop: 0,
+      distBottom: 0,
+      wrapMode: 0,
+      wrapSide: 0,
+      horzRel: 0,
+      vertRel: 0,
+      vertOffsetPx: 0,
+      sectionIndex: 0,
+      effectLeft: 0,
+      effectRight: 0,
+      effectTop: 0,
+      effectBottom: 0,
+      wrapCoordWidth: 21600,
+      wrapCoordHeight: 21600,
+    }],
+    25,
+    35,
+    0,
+    120,
+  );
+
+  expect(placement).toEqual({ left: 0, right: 35, skipToY: 0 });
+});
+
 test("calcWrapPlacement skips below top-and-bottom cards", () => {
   const layouter = createLayouter() as any;
 
@@ -208,6 +244,42 @@ test("calcWrapPlacement skips below top-and-bottom cards", () => {
   );
 
   expect(placement.skipToY).toBe(40);
+});
+
+test("calcWrapPlacement applies distTop and distBottom to top-and-bottom cards", () => {
+  const layouter = createLayouter() as any;
+
+  const placement = layouter.calcWrapPlacement(
+    [{
+      anchorPos: 0,
+      x: 20,
+      y: 15,
+      width: 40,
+      height: 25,
+      distLeft: 0,
+      distRight: 0,
+      distTop: 5,
+      distBottom: 7,
+      wrapMode: 4,
+      wrapSide: 0,
+      horzRel: 0,
+      vertRel: 0,
+      vertOffsetPx: 0,
+      sectionIndex: 0,
+      effectLeft: 0,
+      effectRight: 0,
+      effectTop: 0,
+      effectBottom: 0,
+      wrapCoordWidth: 21600,
+      wrapCoordHeight: 21600,
+    }],
+    20,
+    30,
+    0,
+    120,
+  );
+
+  expect(placement.skipToY).toBe(47);
 });
 
 test("getAbsoluteWrapPoints rotates wrap polygon around the shape center", () => {
@@ -764,6 +836,97 @@ test("applyTextboxAutoFit leaves fixed-size textboxes unchanged for noAutofit", 
 
   expect(shape.width).toBe(80);
   expect(shape.height).toBe(40);
+});
+
+test("resolveFloatingImages only marks wrap-none layer-1 anchors as behind text", () => {
+  const layouter = createLayouter() as any;
+  const anchorLine = {
+    ...makeLine("锚", 0, 80, 40),
+    rect: { left: 40, top: 80, width: 120, height: 20 },
+  };
+
+  layouter.doc = {
+    rangeClasses: {
+      anchor: [
+        {
+          pos: 0,
+          shapeData: {
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            imageDataUrl: "data:image/png;base64,WRAP",
+          },
+          anchorData: { layer: 1, wrapMode: 0, zorder: 1 },
+        },
+        {
+          pos: 0,
+          shapeData: {
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            imageDataUrl: "data:image/png;base64,BEHIND",
+          },
+          anchorData: { layer: 1, wrapMode: 3, zorder: 2 },
+        },
+      ],
+    },
+  };
+  layouter.buildSectionFirstPageMap = () => new Map();
+  layouter.getPageGeo = () => ({
+    pageWidth: 600,
+    pageHeight: 800,
+    marginLeft: 40,
+    marginRight: 40,
+    marginTop: 60,
+    marginBottom: 60,
+    contentWidth: 520,
+    contentHeight: 680,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthPx: 0,
+    columnCount: 1,
+    columnSpacePx: 0,
+    columnWidthPx: 520,
+    columnSeparator: false,
+    columnItemsPx: [],
+  });
+  layouter.findAnchorLineOnPage = () => ({
+    line: anchorLine,
+    lines: [anchorLine],
+    lineIndex: 0,
+  });
+  layouter.getParagraphAnchorRect = () => ({
+    left: 40,
+    top: 80,
+    right: 160,
+    bottom: 100,
+    width: 120,
+    height: 20,
+  });
+  layouter.getAnchorCharRect = () => ({
+    left: 40,
+    top: 80,
+    right: 50,
+    bottom: 100,
+    width: 10,
+    height: 20,
+  });
+  layouter.getActualPageNumber = () => 1;
+
+  const page: any = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 600,
+    pageHeight: 800,
+    contentRect: { left: 40, top: 60, width: 520, height: 680 },
+    lines: [anchorLine],
+  };
+
+  layouter.resolveFloatingImages([page]);
+
+  expect(page.floatingImages?.map((img: any) => ({
+    imageDataUrl: img.imageDataUrl,
+    behindText: img.behindText,
+  }))).toEqual([
+    { imageDataUrl: "data:image/png;base64,WRAP", behindText: false },
+    { imageDataUrl: "data:image/png;base64,BEHIND", behindText: true },
+  ]);
 });
 
 test("skipBoundaryMarkers advances past section and subdocument markers", () => {

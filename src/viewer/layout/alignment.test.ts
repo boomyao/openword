@@ -167,6 +167,37 @@ test("justify keeps mixed-script slots at CJK boundaries and word spaces", () =>
   expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 15, 25, 35, 50, 65]);
 });
 
+test("justify only adds latin slots where a western run meets CJK content", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 5 },
+    rect: { left: 0, top: 0, width: 65, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "A", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "B", x: 20, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 3, char: "中", x: 30, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 4, char: "文", x: 40, width: 10, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: false,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.lineMdInfo?.dxList).toEqual([
+    { idx: 0, dx: 5 },
+    { idx: 2, dx: 5 },
+    { idx: 3, dx: 5 },
+  ]);
+  expect(computeRenderGlyphGeometry(line).map((glyph) => glyph.x)).toEqual([0, 15, 25, 40, 55]);
+});
+
 test("applyAlignment swaps left and right alignment for RTL paragraphs", () => {
   const rtlLeftAligned = createLine(0);
   rtlLeftAligned.isRTL = true;

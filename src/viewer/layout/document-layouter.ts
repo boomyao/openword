@@ -3028,7 +3028,8 @@ export class DocumentLayouter {
       const y = resolved.y ?? (lineRect?.top ?? page.contentRect.top);
 
       const zOrder = ad?.zorder ?? 0;
-      const behindText = (ad?.layer ?? 0) === 0;
+      const wrapMode = ad?.wrapMode ?? WRAP_MODE_NONE;
+      const behindText = (ad?.layer ?? 0) === 1 && wrapMode === WRAP_MODE_NONE;
 
       if (shape.imageDataUrl) {
         // Image shape

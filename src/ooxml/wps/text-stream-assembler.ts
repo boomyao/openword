@@ -1089,7 +1089,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
             relVertPos: emuOffsetToTwips(d.positionV?.offset),
             wrapMode: d.wrapType ? (WRAP_MODE[d.wrapType] ?? 3) : 3,
             wrapSide: d.wrapSide ? (WRAP_SIDE[d.wrapSide] ?? 0) : 0,
-            layer: d.behindDoc ? 0 : 1,
+            layer: d.behindDoc ? 1 : 0,
             allowover: d.allowOverlap,
             distanceLeft: emuOffsetToTwips(d.wrapDistanceLeft),
             distanceRight: emuOffsetToTwips(d.wrapDistanceRight),

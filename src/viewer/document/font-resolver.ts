@@ -108,10 +108,16 @@ function normalizeSlots(
   const themeEastAsia = getThemeFont("eastAsia", theme);
   const themeComplex = getThemeFont("cs", theme);
 
-  const ascii = normalizeFamilyName(asciiFont) || themeLatin || DEFAULT_LATIN;
-  const eastAsia = normalizeFamilyName(eastAsiaFont) || themeEastAsia || DEFAULT_EA;
-  const hAnsi = normalizeFamilyName(hAnsiFont) || ascii || themeLatin || DEFAULT_LATIN;
-  const complex = normalizeFamilyName(complexFont) || themeComplex || hAnsi || DEFAULT_COMPLEX;
+  const asciiName = normalizeFamilyName(asciiFont);
+  const eastAsiaName = normalizeFamilyName(eastAsiaFont);
+  const hAnsiName = normalizeFamilyName(hAnsiFont);
+  const complexName = normalizeFamilyName(complexFont);
+
+  // WPS resolves slot fallbacks through explicit rFonts slots before theme fonts.
+  const ascii = asciiName || hAnsiName || eastAsiaName || themeLatin || themeEastAsia || DEFAULT_LATIN;
+  const eastAsia = eastAsiaName || hAnsiName || asciiName || themeEastAsia || themeLatin || DEFAULT_EA;
+  const hAnsi = hAnsiName || asciiName || eastAsiaName || themeLatin || themeEastAsia || DEFAULT_LATIN;
+  const complex = complexName || hAnsiName || asciiName || eastAsiaName || themeComplex || themeLatin || themeEastAsia || DEFAULT_COMPLEX;
 
   return { ascii, eastAsia, hAnsi, complex };
 }

@@ -2,6 +2,26 @@ import { expect, test } from "bun:test";
 
 import { resolveFontFamily } from "./font-resolver";
 
+const TEST_THEME = {
+  name: "Office",
+  baseStyle: {
+    colorScheme: { name: "Office", colors: [] },
+    fontScheme: {
+      name: "Office",
+      majorFont: {
+        latinFont: { name: "Theme Major Latin" },
+        eastAsianFont: { name: "Theme Major East Asia" },
+        complexScriptFont: { name: "Theme Major Complex" },
+      },
+      minorFont: {
+        latinFont: { name: "Theme Minor Latin" },
+        eastAsianFont: { name: "Theme Minor East Asia" },
+        complexScriptFont: { name: "Theme Minor Complex" },
+      },
+    },
+  },
+} as const;
+
 test("resolveFontFamily keeps a single CJK face for CJK runs", () => {
   expect(
     resolveFontFamily(
@@ -102,4 +122,38 @@ test("resolveFontFamily uses complex slot for complex scripts", () => {
       undefined,
     ),
   ).toBe("Traditional Arabic");
+});
+
+test("resolveFontFamily falls back from ascii to hAnsi before theme fonts", () => {
+  expect(
+    resolveFontFamily(
+      "A".charCodeAt(0),
+      undefined,
+      "宋体",
+      undefined,
+      "Times New Roman",
+      0,
+      false,
+      false,
+      TEST_THEME as any,
+      undefined,
+    ),
+  ).toBe("Times New Roman");
+});
+
+test("resolveFontFamily falls back from hAnsi to eastAsia before theme fonts", () => {
+  expect(
+    resolveFontFamily(
+      "9".charCodeAt(0),
+      undefined,
+      "宋体",
+      undefined,
+      undefined,
+      0,
+      false,
+      false,
+      TEST_THEME as any,
+      undefined,
+    ),
+  ).toBe("华文宋体");
 });

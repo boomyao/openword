@@ -545,3 +545,39 @@ test("renderPageToString applies VML washout adjustments to floating images", ()
   expect(svg).toContain('slope="0.30000" intercept="0.35000"');
   expect(svg).toContain('filter="url(#iadj-10-12)"');
 });
+
+test("renderPageToString paints behind-text images before text and in-front images after text", () => {
+  const svg = renderPageToString({
+    ...createPage(),
+    floatingImages: [
+      {
+        x: 0,
+        y: 0,
+        width: 20,
+        height: 20,
+        imageDataUrl: "data:image/png;base64,BEHIND",
+        zOrder: 0,
+        behindText: true,
+      },
+      {
+        x: 30,
+        y: 0,
+        width: 20,
+        height: 20,
+        imageDataUrl: "data:image/png;base64,FRONT",
+        zOrder: 1,
+        behindText: false,
+      },
+    ],
+  });
+
+  const behindIndex = svg.indexOf('href="data:image/png;base64,BEHIND"');
+  const textIndex = svg.indexOf(">本表</text>");
+  const frontIndex = svg.indexOf('href="data:image/png;base64,FRONT"');
+
+  expect(behindIndex).toBeGreaterThanOrEqual(0);
+  expect(textIndex).toBeGreaterThanOrEqual(0);
+  expect(frontIndex).toBeGreaterThanOrEqual(0);
+  expect(behindIndex).toBeLessThan(textIndex);
+  expect(frontIndex).toBeGreaterThan(textIndex);
+});

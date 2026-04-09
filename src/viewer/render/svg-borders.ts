@@ -146,6 +146,38 @@ const DRAW_MASK: boolean[][] = [
   [true, false, false, false, false],  // 25 inset
 ];
 
+const DASH_SMALL_GAP_TEXTURE_TILE = 8;
+const DASH_SMALL_GAP_TEXTURE_SUMS = new Set([1, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14]);
+
+function buildDashSmallGapPatternId(
+  color: string,
+  start: number,
+  center: number,
+  end: number,
+  isVertical: boolean,
+): string {
+  const normalizedColor = color.replace(/[^a-zA-Z0-9_-]/g, "");
+  return `ltx-${normalizedColor}-${Math.round(start * 100)}-${Math.round(center * 100)}-${Math.round(end * 100)}-${isVertical ? "v" : "h"}`;
+}
+
+function pushDashSmallGapPattern(parts: string[], patternId: string, color: string): void {
+  let pixels = "";
+  for (let y = 0; y < DASH_SMALL_GAP_TEXTURE_TILE; y += 1) {
+    for (let x = 0; x < DASH_SMALL_GAP_TEXTURE_TILE; x += 1) {
+      if (DASH_SMALL_GAP_TEXTURE_SUMS.has(x + y)) {
+        pixels += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`;
+      }
+    }
+  }
+
+  parts.push(
+    `<defs><pattern id="${patternId}" width="${DASH_SMALL_GAP_TEXTURE_TILE}" height="${DASH_SMALL_GAP_TEXTURE_TILE}" ` +
+    `patternTransform="rotate(0)" patternUnits="userSpaceOnUse">` +
+    `<rect width="${DASH_SMALL_GAP_TEXTURE_TILE}" height="${DASH_SMALL_GAP_TEXTURE_TILE}" fill="#ffffff"/>` +
+    `${pixels}</pattern></defs>`,
+  );
+}
+
 /**
  * Compute sub-widths for multi-line border styles (WPS dn() function).
  * Returns array of 5 sub-widths in CSS px.
@@ -345,9 +377,12 @@ export function renderHorizontalBorder(
       break;
     }
 
-    case 20: // dashSmallGap — WPS uses solid+texture; we render as dashed
-      pushLine(parts, x1, y, x2, y, w, color, `${(w * 4).toFixed(2)},${w.toFixed(2)}`);
+    case 20: { // dashSmallGap — WPS uses a solid stroke with a texture pattern
+      const patternId = buildDashSmallGapPatternId(color, x1, y, x2, false);
+      pushDashSmallGapPattern(parts, patternId, color);
+      pushLine(parts, x1, y, x2, y, w, `url(#${patternId})`);
       break;
+    }
 
     case 21: // dashDotStroked — 3 sub-lines with 3D color
     case 22: // threeDEmboss — 3 sub-lines with 3D color
@@ -421,9 +456,12 @@ export function renderVerticalBorder(
       break;
     }
 
-    case 20: // dashSmallGap
-      pushLine(parts, x, y1, x, y2, w, color, `${(w * 4).toFixed(2)},${w.toFixed(2)}`);
+    case 20: { // dashSmallGap
+      const patternId = buildDashSmallGapPatternId(color, y1, x, y2, true);
+      pushDashSmallGapPattern(parts, patternId, color);
+      pushLine(parts, x, y1, x, y2, w, `url(#${patternId})`);
       break;
+    }
 
     case 21: case 22:
       render3DMultiLineV(parts, x, y1, y2, w, color, style);
