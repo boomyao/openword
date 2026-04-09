@@ -719,6 +719,110 @@ test("splitTableRow moves a tight auto-spaced table line when its WPS fit bottom
   expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
+test("layoutAll breaks a grid-snapped auto line before its full line box overflows the page", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    lineSpacing: { rule: "auto", value: 360 },
+    snapToGrid: true,
+    widowControl: false,
+  });
+  const templateLine = {
+    rect: { left: 40, top: 0, width: 120, height: 19.413333333333334 },
+    baseline: 13.706666666666667,
+    ascent: 12.6953125,
+    descent: 3.580729166666667,
+    measureAscent: 12.6953125,
+    measureDescent: 3.580729166666667,
+    glyphs: [{ position: 0, char: "A", x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const makeStubLine = (begin: number, end: number, char: string) => ({
+    ...structuredClone(templateLine),
+    range: { begin, end },
+    glyphs: [{ position: begin, char, x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+  });
+
+  layouter.doc = {
+    text: "A\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 1800,
+        pageHeight: 2200,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 975,
+        contentWidth: 600,
+        contentHeight: 825,
+        gridHeightTw: 312,
+        gridSnapMode: 1,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makeStubLine(0, 2, "A"), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makeStubLine(2, 4, "B"), nextPos: 4, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines[0]!.range.begin).toBe(2);
+});
+
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {
   const layouter = createLayouter() as any;
   const emptyPage = { lines: [] };

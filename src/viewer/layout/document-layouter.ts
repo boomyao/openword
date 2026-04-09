@@ -685,10 +685,12 @@ export class DocumentLayouter {
 
       line.beforeSpace = spaceBefore;
 
-      // WPS getPageBottomAdjHeight (app-ready-common line 79665):
-      // For exact spacing: use full line height for overflow check.
-      // For auto/atLeast spacing: use adjHeight = baseline + textHeight - ascent.
-      const overflowHeight = getPageBottomAdjHeight(line);
+      // WPS acceptUpdatingLine uses the full committed line box (`rect.height`)
+      // when deciding whether a line still fits on the current page. The
+      // adjusted text bottom is still needed elsewhere (for diagnostics,
+      // anchors, etc.), but using it here leaves grid-snapped auto lines one
+      // box too low and causes visible page-bottom overflow.
+      const overflowHeight = targetHeight;
       let footnoteReserveAddition = this.getNoteReserveAddition(
         line.range.begin,
         line.range.end,
