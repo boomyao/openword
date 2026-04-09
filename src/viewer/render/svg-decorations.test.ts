@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 
-import { renderEmphasisToString, renderEnclosureToString, renderShadingToString, renderStrikeToString, renderUnderlineToString } from "./svg-decorations";
+import {
+  getStrikeLineSpacing,
+  getStrikeLineWidth,
+  renderEmphasisToString,
+  renderEnclosureToString,
+  renderShadingToString,
+  renderStrikeToString,
+  renderUnderlineToString,
+} from "./svg-decorations";
 
 import type { TextRun } from "./svg-text-run";
 
@@ -62,6 +70,21 @@ test("renderUnderlineToString positions underline from measureDescent", () => {
   expect(parts.join("")).toContain('y2="22.50"');
 });
 
+test("renderUnderlineToString stacks double underlines using WPS line spacing", () => {
+  const parts: string[] = [];
+
+  renderUnderlineToString(parts, createRun({
+    underline: true,
+    underlineType: 3,
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('y1="22.50"');
+  expect(svg).toContain('y2="22.50"');
+  expect(svg).toContain('y1="25.50"');
+  expect(svg).toContain('y2="25.50"');
+});
+
 test("renderStrikeToString centers strike and stacks double strike upward", () => {
   const parts: string[] = [];
 
@@ -75,6 +98,22 @@ test("renderStrikeToString centers strike and stacks double strike upward", () =
   expect(svg).toContain('y2="16.50"');
   expect(svg).toContain('y1="13.50"');
   expect(svg).toContain('y2="13.50"');
+});
+
+test("renderStrikeToString uses Math.max(lineWidth + 2, 3) for larger double-strike gaps", () => {
+  const parts: string[] = [];
+  const run = createRun({
+    strike: true,
+    doubleStrike: true,
+    fontSizePx: 80,
+  });
+
+  renderStrikeToString(parts, run);
+
+  const svg = parts.join("");
+  const expectedSecondY = (16.5 - getStrikeLineSpacing(getStrikeLineWidth(run))).toFixed(2);
+  expect(svg).toContain(`y1="${expectedSecondY}"`);
+  expect(svg).toContain(`y2="${expectedSecondY}"`);
 });
 
 test("renderStrikeToString scales superscript metrics before centering the line", () => {

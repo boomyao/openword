@@ -15,7 +15,18 @@ import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
 import { SVG_NS, XLINK_NS, escapeXml, fixFontFamilyName } from "./svg-utils";
 import { batchGlyphs, getRunExtent } from "./svg-text-run";
-import { renderUnderlineToString, renderStrikeToString, renderHighlightToString, renderShadingToString, renderEmphasisToString, renderEnclosureToString } from "./svg-decorations";
+import {
+  getStrikeLineWidth,
+  getStrikeY,
+  getUnderlineWidth,
+  getUnderlineY,
+  renderUnderlineToString,
+  renderStrikeToString,
+  renderHighlightToString,
+  renderShadingToString,
+  renderEmphasisToString,
+  renderEnclosureToString,
+} from "./svg-decorations";
 import { renderBordersToString } from "./svg-borders";
 
 // ---------------------------------------------------------------------------
@@ -881,8 +892,8 @@ function buildTextAttrs(run: import("./svg-text-run").TextRun, xStr: string, ySt
  */
 function renderRevisionDeleteToString(parts: string[], run: import("./svg-text-run").TextRun): void {
   const { x1, x2 } = getRunExtent(run);
-  const strikeY = run.yPositions[0]! - run.fontSizePx * 0.3;
-  const w = Math.max(run.fontSizePx / 20, 0.8);
+  const strikeY = getStrikeY(run);
+  const w = getStrikeLineWidth(run);
   const color = getRevisionColor(run.revisionAuthor);
   parts.push(
     `<line x1="${x1.toFixed(2)}" y1="${strikeY.toFixed(2)}" ` +
@@ -897,8 +908,8 @@ function renderRevisionDeleteToString(parts: string[], run: import("./svg-text-r
  */
 function renderRevisionInsertToString(parts: string[], run: import("./svg-text-run").TextRun): void {
   const { x1, x2 } = getRunExtent(run);
-  const underY = run.yPositions[0]! + 2;
-  const w = Math.max(run.fontSizePx / 20, 0.8);
+  const underY = getUnderlineY(run);
+  const w = getUnderlineWidth(run, false);
   const color = getRevisionColor(run.revisionAuthor);
   parts.push(
     `<line x1="${x1.toFixed(2)}" y1="${underY.toFixed(2)}" ` +

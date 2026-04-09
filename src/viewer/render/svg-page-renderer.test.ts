@@ -82,6 +82,64 @@ test("renderPageToString preserves run-leading spaces after a font change", () =
   expect(svg).toContain("> word</text>");
 });
 
+test("renderPageToString uses WPS strike positioning for revision deletes", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 160, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 0, top: 0, width: 80, height: 24 },
+      baseline: 20,
+      ascent: 10,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "删", x: 0, width: 14, font: SONG_FONT, color: "#000000", revisionType: "delete" },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('stroke="#fc0d1b"');
+  expect(svg).toContain('y1="16.50"');
+  expect(svg).toContain('y2="16.50"');
+});
+
+test("renderPageToString uses WPS underline positioning for revision inserts", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 160, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 0, top: 0, width: 80, height: 24 },
+      baseline: 20,
+      ascent: 10,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "增", x: 0, width: 14, font: SONG_FONT, color: "#000000", revisionType: "insert" },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('stroke="#fc0d1b"');
+  expect(svg).toContain('y1="22.50"');
+  expect(svg).toContain('y2="22.50"');
+});
+
 test("renderPageToString uses native bold weight for CJK title runs", () => {
   const svg = renderPageToString({
     pageIndex: 0,

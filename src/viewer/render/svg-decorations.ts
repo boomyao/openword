@@ -51,22 +51,29 @@ export function svgWavyLine(x1: number, y: number, x2: number, color: string, wi
  * In CSS px: 0.04 * (fontSizePx * 15 / 20) = fontSizePx * 0.03
  * Heavy variants use 3× base width (WPS: e.lineWidth = 3 * e.lineWidth).
  */
-function getUnderlineWidth(run: TextRun, heavy: boolean): number {
+export function getUnderlineWidth(run: Pick<TextRun, "fontSizePx">, heavy: boolean): number {
   const base = run.fontSizePx * 0.03 || 1;
   return heavy ? base * 3 : base;
+}
+
+export function getUnderlineY(run: Pick<TextRun, "fontSizePx" | "measureDescent" | "yPositions">): number {
+  const lineWidth = getUnderlineWidth(run, false);
+  let underlineY = run.yPositions[0]! + run.measureDescent / 2;
+  if (lineWidth <= 1) underlineY += 0.5;
+  return underlineY;
+}
+
+function getUnderlineLineSpacing(lineWidth: number): number {
+  return Math.floor(Math.max(lineWidth + 2, 3));
 }
 
 export function renderUnderlineToString(parts: string[], run: TextRun): void {
   const { x1, x2 } = getRunExtent(run);
   const color = run.underlineColor;
-  // WPS underline calcYPos (app-ready-common line 13137-13155):
-  //   Y = baseline + measureDescent / 2
-  // Then renderSingleUnderline (doc_canvas_manager line 524): if width <= 1, Y += 0.5
   const w = getUnderlineWidth(run, false);
   const wHeavy = getUnderlineWidth(run, true);
-  let baseY = run.yPositions[0]! + run.measureDescent / 2;
-  if (w <= 1) baseY += 0.5; // WPS pixel alignment: r <= 1 && (d += .5)
-  const spacing = Math.floor(Math.max(w + 2, 3));
+  const baseY = getUnderlineY(run);
+  const spacing = getUnderlineLineSpacing(w);
   const t = run.underlineType;
 
   switch (t) {
@@ -135,6 +142,22 @@ export function renderUnderlineToString(parts: string[], run: TextRun): void {
 
 export function renderStrikeToString(parts: string[], run: TextRun): void {
   const { x1, x2 } = getRunExtent(run);
+  const strikeY = getStrikeY(run);
+  const w = getStrikeLineWidth(run);
+
+  parts.push(svgLine(x1, strikeY, x2, strikeY, run.fill, w));
+
+  if (run.doubleStrike) {
+    const spacing = getStrikeLineSpacing(w);
+    parts.push(svgLine(x1, strikeY - spacing, x2, strikeY - spacing, run.fill, w));
+  }
+}
+
+export function getStrikeLineWidth(run: Pick<TextRun, "fontSizePx">): number {
+  return run.fontSizePx * 0.03 || 1;
+}
+
+export function getStrikeY(run: Pick<TextRun, "scriptPos" | "measureAscent" | "measureDescent" | "yPositions">): number {
   // WPS strike calcYPos (app-ready-common line 9041):
   //   scale = scriptPos ? 0.6 : 1
   //   s = measureAscent * scale
@@ -148,16 +171,11 @@ export function renderStrikeToString(parts: string[], run: TextRun): void {
     run.yPositions[0]! -
     strikeAscent +
     (strikeAscent + strikeDescent) / 2;
-  const strikeY = Math.round(rawStrikeY) - 0.5;
-  // WPS: strikeLineWidth = 0.04 * fontSizePt = fontSizePx * 0.03 (same as underline)
-  const w = run.fontSizePx * 0.03 || 1;
+  return Math.round(rawStrikeY) - 0.5;
+}
 
-  parts.push(svgLine(x1, strikeY, x2, strikeY, run.fill, w));
-
-  if (run.doubleStrike) {
-    const spacing = Math.max(w + 2, 3);
-    parts.push(svgLine(x1, strikeY - spacing, x2, strikeY - spacing, run.fill, w));
-  }
+export function getStrikeLineSpacing(lineWidth: number): number {
+  return Math.max(lineWidth + 2, 3);
 }
 
 // ---------------------------------------------------------------------------
