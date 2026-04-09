@@ -25,6 +25,13 @@ const BOLD_SONG_FONT: ResolvedFont = {
   italic: false,
 };
 
+const ITALIC_SONG_FONT: ResolvedFont = {
+  family: "华文宋体",
+  sizePx: 18,
+  bold: false,
+  italic: true,
+};
+
 function createLine(): LayoutLine {
   return {
     range: { begin: 0, end: 7 },
@@ -99,7 +106,42 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
 
   expect(svg).toContain('font-family="华文宋体"');
   expect(svg).toContain('font-weight="bold"');
+  expect(svg).toContain('style="font-synthesis: weight;"');
   expect(svg).not.toContain("custom-stroke-bold");
+});
+
+test("renderPageToString marks italic CJK runs for style synthesis", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 220, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 4 },
+      rect: { left: 0, top: 0, width: 180, height: 28 },
+      baseline: 22,
+      ascent: 18,
+      descent: 4,
+      glyphs: [..."说明文字"].map((char, index) => ({
+        position: index,
+        char,
+        x: index * 18,
+        width: 18,
+        font: ITALIC_SONG_FONT,
+        color: "#231F20",
+      })),
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('font-family="华文宋体"');
+  expect(svg).toContain('font-style="italic"');
+  expect(svg).toContain('style="font-synthesis: style;"');
 });
 
 test("renderPageToString skips invisible plain-space-only runs", () => {

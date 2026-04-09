@@ -16,6 +16,7 @@ bun tools/audit-corpus-fonts.ts
 - `requestedFonts`
 - `fontMappings`
 - `resolvedFamilies`
+- `styleUsage`
 
 其中 `fontMappings.strategy` 会把每个 family 标成：
 
@@ -32,6 +33,8 @@ bun tools/audit-corpus-fonts.ts
 
 - `summary.unresolvedInUse` 为空
   - 代表样本里已经没有“既未对齐、又实际落到页面”的 active family
+- `summary.synthesizedStylesInUse` 非空
+  - 代表 family 基本收口后，下一阶段该追的是 regular-only 字体的 bold/italic 合成行为
 
 ## 本轮已收敛的映射
 
@@ -54,6 +57,7 @@ bun tools/audit-corpus-fonts.ts
 - `summary.unresolvedInUse = []`
 - 也就是说，phase1 当前没有 active unresolved font family
 - 剩下的 `方正舒体` 只出现在请求清单里，但在当前法院样本里 `used=0`
+- 当前 `summary.synthesizedStylesInUse` 里仍有 5 组 active 样式合成
 
 ### 重点样本
 
@@ -73,6 +77,32 @@ bun tools/audit-corpus-fonts.ts
   - `微软雅黑` 已切到 `汉仪旗黑KW 55S`
   - 主 resolved family：`汉仪仿宋KW`、`汉仪旗黑KW 55S`
 
+## 当前 active style synthesis
+
+这部分不是 family 缺失，而是目标 family 只有 `regular` 远端字面，因此 bold/italic 仍在依赖浏览器字体合成：
+
+- `华文宋体 italic`
+  - `totalCount=383`
+  - 目前全部来自 `corpus-bid-001-procurement-needs-survey-template.docx`
+
+- `华文宋体 bold`
+  - `totalCount=112`
+  - 分布在采购、领事、公检法、校内表单、政府申请表等样本
+
+- `汉仪仿宋KW bold`
+  - `totalCount=74`
+  - 主要出现在 `corpus-edu-001-general-document-format.docx` 与 `corpus-edu-004-safety-board-template.docx`
+
+- `汉仪旗黑KW 55S bold`
+  - `totalCount=20`
+  - 当前集中在 `corpus-edu-004-safety-board-template.docx`
+
+- `华文中宋 bold`
+  - `totalCount=8`
+  - 当前集中在 `corpus-gov-002-apostille-application-form.docx`
+
+这说明 phase1 的字体对齐重点已经从 “family 映射缺口” 转成了 “regular-only 远端字体的 synthetic bold/italic 表现是否接近 WPS”。
+
 ## 仍待处理的点
 
 - `方正舒体`
@@ -85,6 +115,11 @@ bun tools/audit-corpus-fonts.ts
   - 当前在审计里会被标成 `system`
   - reverse 没有给出它们到 WPS 公共中文字体的 remap 依据，所以现在不把它们算作缺失映射
   - 是否需要进一步向 WPS 的西文字体策略靠拢，后续要结合更多样本和实际 WPS 页面实测再收
+
+- synthetic bold / italic
+  - 当前已经在 SVG 主路径显式写出 `font-synthesis`
+  - 但这只是让浏览器按稳定策略合成，还不是 WPS 私有字体引擎级别的 1:1 还原
+  - 后续需要继续观察 Safari/Chrome 下的字重、斜切角度、行宽和换行是否还有偏差
 
 ## 使用建议
 

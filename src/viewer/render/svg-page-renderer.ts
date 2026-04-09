@@ -68,6 +68,14 @@ function getRenderFontFamilyName(fontFamily: string): string {
   return fixFontFamilyName(resolveWpsRenderFamily(fontFamily) ?? fontFamily);
 }
 
+function buildFontSynthesisStyle(fontWeight: string, fontStyle: string): string | undefined {
+  const synthesis: string[] = [];
+  if (fontWeight !== "normal") synthesis.push("weight");
+  if (fontStyle !== "normal") synthesis.push("style");
+  if (synthesis.length === 0) return undefined;
+  return `font-synthesis: ${synthesis.join(" ")};`;
+}
+
 // ---------------------------------------------------------------------------
 // DOM-based renderer (browser)
 // ---------------------------------------------------------------------------
@@ -361,8 +369,9 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     attrs.push(`font-family="${escapeXml(getRenderFontFamilyName(run.fontFamily))}"`);
     attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
     if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
-
     if (run.fontWeight !== "normal") attrs.push(`font-weight="${run.fontWeight}"`);
+    const fontSynthesis = buildFontSynthesisStyle(run.fontWeight, run.fontStyle);
+    if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
     attrs.push(`fill="${effectiveFill}"`);
 
     // WPS: space-separated, toFixed(2), trailing space
@@ -502,6 +511,8 @@ function renderAutoNumToString(parts: string[], line: LayoutLine): void {
   attrs.push(`font-size="${toFixFontSize(num.fontSizePx)}"`);
   if (num.fontStyle !== "normal") attrs.push(`font-style="${num.fontStyle}"`);
   if (num.fontWeight !== "normal") attrs.push(`font-weight="${num.fontWeight}"`);
+  const fontSynthesis = buildFontSynthesisStyle(num.fontWeight, num.fontStyle);
+  if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
   attrs.push(`fill="${num.color}"`);
 
   const xStr = xArr.join("");
@@ -574,7 +585,18 @@ function renderCombineZoneToString(
   const buildAttrs = (sub: typeof firstLine, xOff: number, y: number) => {
     const xStr = sub.xPositions.map(x => (zoneLeft + (zone.leftBracket && zone.bracketFont ? zone.bracketFont.sizePx * 0.6 : 0) + x + xOff).toFixed(2) + " ").join("");
     const yStr = sub.chars.map(() => y.toFixed(2) + " ").join("");
-    return `font-family="${escapeXml(getRenderFontFamilyName(sub.font.family))}" font-size="${toFixFontSize(sub.font.sizePx)}"${sub.font.bold ? ' font-weight="bold"' : ""}${sub.font.italic ? ' font-style="italic"' : ""} fill="${sub.color}" x="${xStr}" y="${yStr}"`;
+    const weight = sub.font.bold ? "bold" : "normal";
+    const style = sub.font.italic ? "italic" : "normal";
+    const fontSynthesis = buildFontSynthesisStyle(weight, style);
+    return `font-family="${escapeXml(getRenderFontFamilyName(sub.font.family))}" font-size="${toFixFontSize(sub.font.sizePx)}"${sub.font.bold ? ' font-weight="bold"' : ""}${sub.font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${sub.color}" x="${xStr}" y="${yStr}"`;
+  };
+
+  const buildBracketAttrs = (font: typeof zone.bracketFont, x: number, y: number, color: string) => {
+    if (!font) return "";
+    const weight = font.bold ? "bold" : "normal";
+    const style = font.italic ? "italic" : "normal";
+    const fontSynthesis = buildFontSynthesisStyle(weight, style);
+    return `font-family="${escapeXml(getRenderFontFamilyName(font.family))}" font-size="${toFixFontSize(font.sizePx)}"${font.bold ? ' font-weight="bold"' : ""}${font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${color}" x="${x.toFixed(2)} " y="${y.toFixed(2)} "`;
   };
 
   const bracketOffset = zone.leftBracket && zone.bracketFont ? zone.bracketFont.sizePx * 0.6 : 0;
@@ -593,11 +615,11 @@ function renderCombineZoneToString(
     // Brackets at full font size, positioned at parent baseline
     if (zone.leftBracket && zone.bracketFont) {
       const bx = zoneLeft;
-      parts.push(`<text font-family="${escapeXml(getRenderFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.leftBracket)}</text>`);
+      parts.push(`<text ${buildBracketAttrs(zone.bracketFont, bx, baseline, firstLine.color)}>${escapeXml(zone.leftBracket)}</text>`);
     }
     if (zone.rightBracket && zone.bracketFont) {
       const bx = zoneLeft + bracketOffset + zone.width - bracketOffset;
-      parts.push(`<text font-family="${escapeXml(getRenderFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.rightBracket)}</text>`);
+      parts.push(`<text ${buildBracketAttrs(zone.bracketFont, bx, baseline, firstLine.color)}>${escapeXml(zone.rightBracket)}</text>`);
     }
   } else {
     // Single line: render at baseline
@@ -606,11 +628,11 @@ function renderCombineZoneToString(
     // Brackets at halved font size (WPS _updateBracketsForOneLine)
     if (zone.leftBracket && zone.bracketFont) {
       const bx = zoneLeft;
-      parts.push(`<text font-family="${escapeXml(getRenderFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.leftBracket)}</text>`);
+      parts.push(`<text ${buildBracketAttrs(zone.bracketFont, bx, baseline, firstLine.color)}>${escapeXml(zone.leftBracket)}</text>`);
     }
     if (zone.rightBracket && zone.bracketFont) {
       const bx = zoneLeft + bracketOffset + zone.width - bracketOffset;
-      parts.push(`<text font-family="${escapeXml(getRenderFontFamilyName(zone.bracketFont.family))}" font-size="${toFixFontSize(zone.bracketFont.sizePx)}" fill="${firstLine.color}" x="${bx.toFixed(2)} " y="${baseline.toFixed(2)} ">${escapeXml(zone.rightBracket)}</text>`);
+      parts.push(`<text ${buildBracketAttrs(zone.bracketFont, bx, baseline, firstLine.color)}>${escapeXml(zone.rightBracket)}</text>`);
     }
   }
 }
@@ -667,9 +689,12 @@ function renderTabLeaderToString(
   const yStr = chars.map(() => yPx.toFixed(2) + " ").join("");
   const fontFamily = glyph.font.family;
   const color = glyph.color;
+  const fontWeight = glyph.font.bold ? "bold" : "normal";
+  const fontStyle = glyph.font.italic ? "italic" : "normal";
+  const fontSynthesis = buildFontSynthesisStyle(fontWeight, fontStyle);
 
   parts.push(
-    `<text font-family="${escapeXml(getRenderFontFamilyName(fontFamily))}" font-size="${toFixFontSize(fontSize)}" ` +
+    `<text font-family="${escapeXml(getRenderFontFamilyName(fontFamily))}" font-size="${toFixFontSize(fontSize)}"${fontWeight !== "normal" ? ` font-weight="${fontWeight}"` : ""}${fontStyle !== "normal" ? ` font-style="${fontStyle}"` : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} ` +
     `fill="${color}" x="${xPositions.join("")}" y="${yStr}">${escapeXml(chars.join(""))}</text>`
   );
 }
@@ -685,6 +710,8 @@ function buildTextAttrs(run: import("./svg-text-run").TextRun, xStr: string, ySt
   if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
   const weight = fontWeightOverride ?? run.fontWeight;
   if (weight !== "normal") attrs.push(`font-weight="${weight}"`);
+  const fontSynthesis = buildFontSynthesisStyle(weight, run.fontStyle);
+  if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
   attrs.push(`fill="${fillColor}"`);
   attrs.push(`x="${xStr}"`);
   attrs.push(`y="${yStr}"`);

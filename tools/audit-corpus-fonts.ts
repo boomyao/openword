@@ -11,6 +11,7 @@ import { collectRequestedFontNames } from "../src/viewer/font/collect-requested-
 import {
   isExpectedWpsSystemFont,
   WPS_WEB_FONTS_MANIFEST_URL,
+  normalizeWpsFaceStyle,
   resolveWpsRemoteFamily,
   resolveWpsRenderFamily,
   type WpsWebFontEntry,
@@ -31,6 +32,14 @@ interface CorpusFontAuditEntry {
   requestedFonts: string[];
   fontMappings: FontMappingEntry[];
   resolvedFamilies: Array<{ family: string; count: number }>;
+  styleUsage: Array<{
+    family: string;
+    bold: boolean;
+    italic: boolean;
+    count: number;
+    availableRemoteStyles?: string[];
+    synthesized: boolean;
+  }>;
 }
 
 interface CorpusFontAuditSummary {
@@ -38,6 +47,14 @@ interface CorpusFontAuditSummary {
   strategyCounts: Record<FontResolutionStrategy, number>;
   unresolvedFamilies: string[];
   unresolvedInUse: Array<{ family: string; files: Array<{ fileName: string; count: number }> }>;
+  synthesizedStylesInUse: Array<{
+    family: string;
+    bold: boolean;
+    italic: boolean;
+    totalCount: number;
+    availableRemoteStyles: string[];
+    files: Array<{ fileName: string; count: number }>;
+  }>;
 }
 
 function isRenderableChar(char: string): boolean {
@@ -64,6 +81,13 @@ function resolveStrategy(requested: string, renderFamily: string, remoteFamily: 
   if (renderFamily !== requested) return "local-canonical";
   if (isExpectedWpsSystemFont(requested)) return "system";
   return "unresolved";
+}
+
+function desiredFaceStyleName(bold: boolean, italic: boolean): string {
+  if (bold && italic) return "bold-italic";
+  if (bold) return "bold";
+  if (italic) return "italic";
+  return "regular";
 }
 
 function buildSummary(entries: CorpusFontAuditEntry[]): CorpusFontAuditSummary {
@@ -100,22 +124,66 @@ function buildSummary(entries: CorpusFontAuditEntry[]): CorpusFontAuditSummary {
     }))
     .filter((entry) => entry.files.length > 0);
 
+  const synthesizedByFamilyStyle = new Map<
+    string,
+    {
+      family: string;
+      bold: boolean;
+      italic: boolean;
+      totalCount: number;
+      availableRemoteStyles: string[];
+      files: Array<{ fileName: string; count: number }>;
+    }
+  >();
+
+  for (const entry of entries) {
+    for (const style of entry.styleUsage) {
+      if (!style.synthesized || style.count <= 0) {
+        continue;
+      }
+
+      const key = `${style.family}\t${style.bold ? "1" : "0"}\t${style.italic ? "1" : "0"}`;
+      const existing = synthesizedByFamilyStyle.get(key);
+      if (existing) {
+        existing.totalCount += style.count;
+        existing.files.push({ fileName: entry.fileName, count: style.count });
+        continue;
+      }
+
+      synthesizedByFamilyStyle.set(key, {
+        family: style.family,
+        bold: style.bold,
+        italic: style.italic,
+        totalCount: style.count,
+        availableRemoteStyles: style.availableRemoteStyles ?? [],
+        files: [{ fileName: entry.fileName, count: style.count }],
+      });
+    }
+  }
+
+  const synthesizedStylesInUse = [...synthesizedByFamilyStyle.values()].sort((a, b) => b.totalCount - a.totalCount);
+
   return {
     totalFiles: entries.length,
     strategyCounts,
     unresolvedFamilies,
     unresolvedInUse,
+    synthesizedStylesInUse,
   };
 }
 
-async function getRemoteFamilyResolver(): Promise<(requestedName: string) => string | undefined> {
+async function getManifestMap(): Promise<Map<string, WpsWebFontEntry>> {
   const response = await fetch(WPS_WEB_FONTS_MANIFEST_URL);
   if (!response.ok) {
     throw new Error(`Failed to fetch WPS font manifest: ${response.status}`);
   }
 
   const manifest = await response.json() as WpsWebFontEntry[];
-  const hostedFamilies = new Set(manifest.map((entry) => entry.name));
+  return new Map(manifest.map((entry) => [entry.name, entry]));
+}
+
+function getRemoteFamilyResolver(manifestMap: Map<string, WpsWebFontEntry>): (requestedName: string) => string | undefined {
+  const hostedFamilies = new Set(manifestMap.keys());
   return (requestedName: string) => resolveWpsRemoteFamily(requestedName, (family) => hostedFamilies.has(family));
 }
 
@@ -127,7 +195,8 @@ async function main() {
     .sort((a, b) => a.localeCompare(b, "en"));
 
   const xmlParser = await createXmldomXmlParser();
-  const resolveRemoteFamily = await getRemoteFamilyResolver();
+  const manifestMap = await getManifestMap();
+  const resolveRemoteFamily = getRemoteFamilyResolver(manifestMap);
   const auditEntries: CorpusFontAuditEntry[] = [];
 
   for (const entry of entries) {
@@ -139,12 +208,27 @@ async function main() {
     const propertyResolver = new PropertyResolver(layoutDoc);
     const requestedFonts = collectRequestedFontNames(layoutDoc);
     const resolvedFamilies = new Map<string, number>();
+    const resolvedStyles = new Map<string, { family: string; bold: boolean; italic: boolean; count: number }>();
 
     for (let pos = 0; pos < layoutDoc.text.length; pos += 1) {
       const char = layoutDoc.text[pos]!;
       if (!isRenderableChar(char)) continue;
-      const family = propertyResolver.resolveChpx(pos).font.family;
+      const font = propertyResolver.resolveChpx(pos).font;
+      const family = font.family;
       resolvedFamilies.set(family, (resolvedFamilies.get(family) ?? 0) + 1);
+
+      const styleKey = `${family}\t${font.bold ? "1" : "0"}\t${font.italic ? "1" : "0"}`;
+      const styleEntry = resolvedStyles.get(styleKey);
+      if (styleEntry) {
+        styleEntry.count += 1;
+      } else {
+        resolvedStyles.set(styleKey, {
+          family,
+          bold: font.bold,
+          italic: font.italic,
+          count: 1,
+        });
+      }
     }
 
     const fontMappings = sortMappings(
@@ -161,11 +245,30 @@ async function main() {
       }),
     );
 
+    const styleUsage = [...resolvedStyles.values()]
+      .sort((a, b) => b.count - a.count)
+      .map((style) => {
+        const manifestEntry = manifestMap.get(style.family);
+        const availableRemoteStyles = manifestEntry
+          ? [...new Set(manifestEntry.faces.map((face) => normalizeWpsFaceStyle(face.sf)))]
+          : undefined;
+        const desiredStyle = desiredFaceStyleName(style.bold, style.italic);
+        const synthesized = !!availableRemoteStyles
+          && desiredStyle !== "regular"
+          && !availableRemoteStyles.includes(desiredStyle);
+        return {
+          ...style,
+          availableRemoteStyles,
+          synthesized,
+        };
+      });
+
     auditEntries.push({
       fileName: filePath.replace(/^.*\//, ""),
       requestedFonts: [...requestedFonts].sort((a, b) => a.localeCompare(b, "zh-Hans-CN")),
       fontMappings,
       resolvedFamilies: sortFamilies(resolvedFamilies),
+      styleUsage,
     });
   }
 
