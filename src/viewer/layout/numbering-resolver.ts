@@ -15,6 +15,7 @@
  */
 
 import type { LayoutDocument } from "../document/layout-document";
+import type { ResolvedPapx } from "../document/property-resolver";
 import type { WpsAutoNumEntry, WpsPapxPropBag } from "../../ooxml/wps/types";
 import type { FontMeasurer, ResolvedFont } from "../types";
 import { resolveFontFamily } from "../document/font-resolver";
@@ -194,6 +195,7 @@ export function resolveNumbering(
   doc: LayoutDocument,
   state: NumberingState,
   measurer: FontMeasurer,
+  effectivePapx?: Pick<ResolvedPapx, "leftIndent" | "firstLineIndent" | "tabStops">,
 ): {
   text: string;
   xPositions: number[];
@@ -292,7 +294,7 @@ export function resolveNumbering(
     const ch = text[index]!;
     xPositions.push(totalWidth);
     if (ch === "\t") {
-      totalWidth += resolveNumberingTabAdvancePx(level.papx, totalWidth);
+      totalWidth += resolveNumberingTabAdvancePx(level.papx, totalWidth, effectivePapx);
       continue;
     }
     const charWidth = measurer.measureChar(ch, font);
@@ -339,14 +341,20 @@ function calcNumberingJustifyOffset(jc: number | undefined, width: number): numb
 function resolveNumberingTabAdvancePx(
   papx: Partial<WpsPapxPropBag> | undefined,
   currentWidth: number,
+  effectivePapx?: Pick<ResolvedPapx, "leftIndent" | "firstLineIndent" | "tabStops">,
 ): number {
-  const firstLineIndentPx = twipsToPixels(papx?.firstLineIndentAbs ?? 0);
-  const leftIndentPx = twipsToPixels(papx?.leftIndentAbs ?? 0);
+  const firstLineIndentPx = effectivePapx
+    ? twipsToPixels(effectivePapx.firstLineIndent)
+    : twipsToPixels(papx?.firstLineIndentAbs ?? 0);
+  const leftIndentPx = effectivePapx
+    ? twipsToPixels(effectivePapx.leftIndent)
+    : twipsToPixels(papx?.leftIndentAbs ?? 0);
   const numOriginPx = leftIndentPx + Math.min(0, firstLineIndentPx);
   const hangingFirstTabStopX = firstLineIndentPx < 0 ? -firstLineIndentPx : undefined;
 
   let tabTargetX: number | undefined;
-  const stops = papx?.tabStops?.stops;
+  const tabStops = effectivePapx?.tabStops ?? papx?.tabStops;
+  const stops = tabStops?.stops;
   if (stops) {
     for (const stop of stops) {
       const stopPx = twipsToPixels(stop.pos) - numOriginPx;
@@ -361,7 +369,7 @@ function resolveNumberingTabAdvancePx(
     if (hangingFirstTabStopX !== undefined && currentWidth < hangingFirstTabStopX) {
       tabTargetX = hangingFirstTabStopX;
     } else {
-      const defaultTabWidth = twipsToPixels(papx?.tabStops?.defTabLen ?? 420);
+      const defaultTabWidth = twipsToPixels(tabStops?.defTabLen ?? 420);
       tabTargetX = Math.ceil((currentWidth + 1) / defaultTabWidth) * defaultTabWidth;
     }
   } else if (

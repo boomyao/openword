@@ -653,6 +653,81 @@ test("renderPageToString applies VML washout adjustments to floating images", ()
   expect(svg).toContain('filter="url(#iadj-10-12)"');
 });
 
+test("renderPageToString applies flip before rotation for floating images", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 160, height: 120 },
+    lines: [],
+    floatingImages: [{
+      x: 10,
+      y: 10,
+      width: 40,
+      height: 20,
+      imageDataUrl: "data:image/png;base64,AAAA",
+      zOrder: 0,
+      behindText: true,
+      rotationDeg: 90,
+      flipH: true,
+    }],
+  });
+
+  expect(svg).toContain('transform="matrix(0 -1 -1 0 50 50)"');
+});
+
+test("renderPageToString applies flip before rotation for floating shapes", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 180,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 180, height: 160 },
+    lines: [],
+    floatingShapes: [{
+      x: 5,
+      y: 10,
+      width: 20,
+      height: 40,
+      fillColor: "#abcdef",
+      zOrder: 0,
+      behindText: false,
+      rotationDeg: 90,
+      flipV: true,
+    }],
+  });
+
+  expect(svg).toContain('transform="matrix(0 1 1 0 -15 15)"');
+});
+
+test("renderPageToString closes clip containers for blank clipped lines", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 120, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 0 },
+      rect: { left: 10, top: 12, width: 40, height: 10 },
+      baseline: 8,
+      ascent: 8,
+      descent: 2,
+      glyphs: [],
+      clipHeight: 6,
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg.match(/<svg /g)?.length).toBe(svg.match(/<\/svg>/g)?.length);
+  expect(svg.match(/<g(?: |>| transform=)/g)?.length).toBe(svg.match(/<\/g>/g)?.length);
+});
+
 test("renderPageToString paints behind-text images before text and in-front images after text", () => {
   const svg = renderPageToString({
     ...createPage(),

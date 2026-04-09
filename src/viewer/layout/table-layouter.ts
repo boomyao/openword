@@ -981,9 +981,13 @@ function layoutCellContent(
 
   // Set auto-color context for cell shading (WPS typoContext.outShd)
   const prevOuterShading = resolver.autoColorContext.outerShadingColor;
+  const prevOuterShadingFill = resolver.autoColorContext.outerShadingFillColor;
+  const prevOuterShadingTexture = resolver.autoColorContext.outerShadingTexture;
   if (cell.tcPr.shading) {
     resolver.autoColorContext.outerShadingColor = cell.tcPr.shading;
   }
+  resolver.autoColorContext.outerShadingFillColor = cell.tcPr.shadingFillColor;
+  resolver.autoColorContext.outerShadingTexture = cell.tcPr.shadingTexture;
 
   // Split cell content into text segments and nested tables
   const segments = splitCellSegments(doc, cell.startPos, cell.endPos, table.tblPr);
@@ -1086,6 +1090,8 @@ function layoutCellContent(
 
   // Restore auto-color context after cell layout (WPS typoContext.outShd = prevOutShd)
   resolver.autoColorContext.outerShadingColor = prevOuterShading;
+  resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
+  resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
 
   cell.contentHeight = topInsetPx + Math.max(cellY, contentBottomPx) + bottomInsetPx;
   return cell.contentHeight;
@@ -1400,6 +1406,15 @@ export function renderRowBorders(
     if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, cellBottomY, drawLb);
     if (drawRb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, cellBottomY, drawRb);
 
+    const tl2Br = resolveCellBorder(cell.tcPr.borderTl2Br, undefined);
+    if (tl2Br) {
+      pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, cellBottomY, tl2Br);
+    }
+    const tr2Bl = resolveCellBorder(cell.tcPr.borderTr2Bl, undefined);
+    if (tr2Bl) {
+      pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX, cellBottomY, tr2Bl);
+    }
+
     colX += cell.widthPx;
   }
 
@@ -1668,6 +1683,38 @@ function pushSimpleLine(parts: string[], x1: number, y1: number, x2: number, y2:
   parts.push(s);
 }
 
+function pushOffsetLine(
+  parts: string[],
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  offset: number,
+  width: number,
+  color: string,
+  dash?: string,
+): void {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const length = Math.hypot(dx, dy);
+  if (length < 1e-6) {
+    pushSimpleLine(parts, x1, y1, x2, y2, width, color, dash);
+    return;
+  }
+  const nx = -dy / length;
+  const ny = dx / length;
+  pushSimpleLine(
+    parts,
+    x1 + nx * offset,
+    y1 + ny * offset,
+    x2 + nx * offset,
+    y2 + ny * offset,
+    width,
+    color,
+    dash,
+  );
+}
+
 /** Push a border SVG element into the parts array. */
 function pushBorderLine(
   parts: string[],
@@ -1676,6 +1723,8 @@ function pushBorderLine(
 ): void {
   const { style, widthPx: w, color } = border;
   const isHoriz = Math.abs(y2 - y1) < 0.01;
+  const isVertical = Math.abs(x2 - x1) < 0.01;
+  const isAxisAligned = isHoriz || isVertical;
 
   // Multi-line styles: 7(double)-17, 21-22
   if ((style >= 7 && style <= 17) || style === 21 || style === 22) {
@@ -1684,35 +1733,19 @@ function pushBorderLine(
     const mask = TBL_DRAW_MASK[style];
     let total = 0;
     for (let i = 0; i < count; i++) total += subs[i]!;
-    if (isHoriz) {
-      let curY = y1 - total / 2;
-      let lineIdx = 0;
-      for (let i = 0; i < count; i++) {
-        const sw = subs[i]!;
-        if (mask && mask[i] && sw > 0) {
-          let c = color;
-          // WPS En(): threeDEmboss(22) sub0=dark sub2=light; dashDotStroked(21) sub0=light sub2=dark
-          if (style === 22) c = lineIdx === 0 ? darkenBorderColor(color) : lineIdx === 2 ? lightenBorderColor(color) : color;
-          else if (style === 21) c = lineIdx === 0 ? lightenBorderColor(color) : lineIdx === 2 ? darkenBorderColor(color) : color;
-          pushSimpleLine(parts, x1, curY + sw / 2, x2, curY + sw / 2, sw, c);
-          lineIdx++;
-        }
-        curY += sw;
+    let cursor = -total / 2;
+    let lineIdx = 0;
+    for (let i = 0; i < count; i++) {
+      const sw = subs[i]!;
+      if (mask && mask[i] && sw > 0) {
+        let c = color;
+        // WPS En(): threeDEmboss(22) sub0=dark sub2=light; dashDotStroked(21) sub0=light sub2=dark
+        if (style === 22) c = lineIdx === 0 ? darkenBorderColor(color) : lineIdx === 2 ? lightenBorderColor(color) : color;
+        else if (style === 21) c = lineIdx === 0 ? lightenBorderColor(color) : lineIdx === 2 ? darkenBorderColor(color) : color;
+        pushOffsetLine(parts, x1, y1, x2, y2, cursor + sw / 2, sw, c);
+        lineIdx++;
       }
-    } else {
-      let curX = x1 - total / 2;
-      let lineIdx = 0;
-      for (let i = 0; i < count; i++) {
-        const sw = subs[i]!;
-        if (mask && mask[i] && sw > 0) {
-          let c = color;
-          if (style === 22) c = lineIdx === 0 ? darkenBorderColor(color) : lineIdx === 2 ? lightenBorderColor(color) : color;
-          else if (style === 21) c = lineIdx === 0 ? lightenBorderColor(color) : lineIdx === 2 ? darkenBorderColor(color) : color;
-          pushSimpleLine(parts, curX + sw / 2, y1, curX + sw / 2, y2, sw, c);
-          lineIdx++;
-        }
-        curX += sw;
-      }
+      cursor += sw;
     }
     return;
   }
@@ -1733,6 +1766,10 @@ function pushBorderLine(
 
   // Wave / doubleWave — approximate with wavy path
   if (style === 18 || style === 19) {
+    if (!isAxisAligned) {
+      pushSimpleLine(parts, x1, y1, x2, y2, w, color);
+      return;
+    }
     if (isHoriz) {
       const renderWave = (cy: number) => {
         let d = `M${Math.round(x1) + 1},${Math.round(cy) + 1} q1.5,2 3,0`;

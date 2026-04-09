@@ -8,7 +8,7 @@ import type { WpsChpxPropBag, WpsPapxPropBag, WpsStyleDef } from "../../ooxml/wp
 import type { LayoutDocument } from "./layout-document";
 import type { ResolvedFont } from "../types";
 import { resolveFontFamily } from "./font-resolver";
-import { resolveShading } from "../../ooxml/wps/shading-texture";
+import { normalizeShading, resolveShading, SHD_TEXTURE } from "../../ooxml/wps/shading-texture";
 
 // ---------------------------------------------------------------------------
 // Chpx defaults (from reverse-engineered d09f module)
@@ -83,6 +83,53 @@ export function isDarkColor(color: string | undefined): boolean {
     return 5 * r + 10 * g + b <= 1033;
   }
   return false;
+}
+
+interface AutoColorShading {
+  shadingFillColor?: string;
+  shadingBackColor?: string;
+  shadingTexture?: number;
+}
+
+function isWhiteColor(color: string | undefined): boolean {
+  return color === "#ffffff" || color === "#FFFFFF";
+}
+
+function getAutoColorSurface(
+  shading: AutoColorShading | undefined,
+  isParagraphShading: boolean,
+): string | undefined {
+  if (!shading) return undefined;
+  const hasAnyShading =
+    shading.shadingFillColor !== undefined ||
+    shading.shadingBackColor !== undefined ||
+    shading.shadingTexture !== undefined;
+  if (!hasAnyShading) return undefined;
+
+  const normalized = shading.shadingTexture === undefined
+    ? {
+        back: shading.shadingFillColor ?? "#ffffff",
+        fill: shading.shadingBackColor ?? "#000000",
+        texture: undefined,
+      }
+    : normalizeShading(
+        shading.shadingFillColor ?? "#ffffff",
+        shading.shadingBackColor ?? "#000000",
+        shading.shadingTexture,
+      );
+
+  if (normalized.texture === SHD_TEXTURE.CLEAR) {
+    if (!isParagraphShading && isWhiteColor(normalized.back)) {
+      return undefined;
+    }
+    return normalized.back;
+  }
+
+  if (normalized.texture === undefined || normalized.texture === SHD_TEXTURE["100PER"]) {
+    return normalized.fill;
+  }
+
+  return normalized.back;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,6 +251,10 @@ export interface ResolvedPapx {
 export interface AutoColorContext {
   /** Outer container shading (cell/textbox background). */
   outerShadingColor?: string;
+  /** Outer container shading foreground/pattern color (used with texture-aware auto-color). */
+  outerShadingFillColor?: string;
+  /** Outer container shading texture. */
+  outerShadingTexture?: number;
   /** Outer font color from shape style (WPS typoContext.outFontColor).
    *  Takes priority over outerShadingColor — returned directly, not isDarkColor checked. */
   outerFontColor?: string;
@@ -239,6 +290,7 @@ export class PropertyResolver {
   resolveChpx(pos: number): ResolvedChpx {
     const direct = this.doc.getChpxAt(pos);
     const papx = this.doc.getPapxAt(pos);
+    const resolvedPapx = this.resolvePapx(pos);
 
     // Resolve through style chain
     const styleChpx = this.resolveStyleChpx(direct, papx);
@@ -266,22 +318,36 @@ export class PropertyResolver {
       this.doc.themeFontLang,
     );
 
-    const color = direct.fontColor ?? styleChpx.fontColor ?? CHPX_DEFAULTS.fontColor;
+    const explicitColor = direct.fontColor ?? styleChpx.fontColor;
 
     // WPS auto-color resolution (module bd09): check background context
     // Priority: chpx shading → papx shading → outFontColor (direct) → outer container (cell/textbox) → page background → default (#000000)
     let resolvedColor: string;
-    if (color === "auto" || !color) {
-      const chpxShd = direct.shadingFillColor ?? styleChpx.shadingFillColor;
-      const papxShd = papx.shadingFillColor;
-      if (isDarkColor(chpxShd)) {
+    if (explicitColor === "auto" || explicitColor === undefined) {
+      const chpxSurface = getAutoColorSurface({
+        shadingFillColor: direct.shadingFillColor ?? styleChpx.shadingFillColor,
+        shadingBackColor: direct.shadingBackColor ?? styleChpx.shadingBackColor,
+        shadingTexture: direct.shadingTexture ?? styleChpx.shadingTexture,
+      }, false);
+      const papxSurface = getAutoColorSurface({
+        shadingFillColor: resolvedPapx.shadingFillColor,
+        shadingBackColor: resolvedPapx.shadingBackColor,
+        shadingTexture: resolvedPapx.shadingTexture,
+      }, true);
+      const outerSurface = getAutoColorSurface({
+        shadingFillColor: this.autoColorContext.outerShadingColor,
+        shadingBackColor: this.autoColorContext.outerShadingFillColor,
+        shadingTexture: this.autoColorContext.outerShadingTexture,
+      }, false) ?? this.autoColorContext.outerShadingColor;
+
+      if (isDarkColor(chpxSurface)) {
         resolvedColor = "#ffffff";
-      } else if (isDarkColor(papxShd)) {
+      } else if (isDarkColor(papxSurface)) {
         resolvedColor = "#ffffff";
       } else if (this.autoColorContext.outerFontColor) {
         // WPS: outFontColor is returned directly (no isDarkColor check)
         resolvedColor = this.autoColorContext.outerFontColor;
-      } else if (isDarkColor(this.autoColorContext.outerShadingColor)) {
+      } else if (isDarkColor(outerSurface)) {
         resolvedColor = "#ffffff";
       } else if (isDarkColor(this.autoColorContext.pageBackgroundColor)) {
         resolvedColor = "#ffffff";
@@ -289,7 +355,7 @@ export class PropertyResolver {
         resolvedColor = "#000000";
       }
     } else {
-      resolvedColor = color;
+      resolvedColor = explicitColor;
     }
 
     // Resolve character shading (texture + colors → solid color or pattern)
@@ -357,7 +423,7 @@ export class PropertyResolver {
     // Hyperlink default styling: blue color + single underline
     // Applied only if no explicit color/underline set (WPS uses Hyperlink char style)
     if (this.doc.isInHyperlinkResult(pos)) {
-      if (color === CHPX_DEFAULTS.fontColor || color === "auto") {
+      if (explicitColor === undefined || explicitColor === "auto") {
         result.color = "#0563C1"; // WPS default hyperlink blue
       }
       if (!result.underline) {

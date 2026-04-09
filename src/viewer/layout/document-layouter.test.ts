@@ -138,6 +138,42 @@ test("applyBorders keeps a paragraph bottom border when the next paragraph is no
   });
 });
 
+test("layoutLineNumbers skips paragraphs with suppressLineNumbers", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    getPapxAt(pos: number) {
+      return pos === 1 ? { supLineNum: true } : {};
+    },
+  };
+  layouter.getPageGeo = () => ({
+    lineNumbering: {
+      step: 1,
+      start: 0,
+      restart: 2,
+      distanceTw: 0,
+      blankNoLineNumber: false,
+    },
+    marginLeft: 100,
+  });
+
+  const pages = [{
+    sectionIndex: 0,
+    pageIndex: 0,
+    lines: [
+      makeLine("甲", 0, 10),
+      makeLine("乙", 1, 40),
+    ],
+  }] as any;
+
+  layouter.layoutLineNumbers(pages);
+
+  expect(pages[0].lineNumbers).toEqual([{
+    number: 1,
+    x: 72,
+    y: 20,
+  }]);
+});
+
 test("calcWrapPlacement keeps the first surviving interval for both-side square wrap", () => {
   const layouter = createLayouter() as any;
 

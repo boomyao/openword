@@ -936,6 +936,54 @@ test("renderRowBorders emits cell shading and lets explicit cell borders beat ta
   expect(result.borders.some((border) => border.includes('stroke="#00ff00"'))).toBe(false);
 });
 
+test("renderRowBorders emits table cell diagonal borders", () => {
+  const table: Table = {
+    tblPr: {},
+    rows: [{
+      cells: [{
+        startPos: 0,
+        endPos: 1,
+        tcPr: {
+          borderTl2Br: { type: 1, size: 8, color: "#112233", space: 0 },
+          borderTr2Bl: { type: 1, size: 8, color: "#445566", space: 0 },
+        },
+        widthPx: 80,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      }],
+      trPr: {},
+      heightPx: 20,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: 1,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, true);
+
+  expect(result.borders.some((border) =>
+    border.includes('x1="0.00"') &&
+    border.includes('y1="0.00"') &&
+    border.includes('x2="80.00"') &&
+    border.includes('y2="20.00"') &&
+    border.includes('stroke="#112233"')
+  )).toBe(true);
+  expect(result.borders.some((border) =>
+    border.includes('x1="80.00"') &&
+    border.includes('y1="0.00"') &&
+    border.includes('x2="0.00"') &&
+    border.includes('y2="20.00"') &&
+    border.includes('stroke="#445566"')
+  )).toBe(true);
+});
+
 test("renderRowBorders uses the WPS equal-width color tiebreak for shared vertical borders", () => {
   const table: Table = {
     tblPr: {},

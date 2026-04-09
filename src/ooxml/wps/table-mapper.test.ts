@@ -17,3 +17,23 @@ test("table border conversion follows the WPS thin/thick compound enum order", (
   expect(cellProps.borderTop?.type).toBe(9);
   expect(cellProps.borderBottom?.type).toBe(10);
 });
+
+test("convertTableCellProperties preserves diagonal borders", () => {
+  const cellProps = convertTableCellProperties({
+    borderTl2Br: { type: "single", size: 8, color: "112233", space: 0 },
+    borderTr2Bl: { type: "double", size: 12, color: "445566", space: 0 },
+  });
+
+  expect(cellProps.borderTl2Br).toEqual({
+    type: 1,
+    size: 8,
+    color: "#112233",
+    space: 0,
+  });
+  expect(cellProps.borderTr2Bl).toEqual({
+    type: 7,
+    size: 12,
+    color: "#445566",
+    space: 0,
+  });
+});

@@ -1839,6 +1839,8 @@ function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record
     result.borderBottom = readBorder("bottom");
     result.borderLeft = readBorder("left") ?? readBorder("start");
     result.borderRight = readBorder("right") ?? readBorder("end");
+    result.borderTl2Br = readBorder("tl2br");
+    result.borderTr2Bl = readBorder("tr2bl");
     result.borderInsideH = readBorder("insideH");
     result.borderInsideV = readBorder("insideV");
   }

@@ -846,7 +846,7 @@ export class DocumentLayouter {
       // Auto-numbering (first line of paragraph only)
       if (isFirstLineInPara) {
         const rawPapx = this.doc.getPapxAt(pos === result.nextPos ? pos : result.line.range.begin);
-        const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer);
+        const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer, papx);
         if (numInfo) {
           const numXOffset = line.rect.left + Math.min(0, line.firstLineIndentPx ?? 0);
           line.autoNum = {
@@ -1418,10 +1418,14 @@ export class DocumentLayouter {
     }
 
     const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
+    const prevOuterShadingFill = this.resolver.autoColorContext.outerShadingFillColor;
+    const prevOuterShadingTexture = this.resolver.autoColorContext.outerShadingTexture;
     const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
     const solidFillColor = shape.fill?.type === 1 ? shape.fill.blipSrc : undefined;
     if (solidFillColor) {
       this.resolver.autoColorContext.outerShadingColor = solidFillColor;
+      this.resolver.autoColorContext.outerShadingFillColor = undefined;
+      this.resolver.autoColorContext.outerShadingTexture = undefined;
     }
     if (shape.fontRefColor) {
       this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
@@ -1438,6 +1442,8 @@ export class DocumentLayouter {
     );
 
     this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
+    this.resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
+    this.resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
     this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
 
     if (lines.length === 0) {
@@ -3173,9 +3179,13 @@ export class DocumentLayouter {
           if (tbWidth > 0 && tbHeight > 0) {
             // Set auto-color context for textbox (WPS typoContext.outShd + outFontColor)
             const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
+            const prevOuterShadingFill = this.resolver.autoColorContext.outerShadingFillColor;
+            const prevOuterShadingTexture = this.resolver.autoColorContext.outerShadingTexture;
             const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
             if (fillColor) {
               this.resolver.autoColorContext.outerShadingColor = fillColor;
+              this.resolver.autoColorContext.outerShadingFillColor = undefined;
+              this.resolver.autoColorContext.outerShadingTexture = undefined;
             }
             if (shape.fontRefColor) {
               this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
@@ -3221,6 +3231,8 @@ export class DocumentLayouter {
             }
             // Restore auto-color context after textbox layout
             this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
+            this.resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
+            this.resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
             this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
           }
         }

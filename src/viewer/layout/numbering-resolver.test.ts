@@ -110,3 +110,60 @@ test("resolveNumbering continues list numbering after an intervening non-list pa
   expect(first?.text).toBe("1. ");
   expect(second?.text).toBe("2. ");
 });
+
+test("resolveNumbering uses effective paragraph indents for follow-tab expansion", () => {
+  const doc = {
+    numbering: [
+      {
+        autoNum: {
+          listId: 12,
+          levelCount: 1,
+          levelFrom: 0,
+          levels: [{
+            xst: "%1.",
+            startAt: 1,
+            nfc: 0,
+            jc: 0,
+            charFollow: 0,
+            papx: {
+              leftIndentAbs: 720,
+              firstLineIndentAbs: -360,
+              tabStops: {
+                defTabLen: 420,
+                stops: [{ pos: 720, type: 0 }],
+              },
+            },
+            chpx: {},
+          }],
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    getFontName() {
+      return TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+
+  const info = resolveNumbering(
+    { listId: 12, listLevel: 0 },
+    doc,
+    createNumberingState(),
+    TEST_MEASURER,
+    {
+      leftIndent: 1440,
+      firstLineIndent: -720,
+      tabStops: {
+        defTabLen: 420,
+        stops: [{ pos: 1440, type: 0 }],
+      },
+    },
+  );
+
+  expect(info).not.toBeNull();
+  expect(info?.text).toBe("1.\t");
+  expect(info?.width).toBe(48);
+});

@@ -122,6 +122,162 @@ test("resolveChpx preserves shading pattern back and fill colors", () => {
   expect(chpx.shadingBackColor).toBe("#112233");
 });
 
+test("resolveChpx resolves auto color to white for dark 100% character shading", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {
+        shadingFillColor: "#ffffff",
+        shadingBackColor: "#1a1a1a",
+        shadingTexture: 1,
+      };
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolveChpx(0).color).toBe("#ffffff");
+});
+
+test("resolveChpx resolves auto color against paragraph style shading", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        baseStyle: { id: 1 },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      if (id !== 1) return undefined;
+      return {
+        id: 1,
+        props: {
+          papx: {
+            shadingFillColor: "#ffffff",
+            shadingBackColor: "#222222",
+            shadingTexture: 1,
+          },
+        },
+      };
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolveChpx(0).color).toBe("#ffffff");
+});
+
+test("resolveChpx keeps auto color black for clear white character shading", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {
+        shadingFillColor: "#ffffff",
+        shadingTexture: 0,
+      };
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolveChpx(0).color).toBe("#000000");
+});
+
+test("resolveChpx resolves auto color against dark outer shading contexts", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+  resolver.autoColorContext = {
+    outerShadingColor: "#ffffff",
+    outerShadingFillColor: "#111111",
+    outerShadingTexture: 1,
+  };
+
+  expect(resolver.resolveChpx(0).color).toBe("#ffffff");
+});
+
 test("resolveChpx applies hyperlink styling to internal bookmark hyperlink results", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

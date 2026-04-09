@@ -204,6 +204,40 @@ test("readDocumentPart defaults page borders to measure from text when offsetFro
   });
 });
 
+test("readDocumentPart preserves table cell diagonal borders", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:tbl>
+          <w:tr>
+            <w:tc>
+              <w:tcPr>
+                <w:tcBorders>
+                  <w:tl2br w:val="single" w:sz="8" w:color="112233"/>
+                  <w:tr2bl w:val="double" w:sz="12" w:color="445566"/>
+                </w:tcBorders>
+              </w:tcPr>
+              <w:p/>
+            </w:tc>
+          </w:tr>
+        </w:tbl>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const table = part.sections[0]?.blocks[0];
+  expect(table?.kind).toBe("table");
+  expect(table?.kind === "table" ? table.rows[0]?.cells[0]?.properties : undefined).toMatchObject({
+    borderTl2Br: { type: "single", size: 8, color: "112233" },
+    borderTr2Bl: { type: "double", size: 12, color: "445566" },
+  });
+});
+
 test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document

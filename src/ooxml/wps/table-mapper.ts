@@ -72,6 +72,8 @@ export interface WpsTableCellProperties {
   borderBottom?: WpsCellBorder;
   borderLeft?: WpsCellBorder;
   borderRight?: WpsCellBorder;
+  borderTl2Br?: WpsCellBorder;
+  borderTr2Bl?: WpsCellBorder;
   /** Per-cell margin overrides in twips. */
   marginTop?: number;
   marginBottom?: number;
@@ -330,6 +332,10 @@ export function convertTableCellProperties(
   if (cbl) result.borderLeft = cbl;
   const cbr = convertBorder(props.borderRight);
   if (cbr) result.borderRight = cbr;
+  const ctl2br = convertBorder(props.borderTl2Br);
+  if (ctl2br) result.borderTl2Br = ctl2br;
+  const ctr2bl = convertBorder(props.borderTr2Bl);
+  if (ctr2bl) result.borderTr2Bl = ctr2bl;
 
   // Per-cell margin overrides
   if (props.marginTop !== undefined) result.marginTop = props.marginTop;

@@ -87,6 +87,42 @@ function formatScaledXPositions(
   return xPositions.map((x) => ((x + offset) / horzScale).toFixed(2) + " ").join("");
 }
 
+function formatTransformNumber(value: number): string {
+  const normalized = Math.abs(value) < 1e-9 ? 0 : value;
+  return normalized.toFixed(6).replace(/\.?0+$/, "");
+}
+
+function buildFlipRotateMatrixTransform(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rotationDeg = 0,
+  flipH = false,
+  flipV = false,
+): string | undefined {
+  if (rotationDeg === 0 && !flipH && !flipV) {
+    return undefined;
+  }
+
+  const radians = rotationDeg * Math.PI / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const sx = flipH ? -1 : 1;
+  const sy = flipV ? -1 : 1;
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+
+  const a = cos * sx;
+  const b = sin * sx;
+  const c = -sin * sy;
+  const d = cos * sy;
+  const e = cx - a * cx - c * cy;
+  const f = cy - b * cx - d * cy;
+
+  return `matrix(${formatTransformNumber(a)} ${formatTransformNumber(b)} ${formatTransformNumber(c)} ${formatTransformNumber(d)} ${formatTransformNumber(e)} ${formatTransformNumber(f)})`;
+}
+
 // ---------------------------------------------------------------------------
 // DOM-based renderer (browser)
 // ---------------------------------------------------------------------------
@@ -330,7 +366,12 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     renderAutoNumToString(parts, line);
   }
 
-  if (line.glyphs.length === 0) return;
+  if (line.glyphs.length === 0) {
+    if (needClip) {
+      parts.push(`</g></svg>`);
+    }
+    return;
+  }
   const renderGlyphs = computeRenderGlyphGeometry(line);
 
   // Render inline objects (images) first
@@ -785,9 +826,16 @@ function renderRevisionInsertToString(parts: string[], run: import("./svg-text-r
  */
 function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage): void {
   const hasCrop = img.cropLeft || img.cropTop || img.cropRight || img.cropBottom;
-  const hasRotation = img.rotationDeg && img.rotationDeg !== 0;
-  const hasFlip = img.flipH || img.flipV;
-  const hasTransform = hasRotation || hasFlip;
+  const transform = buildFlipRotateMatrixTransform(
+    img.x,
+    img.y,
+    img.width,
+    img.height,
+    img.rotationDeg ?? 0,
+    !!img.flipH,
+    !!img.flipV,
+  );
+  const hasTransform = !!transform;
 
   // Shadow filter for images
   let shadowFilterId = "";
@@ -827,19 +875,8 @@ function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage):
   }
 
   // WPS shape transform: rotation + flip around center of bounding box
-  if (hasTransform) {
-    const cx = img.x + img.width / 2;
-    const cy = img.y + img.height / 2;
-    let transform = "";
-    if (hasRotation) {
-      transform += `rotate(${img.rotationDeg!.toFixed(2)}, ${cx.toFixed(2)}, ${cy.toFixed(2)})`;
-    }
-    if (hasFlip) {
-      const sx = img.flipH ? -1 : 1;
-      const sy = img.flipV ? -1 : 1;
-      transform += ` translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) scale(${sx}, ${sy}) translate(${(-cx).toFixed(2)}, ${(-cy).toFixed(2)})`;
-    }
-    parts.push(`<g transform="${transform.trim()}">`);
+  if (transform) {
+    parts.push(`<g transform="${transform}">`);
   }
 
   if (hasCrop) {
@@ -1017,24 +1054,20 @@ function buildArrowPoints(type: string, lengthPx: number, widthPx: number): stri
  * WPS renders basic shapes (rectangles, etc.) with fill and stroke.
  */
 function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape): void {
-  const hasRotation = shape.rotationDeg && shape.rotationDeg !== 0;
-  const hasFlip = shape.flipH || shape.flipV;
-  const hasTransform = hasRotation || hasFlip;
+  const transform = buildFlipRotateMatrixTransform(
+    shape.x,
+    shape.y,
+    shape.width,
+    shape.height,
+    shape.rotationDeg ?? 0,
+    !!shape.flipH,
+    !!shape.flipV,
+  );
+  const hasTransform = !!transform;
 
   // WPS shape transform: rotation + flip around center of bounding box
-  if (hasTransform) {
-    const cx = shape.x + shape.width / 2;
-    const cy = shape.y + shape.height / 2;
-    let transform = "";
-    if (hasRotation) {
-      transform += `rotate(${shape.rotationDeg!.toFixed(2)}, ${cx.toFixed(2)}, ${cy.toFixed(2)})`;
-    }
-    if (hasFlip) {
-      const sx = shape.flipH ? -1 : 1;
-      const sy = shape.flipV ? -1 : 1;
-      transform += ` translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) scale(${sx}, ${sy}) translate(${(-cx).toFixed(2)}, ${(-cy).toFixed(2)})`;
-    }
-    parts.push(`<g transform="${transform.trim()}">`);
+  if (transform) {
+    parts.push(`<g transform="${transform}">`);
   }
 
   // Gradient fill: insert <defs> with <linearGradient> or <radialGradient>

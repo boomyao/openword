@@ -417,6 +417,8 @@ export interface TablePropertiesIR {
   borderBottom?: BorderDefIR;
   borderLeft?: BorderDefIR;
   borderRight?: BorderDefIR;
+  borderTl2Br?: BorderDefIR;
+  borderTr2Bl?: BorderDefIR;
   borderInsideH?: BorderDefIR;
   borderInsideV?: BorderDefIR;
   /** Default cell margins for all cells in this table (from tblCellMar). */
