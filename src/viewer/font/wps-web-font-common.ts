@@ -53,8 +53,13 @@ const REMOTE_FONT_ALIASES = new Map<string, string>([
   ["STSong", "华文宋体"],
   ["SimSun", "华文宋体"],
   ["宋体", "华文宋体"],
+  ["Wingdings", "Kingsoft Confetti"],
+  ["Wingdings 2", "Kingsoft Confetti"],
+  ["Wingdings 3", "Kingsoft Confetti"],
+  ["Webdings", "Kingsoft Confetti"],
   ["STFangsong", "华文仿宋"],
   ["华文仿宋", "华文仿宋"],
+  ["Kingsoft Confetti", "Kingsoft Confetti"],
 ]);
 
 export function resolveKnownWpsRemoteFamily(requestedName: string): string | undefined {

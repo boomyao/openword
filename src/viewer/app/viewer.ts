@@ -11,6 +11,7 @@ import { createLayoutDocument } from "../document/layout-document";
 import { DocumentLayouter } from "../layout/document-layouter";
 import { CanvasFontMeasurer } from "../measurement/canvas-measurer";
 import { FontServer, loadDefaultFontsFromUrls, DEFAULT_FONTS } from "../font";
+import { collectRequestedFontNames } from "../font/collect-requested-font-names";
 import { loadWpsWebFontsForRequestedNames } from "../font/wps-web-font-loader";
 import {
   preloadWpsWebFontMetricsForRequestedNames,
@@ -79,7 +80,7 @@ async function loadAndRender(file: File | ArrayBuffer) {
     statusEl.textContent = "Converting to layout format...";
     const { wpsOutput } = convertDocumentIRToWps(documentIR);
     const layoutDoc = createLayoutDocument(wpsOutput);
-    const requestedFontNames = layoutDoc.fontTable.fonts.map((font) => font.name);
+    const requestedFontNames = collectRequestedFontNames(layoutDoc);
 
     statusEl.textContent = "Loading fonts...";
     if (fontsReadyPromise) await fontsReadyPromise;

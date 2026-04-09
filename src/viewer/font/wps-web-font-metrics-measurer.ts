@@ -384,6 +384,9 @@ export async function preloadWpsWebFontMetricsForRequestedNames(requestedNames: 
     const remoteFamily = resolveWpsRemoteFamily(aliasName, (family) => manifest.has(family));
     if (!remoteFamily) continue;
     aliasLoads.set(aliasName, remoteFamily);
+    if (remoteFamily !== aliasName) {
+      aliasLoads.set(remoteFamily, remoteFamily);
+    }
   }
 
   await Promise.all(
