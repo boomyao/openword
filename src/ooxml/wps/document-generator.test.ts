@@ -71,6 +71,53 @@ test("convertDocumentIRToWps preserves numbering justification and numbering tab
   ]);
 });
 
+test("convertDocumentIRToWps preserves numbering legal flags, restart metadata, and decimalZero mapping", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    numbering: [
+      {
+        numId: "5",
+        levels: [
+          {
+            level: 0,
+            format: "upperRoman",
+            text: "Article %1.",
+            start: 1,
+          },
+          {
+            level: 1,
+            format: "decimalZero",
+            text: "Section %1.%2",
+            start: 1,
+            noRestart: true,
+            restartAfterLevel: 1,
+            isLegalNumberingStyle: true,
+          },
+        ],
+      },
+    ],
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const [level0, level1] = wpsOutput.document.autoNumbers.autoNums[0]!.autoNum.levels;
+
+  expect(level0?.nfc).toBe(1);
+  expect(level1?.nfc).toBe(22);
+  expect(level1?.legal).toBe(true);
+  expect(level1?.noRestart).toBe(true);
+  expect(level1?.restartAfterLevel).toBe(1);
+});
+
 test("convertDocumentIRToWps preserves non-equal section column definitions", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

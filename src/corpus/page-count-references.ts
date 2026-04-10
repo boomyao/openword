@@ -154,6 +154,16 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
     "corpus-poi-085": 1,
     "corpus-poi-086": 1,
   },
+  phase13: {
+    "corpus-poi-087": 1,
+    "corpus-poi-088": 1,
+    "corpus-poi-089": 2,
+    "corpus-poi-090": 14,
+    "corpus-openxmlsdk-091": 1,
+    "corpus-openxmlsdk-092": 1,
+    "corpus-python-docx-093": 1,
+    "corpus-python-docx-094": 1,
+  },
 };
 
 export function getCorpusSampleId(fileName: string): string {

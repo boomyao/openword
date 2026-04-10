@@ -213,6 +213,9 @@ function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableB
     const wpLevel: WpsNumLevel = {
       xst: level.text ?? "",
       startAt: level.start ?? 1,
+      noRestart: level.noRestart,
+      restartAfterLevel: level.restartAfterLevel,
+      legal: level.isLegalNumberingStyle,
       nfc: convertNumberFormatCode(level.format),
       jc: justifyMap[level.justification ?? "left"] ?? 0,
       charFollow: level.suffix === "space" ? 1 : level.suffix === "nothing" ? 2 : 0,
@@ -252,9 +255,23 @@ function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableB
 
 function convertNumberFormatCode(format: string | undefined): number {
   const map: Record<string, number> = {
-    decimal: 0, upperRoman: 1, lowerRoman: 2, upperLetter: 3, lowerLetter: 4,
-    ordinal: 5, bullet: 23, none: 255, chineseCounting: 37,
-    chineseCountingThousand: 38, ideographTraditional: 30, ideographZodiac: 31,
+    decimal: 0,
+    upperRoman: 1,
+    lowerRoman: 2,
+    upperLetter: 3,
+    lowerLetter: 4,
+    ordinal: 5,
+    japaneseCounting: 16,
+    decimalEnclosedCircle: 18,
+    decimalZero: 22,
+    bullet: 23,
+    decimalEnclosedCircleChinese: 28,
+    ideographTraditional: 30,
+    ideographZodiac: 31,
+    chineseCounting: 35,
+    chineseCountingThousand: 37,
+    chineseLegalSimplified: 38,
+    none: 255,
   };
   return format ? (map[format] ?? 0) : 0;
 }

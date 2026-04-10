@@ -47,3 +47,43 @@ test("readNumberingPart preserves lvl indents, tabs, and rFonts attributes", asy
     "rFonts.eastAsia": "SimSun",
   });
 });
+
+test("readNumberingPart preserves legal numbering and custom restart metadata", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:abstractNum w:abstractNumId="3">
+        <w:lvl w:ilvl="2">
+          <w:start w:val="1"/>
+          <w:numFmt w:val="decimalZero"/>
+          <w:lvlText w:val="Section %1.%2.%3"/>
+          <w:lvlRestart w:val="1"/>
+          <w:isLgl/>
+        </w:lvl>
+        <w:lvl w:ilvl="3">
+          <w:start w:val="1"/>
+          <w:numFmt w:val="decimal"/>
+          <w:lvlText w:val="%4."/>
+          <w:lvlRestart w:val="0"/>
+        </w:lvl>
+      </w:abstractNum>
+      <w:num w:numId="9">
+        <w:abstractNumId w:val="3"/>
+      </w:num>
+    </w:numbering>`;
+
+  const [definition] = readNumberingPart(xml, { xmlParser });
+
+  expect(definition?.levels[0]).toMatchObject({
+    level: 2,
+    format: "decimalZero",
+    isLegalNumberingStyle: true,
+    noRestart: true,
+    restartAfterLevel: 1,
+  });
+  expect(definition?.levels[1]).toMatchObject({
+    level: 3,
+    noRestart: true,
+  });
+  expect(definition?.levels[1]?.restartAfterLevel).toBeUndefined();
+});

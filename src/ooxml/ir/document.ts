@@ -563,6 +563,8 @@ export interface NumberingLevelIR {
   format?: string;
   text?: string;
   start?: number;
+  noRestart?: boolean;
+  restartAfterLevel?: number;
   suffix?: string;
   justification?: string;
   pStyle?: string;

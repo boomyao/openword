@@ -514,6 +514,31 @@ test("calcSpaceBefore and calcSpaceAfter zero contextual spacing for adjacent pa
   expect(afterSpace).toBe(0);
 });
 
+test("calcSpaceBefore suppresses page-top spacing even when auto spacing is enabled", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    paraMarginBefore: 120,
+    paraMarginBeforeAuto: true,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 0, 0);
+
+  expect(beforeSpace).toBe(0);
+});
+
+test("calcRawSpaceBefore and calcRawSpaceAfter use the WPS 280tw auto-spacing default when merge is enabled", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    paraMarginBefore: 120,
+    paraMarginAfter: 160,
+    paraMarginBeforeAuto: true,
+    paraMarginAfterAuto: true,
+  });
+
+  expect(layouter.calcRawSpaceBefore(papx)).toBe(twipsToPixels(280));
+  expect(layouter.calcRawSpaceAfter(papx)).toBe(twipsToPixels(280));
+});
+
 test("substitutePageFieldsInLines updates PAGE field results for header/footer text", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {
@@ -2418,6 +2443,111 @@ test("layoutAll keeps drop caps to the leading glyph and wraps the same paragrap
   expect(firstBreakCall.pos).toBe(1);
   expect(firstBreakCall.left).toBeGreaterThan(twipsToPixels(600));
   expect(firstBreakCall.width).toBeLessThan(twipsToPixels(1800));
+});
+
+test("layoutAll sizes the drop-cap glyph from line height times the requested line count", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    dropCap: { position: 1, lines: 3 },
+    widowControl: false,
+  });
+
+  layouter.doc = {
+    text: "AB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 3;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 900,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+    resolveChpx() {
+      return {
+        font: TEST_FONT,
+        color: "#000000",
+      };
+    },
+  };
+  layouter.measurer = {
+    measureChar(_char: string, font: ResolvedFont) {
+      return font.sizePx * 0.5;
+    },
+  } satisfies Pick<FontMeasurer, "measureChar">;
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, width: number, _top: number, left: number) {
+      return {
+        line: {
+          ...makeLine("B", pos, 0, left),
+          range: { begin: pos, end: 3 },
+          rect: { left, top: 0, width, height: 24 },
+        },
+        nextPos: 3,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+  const dropCapGlyph = pages[0]!.lines[0]!.glyphs[0]!;
+
+  expect(dropCapGlyph.font.sizePx).toBeCloseTo(48.96, 5);
 });
 
 test("layoutAll reflows the current paragraph to the next page when keepLines rejects a split", () => {

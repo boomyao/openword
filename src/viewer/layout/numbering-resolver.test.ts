@@ -21,6 +21,29 @@ const TEST_MEASURER: FontMeasurer = {
   },
 };
 
+function createNumberingDoc(levels: Array<Record<string, unknown>>, listId = 1): LayoutDocument {
+  return {
+    numbering: [
+      {
+        autoNum: {
+          listId,
+          levelCount: levels.length,
+          levelFrom: 0,
+          levels,
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    getFontName() {
+      return TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+}
+
 test("resolveNumbering applies lvlJc to the numbering text width before follow-tab expansion", () => {
   const doc = {
     numbering: [
@@ -166,4 +189,109 @@ test("resolveNumbering uses effective paragraph indents for follow-tab expansion
   expect(info).not.toBeNull();
   expect(info?.text).toBe("1.\t");
   expect(info?.width).toBe(48);
+});
+
+test("resolveNumbering formats multi-level placeholders with the referenced level format", () => {
+  const doc = createNumberingDoc([
+    {
+      xst: "Article %1.",
+      startAt: 1,
+      nfc: 1,
+      jc: 0,
+      charFollow: 1,
+      papx: {},
+      chpx: {},
+    },
+    {
+      xst: "%1.%2.",
+      startAt: 1,
+      nfc: 0,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+  ], 15);
+
+  const state = createNumberingState();
+  const level0 = resolveNumbering({ listId: 15, listLevel: 0 }, doc, state, TEST_MEASURER);
+  const level1 = resolveNumbering({ listId: 15, listLevel: 1 }, doc, state, TEST_MEASURER);
+
+  expect(level0?.text).toBe("Article I. ");
+  expect(level1?.text).toBe("I.1.");
+});
+
+test("resolveNumbering applies legal numbering to ancestor placeholders and preserves decimalZero on the current level", () => {
+  const doc = createNumberingDoc([
+    {
+      xst: "Article %1.",
+      startAt: 1,
+      nfc: 1,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+    {
+      xst: "Section %1.%2",
+      startAt: 1,
+      nfc: 22,
+      legal: true,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+  ], 16);
+
+  const state = createNumberingState();
+  resolveNumbering({ listId: 16, listLevel: 0 }, doc, state, TEST_MEASURER);
+  const level1 = resolveNumbering({ listId: 16, listLevel: 1 }, doc, state, TEST_MEASURER);
+
+  expect(level1?.text).toBe("Section 1.01");
+});
+
+test("resolveNumbering honors noRestart and restartAfterLevel for deeper levels", () => {
+  const doc = createNumberingDoc([
+    {
+      xst: "%1.",
+      startAt: 1,
+      nfc: 0,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+    {
+      xst: "%1.%2.",
+      startAt: 1,
+      nfc: 0,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+    {
+      xst: "%1.%2.%3.",
+      startAt: 1,
+      nfc: 0,
+      noRestart: true,
+      restartAfterLevel: 1,
+      jc: 0,
+      charFollow: 2,
+      papx: {},
+      chpx: {},
+    },
+  ], 17);
+
+  const state = createNumberingState();
+
+  expect(resolveNumbering({ listId: 17, listLevel: 0 }, doc, state, TEST_MEASURER)?.text).toBe("1.");
+  expect(resolveNumbering({ listId: 17, listLevel: 1 }, doc, state, TEST_MEASURER)?.text).toBe("1.1.");
+  expect(resolveNumbering({ listId: 17, listLevel: 2 }, doc, state, TEST_MEASURER)?.text).toBe("1.1.1.");
+  expect(resolveNumbering({ listId: 17, listLevel: 1 }, doc, state, TEST_MEASURER)?.text).toBe("1.2.");
+  expect(resolveNumbering({ listId: 17, listLevel: 2 }, doc, state, TEST_MEASURER)?.text).toBe("1.2.2.");
+  expect(resolveNumbering({ listId: 17, listLevel: 0 }, doc, state, TEST_MEASURER)?.text).toBe("2.");
+  expect(resolveNumbering({ listId: 17, listLevel: 1 }, doc, state, TEST_MEASURER)?.text).toBe("2.1.");
+  expect(resolveNumbering({ listId: 17, listLevel: 2 }, doc, state, TEST_MEASURER)?.text).toBe("2.1.1.");
 });

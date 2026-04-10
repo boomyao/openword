@@ -7,6 +7,20 @@ export interface NumberingReaderOptions {
   xmlParser?: XmlParser;
 }
 
+function readLevelRestart(node: ReturnType<typeof findChild>, level: number): Pick<NumberingLevelIR, "noRestart" | "restartAfterLevel"> {
+  const restartValue = readIntegerAttribute(findChild(node, "lvlRestart"), "val");
+  if (restartValue === undefined) {
+    return {};
+  }
+  if (restartValue === 0) {
+    return { noRestart: true };
+  }
+  if (restartValue !== level) {
+    return { noRestart: true, restartAfterLevel: restartValue };
+  }
+  return {};
+}
+
 function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, string> | undefined {
   if (!node) {
     return undefined;
@@ -73,11 +87,13 @@ function readLevel(node: ReturnType<typeof findChild>): NumberingLevelIR | null 
   if (!node) {
     return null;
   }
+  const level = readIntegerAttribute(node, "ilvl") ?? 0;
   return {
-    level: readIntegerAttribute(node, "ilvl") ?? 0,
+    level,
     format: readStringAttribute(findChild(node, "numFmt"), "val"),
     text: readStringAttribute(findChild(node, "lvlText"), "val"),
     start: readIntegerAttribute(findChild(node, "start"), "val"),
+    ...readLevelRestart(node, level),
     suffix: readStringAttribute(findChild(node, "suff"), "val"),
     justification: readStringAttribute(findChild(node, "lvlJc"), "val"),
     pStyle: readStringAttribute(findChild(node, "pStyle"), "val"),
@@ -106,6 +122,8 @@ function mergeLevel(
     format: overrideLevel.format ?? baseLevel?.format,
     text: overrideLevel.text ?? baseLevel?.text,
     start: overrideLevel.start ?? baseLevel?.start,
+    noRestart: overrideLevel.noRestart ?? baseLevel?.noRestart,
+    restartAfterLevel: overrideLevel.restartAfterLevel ?? baseLevel?.restartAfterLevel,
     suffix: overrideLevel.suffix ?? baseLevel?.suffix,
     justification: overrideLevel.justification ?? baseLevel?.justification,
     pStyle: overrideLevel.pStyle ?? baseLevel?.pStyle,
@@ -137,6 +155,8 @@ function readLevelOverrides(node: ReturnType<typeof findChild>): Array<Partial<N
         format: parsedLevel?.format,
         text: parsedLevel?.text,
         start: startOverride ?? parsedLevel?.start,
+        noRestart: parsedLevel?.noRestart,
+        restartAfterLevel: parsedLevel?.restartAfterLevel,
         suffix: parsedLevel?.suffix,
         justification: parsedLevel?.justification,
         pStyle: parsedLevel?.pStyle,

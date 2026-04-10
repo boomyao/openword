@@ -29,6 +29,10 @@ function toDecimal(n: number): string {
   return String(n);
 }
 
+function toDecimalZero(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
 function toUpperRoman(n: number): string {
   const vals = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
   const syms = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
@@ -135,6 +139,86 @@ const DIZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "�
 const IROHA = ["ア", "イ", "ウ", "エ", "オ", "カ", "キ", "ク", "ケ", "コ", "サ", "シ", "ス", "セ", "ソ", "タ", "チ", "ツ", "テ", "ト", "ナ", "ニ", "ヌ", "ネ", "ノ", "ハ", "ヒ", "フ", "ヘ", "ホ", "マ", "ミ", "ム", "メ", "モ", "ヤ", "ユ", "ヨ", "ラ", "リ", "ル", "レ", "ロ", "ワ", "ヲ", "ン"];
 // Iroha traditional
 const IROHA2 = ["イ", "ロ", "ハ", "ニ", "ホ", "ヘ", "ト", "チ", "リ", "ヌ", "ル", "ヲ", "ワ", "カ", "ヨ", "タ", "レ", "ソ", "ツ", "ネ", "ナ", "ラ", "ム", "ウ", "ヰ", "ノ", "オ", "ク", "ヤ", "マ", "ケ", "フ", "コ", "エ", "テ", "ア", "サ", "キ", "ユ", "メ", "ミ", "シ", "ヱ", "ヒ", "モ", "セ", "ス", "ン"];
+// Japanese legal numbering from WPS toJpLegalNum.
+const JP_LEGAL_DIGITS = ["〇", "壱", "弐", "参", "四", "伍", "六", "七", "八", "九", "拾", "百", "阡", "萬", "億", "兆", "-", "."];
+
+function toJapaneseLegalNum(n: number): string {
+  if (n === 0) {
+    return JP_LEGAL_DIGITS[0]!;
+  }
+
+  const text = String(n);
+  let remaining = text.length % 12;
+  let groupIndex = Math.floor((text.length - 1) / 12);
+  let charIndex = -1;
+  let wroteInGroup = false;
+  let result = "";
+
+  do {
+    while (remaining > 0) {
+      const digit = text[++charIndex]!;
+      switch (remaining) {
+        case 12:
+        case 8:
+        case 4:
+          if (digit !== "0") {
+            if (digit !== "1") result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            result += JP_LEGAL_DIGITS[12]!;
+            wroteInGroup = true;
+          }
+          break;
+        case 11:
+        case 7:
+        case 3:
+          if (digit !== "0") {
+            if (digit !== "1") result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            result += JP_LEGAL_DIGITS[11]!;
+            wroteInGroup = true;
+          }
+          break;
+        case 10:
+        case 6:
+        case 2:
+          if (digit !== "0") {
+            if (digit !== "1") result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            result += JP_LEGAL_DIGITS[10]!;
+            wroteInGroup = true;
+          }
+          break;
+        case 9:
+          if (digit !== "0") {
+            result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            result += JP_LEGAL_DIGITS[14]!;
+          } else if (wroteInGroup) {
+            result += JP_LEGAL_DIGITS[14]!;
+          }
+          wroteInGroup = false;
+          break;
+        case 5:
+          if (digit !== "0") {
+            result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            result += JP_LEGAL_DIGITS[13]!;
+          } else if (wroteInGroup) {
+            result += JP_LEGAL_DIGITS[13]!;
+          }
+          wroteInGroup = false;
+          break;
+        case 1:
+          if (digit !== "0") {
+            result += JP_LEGAL_DIGITS[parseInt(digit, 10)]!;
+            wroteInGroup = true;
+          }
+          break;
+        default:
+          break;
+      }
+      remaining--;
+    }
+    remaining = 12;
+  } while (groupIndex-- > 0);
+
+  return result;
+}
 
 /**
  * WPS number format codes (nfc) → formatted string.
@@ -152,11 +236,12 @@ function formatNumber(n: number, nfc: number): string {
     case 7: return toDecimal(n);                       // ordinalText (simplified)
     case 9: return toChineseNum(n);                    // ideographDigital
     case 14: return toFullWidthDigits(n);              // decimalFullWidth
-    case 16: return toDecimal(n);                      // japaneseLegal (simplified)
+    case 16: return toJapaneseLegalNum(n);             // japaneseLegal
     case 18: return toCircledNum(n);                   // decimalEnclosedCircle
     case 19: return toFullWidthDigits(n);              // decimalFullWidth2
     case 20: return toNoRepeatNum(n, IROHA);           // aiueo
     case 21: return toNoRepeatNum(n, IROHA2);          // iroha
+    case 22: return toDecimalZero(n);                  // decimalZero / ArabicLZ
     case 28: return toCircledNum(n);                   // circled (alternate)
     case 29: return toDecimal(n);                      // GB4 (simplified)
     case 30: return toNoRepeatNum(n, TIANGAN);         // ideographTraditional (天干)
@@ -181,6 +266,27 @@ export interface NumberingState {
 
 export function createNumberingState(): NumberingState {
   return { counters: new Map() };
+}
+
+function getRestartBarrier(levelIndex: number, levels: WpsAutoNumEntry["autoNum"]["levels"]): number {
+  const level = levels[levelIndex];
+  if (!level) {
+    return levelIndex - 1;
+  }
+  if (!level.noRestart) {
+    return levelIndex - 1;
+  }
+  if (typeof level.restartAfterLevel === "number") {
+    return level.restartAfterLevel - 1;
+  }
+  return -1;
+}
+
+function getLogicalCounter(counter: number, startAt: number): number {
+  if (counter <= 0) {
+    return Math.max(0, startAt - 1);
+  }
+  return counter + startAt - 1;
 }
 
 /**
@@ -225,19 +331,23 @@ export function resolveNumbering(
     state.counters.set(listId, []);
   }
   const counters = state.counters.get(listId)!;
+  const levels = entry.autoNum.levels;
 
   // Ensure counter array is long enough
-  while (counters.length <= listLevel) {
+  while (counters.length < levels.length) {
     counters.push(0);
+  }
+
+  // Reset deeper levels only when the current paragraph crosses their restart barrier.
+  for (let deeperLevel = listLevel + 1; deeperLevel < levels.length; deeperLevel++) {
+    const restartBarrier = getRestartBarrier(deeperLevel, levels);
+    if (restartBarrier >= 0 && listLevel <= restartBarrier) {
+      counters[deeperLevel] = 0;
+    }
   }
 
   // Increment count for this level
   counters[listLevel]!++;
-
-  // Reset deeper levels
-  for (let i = listLevel + 1; i < counters.length; i++) {
-    counters[i] = 0;
-  }
 
   // Resolve the numbering text from xst pattern
   let text: string;
@@ -248,9 +358,14 @@ export function resolveNumbering(
     // Numbered: substitute %N placeholders with formatted numbers
     text = level.xst || "%1.";
     text = text.replace(/%(\d+)/g, (_match, levelStr: string) => {
-      const lvl = parseInt(levelStr) - 1;  // xst is 1-based
-      const count = (counters[lvl] ?? 0) + (level.startAt - 1);
-      return formatNumber(count, level.nfc);
+      const referencedLevel = parseInt(levelStr, 10) - 1;  // xst is 1-based
+      const referencedDef = levels[referencedLevel];
+      if (!referencedDef) {
+        return "";
+      }
+      const logicalCount = getLogicalCounter(counters[referencedLevel] ?? 0, referencedDef.startAt ?? 1);
+      const forceLegalDecimal = !!level.legal && referencedLevel < listLevel;
+      return formatNumber(logicalCount, forceLegalDecimal ? 0 : referencedDef.nfc);
     });
   }
 

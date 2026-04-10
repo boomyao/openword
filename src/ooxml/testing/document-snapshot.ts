@@ -240,6 +240,8 @@ export function createDocumentSnapshot(document: DocumentIR) {
             format: level.format,
             text: level.text,
             start: level.start,
+            noRestart: level.noRestart,
+            restartAfterLevel: level.restartAfterLevel,
             suffix: level.suffix,
             pStyle: level.pStyle,
             isLegalNumberingStyle: level.isLegalNumberingStyle,
