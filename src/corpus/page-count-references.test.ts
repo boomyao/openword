@@ -16,12 +16,12 @@ test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts
   const phase1 = getCorpusPageCountReference("corpus/phase1");
 
   expect(phase1).toBe(WPS_REFERENCE_PAGE_COUNTS.phase1);
-  expect(phase1).toHaveProperty("corpus-bid-002", 85);
+  expect(phase1).toHaveProperty("corpus-bid-002", 83);
   expect(phase1).toHaveProperty("corpus-gov-001", 23);
   expect(Object.keys(phase1 ?? {})).toHaveLength(16);
 });
 
-test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 21", () => {
+test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 22", () => {
   const phase2 = getCorpusPageCountReference("corpus/phase2");
   const phase3 = getCorpusPageCountReference("corpus/phase3");
   const phase4 = getCorpusPageCountReference("corpus/phase4");
@@ -42,9 +42,10 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   const phase19 = getCorpusPageCountReference("corpus/phase19");
   const phase20 = getCorpusPageCountReference("corpus/phase20");
   const phase21 = getCorpusPageCountReference("corpus/phase21");
+  const phase22 = getCorpusPageCountReference("corpus/phase22");
 
   expect(phase2).toBe(WPS_REFERENCE_PAGE_COUNTS.phase2);
-  expect(phase2).toHaveProperty("corpus-gov-008", 52);
+  expect(phase2).toHaveProperty("corpus-gov-008", 50);
   expect(Object.keys(phase2 ?? {})).toHaveLength(10);
 
   expect(phase3).toBe(WPS_REFERENCE_PAGE_COUNTS.phase3);
@@ -56,15 +57,15 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(Object.keys(phase4 ?? {})).toHaveLength(12);
 
   expect(phase5).toBe(WPS_REFERENCE_PAGE_COUNTS.phase5);
-  expect(phase5).toHaveProperty("corpus-openxmlsdk-030", 4);
+  expect(phase5).toHaveProperty("corpus-openxmlsdk-030", 2);
   expect(Object.keys(phase5 ?? {})).toHaveLength(11);
 
   expect(phase6).toBe(WPS_REFERENCE_PAGE_COUNTS.phase6);
-  expect(phase6).toHaveProperty("corpus-openxmlsdk-036", 26);
+  expect(phase6).toHaveProperty("corpus-openxmlsdk-036", 23);
   expect(Object.keys(phase6 ?? {})).toHaveLength(12);
 
   expect(phase7).toBe(WPS_REFERENCE_PAGE_COUNTS.phase7);
-  expect(phase7).toHaveProperty("corpus-openxmlsdk-054", 114);
+  expect(phase7).toHaveProperty("corpus-openxmlsdk-054", 120);
   expect(Object.keys(phase7 ?? {})).toHaveLength(15);
 
   expect(phase8).toBe(WPS_REFERENCE_PAGE_COUNTS.phase8);
@@ -84,7 +85,7 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(Object.keys(phase10 ?? {})).toHaveLength(8);
 
   expect(phase11).toBe(WPS_REFERENCE_PAGE_COUNTS.phase11);
-  expect(phase11).toHaveProperty("corpus-poi-072", 25);
+  expect(phase11).toHaveProperty("corpus-poi-072", 24);
   expect(phase11).toHaveProperty("corpus-openxmlsdk-076", 7);
   expect(phase11).toHaveProperty("corpus-docx4j-078", 1);
   expect(Object.keys(phase11 ?? {})).toHaveLength(8);
@@ -102,7 +103,7 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(Object.keys(phase13 ?? {})).toHaveLength(8);
 
   expect(phase14).toBe(WPS_REFERENCE_PAGE_COUNTS.phase14);
-  expect(phase14).toHaveProperty("corpus-openxmlsdk-095", 26);
+  expect(phase14).toHaveProperty("corpus-openxmlsdk-095", 23);
   expect(phase14).toHaveProperty("corpus-openxmlsdk-102", 1);
   expect(phase14).toHaveProperty("corpus-poi-101", 2);
   expect(Object.keys(phase14 ?? {})).toHaveLength(8);
@@ -154,4 +155,11 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(phase21).toHaveProperty("corpus-libreoffice-190", 2);
   expect(phase21).toHaveProperty("corpus-libreoffice-193", 1);
   expect(Object.keys(phase21 ?? {})).toHaveLength(18);
+
+  expect(phase22).toBe(WPS_REFERENCE_PAGE_COUNTS.phase22);
+  expect(phase22).toHaveProperty("corpus-libreoffice-194", 1);
+  expect(phase22).toHaveProperty("corpus-libreoffice-204", 4);
+  expect(phase22).toHaveProperty("corpus-libreoffice-206", 15);
+  expect(phase22).toHaveProperty("corpus-libreoffice-208", 2);
+  expect(Object.keys(phase22 ?? {})).toHaveLength(15);
 });

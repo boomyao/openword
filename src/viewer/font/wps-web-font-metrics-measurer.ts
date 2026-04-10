@@ -295,7 +295,7 @@ async function getManifest(): Promise<Map<string, WpsWebFontMetricsEntry>> {
   if (!manifestPromiseCache.promise) {
     manifestPromiseCache.promise = (async () => {
       try {
-        const resp = await fetch(WPS_WEB_FONT_METRICS_MANIFEST_URL);
+        const resp = await fetch(WPS_WEB_FONT_METRICS_MANIFEST_URL, { signal: AbortSignal.timeout(CDN_FETCH_TIMEOUT_MS) });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const entries = await resp.json() as WpsWebFontMetricsEntry[];
         return new Map(entries.map((entry) => [entry.family, entry]));
@@ -310,8 +310,10 @@ async function getManifest(): Promise<Map<string, WpsWebFontMetricsEntry>> {
   return manifestPromiseCache.promise;
 }
 
+const failedAliasMetrics = new Set<string>();
+
 async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promise<void> {
-  if (loadedAliasMetrics.has(aliasName)) return;
+  if (loadedAliasMetrics.has(aliasName) || failedAliasMetrics.has(aliasName)) return;
 
   const existing = loadingAliasMetrics.get(aliasName);
   if (existing) return existing;
@@ -343,7 +345,9 @@ async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promis
     });
   })()
     .catch(() => {
-      // Font metrics unavailable — will fall back to EstimationFontMeasurer
+      // Font metrics unavailable — cache the failure so we don't retry
+      // with non-deterministic CDN timeouts
+      failedAliasMetrics.add(aliasName);
     })
     .finally(() => {
       loadingAliasMetrics.delete(aliasName);
@@ -373,6 +377,8 @@ function tryLoadLocalMetricsFile(face: { fn: string; js: string }): WpsWebFontMe
   return undefined;
 }
 
+const CDN_FETCH_TIMEOUT_MS = 5_000;
+
 async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWebFontMetricsFile> {
   // Try local cache first
   const local = tryLoadLocalMetricsFile(face);
@@ -381,7 +387,7 @@ async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWeb
   const binaryUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.fn}`;
 
   try {
-    const response = await fetch(binaryUrl);
+    const response = await fetch(binaryUrl, { signal: AbortSignal.timeout(CDN_FETCH_TIMEOUT_MS) });
     if (!response.ok) {
       throw new Error(`Failed to fetch ${face.fn}: ${response.status}`);
     }
@@ -396,7 +402,7 @@ async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWeb
   }
 
   const jsonUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.js}`;
-  const response = await fetch(jsonUrl);
+  const response = await fetch(jsonUrl, { signal: AbortSignal.timeout(CDN_FETCH_TIMEOUT_MS) });
   if (!response.ok) {
     throw new Error(`Failed to fetch ${face.js}: ${response.status}`);
   }
