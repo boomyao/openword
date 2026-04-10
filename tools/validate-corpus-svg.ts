@@ -24,6 +24,19 @@ interface CorpusEntry {
   expectedPageCount: number;
 }
 
+interface ValidationResult {
+  entryCount: number;
+  failures: string[];
+}
+
+export function getDefaultValidationPhases(): string[] {
+  const orderedPhases = Object.keys(WPS_REFERENCE_PAGE_COUNTS);
+  return [
+    ...orderedPhases.filter((phase) => phase !== "phase1"),
+    ...orderedPhases.filter((phase) => phase === "phase1"),
+  ];
+}
+
 function pageHasDrawableContent(page: LayoutPage): boolean {
   const lineHasGlyphs = (page.lines ?? []).some((line) =>
     line.glyphs.length > 0
@@ -46,12 +59,16 @@ function pageHasDrawableContent(page: LayoutPage): boolean {
     || (page.lineNumbers?.length ?? 0) > 0;
 }
 
-function collectCorpusEntries(): CorpusEntry[] {
+export function collectCorpusEntries(phases: string[] = getDefaultValidationPhases()): CorpusEntry[] {
   const repoRoot = resolve(import.meta.dir, "..");
   const corpusRoot = join(repoRoot, "corpus");
   const entries: CorpusEntry[] = [];
 
-  for (const [phase, references] of Object.entries(WPS_REFERENCE_PAGE_COUNTS)) {
+  for (const phase of phases) {
+    const references = WPS_REFERENCE_PAGE_COUNTS[phase];
+    if (!references) {
+      throw new Error(`Unknown corpus phase: ${phase}`);
+    }
     const phaseDir = join(corpusRoot, phase);
     const files = readdirSync(phaseDir)
       .filter((fileName) => fileName.endsWith(".docx"))
@@ -75,8 +92,28 @@ function collectCorpusEntries(): CorpusEntry[] {
   return entries;
 }
 
-async function main(): Promise<void> {
-  const entries = collectCorpusEntries();
+export function parseValidateCorpusArgs(argv: string[]): { asJson: boolean; phase?: string } {
+  const asJson = argv.includes("--json");
+  const phaseArg = argv.find((arg) => arg.startsWith("--phase="));
+  if (phaseArg) {
+    return {
+      asJson,
+      phase: phaseArg.slice("--phase=".length),
+    };
+  }
+
+  const phaseIndex = argv.indexOf("--phase");
+  if (phaseIndex >= 0) {
+    return {
+      asJson,
+      phase: argv[phaseIndex + 1],
+    };
+  }
+
+  return { asJson };
+}
+
+async function validateEntries(entries: CorpusEntry[]): Promise<ValidationResult> {
   const xmlParser = await createXmldomXmlParser();
   const failures: string[] = [];
 
@@ -126,16 +163,39 @@ async function main(): Promise<void> {
     }
   }
 
-  if (failures.length === 0) {
-    console.log(`Validated ${entries.length} corpus samples with no SVG failures.`);
+  return {
+    entryCount: entries.length,
+    failures,
+  };
+}
+
+function printValidationSummary(result: ValidationResult): void {
+  if (result.failures.length === 0) {
+    console.log(`Validated ${result.entryCount} corpus samples with no SVG failures.`);
     return;
   }
 
-  console.error(`Validated ${entries.length} corpus samples; found ${failures.length} issues.`);
-  for (const failure of failures) {
+  console.error(`Validated ${result.entryCount} corpus samples; found ${result.failures.length} issues.`);
+  for (const failure of result.failures) {
     console.error(`- ${failure}`);
   }
-  process.exitCode = 1;
 }
 
-await main();
+async function main(): Promise<void> {
+  const { asJson, phase } = parseValidateCorpusArgs(Bun.argv);
+  const result = await validateEntries(collectCorpusEntries(phase ? [phase] : undefined));
+
+  if (asJson) {
+    console.log(JSON.stringify(result));
+  } else {
+    printValidationSummary(result);
+  }
+
+  if (result.failures.length > 0) {
+    process.exitCode = 1;
+  }
+}
+
+if (import.meta.main) {
+  await main();
+}
