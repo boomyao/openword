@@ -20,6 +20,17 @@ export function readSettingsPart(
       readOnOffAttribute(child, "val", true);
   }
 
+  // Extract compatibility mode from <w:compat><w:compatSetting w:name="compatibilityMode" .../>
+  const compat = findChild(root, "compat");
+  if (compat) {
+    for (const cs of childElements(compat)) {
+      if (cs.localName === "compatSetting" && readStringAttribute(cs, "name") === "compatibilityMode") {
+        const val = readStringAttribute(cs, "val");
+        if (val) raw["compatibilityMode"] = parseInt(val, 10);
+      }
+    }
+  }
+
   return {
     zoomPercent: readIntegerAttribute(findChild(root, "zoom"), "percent"),
     defaultTabStopTwip: readIntegerAttribute(findChild(root, "defaultTabStop"), "val"),

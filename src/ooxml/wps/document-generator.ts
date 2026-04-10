@@ -521,6 +521,16 @@ function convertSettings(doc: DocumentIR): WpsSettings {
   if (doc.settings?.evenAndOddHeaders) settings.evenAndOddHeaders = true;
   if (doc.settings?.mirrorMargins) settings.mirrorMargins = true;
   if (doc.settings?.gutterAtTop) settings.gutterPos = 1;
+
+  // Compatibility flags from raw settings
+  const raw = doc.settings?.raw;
+  if (raw) {
+    if (raw["doNotUseIndentAsNumberingTabStop"] === true) settings.doNotUseIndentAsTabStop = true;
+    if (typeof raw["noLineBreaksAfter"] === "string") settings.noLineBreakAfter = raw["noLineBreaksAfter"];
+    if (typeof raw["noLineBreaksBefore"] === "string") settings.noLineBreakBefore = raw["noLineBreaksBefore"];
+    if (typeof raw["compatibilityMode"] === "number") settings.compatibilityMode = raw["compatibilityMode"];
+  }
+
   return settings;
 }
 
