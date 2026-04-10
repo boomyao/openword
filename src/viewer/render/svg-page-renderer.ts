@@ -148,6 +148,41 @@ function buildFlipRotateMatrixTransform(
   return `matrix(${formatTransformNumber(a)} ${formatTransformNumber(b)} ${formatTransformNumber(c)} ${formatTransformNumber(d)} ${formatTransformNumber(e)} ${formatTransformNumber(f)})`;
 }
 
+type FloatingLayerEntry =
+  | { kind: "image"; zOrder: number; index: number; item: LayoutFloatingImage }
+  | { kind: "shape"; zOrder: number; index: number; item: LayoutFloatingShape };
+
+function renderFloatingLayerToString(
+  parts: string[],
+  page: LayoutPage,
+  behindText: boolean,
+): void {
+  const entries: FloatingLayerEntry[] = [];
+  for (const [index, img] of (page.floatingImages ?? []).entries()) {
+    if (img.behindText === behindText) {
+      entries.push({ kind: "image", zOrder: img.zOrder, index, item: img });
+    }
+  }
+  for (const [index, shape] of (page.floatingShapes ?? []).entries()) {
+    if (shape.behindText === behindText) {
+      entries.push({ kind: "shape", zOrder: shape.zOrder, index, item: shape });
+    }
+  }
+  entries.sort((left, right) => {
+    if (left.zOrder !== right.zOrder) return left.zOrder - right.zOrder;
+    if (left.kind !== right.kind) return left.kind === "image" ? -1 : 1;
+    return left.index - right.index;
+  });
+
+  for (const entry of entries) {
+    if (entry.kind === "image") {
+      renderFloatingImageToString(parts, entry.item);
+    } else {
+      renderFloatingShapeToString(parts, entry.item, entry.index);
+    }
+  }
+}
+
 function renderInlineObjectPlaceholderToString(
   parts: string[],
   x: number,
@@ -286,16 +321,7 @@ export function renderPageToString(page: LayoutPage): string {
   }
 
   // Behind-text floating images and shapes
-  if (page.floatingImages) {
-    for (const img of page.floatingImages) {
-      if (img.behindText) renderFloatingImageToString(parts, img);
-    }
-  }
-  if (page.floatingShapes) {
-    for (const [shapeIndex, shape] of page.floatingShapes.entries()) {
-      if (shape.behindText) renderFloatingShapeToString(parts, shape, shapeIndex);
-    }
-  }
+  renderFloatingLayerToString(parts, page, true);
 
   // WPS layer order: cell-shd (0) → para-shd (1) → chp-shd (2) → highlight (3)
   //   → para-border (10) → main-content (13) → embed (15)
@@ -377,16 +403,7 @@ export function renderPageToString(page: LayoutPage): string {
   }
 
   // In-front-of-text floating images and shapes
-  if (page.floatingImages) {
-    for (const img of page.floatingImages) {
-      if (!img.behindText) renderFloatingImageToString(parts, img);
-    }
-  }
-  if (page.floatingShapes) {
-    for (const [shapeIndex, shape] of page.floatingShapes.entries()) {
-      if (!shape.behindText) renderFloatingShapeToString(parts, shape, shapeIndex);
-    }
-  }
+  renderFloatingLayerToString(parts, page, false);
 
   parts.push("</g></svg>");
   return parts.join("");
@@ -513,7 +530,7 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
       // WPS processEmbedDrawing: bottom alignment → image top = baseline - height
       // WPS he.render / addImageNode: Math.round() for image positions
       const imgX = Math.round(renderGlyph.x);
-      const imgY = Math.round(line.rect.top + line.baseline - glyph.objectHeight);
+      const imgY = Math.round(line.rect.top + line.baseline - (glyph.measureAscent ?? glyph.objectHeight));
       if (glyph.imageDataUrl) {
         parts.push(`<image x="${imgX}" y="${imgY}" width="${Math.round(glyph.objectWidth)}" height="${Math.round(glyph.objectHeight)}" href="${escapeXml(glyph.imageDataUrl)}" preserveAspectRatio="none"/>`);
       } else {

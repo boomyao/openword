@@ -606,7 +606,7 @@ test("renderPageToString renders paragraph shading and borders behind text", () 
   expect(svg).toContain('stroke="#336699"');
 });
 
-test("renderPageToString uses the line box edges for top and bottom paragraph borders", () => {
+test("renderPageToString places top and bottom paragraph borders just outside the line box edges", () => {
   const line = createLine();
   line.rect.top = 20;
   line.beforeSpace = 8;
@@ -621,8 +621,8 @@ test("renderPageToString uses the line box edges for top and bottom paragraph bo
   });
 
   expect(svg).toContain('<rect x="-5.50" y="20.00" width="131.00" height="21.00" fill="#ffeeaa"/>');
-  expect(svg).toContain('<line x1="0.00" y1="20.00" x2="120.00" y2="20.00" stroke="#336699"');
-  expect(svg).toContain('<line x1="0.00" y1="40.00" x2="120.00" y2="40.00" stroke="#336699"');
+  expect(svg).toContain('<line x1="0.00" y1="19.50" x2="120.00" y2="19.50" stroke="#336699"');
+  expect(svg).toContain('<line x1="0.00" y1="40.50" x2="120.00" y2="40.50" stroke="#336699"');
 });
 
 test("renderPageToString uses WPS absolute linear gradient vectors for shape fills", () => {
@@ -866,6 +866,43 @@ test("renderPageToString paints placeholders for inline objects without preview 
   expect(svg).toContain(">Chart 1</text>");
 });
 
+test("renderPageToString positions inline objects using measured ascent when present", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 160, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 1 },
+      rect: { left: 10, top: 20, width: 80, height: 40 },
+      baseline: 36,
+      ascent: 36,
+      descent: 4,
+      glyphs: [{
+        position: 0,
+        char: "\x01",
+        x: 0,
+        width: 60,
+        font: CALIBRI_FONT,
+        color: "#000000",
+        isInlineObject: true,
+        objectWidth: 60,
+        objectHeight: 32,
+        measureAscent: 24,
+        imageDataUrl: "data:image/png;base64,INLINE",
+      }],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('<image x="10" y="32" width="60" height="32" href="data:image/png;base64,INLINE" preserveAspectRatio="none"/>');
+});
+
 test("renderPageToString paints legacy checkbox form fields with the WPS box symbols", () => {
   const svg = renderPageToString({
     pageIndex: 0,
@@ -940,6 +977,42 @@ test("renderPageToString paints behind-text images before text and in-front imag
   expect(frontIndex).toBeGreaterThanOrEqual(0);
   expect(behindIndex).toBeLessThan(textIndex);
   expect(frontIndex).toBeGreaterThan(textIndex);
+});
+
+test("renderPageToString interleaves floating images and shapes by z-order inside the front layer", () => {
+  const svg = renderPageToString({
+    ...createPage(),
+    floatingImages: [
+      {
+        x: 30,
+        y: 0,
+        width: 20,
+        height: 20,
+        imageDataUrl: "data:image/png;base64,FRONT2",
+        zOrder: 2,
+        behindText: false,
+      },
+    ],
+    floatingShapes: [
+      {
+        x: 0,
+        y: 0,
+        width: 20,
+        height: 20,
+        fillColor: "#00ff00",
+        zOrder: 1,
+        behindText: false,
+      },
+    ],
+  });
+
+  const textIndex = svg.indexOf(">本表</text>");
+  const shapeIndex = svg.indexOf('fill="#00ff00"');
+  const imageIndex = svg.indexOf('href="data:image/png;base64,FRONT2"');
+
+  expect(textIndex).toBeGreaterThanOrEqual(0);
+  expect(shapeIndex).toBeGreaterThan(textIndex);
+  expect(imageIndex).toBeGreaterThan(shapeIndex);
 });
 
 test("renderPageToString preserves symbol font family names in SVG output", () => {

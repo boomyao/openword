@@ -676,6 +676,42 @@ test("breakLine snaps the first implicit tab in a hanging-indent paragraph to th
   expect(result.line.glyphs[1]!.x).toBeCloseTo(30, 6);
 });
 
+test("breakLine right-aligns text after an explicit right tab stop", () => {
+  const text = "\t12\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    tabStops: {
+      defTabLen: 420,
+      stops: [{ pos: 720, type: 2 }],
+    },
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, true, papx);
+  const glyph1 = result.line.glyphs[1]!;
+  const glyph2 = result.line.glyphs[2]!;
+
+  expect(glyph2.x + glyph2.width).toBeCloseTo(48, 6);
+  expect(glyph1.x).toBeLessThan(glyph2.x);
+});
+
+test("breakLine aligns the decimal glyph at an explicit decimal tab stop", () => {
+  const text = "\t12.3\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    tabStops: {
+      defTabLen: 420,
+      stops: [{ pos: 720, type: 3 }],
+    },
+  };
+
+  const result = lineBreaker.breakLine(0, text.length, 240, 0, 0, true, papx);
+  const decimalGlyph = result.line.glyphs.find((glyph) => glyph.char === ".");
+
+  expect(decimalGlyph?.x).toBeCloseTo(48, 6);
+});
+
 test("resolveFontMetrics keeps WPS detailed metrics unchanged instead of reapplying core-measure descent inflation", () => {
   const detailedMetrics = {
     ascent: 26,

@@ -342,6 +342,34 @@ test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", 
   });
 });
 
+test("readDocumentPart preserves paragraph shading fill, foreground color, and texture", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:pPr>
+            <w:shd w:val="pct20" w:fill="112233" w:color="ABCDEF"/>
+          </w:pPr>
+          <w:r><w:t>A</w:t></w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  expect(paragraph?.kind === "paragraph" ? paragraph.properties : undefined).toMatchObject({
+    shading: "112233",
+    shadingForeColor: "ABCDEF",
+    shadingVal: "pct20",
+  });
+});
+
 test("readDocumentPart preserves section-level docGrid and layout properties", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">

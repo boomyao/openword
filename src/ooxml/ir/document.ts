@@ -148,6 +148,8 @@ export interface ParagraphPropertiesIR {
   suppressAutoHyphens?: boolean;
   suppressLineNumbers?: boolean;
   shading?: string;
+  shadingForeColor?: string;
+  shadingVal?: string;
   borderTop?: BorderDefIR;
   borderBottom?: BorderDefIR;
   borderLeft?: BorderDefIR;

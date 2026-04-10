@@ -690,7 +690,19 @@ function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record
           readStringAttribute(shd, "themeFillShade") ?? undefined);
       }
     }
+    let shdFore = readStringAttribute(shd, "color");
+    if ((!shdFore || shdFore === "auto") && colorScheme) {
+      const themeColor = readStringAttribute(shd, "themeColor");
+      if (themeColor) {
+        shdFore = resolveThemeColor(colorScheme, themeColor,
+          readStringAttribute(shd, "themeTint") ?? undefined,
+          readStringAttribute(shd, "themeShade") ?? undefined) ?? shdFore;
+      }
+    }
     if (shdFill && shdFill !== "auto") result.shading = shdFill;
+    if (shdFore && shdFore !== "auto") result.shadingForeColor = shdFore;
+    const shdVal = readStringAttribute(shd, "val");
+    if (shdVal) result.shadingVal = shdVal;
   }
 
   // Borders (with theme color resolution)
@@ -1828,6 +1840,14 @@ function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record
   if (cellShading === "auto") cellShading = undefined;
   // Cell shading foreground color and texture type
   let cellShadingForeColor = readStringAttribute(cellShd, "color");
+  if ((!cellShadingForeColor || cellShadingForeColor === "auto") && colorScheme && cellShd) {
+    const themeColor = readStringAttribute(cellShd, "themeColor");
+    if (themeColor) {
+      cellShadingForeColor = resolveThemeColor(colorScheme, themeColor,
+        readStringAttribute(cellShd, "themeTint") ?? undefined,
+        readStringAttribute(cellShd, "themeShade") ?? undefined) ?? cellShadingForeColor;
+    }
+  }
   if (cellShadingForeColor === "auto") cellShadingForeColor = undefined;
   const cellShadingVal = readStringAttribute(cellShd, "val");
   const result: TableCellPropertiesIR = {

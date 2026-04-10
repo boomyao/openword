@@ -28,6 +28,7 @@ import {
   convertTableCellProperties,
 } from "./table-mapper";
 import { convertRunRevision, convertPropertyChangeRevision } from "./revision-mapper";
+import { OOXML_SHD_VAL_MAP } from "./shading-texture";
 import type {
   WpsAnchorRange,
   WpsBookmarkRange,
@@ -858,6 +859,12 @@ function irParagraphToPapx(para: ParagraphIR): WpsPapxPropBag {
   // Shading
   if (pp.shading && pp.shading !== "auto") {
     bag.shadingFillColor = pp.shading.startsWith("#") ? pp.shading : `#${pp.shading}`;
+  }
+  if (pp.shadingForeColor && pp.shadingForeColor !== "auto") {
+    bag.shadingBackColor = pp.shadingForeColor.startsWith("#") ? pp.shadingForeColor : `#${pp.shadingForeColor}`;
+  }
+  if (pp.shadingVal && OOXML_SHD_VAL_MAP[pp.shadingVal] !== undefined) {
+    bag.shadingTexture = OOXML_SHD_VAL_MAP[pp.shadingVal];
   }
 
   // Borders

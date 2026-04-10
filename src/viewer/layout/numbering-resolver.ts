@@ -409,7 +409,12 @@ export function resolveNumbering(
     const ch = text[index]!;
     xPositions.push(totalWidth);
     if (ch === "\t") {
-      totalWidth += resolveNumberingTabAdvancePx(level.papx, totalWidth, effectivePapx);
+      totalWidth += resolveNumberingTabAdvancePx(
+        level.papx,
+        totalWidth,
+        doc.settings?.defaultTabWidth,
+        effectivePapx,
+      );
       continue;
     }
     const charWidth = measurer.measureChar(ch, font);
@@ -456,6 +461,7 @@ function calcNumberingJustifyOffset(jc: number | undefined, width: number): numb
 function resolveNumberingTabAdvancePx(
   papx: Partial<WpsPapxPropBag> | undefined,
   currentWidth: number,
+  defaultTabWidthTwips: number | undefined,
   effectivePapx?: Pick<ResolvedPapx, "leftIndent" | "firstLineIndent" | "tabStops">,
 ): number {
   const firstLineIndentPx = effectivePapx
@@ -484,7 +490,7 @@ function resolveNumberingTabAdvancePx(
     if (hangingFirstTabStopX !== undefined && currentWidth < hangingFirstTabStopX) {
       tabTargetX = hangingFirstTabStopX;
     } else {
-      const defaultTabWidth = twipsToPixels(tabStops?.defTabLen ?? 420);
+      const defaultTabWidth = twipsToPixels(defaultTabWidthTwips ?? 420);
       tabTargetX = Math.ceil((currentWidth + 1) / defaultTabWidth) * defaultTabWidth;
     }
   } else if (

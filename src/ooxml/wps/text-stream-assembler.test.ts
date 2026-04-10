@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { createDocumentIR } from "../import/doc-factory";
 import { convertDocumentIRToWps } from "./convert";
+import { OOXML_SHD_VAL_MAP } from "./shading-texture";
 
 test("convertDocumentIRToWps stores anchor offsets in twips and preserves inside/outside margin enums", () => {
   const doc = createDocumentIR({
@@ -966,4 +967,43 @@ test("convertDocumentIRToWps layers table style conditionals onto both cell bord
       shading: "#D3DFEE",
     },
   });
+});
+
+test("convertDocumentIRToWps maps paragraph shading patterns into papx shading fields", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A",
+            runs: [{ kind: "run", text: "A" }],
+            properties: {
+              shading: "#112233",
+              shadingForeColor: "#abcdef",
+              shadingVal: "pct20",
+            },
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const papx = wpsOutput.textContent.papxRuns[0]?.prop;
+
+  expect(papx?.shadingFillColor).toBe("#112233");
+  expect(papx?.shadingBackColor).toBe("#abcdef");
+  expect(papx?.shadingTexture).toBe(OOXML_SHD_VAL_MAP.pct20);
 });

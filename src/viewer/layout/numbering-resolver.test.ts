@@ -191,6 +191,57 @@ test("resolveNumbering uses effective paragraph indents for follow-tab expansion
   expect(info?.width).toBe(48);
 });
 
+test("resolveNumbering uses the document default tab width for follow-tab expansion when no explicit stop applies", () => {
+  const doc = {
+    numbering: [
+      {
+        autoNum: {
+          listId: 13,
+          levelCount: 1,
+          levelFrom: 0,
+          levels: [{
+            xst: "%1.",
+            startAt: 1,
+            nfc: 0,
+            jc: 0,
+            charFollow: 0,
+            papx: {
+              leftIndentAbs: 0,
+              firstLineIndentAbs: 0,
+              tabStops: {
+                defTabLen: 420,
+                stops: [],
+              },
+            },
+            chpx: {},
+          }],
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    settings: {
+      defaultTabWidth: 720,
+    },
+    theme: {},
+    themeFontLang: {},
+    getFontName() {
+      return TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+
+  const info = resolveNumbering(
+    { listId: 13, listLevel: 0 },
+    doc,
+    createNumberingState(),
+    TEST_MEASURER,
+  );
+
+  expect(info?.text).toBe("1.\t");
+  expect(info?.width).toBe(48);
+});
+
 test("resolveNumbering formats multi-level placeholders with the referenced level format", () => {
   const doc = createNumberingDoc([
     {

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 
-import { renderHorizontalBorder } from "./svg-borders";
+import { renderBordersToString, renderHorizontalBorder } from "./svg-borders";
 
-import type { LayoutBorder } from "../types";
+import type { LayoutBorder, LayoutLine } from "../types";
 
 function countOccurrences(value: string, pattern: string): number {
   return value.split(pattern).length - 1;
@@ -84,4 +84,62 @@ test("renderHorizontalBorder renders doubleWave as two wave paths", () => {
   expect(countOccurrences(svg, "<path ")).toBe(2);
   expect(svg).toContain('q1.5,2 3,0');
   expect(svg).toContain("t3,0");
+});
+
+test("renderBordersToString places compound top borders fully outside the paragraph box", () => {
+  const parts: string[] = [];
+  const line: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 10, top: 10, width: 50, height: 12 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    borderTop: {
+      style: 7,
+      widthPx: 2,
+      color: "#336699",
+      spacePx: 0,
+    },
+  };
+
+  renderBordersToString(parts, line);
+  const svg = parts.join("");
+
+  expect(svg).toContain('y1="5.00"');
+  expect(svg).toContain('y1="9.00"');
+});
+
+test("renderBordersToString offsets side borders by spacing plus half the rendered width", () => {
+  const parts: string[] = [];
+  const line: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 10, top: 10, width: 50, height: 12 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    borderRight: {
+      style: 1,
+      widthPx: 2,
+      color: "#336699",
+      spacePx: 3,
+    },
+  };
+
+  renderBordersToString(parts, line);
+  const svg = parts.join("");
+
+  expect(svg).toContain('x1="64.00"');
+  expect(svg).toContain('x2="64.00"');
 });

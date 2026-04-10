@@ -79,27 +79,49 @@ export function renderBordersToString(parts: string[], line: LayoutLine): void {
 
   // Top border (first line of paragraph)
   if (line.borderTop) {
-    const y = borderAndShadingTop - line.borderTop.spacePx;
+    const y = borderAndShadingTop - line.borderTop.spacePx - getRenderedBorderSpanPx(line.borderTop) / 2;
     renderHorizontalBorder(parts, line.borderTop, bsrLeft, bsrLeft + bsrWidth, y);
   }
 
   // Bottom border (last line of paragraph)
   if (line.borderBottom) {
-    const y = borderAndShadingBottom + line.borderBottom.spacePx;
+    const y = borderAndShadingBottom + line.borderBottom.spacePx + getRenderedBorderSpanPx(line.borderBottom) / 2;
     renderHorizontalBorder(parts, line.borderBottom, bsrLeft, bsrLeft + bsrWidth, y);
   }
 
   // Left border
   if (line.borderLeft) {
-    const x = bsrLeft - line.borderLeft.spacePx - line.borderLeft.widthPx;
+    const x = bsrLeft - line.borderLeft.spacePx - getRenderedBorderSpanPx(line.borderLeft) / 2;
     renderVerticalBorder(parts, line.borderLeft, x, borderAndShadingTop, borderAndShadingBottom);
   }
 
   // Right border
   if (line.borderRight) {
-    const x = bsrLeft + bsrWidth + line.borderRight.spacePx;
+    const x = bsrLeft + bsrWidth + line.borderRight.spacePx + getRenderedBorderSpanPx(line.borderRight) / 2;
     renderVerticalBorder(parts, line.borderRight, x, borderAndShadingTop, borderAndShadingBottom);
   }
+}
+
+function getRenderedBorderSpanPx(border: LayoutBorder): number {
+  const { style, widthPx } = border;
+  if (style >= 7 && style <= 17) {
+    const subs = computeSubWidths(style, widthPx);
+    const count = SUB_COUNT[style] ?? 1;
+    let total = 0;
+    for (let i = 0; i < count; i++) total += subs[i] ?? 0;
+    return total || widthPx;
+  }
+  if (style === 19) {
+    return Math.max(widthPx * 2, 2) + widthPx;
+  }
+  if (style === 21 || style === 22) {
+    const subs = computeSubWidths(style, widthPx);
+    const count = SUB_COUNT[style] ?? 1;
+    let total = 0;
+    for (let i = 0; i < count; i++) total += subs[i] ?? 0;
+    return total || widthPx;
+  }
+  return widthPx;
 }
 
 // ---------------------------------------------------------------------------
