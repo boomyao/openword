@@ -491,6 +491,7 @@ function convertSections(doc: DocumentIR): WpsSectionRange[] {
         gutterMargin: sp.gutterTwip ?? 0,
         header2Top: sp.headerDistanceTwip ?? 720,
         footer2Bottom: sp.footerDistanceTwip ?? 720,
+        orientation: sp.orientation === "landscape" ? 1 : 0,
       },
       columns: {
         count: sp.columns?.count ?? 1,

@@ -329,6 +329,7 @@ export interface WpsPageDef {
   gutterMargin?: number;
   header2Top?: number;
   footer2Bottom?: number;
+  orientation?: number;          // 0=portrait (default), 1=landscape
 }
 
 export interface WpsColumnItemDef {
