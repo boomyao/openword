@@ -21,7 +21,7 @@ test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts
   expect(Object.keys(phase1 ?? {})).toHaveLength(16);
 });
 
-test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 111", () => {
+test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 114", () => {
   const phase2 = getCorpusPageCountReference("corpus/phase2");
   const phase3 = getCorpusPageCountReference("corpus/phase3");
   const phase4 = getCorpusPageCountReference("corpus/phase4");
@@ -132,6 +132,9 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   const phase109 = getCorpusPageCountReference("corpus/phase109");
   const phase110 = getCorpusPageCountReference("corpus/phase110");
   const phase111 = getCorpusPageCountReference("corpus/phase111");
+  const phase112 = getCorpusPageCountReference("corpus/phase112");
+  const phase113 = getCorpusPageCountReference("corpus/phase113");
+  const phase114 = getCorpusPageCountReference("corpus/phase114");
 
   expect(phase2).toBe(WPS_REFERENCE_PAGE_COUNTS.phase2);
   expect(phase2).toHaveProperty("corpus-gov-008", 50);
@@ -577,10 +580,15 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
     [phase104, "phase104"], [phase105, "phase105"], [phase106, "phase106"],
     [phase107, "phase107"], [phase108, "phase108"], [phase109, "phase109"],
     [phase110, "phase110"], [phase111, "phase111"],
+    [phase112, "phase112"], [phase113, "phase113"],
   ] as const) {
     expect(phase).toBe(WPS_REFERENCE_PAGE_COUNTS[ref]);
     expect(Object.keys(phase ?? {})).toHaveLength(15);
   }
+
+  // Phase 114 has only 1 sample (exhausted source pool)
+  expect(phase114).toBe(WPS_REFERENCE_PAGE_COUNTS.phase114);
+  expect(Object.keys(phase114 ?? {})).toHaveLength(1);
 
   // Spot checks for multi-page samples
   expect(phase92).toHaveProperty("corpus-libreoffice-1249", 6);
@@ -591,4 +599,5 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   expect(phase104).toHaveProperty("corpus-libreoffice-1425", 9);
   expect(phase107).toHaveProperty("corpus-libreoffice-1469", 7);
   expect(phase110).toHaveProperty("corpus-libreoffice-1516", 15);
+  expect(phase113).toHaveProperty("corpus-libreoffice-1565", 16);
 });
