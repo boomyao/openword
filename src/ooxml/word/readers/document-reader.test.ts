@@ -175,6 +175,40 @@ test("readDocumentPart preserves w:sym metadata for symbol-font rendering", asyn
   });
 });
 
+test("readDocumentPart synthesizes visible fallback text for OMML runs", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+      <w:body>
+        <w:p>
+          <m:oMath>
+            <m:r><m:t>x</m:t></m:r>
+            <m:r><m:t>+</m:t></m:r>
+            <m:sSup>
+              <m:e><m:r><m:t>y</m:t></m:r></m:e>
+              <m:sup><m:r><m:t>2</m:t></m:r></m:sup>
+            </m:sSup>
+          </m:oMath>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const run = paragraph?.kind === "paragraph" ? paragraph.runs[0] : undefined;
+
+  expect(run?.math).toBeDefined();
+  expect(run?.text).toBe("[Equation: x + y 2]");
+  expect(paragraph?.kind === "paragraph" ? paragraph.text : undefined).toBe("[Equation: x + y 2]");
+});
+
 test("readDocumentPart preserves legacy checkbox form field metadata from fldChar ffData", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">

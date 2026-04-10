@@ -982,6 +982,29 @@ function readMath(node: XmlNode): MathIR {
   return { elements };
 }
 
+function collectMathTextSegments(node: XmlNode, segments: string[]): void {
+  for (const child of childElements(node)) {
+    if (child.localName === "t") {
+      const text = normalizeTextContent(child.text).trim();
+      if (text) segments.push(text);
+      continue;
+    }
+    collectMathTextSegments(child, segments);
+  }
+}
+
+function buildMathFallbackText(node: XmlNode): string {
+  const segments: string[] = [];
+  collectMathTextSegments(node, segments);
+  const visibleText = segments.join(" ").replace(/\s+/g, " ").trim();
+  if (!visibleText) return "[Equation]";
+  const maxVisibleLength = 48;
+  const clipped = visibleText.length > maxVisibleLength
+    ? `${visibleText.slice(0, maxVisibleLength - 3).trimEnd()}...`
+    : visibleText;
+  return `[Equation: ${clipped}]`;
+}
+
 /** Parse shape fill from an spPr node (a:solidFill, a:gradFill, a:noFill). */
 function readShapeFillFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): ShapeFillIR | undefined {
   const solidFill = findDescendants(spPrNode, "solidFill")[0];
@@ -1777,7 +1800,7 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
         // Create a synthetic run with math content
         runs.push({
           kind: "run",
-          text: "",
+          text: buildMathFallbackText(child),
           math,
         });
         break;
