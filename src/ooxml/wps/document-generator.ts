@@ -60,6 +60,16 @@ function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder): 
   const isNormalDefault = style.isDefault && family === 1;
   const numericId = isNormalDefault ? 0 : (parseInt(style.id, 10) || 0);
 
+  // Propagate basedOn → baseStyle into papx and chpx so the property resolver
+  // can traverse the style chain for contextual spacing and font inheritance.
+  const baseStyleRef = style.basedOn
+    ? { id: parseInt(style.basedOn, 10) || 0, name: style.basedOn }
+    : undefined;
+  if (baseStyleRef) {
+    if (props.papx) props.papx.baseStyle = baseStyleRef;
+    if (props.chpx) props.chpx.baseStyle = baseStyleRef;
+  }
+
   return {
     id: numericId,
     family,
