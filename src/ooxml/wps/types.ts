@@ -659,6 +659,20 @@ export interface WpsSettings {
   mathPtr?: Record<string, unknown>;
   /** Different even/odd page headers and footers. */
   evenAndOddHeaders?: boolean;
+  /** Compat: split page break and paragraph mark. */
+  splitPgBreakAndParaMark?: boolean;
+  /** Compat: use Word 97 line break rules. */
+  useWord97LineBreakRule?: boolean;
+  /** Compat: expand shift return (inverse of doNotExpandShiftReturn). */
+  expandShiftReturn?: boolean;
+  /** Compat: wrap trailing spaces to next line. */
+  wrapTrailSpaces?: boolean;
+  /** Compat: don't snap text to grid in table cells. */
+  dontSnapTextToGridInTable?: boolean;
+  /** Compat: balance single-byte and double-byte character widths. */
+  bDiffSBMB?: boolean;
+  /** Compat: don't use Asian break rules in character grid. */
+  noUseAsianBreakRulesInCharGrid?: boolean;
 }
 
 // ---------------------------------------------------------------------------

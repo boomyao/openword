@@ -560,6 +560,14 @@ function convertSettings(doc: DocumentIR): WpsSettings {
     if (typeof raw["noLineBreaksAfter"] === "string") settings.noLineBreakAfter = raw["noLineBreaksAfter"];
     if (typeof raw["noLineBreaksBefore"] === "string") settings.noLineBreakBefore = raw["noLineBreaksBefore"];
     if (typeof raw["compatibilityMode"] === "number") settings.compatibilityMode = raw["compatibilityMode"];
+    // Compat flags from <w:compat> boolean children
+    if (raw["splitPgBreakAndParaMark"] === true) settings.splitPgBreakAndParaMark = true;
+    if (raw["useWord97LineBreakRules"] === true) settings.useWord97LineBreakRule = true;
+    // OOXML uses "doNotExpandShiftReturn" (inverted), WPS uses "expandShiftReturn"
+    if (raw["doNotExpandShiftReturn"] === true) settings.expandShiftReturn = false;
+    if (raw["wrapTrailSpaces"] === true) settings.wrapTrailSpaces = true;
+    if (raw["doNotSnapToGridInCell"] === true) settings.dontSnapTextToGridInTable = true;
+    if (raw["balanceSingleByteDoubleByteWidth"] === true) settings.bDiffSBMB = true;
   }
 
   return settings;
