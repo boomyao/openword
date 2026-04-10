@@ -211,6 +211,28 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
     "corpus-docx4j-131": 1,
     "corpus-python-docx-132": 1,
   },
+  phase19: {
+    "corpus-libreoffice-143": 2,
+    "corpus-libreoffice-144": 1,
+    "corpus-libreoffice-145": 1,
+    "corpus-libreoffice-146": 1,
+    "corpus-libreoffice-147": 9,
+    "corpus-libreoffice-148": 6,
+    "corpus-libreoffice-149": 1,
+    "corpus-libreoffice-150": 1,
+    "corpus-libreoffice-151": 1,
+    "corpus-libreoffice-152": 1,
+    "corpus-libreoffice-153": 1,
+    "corpus-libreoffice-154": 1,
+    "corpus-libreoffice-155": 3,
+    "corpus-libreoffice-156": 1,
+    "corpus-libreoffice-157": 1,
+    "corpus-libreoffice-158": 1,
+    "corpus-libreoffice-159": 1,
+    "corpus-libreoffice-160": 1,
+    "corpus-onlyoffice-143": 1,
+    "corpus-onlyoffice-144": 8,
+  },
 };
 
 export function getCorpusSampleId(fileName: string): string {
