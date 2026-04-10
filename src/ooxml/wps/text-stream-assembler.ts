@@ -769,10 +769,6 @@ function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
     bag.revision = convertPropertyChangeRevision(rp.rPrChange);
   }
 
-  if (run.math) {
-    bag.oMath = true;
-  }
-
   // Absolute position tab (pTab)
   if (run.pTabAlignment !== undefined) bag.pTabAlignment = run.pTabAlignment;
   if (run.pTabLeader !== undefined) bag.pTabLeader = run.pTabLeader;
