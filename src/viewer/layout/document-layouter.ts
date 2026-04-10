@@ -520,9 +520,31 @@ export class DocumentLayouter {
 
       const basePapx = this.resolver.resolvePapx(pos);
 
-      // Page break before paragraph
+      // WPS `onParaDone` + `onPackBroken`: pageBreakBefore forces the next
+      // paragraph onto a fresh page, but the previous page can still reflow
+      // widow/keepNext/keepLines candidates before the break is finalized.
       if (isFirstLineInPara && basePapx.pageBreakBefore && page.lines.length > 0) {
+        const reflowStartIndex = this.findPageBreakReflowStartIndex(
+          page,
+          basePapx,
+          prevPapx,
+          true,
+          false,
+          this.doc.getSectionIndex(pos),
+        );
+        const reflowedLines = reflowStartIndex > 0 && reflowStartIndex < page.lines.length
+          ? page.lines.splice(reflowStartIndex)
+          : [];
+        const oldColLeft = getColumnLeftPx(geo, currentCol);
+
         pages.push(page);
+
+        const nextSectionIndex = this.doc.getSectionIndex(pos);
+        if (nextSectionIndex !== sectionIndex) {
+          sectionIndex = nextSectionIndex;
+          geo = this.getPageGeo(sectionIndex, pages.length);
+        }
+
         page = this.createPage(pages.length, sectionIndex, geo);
         currentY = 0;
         currentCol = 0;
@@ -534,6 +556,17 @@ export class DocumentLayouter {
         currentPageFootnoteReservePx = 0;
         sectionStartLineIndex = 0;
         sectionStartY = 0;
+
+        if (reflowedLines.length > 0) {
+          const newColLeft = getColumnLeftPx(geo, currentCol);
+          for (const rl of reflowedLines) {
+            rl.rect.left = newColLeft + (rl.rect.left - oldColLeft);
+            rl.rect.top = geo.marginTop + currentY;
+            rl.beforeSpace = 0;
+            page.lines.push(rl);
+            currentY += rl.rect.height;
+          }
+        }
       }
 
       const papx = applyMirrorIndents(basePapx, this.doc.settings, page.pageIndex);
@@ -755,31 +788,17 @@ export class DocumentLayouter {
       ) {
         // Widow/orphan control & keep-with-next/keep-lines-together
         // WPS onPackBroken (doc_viewupdater line 10440)
-        let reflowCount = 0;
-
-        // WPS dealOrphanLine (line 10470): if widowControl, prevent orphan
-        // (a single first line of a paragraph stranded at page bottom)
-        const widowPapx = isFirstLineInPara ? prevPapx : papx;
-        if (widowPapx?.widowControl) {
-          reflowCount = Math.max(reflowCount, this.countWidowReflowLines(page, result.isParaEnd));
-        }
-
-        if (papx.keepLines && !isFirstLineInPara) {
-          // Keep lines together: move entire current paragraph to next page
-          reflowCount = Math.max(reflowCount, this.countParaLinesOnPage(page));
-        } else if (isFirstLineInPara && prevPapx?.keepNext) {
-          // Keep-with-next: previous paragraph wants to stay with this one
-          // Move the previous paragraph's lines to the next page
-          reflowCount = Math.max(reflowCount, this.countPrevParaLinesOnPage(page));
-        }
-
-        // Move reflowed lines from current page to next column/page
-        const reflowedLines: LayoutLine[] = [];
-        if (reflowCount > 0 && reflowCount < page.lines.length) {
-          for (let i = 0; i < reflowCount; i++) {
-            reflowedLines.unshift(page.lines.pop()!);
-          }
-        }
+        const reflowStartIndex = this.findPageBreakReflowStartIndex(
+          page,
+          papx,
+          prevPapx,
+          isFirstLineInPara,
+          result.isParaEnd,
+          this.doc.getSectionIndex(pos),
+        );
+        const reflowedLines = reflowStartIndex > 0 && reflowStartIndex < page.lines.length
+          ? page.lines.splice(reflowStartIndex)
+          : [];
 
         // Multi-column: advance to next column before creating new page
         if (currentCol < geo.columnCount - 1) {
@@ -1682,7 +1701,7 @@ export class DocumentLayouter {
     }
 
     if (seenNoteIndices.size === 0) {
-      totalHeight += 8;
+      totalHeight += NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
     }
 
     return { noteIndices, height: totalHeight };
@@ -2022,24 +2041,136 @@ export class DocumentLayouter {
     return lines.length - startIndex;
   }
 
-  /**
-   * Count how many lines the PREVIOUS paragraph has on the current page.
-   * Used for keep-with-next: move previous paragraph to next page.
-   */
-  private countPrevParaLinesOnPage(page: LayoutPage): number {
+  private findPageBreakReflowStartIndex(
+    page: LayoutPage,
+    papx: ResolvedPapx,
+    prevPapx: ResolvedPapx | null,
+    isFirstLineInPara: boolean,
+    nextLineIsParaLast: boolean,
+    nextLineSectionIndex: number,
+  ): number {
     const lines = page.lines;
-    if (lines.length === 0) return 0;
-    // Find the last line of the previous paragraph (should be isParaLast)
-    // Then count backwards from there to its isParaFirst
-    let count = 0;
-    let i = lines.length - 1;
-    // The last line should be the previous para's last line
-    if (!lines[i]!.isParaLast) return 0;
-    for (; i >= 0; i--) {
-      count++;
-      if (lines[i]!.isParaFirst) break;
+    if (lines.length === 0) return -1;
+
+    let reflowStartIndex = -1;
+    let scanIndex = lines.length - 1;
+    const widowPapx = isFirstLineInPara ? prevPapx : papx;
+    if (widowPapx?.widowControl) {
+      const widowCount = this.countWidowReflowLines(page, nextLineIsParaLast);
+      if (widowCount > 0) {
+        reflowStartIndex = lines.length - widowCount;
+        scanIndex = reflowStartIndex - 1;
+      }
     }
-    return count;
+
+    const canKeepWithNext = nextLineSectionIndex === page.sectionIndex;
+    while (scanIndex >= 0) {
+      let expanded = false;
+
+      if (canKeepWithNext) {
+        const keepNextStartIndex = this.findKeepNextReflowStartIndex(lines, scanIndex);
+        if (keepNextStartIndex >= 0 && (reflowStartIndex < 0 || keepNextStartIndex < reflowStartIndex)) {
+          reflowStartIndex = keepNextStartIndex;
+          scanIndex = keepNextStartIndex - 1;
+          expanded = true;
+        }
+      }
+
+      const keepLinesStartIndex = this.findKeepLinesReflowStartIndex(lines, scanIndex);
+      if (keepLinesStartIndex >= 0 && (reflowStartIndex < 0 || keepLinesStartIndex < reflowStartIndex)) {
+        reflowStartIndex = keepLinesStartIndex;
+        scanIndex = keepLinesStartIndex - 1;
+        expanded = true;
+      }
+
+      if (!expanded) {
+        break;
+      }
+    }
+
+    return reflowStartIndex;
+  }
+
+  private findKeepNextReflowStartIndex(lines: LayoutLine[], startIndex: number): number {
+    let scanIndex = startIndex;
+    let reflowStartIndex = -1;
+
+    while (scanIndex >= 0) {
+      const line = lines[scanIndex]!;
+      const linePapx = this.resolver.resolvePapx(line.range.begin);
+      if (!linePapx.keepNext || !line.isParaLast) {
+        break;
+      }
+
+      let paraStartIndex = scanIndex;
+      while (paraStartIndex >= 0 && !lines[paraStartIndex]!.isParaFirst) {
+        paraStartIndex--;
+      }
+      if (paraStartIndex < 0) {
+        return -1;
+      }
+
+      reflowStartIndex = paraStartIndex;
+      scanIndex = paraStartIndex - 1;
+    }
+
+    return reflowStartIndex;
+  }
+
+  private findKeepLinesReflowStartIndex(lines: LayoutLine[], startIndex: number): number {
+    if (startIndex < 0) return -1;
+    const line = lines[startIndex]!;
+    const linePapx = this.resolver.resolvePapx(line.range.begin);
+    if (!linePapx.keepLines || line.isParaLast) {
+      return -1;
+    }
+
+    let paraStartIndex = startIndex;
+    while (paraStartIndex >= 0 && !lines[paraStartIndex]!.isParaFirst) {
+      paraStartIndex--;
+    }
+    return paraStartIndex;
+  }
+
+  private prependNoteMarker(lines: LayoutLine[], noteNumber: number): void {
+    const firstLine = lines[0];
+    const firstGlyph = firstLine?.glyphs[0];
+    if (!firstLine || !firstGlyph) {
+      return;
+    }
+
+    const marker = /\s/.test(firstGlyph.char) ? String(noteNumber) : `${noteNumber} `;
+    const markerGlyphs = [];
+    let currentX = firstGlyph.x;
+    const startPosition = firstGlyph.position - marker.length;
+    const measureChar = this.measurer?.measureChar.bind(this.measurer) ?? (() => firstGlyph.width);
+
+    for (let idx = 0; idx < marker.length; idx++) {
+      const char = marker[idx]!;
+      const width = measureChar(char, firstGlyph.font);
+      markerGlyphs.push({
+        ...firstGlyph,
+        position: startPosition + idx,
+        char,
+        x: currentX,
+        width,
+        renderWidth: undefined,
+        lineHeaderWidth: width,
+        lineTailWidth: width,
+      });
+      currentX += width;
+    }
+
+    const delta = currentX - firstGlyph.x;
+    if (Math.abs(delta) > LAYOUT_EPSILON) {
+      for (const glyph of firstLine.glyphs) {
+        glyph.x += delta;
+      }
+      firstLine.rect.width += delta;
+    }
+
+    firstLine.glyphs = [...markerGlyphs, ...firstLine.glyphs];
+    firstLine.lineMdInfo = undefined;
   }
 
   /**
@@ -2088,6 +2219,7 @@ export class DocumentLayouter {
           undefined,
           page.pageIndex,
         );
+        this.prependNoteMarker(lines, fn.refIndex + 1);
         allFnLines.push(lines);
       }
 
@@ -2159,7 +2291,7 @@ export class DocumentLayouter {
       const geo = this.getPageGeo(sectionIdx, targetPageIndex);
       const allEnLines: import("../types").LayoutLine[][] = [];
       let totalEnHeight = NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
-      for (const endnote of sectionEndnotes) {
+      for (const [endnoteIndex, endnote] of sectionEndnotes.entries()) {
         const lines = this.layoutSubdocLines(
           endnote.pos,
           endnote.pos + endnote.len,
@@ -2169,6 +2301,7 @@ export class DocumentLayouter {
           undefined,
           targetPageIndex,
         );
+        this.prependNoteMarker(lines, endnoteIndex + 1);
         allEnLines.push(lines);
         for (const line of lines) {
           totalEnHeight += line.rect.height;

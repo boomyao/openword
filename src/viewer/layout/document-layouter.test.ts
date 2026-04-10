@@ -77,6 +77,78 @@ function makeLine(char: string, position: number, top = 0, left = 0): LayoutLine
   };
 }
 
+function createPaginationTestSectionGeometry() {
+  return {
+    pageWidth: 1800,
+    pageHeight: 2200,
+    marginLeft: 600,
+    marginRight: 600,
+    marginTop: 600,
+    marginBottom: 700,
+    contentWidth: 600,
+    contentHeight: 900,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthTw: 0,
+    columnCount: 1,
+    columnSpaceTw: 0,
+    columnSeparator: false,
+    breakType: 0,
+  };
+}
+
+function makePaginationStubLine(
+  begin: number,
+  end: number,
+  char: string,
+  isParaFirst: boolean,
+  isParaLast: boolean,
+): LayoutLine {
+  return {
+    ...structuredClone(makeLine(char, begin)),
+    range: { begin, end },
+    rect: { left: 40, top: 0, width: 120, height: 20 },
+    baseline: 14,
+    ascent: 12,
+    descent: 4,
+    measureAscent: 12,
+    measureDescent: 4,
+    glyphs: [{ position: begin, char, x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+    isParaFirst,
+    isParaLast,
+  };
+}
+
+function stubPaginationLayouter(layouter: any): void {
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+}
+
 test("applyBorders uses borderBetween on the following paragraph and suppresses duplicated bottoms", () => {
   const layouter = createLayouter() as any;
   const sharedBorder = { style: 1, width: 8, color: "#336699", space: 0 };
@@ -1104,7 +1176,7 @@ test("getNoteReserveAddition measures newly introduced notes and only adds the s
   );
 
   expect(first.noteIndices).toEqual([0]);
-  expect(first.height).toBe(32);
+  expect(first.height).toBeCloseTo(24 + twipsToPixels(243), 6);
 
   const second = layouter.getNoteReserveAddition(
     20,
@@ -1191,7 +1263,8 @@ test("layoutEndnotes inserts a dedicated page when the section's last page is fu
 
   expect(pages).toHaveLength(2);
   expect(pages[1]!.pageIndex).toBe(1);
-  expect(pages[1]!.endnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["n"]);
+  expect(pages[1]!.endnoteLines?.map((line: LayoutLine) => line.glyphs.map((glyph) => glyph.char).join("")))
+    .toEqual(["1 n"]);
 });
 
 test("getNoteReserveAddition matches note bodies by noteId instead of separator slots", () => {
@@ -1229,7 +1302,7 @@ test("getNoteReserveAddition matches note bodies by noteId instead of separator 
   );
 
   expect(reserve.noteIndices).toEqual([0]);
-  expect(reserve.height).toBe(50);
+  expect(reserve.height).toBeCloseTo(42 + twipsToPixels(243), 6);
 });
 
 test("layoutFootnotes matches note bodies by noteId and skips separator stubs", () => {
@@ -1284,7 +1357,8 @@ test("layoutFootnotes matches note bodies by noteId and skips separator stubs", 
 
   layouter.layoutFootnotes(pages);
 
-  expect(pages[0]!.footnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["f"]);
+  expect(pages[0]!.footnoteLines?.map((line: LayoutLine) => line.glyphs.map((glyph) => glyph.char).join("")))
+    .toEqual(["1 f"]);
 });
 
 test("layoutEndnotes matches note bodies by noteId and skips separator stubs", () => {
@@ -1344,7 +1418,8 @@ test("layoutEndnotes matches note bodies by noteId and skips separator stubs", (
 
   layouter.layoutEndnotes(pages);
 
-  expect(pages[0]!.endnoteLines?.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["e"]);
+  expect(pages[0]!.endnoteLines?.map((line: LayoutLine) => line.glyphs.map((glyph) => glyph.char).join("")))
+    .toEqual(["1 e"]);
 });
 
 test("calcSpaceBefore keeps auto spacing between numbering paragraphs when merge is disabled", () => {
@@ -1408,6 +1483,57 @@ test("countWidowReflowLines reflows both committed lines when the rejected line 
   const count = layouter.countWidowReflowLines({ lines: [first, second] }, true);
 
   expect(count).toBe(2);
+});
+
+test("layoutAll reflows both committed paragraph lines when widow control rejects a one-line tail", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const widowPapx = makePapx({ widowControl: true });
+
+  layouter.doc = {
+    text: "XABC",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry() {
+      return createPaginationTestSectionGeometry();
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      return pos === 0 ? normalPapx : widowPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makePaginationStubLine(0, 1, "X", true, true), nextPos: 1, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 1) {
+        return { line: makePaginationStubLine(1, 2, "A", true, false), nextPos: 2, isParaEnd: false, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return { line: makePaginationStubLine(2, 3, "B", false, false), nextPos: 3, isParaEnd: false, isPageBreak: false };
+      }
+      return { line: makePaginationStubLine(3, 4, "C", false, true), nextPos: 4, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([1, 2, 3]);
 });
 
 test("computeLineVerticalBands only snaps to section grid when the paragraph opts in", () => {
@@ -2521,6 +2647,172 @@ test("layoutAll reflows the previous paragraph when keepNext blocks the next par
   expect(pages).toHaveLength(2);
   expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
   expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2, 4]);
+});
+
+test("layoutAll chains keepNext across consecutive paragraphs like WPS", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const keepNextPapx = makePapx({ widowControl: false, keepNext: true });
+  const makeShortLine = (begin: number, end: number, char: string) => ({
+    ...makePaginationStubLine(begin, end, char, true, true),
+    rect: { left: 40, top: 0, width: 120, height: 15 },
+    baseline: 11,
+    ascent: 9,
+    descent: 3,
+    measureAscent: 9,
+    measureDescent: 3,
+  });
+
+  layouter.doc = {
+    text: "X\rA\rB\rC\rD\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 10;
+    },
+    getSectionGeometry() {
+      return createPaginationTestSectionGeometry();
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      if (pos === 0 || pos >= 8) return normalPapx;
+      return keepNextPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makePaginationStubLine(0, 2, "X", true, true), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return { line: makeShortLine(2, 4, "A"), nextPos: 4, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 4) {
+        return { line: makeShortLine(4, 6, "B"), nextPos: 6, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 6) {
+        return { line: makeShortLine(6, 8, "C"), nextPos: 8, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makeShortLine(8, 10, "D"), nextPos: 10, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2, 4, 6, 8]);
+});
+
+test("layoutAll carries keepNext paragraphs onto a pageBreakBefore page", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const keepNextPapx = makePapx({ widowControl: false, keepNext: true });
+  const pageBreakPapx = makePapx({ widowControl: false, pageBreakBefore: true });
+
+  layouter.doc = {
+    text: "X\rA\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 6;
+    },
+    getSectionGeometry() {
+      return {
+        ...createPaginationTestSectionGeometry(),
+        contentHeight: 780,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      if (pos === 0) return normalPapx;
+      if (pos === 2) return keepNextPapx;
+      return pageBreakPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makePaginationStubLine(0, 2, "X", true, true), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return { line: makePaginationStubLine(2, 4, "A", true, true), nextPos: 4, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makePaginationStubLine(4, 6, "B", true, true), nextPos: 6, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2, 4]);
+});
+
+test("layoutAll does not reflow keepNext paragraphs across a section boundary", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const keepNextPapx = makePapx({ widowControl: false, keepNext: true });
+
+  layouter.doc = {
+    text: "X\rA\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 6;
+    },
+    getSectionGeometry() {
+      return createPaginationTestSectionGeometry();
+    },
+    getSectionIndex(pos: number) {
+      return pos < 4 ? 0 : 1;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      return pos === 2 ? keepNextPapx : normalPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makePaginationStubLine(0, 2, "X", true, true), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return { line: makePaginationStubLine(2, 4, "A", true, true), nextPos: 4, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makePaginationStubLine(4, 6, "B", true, true), nextPos: 6, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0, 2]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([4]);
 });
 
 test("shouldSkipManualBreakLine drops a control-only page break at the top of a fresh page", () => {
