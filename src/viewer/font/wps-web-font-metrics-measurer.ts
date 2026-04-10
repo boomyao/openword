@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
 import type { DetailedFontMetrics, FontMeasurer, ResolvedFont } from "../types";
 import {
   WPS_WEB_FONT_METRICS_BASE_URL,
@@ -11,6 +14,8 @@ import {
   type WpsWebFontMetricsEntry,
 } from "./wps-web-font-common";
 import { decodeWpsBinVar } from "./wps-binvar";
+
+const LOCAL_CACHE_DIR = resolve(import.meta.dir, "wps-font-metrics-cache");
 
 interface WpsWebFontCmap {
   format: number;
@@ -275,14 +280,31 @@ export function mapCodePointToGlyphIndex(cmap: WpsWebFontCmap, codePoint: number
   return 0;
 }
 
+function tryLoadLocalManifest(): Map<string, WpsWebFontMetricsEntry> | undefined {
+  const localPath = join(LOCAL_CACHE_DIR, "fontmetrics.json");
+  if (!existsSync(localPath)) return undefined;
+  try {
+    const entries = JSON.parse(readFileSync(localPath, "utf-8")) as WpsWebFontMetricsEntry[];
+    return new Map(entries.map((entry) => [entry.family, entry]));
+  } catch {
+    return undefined;
+  }
+}
+
 async function getManifest(): Promise<Map<string, WpsWebFontMetricsEntry>> {
   if (!manifestPromiseCache.promise) {
-    manifestPromiseCache.promise = fetch(WPS_WEB_FONT_METRICS_MANIFEST_URL)
-      .then((resp) => {
-        if (!resp.ok) throw new Error(`Failed to fetch WPS font metrics manifest: ${resp.status}`);
-        return resp.json() as Promise<WpsWebFontMetricsEntry[]>;
-      })
-      .then((entries) => new Map(entries.map((entry) => [entry.family, entry])));
+    manifestPromiseCache.promise = (async () => {
+      try {
+        const resp = await fetch(WPS_WEB_FONT_METRICS_MANIFEST_URL);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const entries = await resp.json() as WpsWebFontMetricsEntry[];
+        return new Map(entries.map((entry) => [entry.family, entry]));
+      } catch {
+        const local = tryLoadLocalManifest();
+        if (local) return local;
+        throw new Error("WPS font metrics manifest unreachable and no local cache");
+      }
+    })();
   }
 
   return manifestPromiseCache.promise;
@@ -331,7 +353,31 @@ async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promis
   return promise;
 }
 
+function tryLoadLocalMetricsFile(face: { fn: string; js: string }): WpsWebFontMetricsFile | undefined {
+  // Try binary file first
+  const binPath = join(LOCAL_CACHE_DIR, face.fn);
+  if (existsSync(binPath)) {
+    try {
+      const buf = readFileSync(binPath);
+      const decoded = decodeWpsBinVar(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)) as Partial<WpsWebFontMetricsFile>;
+      if (isMetricsFileLike(decoded)) return decoded;
+    } catch { /* fall through */ }
+  }
+  // Try JSON file
+  const jsonPath = join(LOCAL_CACHE_DIR, face.js);
+  if (existsSync(jsonPath)) {
+    try {
+      return JSON.parse(readFileSync(jsonPath, "utf-8")) as WpsWebFontMetricsFile;
+    } catch { /* fall through */ }
+  }
+  return undefined;
+}
+
 async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWebFontMetricsFile> {
+  // Try local cache first
+  const local = tryLoadLocalMetricsFile(face);
+  if (local) return local;
+
   const binaryUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.fn}`;
 
   try {
