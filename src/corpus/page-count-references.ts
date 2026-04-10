@@ -187,7 +187,7 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
   phase16: {
     "corpus-docx4j-111": 2,
     "corpus-openxmlsdk-112": 7,
-    "corpus-poi-113": 2,
+    "corpus-poi-113": 4,
     "corpus-poi-115": 1,
     "corpus-poi-116": 1,
     "corpus-poi-117": 1,
