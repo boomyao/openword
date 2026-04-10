@@ -39,6 +39,20 @@ function readStructuredPropertyMap(node: ReturnType<typeof findChild>): Record<s
   const entries: Array<[string, string]> = [];
 
   for (const child of childElements(node)) {
+    // Special handling for <w:pBdr> — encode border sides as JSON
+    if (child.localName === "pBdr") {
+      const borders: Record<string, Record<string, string>> = {};
+      for (const side of childElements(child)) {
+        if (Object.keys(side.attributes).length > 0) {
+          borders[side.localName] = { ...side.attributes };
+        }
+      }
+      if (Object.keys(borders).length > 0) {
+        entries.push(["pBdr", JSON.stringify(borders)]);
+      }
+      continue;
+    }
+
     // Special handling for <w:tabs> — encode as JSON array of tab stop objects
     if (child.localName === "tabs") {
       const tabs: Array<{ pos: string; val: string; leader?: string }> = [];
