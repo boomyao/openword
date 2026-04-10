@@ -480,11 +480,16 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
   if (parseStyleBoolean(raw["wordWrap"]) !== undefined) papx.wordWrap = parseStyleBoolean(raw["wordWrap"]);
   if (parseStyleBoolean(raw["adjustRightInd"]) !== undefined) papx.adjustRightIndent = parseStyleBoolean(raw["adjustRightInd"]);
   if (parseStyleBoolean(raw["bidi"]) !== undefined) papx.bidi = parseStyleBoolean(raw["bidi"]);
+  if (parseStyleBoolean(raw["topLinePunct"]) !== undefined) papx.topLinePunct = parseStyleBoolean(raw["topLinePunct"]);
+  if (parseStyleBoolean(raw["suppressAutoHyphens"]) !== undefined) papx.supAutoHyphens = parseStyleBoolean(raw["suppressAutoHyphens"]);
+  if (parseStyleBoolean(raw["suppressLineNumbers"]) !== undefined) papx.supLineNum = parseStyleBoolean(raw["suppressLineNumbers"]);
 
   if (raw["spacing.before"]) papx.paraMarginBefore = parseInt(raw["spacing.before"], 10);
   if (raw["spacing.after"]) papx.paraMarginAfter = parseInt(raw["spacing.after"], 10);
   if (parseStyleBoolean(raw["spacing.beforeAutospacing"]) !== undefined) papx.paraMarginBeforeAuto = parseStyleBoolean(raw["spacing.beforeAutospacing"]);
   if (parseStyleBoolean(raw["spacing.afterAutospacing"]) !== undefined) papx.paraMarginAfterAuto = parseStyleBoolean(raw["spacing.afterAutospacing"]);
+  if (raw["spacing.beforeLines"]) papx.paraLineUnitMarginBefore = parseInt(raw["spacing.beforeLines"], 10);
+  if (raw["spacing.afterLines"]) papx.paraLineUnitMarginAfter = parseInt(raw["spacing.afterLines"], 10);
   if (raw["spacing.line"]) {
     papx.lineSpacing = {
       rule: (raw["spacing.lineRule"] as "exact" | "auto" | "atLeast") ?? "auto",
@@ -518,6 +523,28 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
     } catch {
       // Ignore malformed tabs JSON
     }
+  }
+
+  // Text alignment (vertical)
+  if (raw["textAlignment"]) {
+    const vaMap: Record<string, number> = { top: 0, center: 1, baseline: 2, bottom: 3, auto: 4 };
+    if (vaMap[raw["textAlignment"]] !== undefined) papx.textAlign = vaMap[raw["textAlignment"]];
+  }
+
+  // Numbering (from numPr child elements)
+  if (raw["numPr.numId"]) {
+    papx.listId = raw["numPr.numId"] === "0" ? -1 : parseInt(raw["numPr.numId"], 10);
+  }
+  if (raw["numPr.ilvl"]) {
+    papx.listLevel = parseInt(raw["numPr.ilvl"], 10);
+  }
+
+  // Paragraph shading
+  if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
+    papx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
+  if (raw["shd.color"] && raw["shd.color"] !== "auto") {
+    papx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
   }
 
   return Object.keys(papx).length > 0 ? papx : undefined;
@@ -563,6 +590,9 @@ function convertStylePropertyMapToChpx(
       wavyHeavy: 18, wavyDouble: 19,
     };
     chpx.underlineType = uType[raw["u"]] ?? 1;
+    if (raw["u.color"] && raw["u.color"] !== "auto") {
+      chpx.underlineColor = raw["u.color"].startsWith("#") ? raw["u.color"] : `#${raw["u.color"]}`;
+    }
   }
   if (parseStyleBoolean(raw["strike"])) chpx.strike = 1;
   if (raw["strike"] === "0" || raw["strike"] === "false") chpx.strike = 0;
@@ -578,6 +608,11 @@ function convertStylePropertyMapToChpx(
   if (raw["lang.val"]) chpx.language = raw["lang.val"];
   if (raw["lang.eastAsia"]) chpx.eastAsiaLanguage = raw["lang.eastAsia"];
   if (raw["lang.bidi"]) chpx.complexLanguage = raw["lang.bidi"];
+
+  // Directionality
+  if (parseStyleBoolean(raw["rtl"]) !== undefined) chpx.rightToLeftText = parseStyleBoolean(raw["rtl"]);
+  if (parseStyleBoolean(raw["cs"]) !== undefined) chpx.complexScript = parseStyleBoolean(raw["cs"]);
+  if (parseStyleBoolean(raw["snapToGrid"]) !== undefined) chpx.snapToGrid = parseStyleBoolean(raw["snapToGrid"]);
 
   if (parseStyleBoolean(raw["outline"])) chpx.outLine = 1;
   if (raw["outline"] === "0" || raw["outline"] === "false") chpx.outLine = 0;
@@ -603,6 +638,22 @@ function convertStylePropertyMapToChpx(
   }
   if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
     chpx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
+  if (raw["shd.color"] && raw["shd.color"] !== "auto") {
+    chpx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
+  }
+
+  // Run border
+  if (raw["bdr.val"] && raw["bdr.val"] !== "none" && raw["bdr.val"] !== "nil") {
+    const BT: Record<string, number> = {
+      single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
+      dotDotDash: 6, double: 7, triple: 8, wave: 11,
+    };
+    chpx.borderType = BT[raw["bdr.val"]] ?? 1;
+    if (raw["bdr.color"] && raw["bdr.color"] !== "auto") {
+      chpx.borderColor = raw["bdr.color"].startsWith("#") ? raw["bdr.color"] : `#${raw["bdr.color"]}`;
+    }
+    if (raw["bdr.sz"]) chpx.borderSize = parseInt(raw["bdr.sz"], 10);
   }
 
   return Object.keys(chpx).length > 0 ? chpx : undefined;
