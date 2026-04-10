@@ -127,6 +127,27 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
 
+  // Paragraph shading
+  if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
+    papx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
+  if (raw["shd.color"] && raw["shd.color"] !== "auto") {
+    papx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
+  }
+  if (raw["shd.val"] && raw["shd.val"] !== "clear") {
+    const SHADING_MAP: Record<string, number> = {
+      solid: 1, horzStripe: 2, vertStripe: 3, reverseDiagStripe: 4,
+      diagStripe: 5, horzCross: 6, diagCross: 7, thinHorzStripe: 8,
+      thinVertStripe: 9, thinReverseDiagStripe: 10, thinDiagStripe: 11,
+      thinHorzCross: 12, thinDiagCross: 13, pct5: 14, pct10: 15,
+      pct12: 16, pct15: 17, pct20: 18, pct25: 19, pct30: 20,
+      pct35: 21, pct37: 22, pct40: 23, pct45: 24, pct50: 25,
+      pct55: 26, pct60: 27, pct62: 28, pct65: 29, pct70: 30,
+      pct75: 31, pct80: 32, pct85: 33, pct87: 34, pct90: 35, pct95: 36,
+    };
+    if (SHADING_MAP[raw["shd.val"]] !== undefined) papx.shadingTexture = SHADING_MAP[raw["shd.val"]];
+  }
+
   // Tab stops (encoded as JSON array by styles reader)
   if (raw["tabs"] && raw["tabs"].startsWith("[")) {
     try {

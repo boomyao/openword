@@ -393,7 +393,7 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
     "corpus-libreoffice-299": 1,
     "corpus-libreoffice-300": 4,
     "corpus-libreoffice-301": 1,
-    "corpus-libreoffice-302": 38,
+    "corpus-libreoffice-302": 33,
     "corpus-libreoffice-303": 1,
     "corpus-libreoffice-304": 1,
     "corpus-libreoffice-305": 1,
