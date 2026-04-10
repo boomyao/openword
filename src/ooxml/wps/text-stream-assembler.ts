@@ -540,12 +540,49 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
     papx.listLevel = parseInt(raw["numPr.ilvl"], 10);
   }
 
+  // Paragraph borders (encoded as JSON by styles reader)
+  if (raw["pBdr"] && raw["pBdr"].startsWith("{")) {
+    try {
+      const BT: Record<string, number> = {
+        single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
+        dotDotDash: 6, double: 7, triple: 8,
+        thinThickSmallGap: 9, thickThinSmallGap: 10,
+        thinThickThinSmallGap: 11, thinThickMediumGap: 12,
+        thickThinMediumGap: 13, thinThickThinMediumGap: 14,
+        thinThickLargeGap: 15, thickThinLargeGap: 16,
+        thinThickThinLargeGap: 17, wave: 18, doubleWave: 19,
+        dashSmallGap: 20, dashDotStroked: 21,
+        threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,
+      };
+      const sides = JSON.parse(raw["pBdr"]) as Record<string, Record<string, string>>;
+      const decodeBorder = (s: Record<string, string> | undefined): WpsPapxPropBag["borderTop"] => {
+        if (!s || s.val === "none" || s.val === "nil") return undefined;
+        return {
+          type: BT[s.val ?? "single"] ?? 1,
+          color: s.color && s.color !== "auto" ? (s.color.startsWith("#") ? s.color : `#${s.color}`) : undefined,
+          size: s.sz ? parseInt(s.sz, 10) : undefined,
+          space: s.space ? parseInt(s.space, 10) : undefined,
+        };
+      };
+      if (sides.top) papx.borderTop = decodeBorder(sides.top);
+      if (sides.bottom) papx.borderBottom = decodeBorder(sides.bottom);
+      if (sides.left ?? sides.start) papx.borderLeft = decodeBorder(sides.left ?? sides.start);
+      if (sides.right ?? sides.end) papx.borderRight = decodeBorder(sides.right ?? sides.end);
+      if (sides.between) papx.borderBetween = decodeBorder(sides.between);
+    } catch {
+      // Ignore malformed border JSON
+    }
+  }
+
   // Paragraph shading
   if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
     papx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
   }
   if (raw["shd.color"] && raw["shd.color"] !== "auto") {
     papx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
+  }
+  if (raw["shd.val"] && raw["shd.val"] !== "clear" && OOXML_SHD_VAL_MAP[raw["shd.val"]] !== undefined) {
+    papx.shadingTexture = OOXML_SHD_VAL_MAP[raw["shd.val"]];
   }
 
   return Object.keys(papx).length > 0 ? papx : undefined;
@@ -660,6 +697,9 @@ function convertStylePropertyMapToChpx(
   }
   if (raw["shd.color"] && raw["shd.color"] !== "auto") {
     chpx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
+  }
+  if (raw["shd.val"] && raw["shd.val"] !== "clear" && OOXML_SHD_VAL_MAP[raw["shd.val"]] !== undefined) {
+    chpx.shadingTexture = OOXML_SHD_VAL_MAP[raw["shd.val"]];
   }
 
   // Run border
