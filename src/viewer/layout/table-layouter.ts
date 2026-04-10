@@ -71,6 +71,7 @@ export interface Table {
 const DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP = 108;
 const DEFAULT_CELL_VERTICAL_MARGIN_TWIP = 0;
 const DEFAULT_AUTO_TABLE_WIDTH_TWIP = 8522;
+const DEFAULT_TABLE_LEFT_ORIGIN_TWIP = -108;
 
 function getCellGridSpan(tcPr: WpsTableCellProperties): number {
   return Math.max(tcPr.gridSpan ?? 1, 1);
@@ -107,8 +108,7 @@ function getCellBottomRowIndex(table: Table, rowIndex: number, cell: TableCell):
 }
 
 function getGridColumnX(table: Table, tableLeft: number, columnIndex: number): number {
-  const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
-  return tableLeft + sumColumnWidths(table.columnWidthsPx, 0, columnIndex) + cellSpacingPx * columnIndex;
+  return tableLeft + sumColumnWidths(table.columnWidthsPx, 0, columnIndex);
 }
 
 function getOverlappingCells(row: TableRow | undefined, startCol: number, endCol: number): TableCell[] {
@@ -120,50 +120,143 @@ function getOverlappingCells(row: TableRow | undefined, startCol: number, endCol
     .sort((left, right) => left.colIndex - right.colIndex);
 }
 
-function resolvePreferredTableWidthPx(
-  tblPr: WpsTableProperties,
-  contentWidthPx: number | undefined,
-  fallbackGridWidthPx: number,
-): number {
-  const tblWidth = tblPr.width;
-  if (tblWidth && tblWidth.width > 0) {
-    if (tblWidth.type === 1) {
-      return twipsToPixels(tblWidth.width);
+function resolveFixedCellWidthPx(tcPr: WpsTableCellProperties): number | undefined {
+  const width = tcPr.width;
+  if (!width || width.width <= 0 || width.type !== 1) {
+    return undefined;
+  }
+  return twipsToPixels(width.width);
+}
+
+function distributeCellWidthAcrossColumns(
+  columnWidthsPx: number[],
+  colIndex: number,
+  gridSpan: number,
+  cellWidthPx: number,
+): void {
+  if (gridSpan <= 0 || cellWidthPx <= 0) {
+    return;
+  }
+  const widthPerColumnPx = cellWidthPx / gridSpan;
+  for (let idx = colIndex; idx < colIndex + gridSpan && idx < columnWidthsPx.length; idx += 1) {
+    columnWidthsPx[idx] = Math.max(columnWidthsPx[idx] ?? 0, widthPerColumnPx);
+  }
+}
+
+function buildFixedWidthCandidates(
+  scannedRows: Array<{
+    cells: Array<{
+      start: number;
+      end: number;
+      tcPr: WpsTableCellProperties;
+      colIndex: number;
+      gridSpan: number;
+    }>;
+    trPr: WpsTableRowProperties;
+  }>,
+  columnCount: number,
+): { columnWidthsPx: number[]; allCellsFixed: boolean; hasAnyFixed: boolean } {
+  const columnWidthsPx = new Array<number>(columnCount).fill(0);
+  const spanningWidthsPx = new Array<number>(columnCount).fill(0);
+  let allCellsFixed = scannedRows.length > 0;
+  let hasAnyFixed = false;
+  let hasAnySingleColumnFixed = false;
+
+  for (const row of scannedRows) {
+    if (row.cells.length === 0) {
+      allCellsFixed = false;
+      continue;
     }
-    if (tblWidth.type === 2) {
-      const refWidth = contentWidthPx ?? fallbackGridWidthPx;
-      if (refWidth > 0) {
-        return (tblWidth.width / 5000) * refWidth;
+    for (const cell of row.cells) {
+      const fixedWidthPx = resolveFixedCellWidthPx(cell.tcPr);
+      if (!fixedWidthPx) {
+        allCellsFixed = false;
+        continue;
+      }
+      hasAnyFixed = true;
+      if (cell.gridSpan === 1) {
+        hasAnySingleColumnFixed = true;
+        distributeCellWidthAcrossColumns(columnWidthsPx, cell.colIndex, 1, fixedWidthPx);
+      } else {
+        distributeCellWidthAcrossColumns(spanningWidthsPx, cell.colIndex, cell.gridSpan, fixedWidthPx);
       }
     }
   }
-  if (fallbackGridWidthPx > 0) {
-    return fallbackGridWidthPx;
-  }
-  if (contentWidthPx && contentWidthPx > 0) {
-    return contentWidthPx;
-  }
-  // WPS makeRgdxa fallback: equal columns over an 8522 twip table width.
-  return twipsToPixels(DEFAULT_AUTO_TABLE_WIDTH_TWIP);
-}
 
-function resolvePreferredCellWidthPx(
-  tcPr: WpsTableCellProperties,
-  preferredTableWidthPx: number,
-  fallbackWidthPx: number,
-): number | undefined {
-  const width = tcPr.width;
-  if (!width || width.width <= 0) return undefined;
-  if (width.type === 1) {
-    return twipsToPixels(width.width);
-  }
-  if (width.type === 2) {
-    const refWidth = preferredTableWidthPx > 0 ? preferredTableWidthPx : fallbackWidthPx;
-    if (refWidth > 0) {
-      return (width.width / 5000) * refWidth;
+  if (!hasAnySingleColumnFixed) {
+    for (let idx = 0; idx < columnWidthsPx.length; idx += 1) {
+      if (spanningWidthsPx[idx] > 0) {
+        columnWidthsPx[idx] = spanningWidthsPx[idx]!;
+      }
     }
   }
-  return undefined;
+
+  return { columnWidthsPx, allCellsFixed, hasAnyFixed };
+}
+
+function buildTableColumnWidthsPx(
+  scannedRows: Array<{
+    cells: Array<{
+      start: number;
+      end: number;
+      tcPr: WpsTableCellProperties;
+      colIndex: number;
+      gridSpan: number;
+    }>;
+    trPr: WpsTableRowProperties;
+  }>,
+  tblPr: WpsTableProperties,
+  columnCount: number,
+): number[] {
+  if (columnCount <= 0) {
+    return [];
+  }
+
+  const columnWidthsPx = new Array<number>(columnCount).fill(0);
+  const gridColumnsTwip = tblPr.gridColumnsTwip ?? [];
+  for (let idx = 0; idx < gridColumnsTwip.length && idx < columnCount; idx += 1) {
+    columnWidthsPx[idx] = twipsToPixels(gridColumnsTwip[idx] ?? 0);
+  }
+
+  const fixedCandidates = buildFixedWidthCandidates(scannedRows, columnCount);
+  if (gridColumnsTwip.length === 0 && fixedCandidates.allCellsFixed && fixedCandidates.hasAnyFixed) {
+    return fixedCandidates.columnWidthsPx;
+  }
+
+  for (let idx = 0; idx < columnWidthsPx.length; idx += 1) {
+    if (columnWidthsPx[idx] <= 0 && fixedCandidates.columnWidthsPx[idx] > 0) {
+      columnWidthsPx[idx] = fixedCandidates.columnWidthsPx[idx]!;
+    }
+  }
+
+  const zeroColumnIndices = columnWidthsPx.reduce<number[]>((acc, widthPx, idx) => {
+    if (widthPx <= 0) acc.push(idx);
+    return acc;
+  }, []);
+  if (zeroColumnIndices.length === 0) {
+    return columnWidthsPx;
+  }
+
+  const fallbackWidthPx = twipsToPixels(DEFAULT_AUTO_TABLE_WIDTH_TWIP) / columnCount;
+  const knownWidthPx = sumNumbers(columnWidthsPx);
+  const knownColumnCount = columnWidthsPx.length - zeroColumnIndices.length;
+  const fillWidthPx = knownColumnCount > 0 && knownWidthPx > 0
+    ? knownWidthPx / knownColumnCount
+    : fallbackWidthPx;
+
+  for (const idx of zeroColumnIndices) {
+    columnWidthsPx[idx] = fillWidthPx;
+  }
+
+  return columnWidthsPx;
+}
+
+function canMergeVertically(
+  baseCell: TableCell,
+  candidateCell: TableCell,
+): boolean {
+  return candidateCell.colIndex === baseCell.colIndex
+    && getCellColumnEnd(candidateCell) === getCellColumnEnd(baseCell);
 }
 
 function getCellPaddingPx(table: Table, cell: TableCell): {
@@ -584,84 +677,19 @@ export function scanTable(
   }
 
   const tblPr = cells[0]?.tblPr ?? {};
-  const cellSpacingPx = tblPr.cellSpacing ? twipsToPixels(tblPr.cellSpacing) : 0;
-  const gridColsPx = (tblPr.gridColumnsTwip ?? []).map((widthTwip) => twipsToPixels(widthTwip));
-  let columnCount = gridColsPx.length;
+  let columnCount = (tblPr.gridColumnsTwip ?? []).length;
   for (const row of scannedRows) {
     let rowGridCount = 0;
     for (const cell of row.cells) rowGridCount += cell.gridSpan;
     if (rowGridCount > columnCount) columnCount = rowGridCount;
   }
 
-  const columnWidthsPx = new Array<number>(columnCount).fill(0);
-  for (let idx = 0; idx < gridColsPx.length; idx++) {
-    columnWidthsPx[idx] = gridColsPx[idx] ?? 0;
-  }
-
-  const preferredTableWidthPx = resolvePreferredTableWidthPx(
-    tblPr,
-    contentWidthPx,
-    sumNumbers(columnWidthsPx),
-  );
-
-  for (const row of scannedRows) {
-    for (const cell of row.cells) {
-      const preferredCellWidthPx = resolvePreferredCellWidthPx(
-        cell.tcPr,
-        preferredTableWidthPx,
-        sumNumbers(columnWidthsPx) || contentWidthPx || 0,
-      );
-      if (!preferredCellWidthPx || preferredCellWidthPx <= 0) continue;
-
-      const currentWidthPx = sumColumnWidths(columnWidthsPx, cell.colIndex, cell.gridSpan);
-      if (currentWidthPx <= 0) {
-        const widthPerColumnPx = preferredCellWidthPx / cell.gridSpan;
-        for (let idx = cell.colIndex; idx < cell.colIndex + cell.gridSpan && idx < columnWidthsPx.length; idx++) {
-          columnWidthsPx[idx] = Math.max(columnWidthsPx[idx] ?? 0, widthPerColumnPx);
-        }
-        continue;
-      }
-
-      const shouldScaleRange = gridColsPx.length === 0 || preferredCellWidthPx > currentWidthPx;
-      if (!shouldScaleRange) continue;
-
-      const scale = preferredCellWidthPx / currentWidthPx;
-      for (let idx = cell.colIndex; idx < cell.colIndex + cell.gridSpan && idx < columnWidthsPx.length; idx++) {
-        columnWidthsPx[idx] = (columnWidthsPx[idx] ?? 0) * scale;
-      }
-    }
-  }
-
-  const zeroColumnIndices = columnWidthsPx.reduce<number[]>((acc, widthPx, idx) => {
-    if (widthPx <= 0) acc.push(idx);
-    return acc;
-  }, []);
-  if (zeroColumnIndices.length > 0) {
-    const knownWidthPx = sumNumbers(columnWidthsPx);
-    const remainingWidthPx = preferredTableWidthPx > knownWidthPx
-      ? preferredTableWidthPx - knownWidthPx
-      : 0;
-    const fillWidthPx = remainingWidthPx > 0
-      ? remainingWidthPx / zeroColumnIndices.length
-      : (knownWidthPx > 0 ? knownWidthPx / (columnCount - zeroColumnIndices.length || 1) : 100);
-    for (const idx of zeroColumnIndices) {
-      columnWidthsPx[idx] = fillWidthPx;
-    }
-  }
-
-  const totalColumnWidthPx = sumNumbers(columnWidthsPx);
-  if (preferredTableWidthPx > 0 && totalColumnWidthPx > 0 && Math.abs(preferredTableWidthPx - totalColumnWidthPx) > 0.01) {
-    const scale = preferredTableWidthPx / totalColumnWidthPx;
-    for (let idx = 0; idx < columnWidthsPx.length; idx++) {
-      columnWidthsPx[idx] = (columnWidthsPx[idx] ?? 0) * scale;
-    }
-  }
+  const columnWidthsPx = buildTableColumnWidthsPx(scannedRows, tblPr, columnCount);
 
   const rows: TableRow[] = scannedRows.map((row) => ({
     cells: row.cells.map((cell) => {
       const vertMerge = cell.tcPr.vertMerge ?? 0;
-      const widthPx = sumColumnWidths(columnWidthsPx, cell.colIndex, cell.gridSpan)
-        + cellSpacingPx * Math.max(0, cell.gridSpan - 1);
+      const widthPx = sumColumnWidths(columnWidthsPx, cell.colIndex, cell.gridSpan);
       return {
         startPos: cell.start,
         endPos: cell.end,
@@ -672,7 +700,7 @@ export function scanTable(
         colIndex: cell.colIndex,
         gridSpan: cell.gridSpan,
         rowSpan: 1,
-        isMergeContinue: vertMerge === 2,
+        isMergeContinue: false,
       };
     }),
     trPr: row.trPr,
@@ -687,10 +715,10 @@ export function scanTable(
         let span = 1;
         for (let nextRi = ri + 1; nextRi < rows.length; nextRi++) {
           const nextCell = rows[nextRi]!.cells.find((candidate) =>
-            candidate.colIndex === cell.colIndex &&
-            candidate.gridSpan === cell.gridSpan,
+            canMergeVertically(cell, candidate),
           );
           if (nextCell && nextCell.tcPr.vertMerge === 2) {
+            nextCell.isMergeContinue = true;
             span++;
           } else {
             break;
@@ -701,13 +729,30 @@ export function scanTable(
     }
   }
 
+  // Stray vertMerge continue cells render as normal cells in WPS when no matching
+  // restart exists above the same grid boundaries.
+  for (let ri = 0; ri < rows.length; ri += 1) {
+    for (const cell of rows[ri]!.cells) {
+      if (cell.tcPr.vertMerge !== 2 || cell.isMergeContinue) {
+        continue;
+      }
+      const restartExistsAbove = rows
+        .slice(0, ri)
+        .some((candidateRow) => candidateRow.cells.some((candidateCell) =>
+          candidateCell.tcPr.vertMerge === 1 && canMergeVertically(cell, candidateCell),
+        ));
+      cell.isMergeContinue = restartExistsAbove;
+    }
+  }
+
   const lastCell = cells[cells.length - 1];
   const tableEndPos = lastCell ? lastCell.end : startPos;
 
-  // Calculate total width and left offset
-  const totalWidthPx = sumNumbers(columnWidthsPx) + cellSpacingPx * (columnWidthsPx.length + 1);
-
+  // WPS makeRgdxa / calcTableWidth: table width comes from rgdxa bounds, not
+  // from tblW/tcW preferred widths or separated-border spacing.
+  const totalWidthPx = sumNumbers(columnWidthsPx);
   const indentPx = tblPr.indent ? twipsToPixels(tblPr.indent) : 0;
+  const defaultOriginPx = twipsToPixels(DEFAULT_TABLE_LEFT_ORIGIN_TWIP);
 
   return {
     tblPr,
@@ -715,7 +760,7 @@ export function scanTable(
     startPos,
     endPos: tableEndPos,
     totalWidthPx,
-    leftOffsetPx: indentPx,
+    leftOffsetPx: defaultOriginPx + indentPx,
     columnWidthsPx,
   };
 }
@@ -731,9 +776,9 @@ export function scanTable(
 export function getTableLeft(table: Table, pageLeft: number, contentWidth: number): number {
   let tableLeft = pageLeft + table.leftOffsetPx;
   const jc = table.tblPr.jc ?? 0; // 0=left, 1=center, 2=right
-  if (jc === 1 && table.totalWidthPx < contentWidth) {
+  if (jc === 1) {
     tableLeft = pageLeft + (contentWidth - table.totalWidthPx) / 2;
-  } else if (jc === 2 && table.totalWidthPx < contentWidth) {
+  } else if (jc === 2) {
     tableLeft = pageLeft + contentWidth - table.totalWidthPx;
   }
   return tableLeft;

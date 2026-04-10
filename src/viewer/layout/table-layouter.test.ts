@@ -322,7 +322,7 @@ test("scanTable advances column indices by each cell's gridSpan", async () => {
   expect(table.rows[2]?.cells.map((cell) => cell.colIndex)).toEqual([0, 1, 3, 4]);
 });
 
-test("scanTable scales tblGrid widths to tblW and preserves spanned cell spacing", () => {
+test("scanTable keeps tblGrid widths as the actual grid and excludes cell spacing from geometry", () => {
   const doc = createStubTableDocument(
     [
       [
@@ -343,15 +343,16 @@ test("scanTable scales tblGrid widths to tblW and preserves spanned cell spacing
   const table = scanTable(doc, 0, doc.text.length, 0);
 
   expect(table).not.toBeNull();
-  expect(table?.columnWidthsPx[0]).toBeCloseTo(240, 4);
-  expect(table?.columnWidthsPx[1]).toBeCloseTo(240, 4);
-  expect(table?.rows[0]?.cells[0]?.widthPx).toBeCloseTo(240, 4);
-  expect(table?.rows[0]?.cells[1]?.widthPx).toBeCloseTo(240, 4);
-  expect(table?.rows[1]?.cells[0]?.widthPx).toBeCloseTo(488, 4);
-  expect(table?.totalWidthPx).toBeCloseTo(504, 4);
+  expect(table?.columnWidthsPx[0]).toBeCloseTo(twipsToPixels(2400), 4);
+  expect(table?.columnWidthsPx[1]).toBeCloseTo(twipsToPixels(2400), 4);
+  expect(table?.rows[0]?.cells[0]?.widthPx).toBeCloseTo(twipsToPixels(2400), 4);
+  expect(table?.rows[0]?.cells[1]?.widthPx).toBeCloseTo(twipsToPixels(2400), 4);
+  expect(table?.rows[1]?.cells[0]?.widthPx).toBeCloseTo(twipsToPixels(4800), 4);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(4800), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(twipsToPixels(-108), 4);
 });
 
-test("scanTable uses the available content width for auto-width tables with no explicit grid", () => {
+test("scanTable falls back to the WPS 8522 twip auto grid when no fixed widths exist", () => {
   const doc = createStubTableDocument(
     [
       [
@@ -367,8 +368,72 @@ test("scanTable uses the available content width for auto-width tables with no e
   const table = scanTable(doc, 0, doc.text.length, 480);
 
   expect(table).not.toBeNull();
-  expect(table?.columnWidthsPx).toEqual([240, 240]);
-  expect(table?.totalWidthPx).toBeCloseTo(480, 4);
+  expect(table?.columnWidthsPx[0]).toBeCloseTo(twipsToPixels(8522 / 2), 4);
+  expect(table?.columnWidthsPx[1]).toBeCloseTo(twipsToPixels(8522 / 2), 4);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(8522), 4);
+});
+
+test("scanTable derives actual column widths from fixed dxa cell widths when tblGrid is missing", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { width: { type: 1, width: 2400 } } },
+        { text: "B", tcPr: { width: { type: 1, width: 1200 } } },
+      ],
+      [
+        { text: "AB", tcPr: { gridSpan: 2, width: { type: 1, width: 3600 } } },
+      ],
+    ],
+    {},
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 0);
+
+  expect(table).not.toBeNull();
+  expect(table?.columnWidthsPx[0]).toBeCloseTo(twipsToPixels(2400), 4);
+  expect(table?.columnWidthsPx[1]).toBeCloseTo(twipsToPixels(1200), 4);
+  expect(table?.rows[1]?.cells[0]?.widthPx).toBeCloseTo(twipsToPixels(3600), 4);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(3600), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(twipsToPixels(-108), 4);
+});
+
+test("scanTable keeps stray vertMerge continue cells visible when no restart exists above", () => {
+  const doc = createStubTableDocument(
+    [
+      [{ text: "A", tcPr: { vertMerge: 2 } }],
+    ],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 0);
+
+  expect(table).not.toBeNull();
+  expect(table?.rows[0]?.cells[0]?.isMergeContinue).toBe(false);
+  expect(table?.rows[0]?.cells[0]?.rowSpan).toBe(1);
+});
+
+test("getTableLeft uses the WPS left origin for left alignment and always centers wide tables", () => {
+  const leftAligned: Table = {
+    tblPr: {},
+    rows: [],
+    startPos: 0,
+    endPos: 0,
+    totalWidthPx: twipsToPixels(2400),
+    leftOffsetPx: twipsToPixels(-108),
+    columnWidthsPx: [twipsToPixels(2400)],
+  };
+  const centered: Table = {
+    ...leftAligned,
+    tblPr: { jc: 1 },
+    totalWidthPx: 600,
+    leftOffsetPx: 999,
+    columnWidthsPx: [600],
+  };
+
+  expect(getTableLeft(leftAligned, 40, 400)).toBeCloseTo(40 + twipsToPixels(-108), 4);
+  expect(getTableLeft(centered, 40, 400)).toBeCloseTo(40 + (400 - 600) / 2, 4);
 });
 
 test("layoutTableRow keeps exact and atLeast row heights below the old 20px floor", () => {
