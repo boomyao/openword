@@ -505,6 +505,7 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
   if (raw["ind.leftChars"]) papx.leftIndentChars = parseInt(raw["ind.leftChars"], 10);
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
+  if (raw["ind.hangingChars"]) papx.firstLineIndentChars = -parseInt(raw["ind.hangingChars"], 10);
 
   // Tab stops (encoded as JSON array by styles reader)
   if (raw["tabs"] && raw["tabs"].startsWith("[")) {
@@ -550,9 +551,23 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
   return Object.keys(papx).length > 0 ? papx : undefined;
 }
 
+function resolveThemeFontName(themeVal: string | undefined, theme: import("../ir/document").ThemeDefinitionIR | null): string | undefined {
+  if (!themeVal || !theme) return undefined;
+  switch (themeVal) {
+    case "majorHAnsi": case "majorAscii": return theme.majorLatinFont;
+    case "majorEastAsia": return theme.majorEaFont;
+    case "majorBidi": return theme.majorCsFont;
+    case "minorHAnsi": case "minorAscii": return theme.minorLatinFont;
+    case "minorEastAsia": return theme.minorEaFont;
+    case "minorBidi": return theme.minorCsFont;
+    default: return undefined;
+  }
+}
+
 function convertStylePropertyMapToChpx(
   raw: Record<string, string> | undefined,
   fontLookup: FontTableLookup,
+  theme?: import("../ir/document").ThemeDefinitionIR | null,
 ): Partial<WpsChpxPropBag> | undefined {
   if (!raw) return undefined;
 
@@ -571,10 +586,14 @@ function convertStylePropertyMapToChpx(
   if (raw["kern"]) chpx.kerning = parseInt(raw["kern"], 10);
   if (raw["spacing"]) chpx.spacing = parseInt(raw["spacing"], 10);
 
-  if (raw["rFonts.ascii"]) chpx.fontNameAscii = fontLookup.getIndex(raw["rFonts.ascii"]);
-  if (raw["rFonts.eastAsia"]) chpx.fontNameAsiaEast = fontLookup.getIndex(raw["rFonts.eastAsia"]);
-  if (raw["rFonts.hAnsi"]) chpx.fontNameComplex = fontLookup.getIndex(raw["rFonts.hAnsi"]);
-  if (raw["rFonts.cs"]) chpx.fontNameFtcbi = fontLookup.getIndex(raw["rFonts.cs"]);
+  const fontAscii = raw["rFonts.ascii"] || resolveThemeFontName(raw["rFonts.asciiTheme"], theme ?? null);
+  const fontEastAsia = raw["rFonts.eastAsia"] || resolveThemeFontName(raw["rFonts.eastAsiaTheme"], theme ?? null);
+  const fontHAnsi = raw["rFonts.hAnsi"] || resolveThemeFontName(raw["rFonts.hAnsiTheme"], theme ?? null);
+  const fontCs = raw["rFonts.cs"] || resolveThemeFontName(raw["rFonts.cstheme"], theme ?? null);
+  if (fontAscii) chpx.fontNameAscii = fontLookup.getIndex(fontAscii);
+  if (fontEastAsia) chpx.fontNameAsiaEast = fontLookup.getIndex(fontEastAsia);
+  if (fontHAnsi) chpx.fontNameComplex = fontLookup.getIndex(fontHAnsi);
+  if (fontCs) chpx.fontNameFtcbi = fontLookup.getIndex(fontCs);
   if (raw["rFonts.hint"]) chpx.shareHint = raw["rFonts.hint"] === "eastAsia" ? 1 : 0;
 
   if (raw["color"] && raw["color"] !== "auto") {
@@ -1011,6 +1030,8 @@ interface ProcessContext {
   currentRegion: "main" | "hf";
   /** Style definitions for conditional table formatting lookup. */
   styles: import("../ir/document").StyleDefinitionIR[];
+  /** Theme definition for resolving theme font references in styles. */
+  theme: import("../ir/document").ThemeDefinitionIR | null;
 }
 
 type MutableShapeData = NonNullable<WpsAnchorRange["shapeData"]>;
@@ -1685,7 +1706,7 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       );
       tableStyleChpxOverlay = convertStylePropertyMapToChpx(
         styleDef.resolvedRunProperties ?? styleDef.runProperties,
-        ctx.fontLookup,
+        ctx.fontLookup, ctx.theme,
       );
 
       // Apply table-level defaults from the style (borders, cell margins) if not set by table
@@ -1713,7 +1734,7 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
           );
           variantChpxOverlays.set(
             variant.type,
-            convertStylePropertyMapToChpx(variant.runProperties, ctx.fontLookup),
+            convertStylePropertyMapToChpx(variant.runProperties, ctx.fontLookup, ctx.theme),
           );
         }
       }
@@ -1899,7 +1920,7 @@ export function assembleTextStream(
   const ctx: ProcessContext = {
     builder, fontLookup, ranges, bookmarkNames, nextShapeId,
     nextTextboxRefId, nextTableId, pendingTextboxes, currentRegion: "main",
-    styles: doc.styles,
+    styles: doc.styles, theme: doc.theme,
   };
   const subdocMap: Partial<WpsSubdocMap> = {};
 

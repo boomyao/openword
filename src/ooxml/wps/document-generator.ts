@@ -43,7 +43,20 @@ const STYLE_FAMILY_MAP: Record<string, number> = {
   numbering: 4,
 };
 
-function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder): WpsStyleDef {
+function resolveThemeFontName(themeVal: string | undefined, theme: ThemeDefinitionIR | null): string | undefined {
+  if (!themeVal || !theme) return undefined;
+  switch (themeVal) {
+    case "majorHAnsi": case "majorAscii": return theme.majorLatinFont;
+    case "majorEastAsia": return theme.majorEaFont;
+    case "majorBidi": return theme.majorCsFont;
+    case "minorHAnsi": case "minorAscii": return theme.minorLatinFont;
+    case "minorEastAsia": return theme.minorEaFont;
+    case "minorBidi": return theme.minorCsFont;
+    default: return undefined;
+  }
+}
+
+function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder, theme: ThemeDefinitionIR | null): WpsStyleDef {
   const props: WpsStyleProps = {};
 
   if (style.resolvedParagraphProperties || style.paragraphProperties) {
@@ -52,7 +65,7 @@ function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder): 
   }
   if (style.resolvedRunProperties || style.runProperties) {
     const raw = style.resolvedRunProperties ?? style.runProperties ?? {};
-    props.chpx = convertStyleChpx(raw, fontBuilder);
+    props.chpx = convertStyleChpx(raw, fontBuilder, theme);
   }
 
   // WPS SDK's getNormalStyle() calls findStyle(0) — the default paragraph
@@ -134,6 +147,7 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["ind.leftChars"]) papx.leftIndentChars = parseInt(raw["ind.leftChars"], 10);
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
+  if (raw["ind.hangingChars"]) papx.firstLineIndentChars = -parseInt(raw["ind.hangingChars"], 10);
 
   // Numbering (from numPr child elements)
   if (raw["numPr.numId"]) {
@@ -220,7 +234,7 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   return papx;
 }
 
-function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBuilder): Partial<WpsChpxPropBag> {
+function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBuilder, theme: ThemeDefinitionIR | null): Partial<WpsChpxPropBag> {
   const chpx: Partial<WpsChpxPropBag> = {};
 
   if (raw["b"]) chpx.bold = raw["b"] === "1" || raw["b"] === "true" ? 1 : 0;
@@ -232,10 +246,14 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
   if (raw["kern"]) chpx.kerning = parseInt(raw["kern"], 10);
   if (raw["spacing"]) chpx.spacing = parseInt(raw["spacing"], 10);
 
-  if (raw["rFonts.ascii"]) chpx.fontNameAscii = fontBuilder.getIndex(raw["rFonts.ascii"]);
-  if (raw["rFonts.eastAsia"]) chpx.fontNameAsiaEast = fontBuilder.getIndex(raw["rFonts.eastAsia"]);
-  if (raw["rFonts.hAnsi"]) chpx.fontNameComplex = fontBuilder.getIndex(raw["rFonts.hAnsi"]);
-  if (raw["rFonts.cs"]) chpx.fontNameFtcbi = fontBuilder.getIndex(raw["rFonts.cs"]);
+  const fontAscii = raw["rFonts.ascii"] || resolveThemeFontName(raw["rFonts.asciiTheme"], theme);
+  const fontEastAsia = raw["rFonts.eastAsia"] || resolveThemeFontName(raw["rFonts.eastAsiaTheme"], theme);
+  const fontHAnsi = raw["rFonts.hAnsi"] || resolveThemeFontName(raw["rFonts.hAnsiTheme"], theme);
+  const fontCs = raw["rFonts.cs"] || resolveThemeFontName(raw["rFonts.cstheme"], theme);
+  if (fontAscii) chpx.fontNameAscii = fontBuilder.getIndex(fontAscii);
+  if (fontEastAsia) chpx.fontNameAsiaEast = fontBuilder.getIndex(fontEastAsia);
+  if (fontHAnsi) chpx.fontNameComplex = fontBuilder.getIndex(fontHAnsi);
+  if (fontCs) chpx.fontNameFtcbi = fontBuilder.getIndex(fontCs);
   if (raw["rFonts.hint"]) chpx.shareHint = raw["rFonts.hint"] === "eastAsia" ? 1 : 0;
 
   if (raw["color"] && raw["color"] !== "auto") {
@@ -327,7 +345,7 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
 // Numbering conversion
 // ---------------------------------------------------------------------------
 
-function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableBuilder): WpsAutoNumEntry {
+function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableBuilder, theme: ThemeDefinitionIR | null): WpsAutoNumEntry {
   const levels: WpsNumLevel[] = numDef.levels.map((level) => {
     const justifyMap: Record<string, number> = {
       left: 0,
@@ -362,7 +380,7 @@ function convertNumbering(numDef: NumberingDefinitionIR, fontBuilder: FontTableB
         };
       }
     }
-    if (level.runProperties) wpLevel.chpx = convertStyleChpx(level.runProperties, fontBuilder);
+    if (level.runProperties) wpLevel.chpx = convertStyleChpx(level.runProperties, fontBuilder, theme);
     return wpLevel;
   });
 
@@ -625,8 +643,8 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
   const fontBuilder = new FontTableBuilder(doc.fontTable);
 
   // Convert styles and numbering (registers fonts)
-  const styles = doc.styles.map((s) => convertStyle(s, fontBuilder));
-  const autoNums = doc.numbering.map((n) => convertNumbering(n, fontBuilder));
+  const styles = doc.styles.map((s) => convertStyle(s, fontBuilder, doc.theme));
+  const autoNums = doc.numbering.map((n) => convertNumbering(n, fontBuilder, doc.theme));
 
   // Assemble text stream with full range tracking
   const { textContent, subdocMap, ranges } = assembleTextStream(doc, fontBuilder);
