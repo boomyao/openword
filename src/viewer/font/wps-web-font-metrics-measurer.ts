@@ -342,8 +342,8 @@ async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promis
       remoteFamily,
     });
   })()
-    .catch((error) => {
-      console.warn(`[WPSFontMetrics] Failed to load ${aliasName} from ${remoteFamily}:`, error);
+    .catch(() => {
+      // Font metrics unavailable — will fall back to EstimationFontMeasurer
     })
     .finally(() => {
       loadingAliasMetrics.delete(aliasName);
@@ -391,8 +391,8 @@ async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWeb
       throw new Error(`Decoded ${face.fn} but required tables were missing`);
     }
     return decoded;
-  } catch (error) {
-    console.warn(`[WPSFontMetrics] Falling back to JSON metrics for ${face.fn}:`, error);
+  } catch {
+    // Binary fetch failed — try JSON next
   }
 
   const jsonUrl = `${WPS_WEB_FONT_METRICS_BASE_URL}/${face.js}`;
