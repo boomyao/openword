@@ -21,7 +21,7 @@ test("getCorpusPageCountReference resolves the checked-in WPS phase1 page counts
   expect(Object.keys(phase1 ?? {})).toHaveLength(16);
 });
 
-test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 81", () => {
+test("getCorpusPageCountReference resolves the checked-in WPS page counts for phases 2 through 91", () => {
   const phase2 = getCorpusPageCountReference("corpus/phase2");
   const phase3 = getCorpusPageCountReference("corpus/phase3");
   const phase4 = getCorpusPageCountReference("corpus/phase4");
@@ -102,6 +102,16 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
   const phase79 = getCorpusPageCountReference("corpus/phase79");
   const phase80 = getCorpusPageCountReference("corpus/phase80");
   const phase81 = getCorpusPageCountReference("corpus/phase81");
+  const phase82 = getCorpusPageCountReference("corpus/phase82");
+  const phase83 = getCorpusPageCountReference("corpus/phase83");
+  const phase84 = getCorpusPageCountReference("corpus/phase84");
+  const phase85 = getCorpusPageCountReference("corpus/phase85");
+  const phase86 = getCorpusPageCountReference("corpus/phase86");
+  const phase87 = getCorpusPageCountReference("corpus/phase87");
+  const phase88 = getCorpusPageCountReference("corpus/phase88");
+  const phase89 = getCorpusPageCountReference("corpus/phase89");
+  const phase90 = getCorpusPageCountReference("corpus/phase90");
+  const phase91 = getCorpusPageCountReference("corpus/phase91");
 
   expect(phase2).toBe(WPS_REFERENCE_PAGE_COUNTS.phase2);
   expect(phase2).toHaveProperty("corpus-gov-008", 50);
@@ -496,4 +506,45 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
 
   expect(phase81).toBe(WPS_REFERENCE_PAGE_COUNTS.phase81);
   expect(Object.keys(phase81 ?? {})).toHaveLength(15);
+
+  expect(phase82).toBe(WPS_REFERENCE_PAGE_COUNTS.phase82);
+  expect(Object.keys(phase82 ?? {})).toHaveLength(15);
+
+  expect(phase83).toBe(WPS_REFERENCE_PAGE_COUNTS.phase83);
+  expect(phase83).toHaveProperty("corpus-libreoffice-1114", 3);
+  expect(phase83).toHaveProperty("corpus-libreoffice-1117", 3);
+  expect(Object.keys(phase83 ?? {})).toHaveLength(15);
+
+  expect(phase84).toBe(WPS_REFERENCE_PAGE_COUNTS.phase84);
+  expect(phase84).toHaveProperty("corpus-libreoffice-1127", 4);
+  expect(Object.keys(phase84 ?? {})).toHaveLength(15);
+
+  expect(phase85).toBe(WPS_REFERENCE_PAGE_COUNTS.phase85);
+  expect(phase85).toHaveProperty("corpus-libreoffice-1149", 2);
+  expect(Object.keys(phase85 ?? {})).toHaveLength(15);
+
+  expect(phase86).toBe(WPS_REFERENCE_PAGE_COUNTS.phase86);
+  expect(phase86).toHaveProperty("corpus-libreoffice-1167", 3);
+  expect(Object.keys(phase86 ?? {})).toHaveLength(15);
+
+  expect(phase87).toBe(WPS_REFERENCE_PAGE_COUNTS.phase87);
+  expect(phase87).toHaveProperty("corpus-libreoffice-1172", 4);
+  expect(Object.keys(phase87 ?? {})).toHaveLength(15);
+
+  expect(phase88).toBe(WPS_REFERENCE_PAGE_COUNTS.phase88);
+  expect(phase88).toHaveProperty("corpus-libreoffice-1193", 2);
+  expect(Object.keys(phase88 ?? {})).toHaveLength(15);
+
+  expect(phase89).toBe(WPS_REFERENCE_PAGE_COUNTS.phase89);
+  expect(phase89).toHaveProperty("corpus-libreoffice-1201", 2);
+  expect(Object.keys(phase89 ?? {})).toHaveLength(15);
+
+  expect(phase90).toBe(WPS_REFERENCE_PAGE_COUNTS.phase90);
+  expect(phase90).toHaveProperty("corpus-libreoffice-1227", 3);
+  expect(Object.keys(phase90 ?? {})).toHaveLength(15);
+
+  expect(phase91).toBe(WPS_REFERENCE_PAGE_COUNTS.phase91);
+  expect(phase91).toHaveProperty("corpus-libreoffice-1237", 6);
+  expect(phase91).toHaveProperty("corpus-libreoffice-1243", 6);
+  expect(Object.keys(phase91 ?? {})).toHaveLength(15);
 });
