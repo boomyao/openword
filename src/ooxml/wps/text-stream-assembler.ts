@@ -493,8 +493,8 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
   }
 
   if (raw["outlineLvl"]) papx.outLineLevel = parseInt(raw["outlineLvl"], 10);
-  if (raw["ind.left"]) papx.leftIndentAbs = parseInt(raw["ind.left"], 10);
-  if (raw["ind.right"]) papx.rightIndentAbs = parseInt(raw["ind.right"], 10);
+  if (raw["ind.left"] ?? raw["ind.start"]) papx.leftIndentAbs = parseInt(raw["ind.left"] ?? raw["ind.start"]!, 10);
+  if (raw["ind.right"] ?? raw["ind.end"]) papx.rightIndentAbs = parseInt(raw["ind.right"] ?? raw["ind.end"]!, 10);
   if (raw["ind.firstLine"]) papx.firstLineIndentAbs = parseInt(raw["ind.firstLine"], 10);
   if (raw["ind.hanging"]) papx.firstLineIndentAbs = -parseInt(raw["ind.hanging"], 10);
   if (raw["ind.leftChars"]) papx.leftIndentChars = parseInt(raw["ind.leftChars"], 10);
