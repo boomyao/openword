@@ -1019,6 +1019,32 @@ function applyDrawingAppearanceToShapeData(
     };
   }
 
+  if (drawing.shapeGlow) {
+    shapeData.glow = {
+      radiusEmu: drawing.shapeGlow.radiusEmu,
+      color: drawing.shapeGlow.color,
+      alpha: drawing.shapeGlow.alpha,
+    };
+  }
+
+  if (drawing.shapeSoftEdge) {
+    shapeData.softEdge = {
+      radiusEmu: drawing.shapeSoftEdge.radiusEmu,
+    };
+  }
+
+  if (drawing.shapeReflection) {
+    shapeData.reflection = {
+      blurRadEmu: drawing.shapeReflection.blurRadEmu,
+      distEmu: drawing.shapeReflection.distEmu,
+      startAlpha: drawing.shapeReflection.startAlpha,
+      endAlpha: drawing.shapeReflection.endAlpha,
+      endPos: drawing.shapeReflection.endPos,
+      dir: drawing.shapeReflection.dir,
+      scaleY: drawing.shapeReflection.scaleY,
+    };
+  }
+
   if (drawing.fontRefColor) {
     shapeData.fontRefColor = drawing.fontRefColor;
   }

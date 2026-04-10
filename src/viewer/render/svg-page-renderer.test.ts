@@ -821,7 +821,7 @@ test("renderPageToString applies VML washout adjustments to floating images", ()
 
   expect(svg).toContain("feComponentTransfer");
   expect(svg).toContain('slope="0.30000" intercept="0.35000"');
-  expect(svg).toContain('filter="url(#iadj-10-12)"');
+  expect(svg).toContain('filter="url(#iadj-0-10-12)"');
 });
 
 test("renderPageToString applies flip before rotation for floating images", () => {
@@ -1118,4 +1118,87 @@ test("renderPageToString preserves symbol font family names in SVG output", () =
 
   expect(svg).toContain('font-family="Wingdings"');
   expect(svg).not.toContain("Kingsoft Confetti");
+});
+
+test("renderPageToString emits combined filters and mirrored reflections for floating images", () => {
+  const svg = renderPageToString({
+    ...createPage(),
+    lines: [],
+    floatingImages: [{
+      x: 12,
+      y: 18,
+      width: 48,
+      height: 24,
+      imageDataUrl: "data:image/png;base64,IMAGEFX",
+      zOrder: 1,
+      behindText: false,
+      shadowDx: 2,
+      shadowDy: 3,
+      shadowBlurPx: 4,
+      shadowColor: "#112233",
+      shadowAlpha: 0.45,
+      glowColor: "#aa5500",
+      glowAlpha: 0.35,
+      glowBlurPx: 5,
+      softEdgeBlurPx: 2.5,
+      reflection: {
+        distancePx: 6,
+        blurPx: 3,
+        startAlpha: 0.4,
+        endAlpha: 0.1,
+        endPos: 0.7,
+        scaleY: 0.8,
+      },
+    }],
+  });
+
+  expect(svg).toContain('<filter id="ieff-0-12-18"');
+  expect(svg).toContain('flood-color="#112233" flood-opacity="0.45"');
+  expect(svg).toContain('flood-color="#aa5500" flood-opacity="0.35"');
+  expect(svg).toContain('result="softGraphic"');
+  expect(svg).toContain('<mask id="irefl-0-12-18-mask" maskUnits="userSpaceOnUse">');
+  expect(svg).toContain('transform="matrix(1 0 0 -0.8');
+  expect(svg.match(/data:image\/png;base64,IMAGEFX/g)?.length ?? 0).toBe(2);
+});
+
+test("renderPageToString duplicates shape defs for reflection clones without colliding ids", () => {
+  const svg = renderPageToString({
+    ...createPage(),
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 12,
+      width: 40,
+      height: 24,
+      strokeColor: "#222222",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+      gradientFill: {
+        angleDeg: 0,
+        stops: [
+          { position: 0, color: "#ff0000" },
+          { position: 1, color: "#0000ff" },
+        ],
+      },
+      glowColor: "#00aaff",
+      glowAlpha: 0.25,
+      glowBlurPx: 4,
+      softEdgeBlurPx: 1.5,
+      reflection: {
+        distancePx: 5,
+        blurPx: 2,
+        startAlpha: 0.45,
+        endAlpha: 0,
+        endPos: 0.6,
+        scaleY: 0.75,
+      },
+    }],
+  });
+
+  expect(svg).toContain('<filter id="seff-0-10-12"');
+  expect(svg).toContain('<linearGradient id="grad-10-12"');
+  expect(svg).toContain('<linearGradient id="grad-10-12-refl"');
+  expect(svg).toContain('<mask id="srefl-0-10-12-mask" maskUnits="userSpaceOnUse">');
+  expect(svg).toContain('transform="matrix(1 0 0 -0.75');
 });

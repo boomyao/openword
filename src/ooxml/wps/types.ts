@@ -524,6 +524,20 @@ export interface WpsShapeData {
   };
   /** Outer shadow effect (from a:effectLst > a:outerShdw). */
   shadow?: { blurRadEmu?: number; distEmu?: number; dir?: number; color?: string; alpha?: number };
+  /** Glow effect (from a:effectLst > a:glow). */
+  glow?: { radiusEmu?: number; color?: string; alpha?: number };
+  /** Soft-edge effect (from a:effectLst > a:softEdge). */
+  softEdge?: { radiusEmu?: number };
+  /** Reflection effect (from a:effectLst > a:reflection). */
+  reflection?: {
+    blurRadEmu?: number;
+    distEmu?: number;
+    startAlpha?: number;
+    endAlpha?: number;
+    endPos?: number;
+    dir?: number;
+    scaleY?: number;
+  };
   clientData?: Record<string, unknown>;
   /** Base64 data URL for images (carried from DOCX, used in init-data-builder). */
   imageDataUrl?: string;

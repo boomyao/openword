@@ -144,6 +144,126 @@ function buildFlipRotateMatrixTransform(
   return `matrix(${formatTransformNumber(a)} ${formatTransformNumber(b)} ${formatTransformNumber(c)} ${formatTransformNumber(d)} ${formatTransformNumber(e)} ${formatTransformNumber(f)})`;
 }
 
+function clampUnit(value: number | undefined, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(1, value!));
+}
+
+function appendCombinedEffectFilterDef(
+  parts: string[],
+  filterId: string,
+  effect: {
+    shadowDx?: number;
+    shadowDy?: number;
+    shadowBlurPx?: number;
+    shadowColor?: string;
+    shadowAlpha?: number;
+    glowBlurPx?: number;
+    glowColor?: string;
+    glowAlpha?: number;
+    softEdgeBlurPx?: number;
+  },
+): boolean {
+  const hasShadow = !!(
+    effect.shadowColor &&
+    (
+      (effect.shadowDx && Math.abs(effect.shadowDx) > 1e-6) ||
+      (effect.shadowDy && Math.abs(effect.shadowDy) > 1e-6) ||
+      (effect.shadowBlurPx && effect.shadowBlurPx > 1e-6)
+    )
+  );
+  const hasGlow = !!(effect.glowColor && effect.glowBlurPx && effect.glowBlurPx > 1e-6);
+  const hasSoftEdge = !!(effect.softEdgeBlurPx && effect.softEdgeBlurPx > 1e-6);
+  if (!hasShadow && !hasGlow && !hasSoftEdge) return false;
+
+  const filterParts: string[] = [
+    `<defs><filter id="${filterId}" x="-60%" y="-60%" width="220%" height="220%">`,
+  ];
+
+  if (hasShadow) {
+    filterParts.push(
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${(effect.shadowBlurPx ?? 0).toFixed(2)}" result="shadowBlur"/>`,
+      `<feOffset in="shadowBlur" dx="${(effect.shadowDx ?? 0).toFixed(2)}" dy="${(effect.shadowDy ?? 0).toFixed(2)}" result="shadowOffset"/>`,
+      `<feFlood flood-color="${effect.shadowColor}" flood-opacity="${clampUnit(effect.shadowAlpha, 0.5).toFixed(2)}" result="shadowColorFill"/>`,
+      `<feComposite in="shadowColorFill" in2="shadowOffset" operator="in" result="shadow"/>`,
+    );
+  }
+
+  if (hasGlow) {
+    filterParts.push(
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${(effect.glowBlurPx ?? 0).toFixed(2)}" result="glowBlur"/>`,
+      `<feFlood flood-color="${effect.glowColor}" flood-opacity="${clampUnit(effect.glowAlpha, 0.4).toFixed(2)}" result="glowColorFill"/>`,
+      `<feComposite in="glowColorFill" in2="glowBlur" operator="in" result="glow"/>`,
+    );
+  }
+
+  const baseGraphicRef = hasSoftEdge ? "softGraphic" : "SourceGraphic";
+  if (hasSoftEdge) {
+    filterParts.push(
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${(effect.softEdgeBlurPx ?? 0).toFixed(2)}" result="softAlpha"/>`,
+      `<feComposite in="SourceGraphic" in2="softAlpha" operator="in" result="softGraphic"/>`,
+    );
+  }
+
+  const mergeNodes: string[] = [];
+  if (hasShadow) mergeNodes.push(`<feMergeNode in="shadow"/>`);
+  if (hasGlow) mergeNodes.push(`<feMergeNode in="glow"/>`);
+  mergeNodes.push(`<feMergeNode in="${baseGraphicRef}"/>`);
+  filterParts.push(`<feMerge>${mergeNodes.join("")}</feMerge>`, `</filter></defs>`);
+  parts.push(filterParts.join(""));
+  return true;
+}
+
+function appendReflectionDefs(
+  parts: string[],
+  baseId: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  reflection: NonNullable<LayoutFloatingImage["reflection"]>,
+): { maskId: string; filterId?: string; transform: string } {
+  const scaleY = Math.max(0.1, Math.abs(reflection.scaleY ?? 1));
+  const distancePx = Math.max(0, reflection.distancePx ?? 0);
+  const blurPx = Math.max(0, reflection.blurPx ?? 0);
+  const startAlpha = clampUnit(reflection.startAlpha, 0.5);
+  const endAlpha = clampUnit(reflection.endAlpha, 0);
+  const endPos = Math.max(0.05, Math.min(1, reflection.endPos ?? 0.5));
+  const reflectionTop = y + height + distancePx;
+  const reflectionHeight = height * scaleY;
+  const gradientId = `${baseId}-gradient`;
+  const maskId = `${baseId}-mask`;
+  const filterId = blurPx > 1e-6 ? `${baseId}-blur` : undefined;
+
+  const defsParts: string[] = [
+    `<defs>`,
+    `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${x.toFixed(2)}" y1="${reflectionTop.toFixed(2)}" x2="${x.toFixed(2)}" y2="${(reflectionTop + reflectionHeight).toFixed(2)}">`,
+    `<stop offset="0%" stop-color="#ffffff" stop-opacity="${startAlpha.toFixed(2)}"/>`,
+    `<stop offset="${(endPos * 100).toFixed(0)}%" stop-color="#ffffff" stop-opacity="${endAlpha.toFixed(2)}"/>`,
+    `<stop offset="100%" stop-color="#ffffff" stop-opacity="0.00"/>`,
+    `</linearGradient>`,
+    `<mask id="${maskId}" maskUnits="userSpaceOnUse">`,
+    `<rect x="${x.toFixed(2)}" y="${reflectionTop.toFixed(2)}" width="${width.toFixed(2)}" height="${reflectionHeight.toFixed(2)}" fill="url(#${gradientId})"/>`,
+    `</mask>`,
+  ];
+  if (filterId) {
+    defsParts.push(
+      `<filter id="${filterId}" x="-30%" y="-10%" width="160%" height="160%">`,
+      `<feGaussianBlur stdDeviation="${blurPx.toFixed(2)}"/>`,
+      `</filter>`,
+    );
+  }
+  defsParts.push(`</defs>`);
+  parts.push(defsParts.join(""));
+
+  const translateY = ((1 + scaleY) * (y + height)) + distancePx;
+  return {
+    maskId,
+    filterId,
+    transform: `matrix(1 0 0 -${formatTransformNumber(scaleY)} 0 ${formatTransformNumber(translateY)})`,
+  };
+}
+
 type FloatingLayerEntry =
   | { kind: "image"; zOrder: number; index: number; item: LayoutFloatingImage }
   | { kind: "shape"; zOrder: number; index: number; item: LayoutFloatingShape };
@@ -172,7 +292,7 @@ function renderFloatingLayerToString(
 
   for (const entry of entries) {
     if (entry.kind === "image") {
-      renderFloatingImageToString(parts, entry.item);
+      renderFloatingImageToString(parts, entry.item, entry.index);
     } else {
       renderFloatingShapeToString(parts, entry.item, entry.index);
     }
@@ -903,68 +1023,8 @@ function renderRevisionInsertToString(parts: string[], run: import("./svg-text-r
  *   t >= 0.56: offsets at (±max(1,t), 0) and (0, t)
  *   else:      offsets at (±1, 0) and (±0.5, 0) — "round" mode
  */
-/**
- * Render a floating image as SVG <image>.
- * WPS renderShape → _renderImage (doc_canvas_manager line 7971).
- *
- * Supports image cropping via nested <svg> with viewBox clipping.
- * OOXML srcRect specifies crop percentages from each edge.
- */
-function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage): void {
+function renderFloatingImageContentToString(parts: string[], img: LayoutFloatingImage): void {
   const hasCrop = img.cropLeft || img.cropTop || img.cropRight || img.cropBottom;
-  const transform = buildFlipRotateMatrixTransform(
-    img.x,
-    img.y,
-    img.width,
-    img.height,
-    img.rotationDeg ?? 0,
-    !!img.flipH,
-    !!img.flipV,
-  );
-  const hasTransform = !!transform;
-
-  // Shadow filter for images
-  let shadowFilterId = "";
-  if (img.shadowColor && (img.shadowDx || img.shadowDy || img.shadowBlurPx)) {
-    shadowFilterId = `ishd-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
-    const dx = (img.shadowDx ?? 0).toFixed(2);
-    const dy = (img.shadowDy ?? 0).toFixed(2);
-    const blur = (img.shadowBlurPx ?? 0).toFixed(2);
-    const alpha = img.shadowAlpha ?? 0.5;
-    parts.push(
-      `<defs><filter id="${shadowFilterId}" x="-50%" y="-50%" width="200%" height="200%">` +
-      `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="blur"/>` +
-      `<feOffset dx="${dx}" dy="${dy}" result="offsetBlur"/>` +
-      `<feFlood flood-color="${img.shadowColor}" flood-opacity="${alpha.toFixed(2)}"/>` +
-      `<feComposite in2="offsetBlur" operator="in" result="shadow"/>` +
-      `<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>` +
-      `</filter></defs>`
-    );
-  }
-
-  if (shadowFilterId) parts.push(`<g filter="url(#${shadowFilterId})">`);
-
-  let adjustFilterId = "";
-  if (img.imageGain !== undefined || img.imageBlacklevel !== undefined) {
-    adjustFilterId = `iadj-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
-    const slope = Math.max(0, img.imageGain ?? 1);
-    const intercept = Math.min(1, Math.max(0, img.imageBlacklevel ?? 0));
-    parts.push(
-      `<defs><filter id="${adjustFilterId}">` +
-      `<feComponentTransfer color-interpolation-filters="sRGB">` +
-      `<feFuncR type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
-      `<feFuncG type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
-      `<feFuncB type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
-      `</feComponentTransfer></filter></defs>`
-    );
-    parts.push(`<g filter="url(#${adjustFilterId})">`);
-  }
-
-  // WPS shape transform: rotation + flip around center of bounding box
-  if (transform) {
-    parts.push(`<g transform="${transform}">`);
-  }
-
   if (hasCrop) {
     const cL = img.cropLeft ?? 0;
     const cT = img.cropTop ?? 0;
@@ -995,10 +1055,480 @@ function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage):
       `href="${escapeXml(img.imageDataUrl)}" preserveAspectRatio="none"/>`
     );
   }
+}
 
+/**
+ * Render a floating image as SVG <image>.
+ * WPS renderShape → _renderImage (doc_canvas_manager line 7971).
+ *
+ * Supports image cropping via nested <svg> with viewBox clipping.
+ * OOXML srcRect specifies crop percentages from each edge.
+ */
+function renderFloatingImageToString(parts: string[], img: LayoutFloatingImage, imageIndex: number): void {
+  const transform = buildFlipRotateMatrixTransform(
+    img.x,
+    img.y,
+    img.width,
+    img.height,
+    img.rotationDeg ?? 0,
+    !!img.flipH,
+    !!img.flipV,
+  );
+  const hasTransform = !!transform;
+  const effectFilterId = `ieff-${imageIndex}-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
+  const hasEffectFilter = appendCombinedEffectFilterDef(parts, effectFilterId, {
+    shadowDx: img.shadowDx,
+    shadowDy: img.shadowDy,
+    shadowBlurPx: img.shadowBlurPx,
+    shadowColor: img.shadowColor,
+    shadowAlpha: img.shadowAlpha,
+    glowBlurPx: img.glowBlurPx,
+    glowColor: img.glowColor,
+    glowAlpha: img.glowAlpha,
+    softEdgeBlurPx: img.softEdgeBlurPx,
+  });
+
+  let adjustFilterId = "";
+  if (img.imageGain !== undefined || img.imageBlacklevel !== undefined) {
+    adjustFilterId = `iadj-${imageIndex}-${img.x.toFixed(0)}-${img.y.toFixed(0)}`;
+    const slope = Math.max(0, img.imageGain ?? 1);
+    const intercept = Math.min(1, Math.max(0, img.imageBlacklevel ?? 0));
+    parts.push(
+      `<defs><filter id="${adjustFilterId}">` +
+      `<feComponentTransfer color-interpolation-filters="sRGB">` +
+      `<feFuncR type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `<feFuncG type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `<feFuncB type="linear" slope="${slope.toFixed(5)}" intercept="${intercept.toFixed(5)}"/>` +
+      `</feComponentTransfer></filter></defs>`
+    );
+  }
+
+  if (img.reflection) {
+    const reflection = appendReflectionDefs(
+      parts,
+      `irefl-${imageIndex}-${img.x.toFixed(0)}-${img.y.toFixed(0)}`,
+      img.x,
+      img.y,
+      img.width,
+      img.height,
+      img.reflection,
+    );
+    if (hasTransform) parts.push(`<g transform="${transform}">`);
+    parts.push(`<g transform="${reflection.transform}" mask="url(#${reflection.maskId})"`);
+    if (reflection.filterId) {
+      parts.push(` filter="url(#${reflection.filterId})"`);
+    }
+    parts.push(`>`);
+    if (adjustFilterId) parts.push(`<g filter="url(#${adjustFilterId})">`);
+    renderFloatingImageContentToString(parts, img);
+    if (adjustFilterId) parts.push(`</g>`);
+    parts.push(`</g>`);
+    if (hasTransform) parts.push(`</g>`);
+  }
+
+  if (hasEffectFilter) parts.push(`<g filter="url(#${effectFilterId})">`);
+  if (adjustFilterId) parts.push(`<g filter="url(#${adjustFilterId})">`);
+  if (transform) parts.push(`<g transform="${transform}">`);
+  renderFloatingImageContentToString(parts, img);
   if (hasTransform) parts.push(`</g>`);
   if (adjustFilterId) parts.push(`</g>`);
-  if (shadowFilterId) parts.push(`</g>`);
+  if (hasEffectFilter) parts.push(`</g>`);
+}
+
+function renderFloatingShapeContentToString(
+  parts: string[],
+  shape: LayoutFloatingShape,
+  shapeIndex: number,
+  idSuffix: string,
+): void {
+  const suffix = idSuffix ? `-${idSuffix}` : "";
+  const defsParts: string[] = [];
+  const bodyParts: string[] = [];
+
+  const pushDef = (fragment: string): void => {
+    defsParts.push(fragment);
+  };
+  const pushBody = (fragment: string): void => {
+    bodyParts.push(fragment);
+  };
+
+  let gradientId = "";
+  if (shape.gradientFill) {
+    gradientId = `grad-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}${suffix}`;
+    const stopsStr = shape.gradientFill.stops
+      .map(s => `<stop offset="${(s.position * 100).toFixed(0)}%" stop-color="${s.color}"/>`)
+      .join("");
+
+    if (shape.gradientFill.pathType) {
+      const cx = shape.x + shape.width / 2;
+      const cy = shape.y + shape.height / 2;
+      const radius = Math.sqrt(shape.width * shape.width + shape.height * shape.height) / 2;
+      pushDef(
+        `<defs><radialGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
+        `cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${radius.toFixed(2)}" ` +
+        `fx="${cx.toFixed(2)}" fy="${cy.toFixed(2)}">` +
+        stopsStr + `</radialGradient></defs>`
+      );
+    } else {
+      const vector = getWpsLinearGradientVector(shape, shape.gradientFill.angleDeg);
+      pushDef(
+        `<defs><linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
+        `x1="${vector.x1.toFixed(2)}" y1="${vector.y1.toFixed(2)}" ` +
+        `x2="${vector.x2.toFixed(2)}" y2="${vector.y2.toFixed(2)}">` +
+        stopsStr + `</linearGradient></defs>`
+      );
+    }
+  }
+
+  let patternId = "";
+  if (shape.pictureFillUrl) {
+    patternId = `picfill-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}${suffix}`;
+    pushDef(
+      `<defs><pattern id="${patternId}" patternUnits="objectBoundingBox" width="1" height="1">` +
+      `<image href="${shape.pictureFillUrl}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" preserveAspectRatio="none"/>` +
+      `</pattern></defs>`
+    );
+  }
+
+  const fillAttr = patternId ? `url(#${patternId})` : gradientId ? `url(#${gradientId})` : (shape.fillColor ?? "none");
+  const dashMap: Record<string, string> = {
+    dash: "4,3", dot: "1,3", dashDot: "4,3,1,3", lgDash: "8,3",
+    lgDashDot: "8,3,1,3", lgDashDotDot: "8,3,1,3,1,3", sysDash: "3,1",
+    sysDot: "1,1", sysDashDot: "3,1,1,1", sysDashDotDot: "3,1,1,1,1,1",
+  };
+  const dashArr = shape.strokeDashType ? dashMap[shape.strokeDashType] : undefined;
+  let strokeAttr = shape.strokeColor ? ` stroke="${shape.strokeColor}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"` : "";
+  if (dashArr && shape.strokeColor) strokeAttr += ` stroke-dasharray="${dashArr}"`;
+
+  const buildConnectorMarkerAttr = (): string => {
+    let markerAttr = "";
+    const strokeWidth = shape.strokeWidth ?? 0.67;
+    const strokeColor = shape.strokeColor ?? "#000000";
+    if (shape.headEndType && shape.headEndType !== "none") {
+      const markerId = `mh-${shapeIndex}${suffix}`;
+      pushDef(renderArrowMarkerDef(
+        markerId,
+        shape.headEndType,
+        shape.headEndWidth,
+        shape.headEndLength,
+        strokeWidth,
+        strokeColor,
+        true,
+      ));
+      markerAttr += ` marker-start="url(#${markerId})"`;
+    }
+    if (shape.tailEndType && shape.tailEndType !== "none") {
+      const markerId = `mt-${shapeIndex}${suffix}`;
+      pushDef(renderArrowMarkerDef(
+        markerId,
+        shape.tailEndType,
+        shape.tailEndWidth,
+        shape.tailEndLength,
+        strokeWidth,
+        strokeColor,
+        false,
+      ));
+      markerAttr += ` marker-end="url(#${markerId})"`;
+    }
+    return markerAttr;
+  };
+
+  const geo = shape.presetGeometry ?? "rect";
+  if (geo.startsWith("text")) {
+    // WordArt/text-effect presets do not render a normal enclosing shape path.
+  } else if (geo === "ellipse" || geo === "circle") {
+    const cx = shape.x + shape.width / 2;
+    const cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2;
+    const ry = shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "roundRect") {
+    const r = Math.min(shape.width, shape.height) * 0.1;
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "triangle" || geo === "isoscelesTriangle") {
+    const x1 = shape.x + shape.width / 2;
+    const y1 = shape.y;
+    const x2 = shape.x;
+    const y2 = shape.y + shape.height;
+    const x3 = shape.x + shape.width;
+    const y3 = shape.y + shape.height;
+    pushBody(`<polygon points="${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x3.toFixed(2)},${y3.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "line" || geo === "straightConnector1") {
+    const markerAttr = buildConnectorMarkerAttr();
+    pushBody(`<line x1="${shape.x.toFixed(2)}" y1="${shape.y.toFixed(2)}" x2="${(shape.x + shape.width).toFixed(2)}" y2="${(shape.y + shape.height).toFixed(2)}"${strokeAttr || ` stroke="#000000" stroke-width="0.67"`}${markerAttr}/>`);
+  } else if (geo === "rightArrow" || geo === "leftArrow") {
+    const w = shape.width, h = shape.height;
+    const headW = Math.min(w * 0.4, h);
+    const bodyH = h * 0.4;
+    const bodyY1 = shape.y + (h - bodyH) / 2;
+    const bodyY2 = shape.y + (h + bodyH) / 2;
+    const isRight = geo === "rightArrow";
+    let points: string;
+    if (isRight) {
+      const arrowX = shape.x + w - headW;
+      points = `${shape.x.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${shape.x.toFixed(2)},${bodyY2.toFixed(2)}`;
+    } else {
+      const arrowX = shape.x + headW;
+      points = `${(shape.x+w).toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${shape.x.toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${(shape.x+w).toFixed(2)},${bodyY2.toFixed(2)}`;
+    }
+    pushBody(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "upArrow" || geo === "downArrow") {
+    const w = shape.width, h = shape.height;
+    const headH = Math.min(h * 0.4, w);
+    const bodyW = w * 0.4;
+    const bodyX1 = shape.x + (w - bodyW) / 2;
+    const bodyX2 = shape.x + (w + bodyW) / 2;
+    const isUp = geo === "upArrow";
+    let points: string;
+    if (isUp) {
+      const arrowY = shape.y + headH;
+      points = `${(shape.x+w/2).toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)}`;
+    } else {
+      const arrowY = shape.y + h - headH;
+      points = `${bodyX1.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w/2).toFixed(2)},${(shape.y+h).toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)}`;
+    }
+    pushBody(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "diamond") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y+shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "pentagon") {
+    const cx = shape.x + shape.width / 2;
+    const pts = [
+      `${cx.toFixed(2)},${shape.y.toFixed(2)}`,
+      `${(shape.x+shape.width).toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
+      `${(shape.x+shape.width*0.81).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
+      `${(shape.x+shape.width*0.19).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
+      `${shape.x.toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
+    ].join(" ");
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "hexagon") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const inset = w * 0.25;
+    const pts = `${(x+inset).toFixed(2)},${y.toFixed(2)} ${(x+w-inset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h/2).toFixed(2)} ${(x+w-inset).toFixed(2)},${(y+h).toFixed(2)} ${(x+inset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h/2).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "parallelogram") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const offset = w * 0.25;
+    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "trapezoid") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const offset = w * 0.2;
+    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "star5" || geo === "star4") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const outerR = Math.min(shape.width, shape.height) / 2;
+    const innerR = outerR * 0.4;
+    const points = geo === "star4" ? 8 : 10;
+    const angleOffset = -Math.PI / 2;
+    const starPts: string[] = [];
+    for (let i = 0; i < points; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = angleOffset + (2 * Math.PI * i) / points;
+      starPts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+    }
+    pushBody(`<polygon points="${starPts.join(" ")}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "plus" || geo === "cross") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const t = Math.min(w, h) * 0.3;
+    const pts = [
+      `${(x+(w-t)/2).toFixed(2)},${y.toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${y.toFixed(2)}`,
+      `${(x+(w+t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+w).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
+      `${(x+w).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
+      `${(x+(w+t)/2).toFixed(2)},${(y+h).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+h).toFixed(2)}`,
+      `${(x+(w-t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${x.toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
+      `${x.toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
+    ].join(" ");
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "bentConnector2" || geo === "bentConnector3") {
+    const x1 = shape.x, y1 = shape.y;
+    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
+    const midX = shape.x + shape.width / 2;
+    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
+    pushBody(
+      `<polyline points="${x1.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y2.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
+    );
+  } else if (geo === "curvedConnector3") {
+    const x1 = shape.x, y1 = shape.y;
+    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
+    const midX = shape.x + shape.width / 2;
+    const quarterX = shape.x + shape.width * 0.25;
+    const threeQuarterX = shape.x + shape.width * 0.75;
+    const quarterY = shape.y + shape.height * 0.25;
+    const midY = shape.y + shape.height / 2;
+    const threeQuarterY = shape.y + shape.height * 0.75;
+    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
+    pushBody(
+      `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} C ${quarterX.toFixed(2)} ${y1.toFixed(2)}, ${midX.toFixed(2)} ${quarterY.toFixed(2)}, ${midX.toFixed(2)} ${midY.toFixed(2)} C ${midX.toFixed(2)} ${threeQuarterY.toFixed(2)}, ${threeQuarterX.toFixed(2)} ${y2.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
+    );
+  } else if (geo === "heart") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const cx = x + w / 2;
+    pushBody(`<path d="M ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} ` +
+      `C ${(x + w * 0.15).toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
+      `C ${x.toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${cx.toFixed(2)} ${(y + h).toFixed(2)} ` +
+      `C ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
+      `C ${(x + w).toFixed(2)} ${y.toFixed(2)}, ${(x + w * 0.85).toFixed(2)} ${y.toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "chevron") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const notch = Math.min(w * 0.25, h);
+    const pts = `${x.toFixed(2)},${y.toFixed(2)} ${(x + w - notch).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - notch).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + notch).toFixed(2)},${(y + h / 2).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "octagon") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const d = Math.min(w, h) * 0.29;
+    const pts = `${(x + d).toFixed(2)},${y.toFixed(2)} ${(x + w - d).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + d).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - d).toFixed(2)} ${(x + w - d).toFixed(2)},${(y + h).toFixed(2)} ${(x + d).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - d).toFixed(2)} ${x.toFixed(2)},${(y + d).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartProcess") {
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartDecision") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x + shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y + shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartTerminator") {
+    const rx = Math.min(shape.width * 0.2, shape.height / 2);
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartDelay") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    pushBody(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w * 0.6).toFixed(2)} ${y.toFixed(2)} ` +
+      `A ${(w * 0.4).toFixed(2)} ${(h / 2).toFixed(2)} 0 0 1 ${(x + w * 0.6).toFixed(2)} ${(y + h).toFixed(2)} ` +
+      `L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartAlternateProcess") {
+    const r = Math.min(shape.width, shape.height) * 0.15;
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "flowChartConnector") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "leftRightArrow") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const headW = Math.min(w * 0.25, h);
+    const bodyH = h * 0.4;
+    const by1 = y + (h - bodyH) / 2, by2 = y + (h + bodyH) / 2;
+    const pts = `${x.toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + headW).toFixed(2)},${y.toFixed(2)} ${(x + headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - headW).toFixed(2)},${(y + h).toFixed(2)} ${(x + w - headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${(y + h).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "upDownArrow") {
+    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
+    const headH = Math.min(h * 0.25, w);
+    const bodyW = w * 0.4;
+    const bx1 = x + (w - bodyW) / 2, bx2 = x + (w + bodyW) / 2;
+    const pts = `${(x + w / 2).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w / 2).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + headH).toFixed(2)} ${x.toFixed(2)},${(y + headH).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "wedgeRoundRectCallout" || geo === "callout1" || geo === "callout2" || geo === "callout3") {
+    const r = Math.min(shape.width, shape.height) * 0.08;
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "wedgeEllipseCallout" || geo === "cloudCallout") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${(shape.width / 2).toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "smileyFace") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+    const eyeR = Math.min(rx, ry) * 0.08;
+    pushBody(`<circle cx="${(cx - rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
+    pushBody(`<circle cx="${(cx + rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
+    pushBody(`<path d="M ${(cx - rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)} Q ${cx.toFixed(2)} ${(cy + ry * 0.65).toFixed(2)} ${(cx + rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)}" fill="none" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
+  } else if (geo === "lightningBolt") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const pts = `${(x + w * 0.37).toFixed(2)},${y.toFixed(2)} ${(x + w * 0.63).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.52).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.73).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.58).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.82).toFixed(2)},${(y + h).toFixed(2)} ${(x + w * 0.26).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.41).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.18).toFixed(2)},${(y + h * 0.34).toFixed(2)} ${(x + w * 0.33).toFixed(2)},${(y + h * 0.34).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "ribbon" || geo === "ribbon2") {
+    const r = Math.min(shape.width, shape.height) * 0.05;
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "cloud") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "rightTriangle" || geo === "rtTriangle") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const pts = `${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "homePlate") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const inset = w * 0.75;
+    const pts = `${(x + inset).toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + inset).toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)}`;
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "bevel") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const inset = Math.min(w, h) * 0.125;
+    const pts = [
+      `${(x + inset).toFixed(2)},${y.toFixed(2)}`,
+      `${(x + w - inset).toFixed(2)},${y.toFixed(2)}`,
+      `${(x + w).toFixed(2)},${(y + inset).toFixed(2)}`,
+      `${(x + w).toFixed(2)},${(y + h - inset).toFixed(2)}`,
+      `${(x + w - inset).toFixed(2)},${(y + h).toFixed(2)}`,
+      `${(x + inset).toFixed(2)},${(y + h).toFixed(2)}`,
+      `${x.toFixed(2)},${(y + h - inset).toFixed(2)}`,
+      `${x.toFixed(2)},${(y + inset).toFixed(2)}`,
+    ].join(" ");
+    pushBody(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
+  } else if (geo === "can") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const rim = h * 0.125;
+    const top = y + rim;
+    const bottom = y + h - rim;
+    pushBody(
+      `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
+      `Q ${(x + w / 2).toFixed(2)} ${y.toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)} ` +
+      `L ${(x + w).toFixed(2)} ${bottom.toFixed(2)} ` +
+      `Q ${(x + w / 2).toFixed(2)} ${(y + h).toFixed(2)} ${x.toFixed(2)} ${bottom.toFixed(2)} Z" ` +
+      `fill="${fillAttr}"${strokeAttr}/>`
+    );
+    if (shape.strokeColor) {
+      pushBody(
+        `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
+        `Q ${(x + w / 2).toFixed(2)} ${(y + rim * 0.25).toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)}" ` +
+        `fill="none"${strokeAttr || ` stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"`}/>`
+      );
+    }
+  } else if (geo === "noSmoking") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    pushBody(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+    const sc = shape.strokeColor ?? "#000000";
+    const thick = Math.min(rx, ry) * 0.15;
+    const dx = rx * 0.707, dy = ry * 0.707;
+    pushBody(`<line x1="${(cx - dx).toFixed(2)}" y1="${(cy - dy).toFixed(2)}" x2="${(cx + dx).toFixed(2)}" y2="${(cy + dy).toFixed(2)}" stroke="${sc}" stroke-width="${thick.toFixed(2)}"/>`);
+  } else if (geo === "donut") {
+    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    const irx = rx * 0.5, iry = ry * 0.5;
+    pushBody(`<path d="M ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx - rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} Z M ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx - irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
+  } else if (geo === "blockArc" || geo === "arc") {
+    const cx = shape.x + shape.width / 2;
+    const rx = shape.width / 2, ry = shape.height / 2;
+    pushBody(`<path d="M ${cx.toFixed(2)} ${shape.y.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 1 ${cx.toFixed(2)} ${(shape.y + shape.height).toFixed(2)}" fill="${geo === "arc" ? "none" : fillAttr}" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
+  } else if (geo === "frame") {
+    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
+    const t = Math.min(w, h) * 0.12;
+    pushBody(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${(y + h).toFixed(2)} L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z M ${(x + t).toFixed(2)} ${(y + t).toFixed(2)} L ${(x + t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + t).toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
+  } else {
+    pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
+  }
+
+  if (shape.textLines && shape.textLines.length > 0) {
+    const textRect = shape.textBoxRect ?? {
+      x: shape.x,
+      y: shape.y,
+      width: shape.width,
+      height: shape.height,
+    };
+    const clipId = `textbox-clip-${shapeIndex}${suffix}`;
+    pushDef(
+      `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
+      `<rect x="${textRect.x.toFixed(2)}" y="${textRect.y.toFixed(2)}" width="${textRect.width.toFixed(2)}" height="${textRect.height.toFixed(2)}"/>` +
+      `</clipPath></defs>`,
+    );
+    pushBody(`<g clip-path="url(#${clipId})">`);
+    for (const line of shape.textLines) {
+      renderLineToString(bodyParts, line);
+    }
+    pushBody(`</g>`);
+  }
+
+  parts.push(...defsParts, ...bodyParts);
 }
 
 function normalizeGradientAngle(angleDeg: number): number {
@@ -1150,428 +1680,44 @@ function renderFloatingShapeToString(parts: string[], shape: LayoutFloatingShape
     !!shape.flipV,
   );
   const hasTransform = !!transform;
+  const effectFilterId = `seff-${shapeIndex}-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
+  const hasEffectFilter = appendCombinedEffectFilterDef(parts, effectFilterId, {
+    shadowDx: shape.shadowDx,
+    shadowDy: shape.shadowDy,
+    shadowBlurPx: shape.shadowBlurPx,
+    shadowColor: shape.shadowColor,
+    shadowAlpha: shape.shadowAlpha,
+    glowBlurPx: shape.glowBlurPx,
+    glowColor: shape.glowColor,
+    glowAlpha: shape.glowAlpha,
+    softEdgeBlurPx: shape.softEdgeBlurPx,
+  });
 
-  // WPS shape transform: rotation + flip around center of bounding box
-  if (transform) {
-    parts.push(`<g transform="${transform}">`);
-  }
-
-  // Gradient fill: insert <defs> with <linearGradient> or <radialGradient>
-  let gradientId = "";
-  if (shape.gradientFill) {
-    gradientId = `grad-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-    const stopsStr = shape.gradientFill.stops
-      .map(s => `<stop offset="${(s.position * 100).toFixed(0)}%" stop-color="${s.color}"/>`)
-      .join("");
-
-    if (shape.gradientFill.pathType) {
-      const cx = shape.x + shape.width / 2;
-      const cy = shape.y + shape.height / 2;
-      const radius = Math.sqrt(shape.width * shape.width + shape.height * shape.height) / 2;
-      parts.push(
-        `<defs><radialGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
-        `cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${radius.toFixed(2)}" ` +
-        `fx="${cx.toFixed(2)}" fy="${cy.toFixed(2)}">` +
-        stopsStr + `</radialGradient></defs>`
-      );
-    } else {
-      const vector = getWpsLinearGradientVector(shape, shape.gradientFill.angleDeg);
-      parts.push(
-        `<defs><linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" ` +
-        `x1="${vector.x1.toFixed(2)}" y1="${vector.y1.toFixed(2)}" ` +
-        `x2="${vector.x2.toFixed(2)}" y2="${vector.y2.toFixed(2)}">` +
-        stopsStr + `</linearGradient></defs>`
-      );
-    }
-  }
-
-  // Picture fill: insert <defs> with <pattern> containing <image>
-  let patternId = "";
-  if (shape.pictureFillUrl) {
-    patternId = `picfill-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-    parts.push(
-      `<defs><pattern id="${patternId}" patternUnits="objectBoundingBox" width="1" height="1">` +
-      `<image href="${shape.pictureFillUrl}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" preserveAspectRatio="none"/>` +
-      `</pattern></defs>`
+  if (shape.reflection) {
+    const reflection = appendReflectionDefs(
+      parts,
+      `srefl-${shapeIndex}-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`,
+      shape.x,
+      shape.y,
+      shape.width,
+      shape.height,
+      shape.reflection,
     );
-  }
-
-  // Shadow filter (a:outerShdw → SVG feDropShadow)
-  let shadowFilterId = "";
-  if (shape.shadowColor && (shape.shadowDx || shape.shadowDy || shape.shadowBlurPx)) {
-    shadowFilterId = `shd-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-    const dx = (shape.shadowDx ?? 0).toFixed(2);
-    const dy = (shape.shadowDy ?? 0).toFixed(2);
-    const blur = (shape.shadowBlurPx ?? 0).toFixed(2);
-    const alpha = shape.shadowAlpha ?? 0.5;
-    // Use feGaussianBlur+feOffset+feFlood+feComposite for broad SVG compatibility
-    parts.push(
-      `<defs><filter id="${shadowFilterId}" x="-50%" y="-50%" width="200%" height="200%">` +
-      `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="blur"/>` +
-      `<feOffset dx="${dx}" dy="${dy}" result="offsetBlur"/>` +
-      `<feFlood flood-color="${shape.shadowColor}" flood-opacity="${alpha.toFixed(2)}"/>` +
-      `<feComposite in2="offsetBlur" operator="in" result="shadow"/>` +
-      `<feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>` +
-      `</filter></defs>`
-    );
-  }
-
-  if (shadowFilterId) parts.push(`<g filter="url(#${shadowFilterId})">`);
-
-  const attrs: string[] = [];
-  attrs.push(`x="${shape.x.toFixed(2)}"`);
-  attrs.push(`y="${shape.y.toFixed(2)}"`);
-  attrs.push(`width="${shape.width.toFixed(2)}"`);
-  attrs.push(`height="${shape.height.toFixed(2)}"`);
-  const fillAttr = patternId ? `url(#${patternId})` : gradientId ? `url(#${gradientId})` : (shape.fillColor ?? "none");
-  // WPS dash patterns (pc chunk lines 40347-40361)
-  const dashMap: Record<string, string> = {
-    dash: "4,3", dot: "1,3", dashDot: "4,3,1,3", lgDash: "8,3",
-    lgDashDot: "8,3,1,3", lgDashDotDot: "8,3,1,3,1,3", sysDash: "3,1",
-    sysDot: "1,1", sysDashDot: "3,1,1,1", sysDashDotDot: "3,1,1,1,1,1",
-  };
-  const dashArr = shape.strokeDashType ? dashMap[shape.strokeDashType] : undefined;
-  let strokeAttr = shape.strokeColor ? ` stroke="${shape.strokeColor}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"` : "";
-  if (dashArr && shape.strokeColor) strokeAttr += ` stroke-dasharray="${dashArr}"`;
-  const buildConnectorMarkerAttr = (): string => {
-    let markerAttr = "";
-    const strokeWidth = shape.strokeWidth ?? 0.67;
-    const strokeColor = shape.strokeColor ?? "#000000";
-    if (shape.headEndType && shape.headEndType !== "none") {
-      const markerId = `mh-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(
-        markerId,
-        shape.headEndType,
-        shape.headEndWidth,
-        shape.headEndLength,
-        strokeWidth,
-        strokeColor,
-        true,
-      ));
-      markerAttr += ` marker-start="url(#${markerId})"`;
+    if (hasTransform) parts.push(`<g transform="${transform}">`);
+    parts.push(`<g transform="${reflection.transform}" mask="url(#${reflection.maskId})"`);
+    if (reflection.filterId) {
+      parts.push(` filter="url(#${reflection.filterId})"`);
     }
-    if (shape.tailEndType && shape.tailEndType !== "none") {
-      const markerId = `mt-${shape.x.toFixed(0)}-${shape.y.toFixed(0)}`;
-      parts.push(renderArrowMarkerDef(
-        markerId,
-        shape.tailEndType,
-        shape.tailEndWidth,
-        shape.tailEndLength,
-        strokeWidth,
-        strokeColor,
-        false,
-      ));
-      markerAttr += ` marker-end="url(#${markerId})"`;
-    }
-    return markerAttr;
-  };
-
-  // Render shape geometry based on preset type
-  const geo = shape.presetGeometry ?? "rect";
-  if (geo.startsWith("text")) {
-    // WordArt/text-effect presets do not render a normal enclosing shape path.
-  } else if (geo === "ellipse" || geo === "circle") {
-    const cx = shape.x + shape.width / 2;
-    const cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2;
-    const ry = shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "roundRect") {
-    const r = Math.min(shape.width, shape.height) * 0.1;
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "triangle" || geo === "isoscelesTriangle") {
-    const x1 = shape.x + shape.width / 2;
-    const y1 = shape.y;
-    const x2 = shape.x;
-    const y2 = shape.y + shape.height;
-    const x3 = shape.x + shape.width;
-    const y3 = shape.y + shape.height;
-    parts.push(`<polygon points="${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x3.toFixed(2)},${y3.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "line" || geo === "straightConnector1") {
-    // Line shape: render as SVG <line>
-    // Arrow head markers (WPS sr() function, pc chunk line 40364)
-    const markerAttr = buildConnectorMarkerAttr();
-    parts.push(`<line x1="${shape.x.toFixed(2)}" y1="${shape.y.toFixed(2)}" x2="${(shape.x + shape.width).toFixed(2)}" y2="${(shape.y + shape.height).toFixed(2)}"${strokeAttr || ` stroke="#000000" stroke-width="0.67"`}${markerAttr}/>`);
-  } else if (geo === "rightArrow" || geo === "leftArrow") {
-    const w = shape.width, h = shape.height;
-    const headW = Math.min(w * 0.4, h);
-    const bodyH = h * 0.4;
-    const bodyY1 = shape.y + (h - bodyH) / 2;
-    const bodyY2 = shape.y + (h + bodyH) / 2;
-    const isRight = geo === "rightArrow";
-    let points: string;
-    if (isRight) {
-      const arrowX = shape.x + w - headW;
-      points = `${shape.x.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${shape.x.toFixed(2)},${bodyY2.toFixed(2)}`;
-    } else {
-      const arrowX = shape.x + headW;
-      points = `${(shape.x+w).toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${bodyY1.toFixed(2)} ${arrowX.toFixed(2)},${shape.y.toFixed(2)} ${shape.x.toFixed(2)},${(shape.y+h/2).toFixed(2)} ${arrowX.toFixed(2)},${(shape.y+h).toFixed(2)} ${arrowX.toFixed(2)},${bodyY2.toFixed(2)} ${(shape.x+w).toFixed(2)},${bodyY2.toFixed(2)}`;
-    }
-    parts.push(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "upArrow" || geo === "downArrow") {
-    const w = shape.width, h = shape.height;
-    const headH = Math.min(h * 0.4, w);
-    const bodyW = w * 0.4;
-    const bodyX1 = shape.x + (w - bodyW) / 2;
-    const bodyX2 = shape.x + (w + bodyW) / 2;
-    const isUp = geo === "upArrow";
-    let points: string;
-    if (isUp) {
-      const arrowY = shape.y + headH;
-      points = `${(shape.x+w/2).toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${bodyX2.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${(shape.y+h).toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)}`;
-    } else {
-      const arrowY = shape.y + h - headH;
-      points = `${bodyX1.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${shape.y.toFixed(2)} ${bodyX2.toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w).toFixed(2)},${arrowY.toFixed(2)} ${(shape.x+w/2).toFixed(2)},${(shape.y+h).toFixed(2)} ${shape.x.toFixed(2)},${arrowY.toFixed(2)} ${bodyX1.toFixed(2)},${arrowY.toFixed(2)}`;
-    }
-    parts.push(`<polygon points="${points}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "diamond") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x+shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y+shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "pentagon") {
-    const cx = shape.x + shape.width / 2;
-    const pts = [
-      `${cx.toFixed(2)},${shape.y.toFixed(2)}`,
-      `${(shape.x+shape.width).toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
-      `${(shape.x+shape.width*0.81).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
-      `${(shape.x+shape.width*0.19).toFixed(2)},${(shape.y+shape.height).toFixed(2)}`,
-      `${shape.x.toFixed(2)},${(shape.y+shape.height*0.38).toFixed(2)}`,
-    ].join(" ");
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "hexagon") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const inset = w * 0.25;
-    const pts = `${(x+inset).toFixed(2)},${y.toFixed(2)} ${(x+w-inset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h/2).toFixed(2)} ${(x+w-inset).toFixed(2)},${(y+h).toFixed(2)} ${(x+inset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h/2).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "parallelogram") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const offset = w * 0.25;
-    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "trapezoid") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const offset = w * 0.2;
-    const pts = `${(x+offset).toFixed(2)},${y.toFixed(2)} ${(x+w-offset).toFixed(2)},${y.toFixed(2)} ${(x+w).toFixed(2)},${(y+h).toFixed(2)} ${x.toFixed(2)},${(y+h).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "star5" || geo === "star4") {
-    // Simplified star shapes
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const outerR = Math.min(shape.width, shape.height) / 2;
-    const innerR = outerR * 0.4;
-    const points = geo === "star4" ? 8 : 10;
-    const angleOffset = -Math.PI / 2;
-    const starPts: string[] = [];
-    for (let i = 0; i < points; i++) {
-      const r = i % 2 === 0 ? outerR : innerR;
-      const a = angleOffset + (2 * Math.PI * i) / points;
-      starPts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
-    }
-    parts.push(`<polygon points="${starPts.join(" ")}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "plus" || geo === "cross") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const t = Math.min(w, h) * 0.3; // arm thickness
-    const pts = [
-      `${(x+(w-t)/2).toFixed(2)},${y.toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${y.toFixed(2)}`,
-      `${(x+(w+t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+w).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
-      `${(x+w).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${(x+(w+t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
-      `${(x+(w+t)/2).toFixed(2)},${(y+h).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+h).toFixed(2)}`,
-      `${(x+(w-t)/2).toFixed(2)},${(y+(h+t)/2).toFixed(2)}`, `${x.toFixed(2)},${(y+(h+t)/2).toFixed(2)}`,
-      `${x.toFixed(2)},${(y+(h-t)/2).toFixed(2)}`, `${(x+(w-t)/2).toFixed(2)},${(y+(h-t)/2).toFixed(2)}`,
-    ].join(" ");
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "bentConnector2" || geo === "bentConnector3") {
-    const x1 = shape.x, y1 = shape.y;
-    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
-    const midX = shape.x + shape.width / 2;
-    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
-    parts.push(
-      `<polyline points="${x1.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y1.toFixed(2)} ${midX.toFixed(2)},${y2.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
-    );
-  } else if (geo === "curvedConnector3") {
-    const x1 = shape.x, y1 = shape.y;
-    const x2 = shape.x + shape.width, y2 = shape.y + shape.height;
-    const midX = shape.x + shape.width / 2;
-    const quarterX = shape.x + shape.width * 0.25;
-    const threeQuarterX = shape.x + shape.width * 0.75;
-    const quarterY = shape.y + shape.height * 0.25;
-    const midY = shape.y + shape.height / 2;
-    const threeQuarterY = shape.y + shape.height * 0.75;
-    const s = strokeAttr || ` stroke="#000000" stroke-width="0.67"`;
-    parts.push(
-      `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} C ${quarterX.toFixed(2)} ${y1.toFixed(2)}, ${midX.toFixed(2)} ${quarterY.toFixed(2)}, ${midX.toFixed(2)} ${midY.toFixed(2)} C ${midX.toFixed(2)} ${threeQuarterY.toFixed(2)}, ${threeQuarterX.toFixed(2)} ${y2.toFixed(2)}, ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none"${s}${buildConnectorMarkerAttr()}/>`
-    );
-  } else if (geo === "heart") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const cx = x + w / 2;
-    parts.push(`<path d="M ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} ` +
-      `C ${(x + w * 0.15).toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${y.toFixed(2)}, ${x.toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
-      `C ${x.toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${cx.toFixed(2)} ${(y + h).toFixed(2)} ` +
-      `C ${cx.toFixed(2)} ${(y + h * 0.8).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.55).toFixed(2)}, ${(x + w).toFixed(2)} ${(y + h * 0.35).toFixed(2)} ` +
-      `C ${(x + w).toFixed(2)} ${y.toFixed(2)}, ${(x + w * 0.85).toFixed(2)} ${y.toFixed(2)}, ${cx.toFixed(2)} ${(y + h * 0.25).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "chevron") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const notch = Math.min(w * 0.25, h);
-    const pts = `${x.toFixed(2)},${y.toFixed(2)} ${(x + w - notch).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - notch).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + notch).toFixed(2)},${(y + h / 2).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "octagon") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const d = Math.min(w, h) * 0.29;
-    const pts = `${(x + d).toFixed(2)},${y.toFixed(2)} ${(x + w - d).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + d).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - d).toFixed(2)} ${(x + w - d).toFixed(2)},${(y + h).toFixed(2)} ${(x + d).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - d).toFixed(2)} ${x.toFixed(2)},${(y + d).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartProcess") {
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartDecision") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const pts = `${cx.toFixed(2)},${shape.y.toFixed(2)} ${(shape.x + shape.width).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(shape.y + shape.height).toFixed(2)} ${shape.x.toFixed(2)},${cy.toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartTerminator") {
-    const rx = Math.min(shape.width * 0.2, shape.height / 2);
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartDelay") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    parts.push(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w * 0.6).toFixed(2)} ${y.toFixed(2)} ` +
-      `A ${(w * 0.4).toFixed(2)} ${(h / 2).toFixed(2)} 0 0 1 ${(x + w * 0.6).toFixed(2)} ${(y + h).toFixed(2)} ` +
-      `L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartAlternateProcess") {
-    const r = Math.min(shape.width, shape.height) * 0.15;
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "flowChartConnector") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "leftRightArrow") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const headW = Math.min(w * 0.25, h);
-    const bodyH = h * 0.4;
-    const by1 = y + (h - bodyH) / 2, by2 = y + (h + bodyH) / 2;
-    const pts = `${x.toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + headW).toFixed(2)},${y.toFixed(2)} ${(x + headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${by1.toFixed(2)} ${(x + w - headW).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)} ${(x + w - headW).toFixed(2)},${(y + h).toFixed(2)} ${(x + w - headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${by2.toFixed(2)} ${(x + headW).toFixed(2)},${(y + h).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "upDownArrow") {
-    const w = shape.width, h = shape.height, x = shape.x, y = shape.y;
-    const headH = Math.min(h * 0.25, w);
-    const bodyW = w * 0.4;
-    const bx1 = x + (w - bodyW) / 2, bx2 = x + (w + bodyW) / 2;
-    const pts = `${(x + w / 2).toFixed(2)},${y.toFixed(2)} ${(x + w).toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + headH).toFixed(2)} ${bx2.toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w).toFixed(2)},${(y + h - headH).toFixed(2)} ${(x + w / 2).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + h - headH).toFixed(2)} ${bx1.toFixed(2)},${(y + headH).toFixed(2)} ${x.toFixed(2)},${(y + headH).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "wedgeRoundRectCallout" || geo === "callout1" || geo === "callout2" || geo === "callout3") {
-    const r = Math.min(shape.width, shape.height) * 0.08;
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "wedgeEllipseCallout" || geo === "cloudCallout") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${(shape.width / 2).toFixed(2)}" ry="${(shape.height / 2).toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "smileyFace") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-    // Eyes and smile
-    const eyeR = Math.min(rx, ry) * 0.08;
-    parts.push(`<circle cx="${(cx - rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
-    parts.push(`<circle cx="${(cx + rx * 0.35).toFixed(2)}" cy="${(cy - ry * 0.2).toFixed(2)}" r="${eyeR.toFixed(2)}" fill="${shape.strokeColor ?? "#000000"}"/>`);
-    parts.push(`<path d="M ${(cx - rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)} Q ${cx.toFixed(2)} ${(cy + ry * 0.65).toFixed(2)} ${(cx + rx * 0.45).toFixed(2)} ${(cy + ry * 0.2).toFixed(2)}" fill="none" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
-  } else if (geo === "lightningBolt") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const pts = `${(x + w * 0.37).toFixed(2)},${y.toFixed(2)} ${(x + w * 0.63).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.52).toFixed(2)},${(y + h * 0.36).toFixed(2)} ${(x + w * 0.73).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.58).toFixed(2)},${(y + h * 0.62).toFixed(2)} ${(x + w * 0.82).toFixed(2)},${(y + h).toFixed(2)} ${(x + w * 0.26).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.41).toFixed(2)},${(y + h * 0.57).toFixed(2)} ${(x + w * 0.18).toFixed(2)},${(y + h * 0.34).toFixed(2)} ${(x + w * 0.33).toFixed(2)},${(y + h * 0.34).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "ribbon" || geo === "ribbon2") {
-    // Simplified ribbon: just a rounded rect
-    const r = Math.min(shape.width, shape.height) * 0.05;
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "cloud") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "rightTriangle" || geo === "rtTriangle") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const pts = `${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h).toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "homePlate") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const inset = w * 0.75;
-    const pts = `${(x + inset).toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${y.toFixed(2)} ${x.toFixed(2)},${(y + h).toFixed(2)} ${(x + inset).toFixed(2)},${(y + h).toFixed(2)} ${(x + w).toFixed(2)},${(y + h / 2).toFixed(2)}`;
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "bevel") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const inset = Math.min(w, h) * 0.125;
-    const pts = [
-      `${(x + inset).toFixed(2)},${y.toFixed(2)}`,
-      `${(x + w - inset).toFixed(2)},${y.toFixed(2)}`,
-      `${(x + w).toFixed(2)},${(y + inset).toFixed(2)}`,
-      `${(x + w).toFixed(2)},${(y + h - inset).toFixed(2)}`,
-      `${(x + w - inset).toFixed(2)},${(y + h).toFixed(2)}`,
-      `${(x + inset).toFixed(2)},${(y + h).toFixed(2)}`,
-      `${x.toFixed(2)},${(y + h - inset).toFixed(2)}`,
-      `${x.toFixed(2)},${(y + inset).toFixed(2)}`,
-    ].join(" ");
-    parts.push(`<polygon points="${pts}" fill="${fillAttr}"${strokeAttr}/>`);
-  } else if (geo === "can") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const rim = h * 0.125;
-    const top = y + rim;
-    const bottom = y + h - rim;
-    parts.push(
-      `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
-      `Q ${(x + w / 2).toFixed(2)} ${y.toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)} ` +
-      `L ${(x + w).toFixed(2)} ${bottom.toFixed(2)} ` +
-      `Q ${(x + w / 2).toFixed(2)} ${(y + h).toFixed(2)} ${x.toFixed(2)} ${bottom.toFixed(2)} Z" ` +
-      `fill="${fillAttr}"${strokeAttr}/>`
-    );
-    if (shape.strokeColor) {
-      parts.push(
-        `<path d="M ${x.toFixed(2)} ${top.toFixed(2)} ` +
-        `Q ${(x + w / 2).toFixed(2)} ${(y + rim * 0.25).toFixed(2)} ${(x + w).toFixed(2)} ${top.toFixed(2)}" ` +
-        `fill="none"${strokeAttr || ` stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"`}/>`
-      );
-    }
-  } else if (geo === "noSmoking") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    parts.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-    // Diagonal line
-    const sc = shape.strokeColor ?? "#000000";
-    const thick = Math.min(rx, ry) * 0.15;
-    const dx = rx * 0.707, dy = ry * 0.707;
-    parts.push(`<line x1="${(cx - dx).toFixed(2)}" y1="${(cy - dy).toFixed(2)}" x2="${(cx + dx).toFixed(2)}" y2="${(cy + dy).toFixed(2)}" stroke="${sc}" stroke-width="${thick.toFixed(2)}"/>`);
-  } else if (geo === "donut") {
-    const cx = shape.x + shape.width / 2, cy = shape.y + shape.height / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    const irx = rx * 0.5, iry = ry * 0.5;
-    parts.push(`<path d="M ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx - rx).toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(cx + rx).toFixed(2)} ${cy.toFixed(2)} Z M ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx - irx).toFixed(2)} ${cy.toFixed(2)} A ${irx.toFixed(2)} ${iry.toFixed(2)} 0 1 1 ${(cx + irx).toFixed(2)} ${cy.toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
-  } else if (geo === "blockArc" || geo === "arc") {
-    const cx = shape.x + shape.width / 2;
-    const rx = shape.width / 2, ry = shape.height / 2;
-    parts.push(`<path d="M ${cx.toFixed(2)} ${shape.y.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 1 ${cx.toFixed(2)} ${(shape.y + shape.height).toFixed(2)}" fill="${geo === "arc" ? "none" : fillAttr}" stroke="${shape.strokeColor ?? "#000000"}" stroke-width="${(shape.strokeWidth ?? 0.67).toFixed(2)}"/>`);
-  } else if (geo === "frame") {
-    const x = shape.x, y = shape.y, w = shape.width, h = shape.height;
-    const t = Math.min(w, h) * 0.12;
-    parts.push(`<path d="M ${x.toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${y.toFixed(2)} L ${(x + w).toFixed(2)} ${(y + h).toFixed(2)} L ${x.toFixed(2)} ${(y + h).toFixed(2)} Z M ${(x + t).toFixed(2)} ${(y + t).toFixed(2)} L ${(x + t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + h - t).toFixed(2)} L ${(x + w - t).toFixed(2)} ${(y + t).toFixed(2)} Z" fill="${fillAttr}" fill-rule="evenodd"${strokeAttr}/>`);
-  } else {
-    // Default: rectangle
-    parts.push(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
-  }
-
-  // Render textbox body text lines (WPS Ei class, doc_canvas_manager lines 7718-7805)
-  // Clip text to the inner textbox rect (shape bounds minus body padding).
-  if (shape.textLines && shape.textLines.length > 0) {
-    const textRect = shape.textBoxRect ?? {
-      x: shape.x,
-      y: shape.y,
-      width: shape.width,
-      height: shape.height,
-    };
-    const clipId = `textbox-clip-${shapeIndex}`;
-    parts.push(
-      `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
-      `<rect x="${textRect.x.toFixed(2)}" y="${textRect.y.toFixed(2)}" width="${textRect.width.toFixed(2)}" height="${textRect.height.toFixed(2)}"/>` +
-      `</clipPath></defs>`,
-    );
-    parts.push(`<g clip-path="url(#${clipId})">`);
-    for (const line of shape.textLines) {
-      renderLineToString(parts, line);
-    }
+    parts.push(`>`);
+    renderFloatingShapeContentToString(parts, shape, shapeIndex, "refl");
     parts.push(`</g>`);
+    if (hasTransform) parts.push(`</g>`);
   }
 
-  if (shadowFilterId) parts.push(`</g>`);
+  if (hasTransform) parts.push(`<g transform="${transform}">`);
+  if (hasEffectFilter) parts.push(`<g filter="url(#${effectFilterId})">`);
+  renderFloatingShapeContentToString(parts, shape, shapeIndex, "");
+  if (hasEffectFilter) parts.push(`</g>`);
   if (hasTransform) parts.push(`</g>`);
 }
 

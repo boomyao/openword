@@ -294,6 +294,26 @@ export interface ShapeShadowIR {
   alpha?: number;        // opacity 0-1 (from a:alpha or color alpha)
 }
 
+export interface ShapeGlowIR {
+  radiusEmu?: number;
+  color?: string;
+  alpha?: number;
+}
+
+export interface ShapeSoftEdgeIR {
+  radiusEmu?: number;
+}
+
+export interface ShapeReflectionIR {
+  blurRadEmu?: number;
+  distEmu?: number;
+  startAlpha?: number;
+  endAlpha?: number;
+  endPos?: number;
+  dir?: number;
+  scaleY?: number;
+}
+
 export interface DrawingWrapPointIR {
   x: number;
   y: number;
@@ -362,6 +382,12 @@ export interface DrawingIR {
   groupChildOffset?: { x: number; y: number; cx: number; cy: number };
   /** Shape shadow effect (from a:effectLst > a:outerShdw). */
   shapeShadow?: ShapeShadowIR;
+  /** Shape glow effect (from a:effectLst > a:glow). */
+  shapeGlow?: ShapeGlowIR;
+  /** Shape soft-edge effect (from a:effectLst > a:softEdge). */
+  shapeSoftEdge?: ShapeSoftEdgeIR;
+  /** Shape reflection effect (from a:effectLst > a:reflection). */
+  shapeReflection?: ShapeReflectionIR;
   /** Font color from shape style fontRef (a:style > a:fontRef color). */
   fontRefColor?: string;
 }

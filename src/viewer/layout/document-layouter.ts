@@ -67,6 +67,22 @@ const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
 const SPECIAL_NOTE_IDS = new Set(["-1", "0"]);
 const TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER = 1024;
 const LAYOUT_EPSILON = 1e-6;
+const EMU_TO_PX = 96 / 914400;
+
+function emuToPx(value: number): number {
+  return value * EMU_TO_PX;
+}
+
+function splitCssColorAlpha(color: string | undefined): { color?: string; alpha?: number } {
+  if (!color) return {};
+  if (/^#[0-9a-fA-F]{8}$/.test(color)) {
+    return {
+      color: color.slice(0, 7),
+      alpha: parseInt(color.slice(7), 16) / 255,
+    };
+  }
+  return { color };
+}
 
 /** Section geometry in CSS px (converted from twips). */
 interface GeoPx {
@@ -3287,14 +3303,35 @@ export class DocumentLayouter {
         // Image shadow effect (a:outerShdw)
         if (shape.shadow) {
           const sh = shape.shadow;
-          const emuToPx = (v: number) => v / 914400 * 96;
           const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
           const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
           floatImg.shadowDx = dist * Math.cos(dirRad);
           floatImg.shadowDy = dist * Math.sin(dirRad);
           floatImg.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
-          floatImg.shadowColor = sh.color ?? "#000000";
-          floatImg.shadowAlpha = sh.alpha ?? 0.5;
+          const parsedShadowColor = splitCssColorAlpha(sh.color);
+          floatImg.shadowColor = parsedShadowColor.color ?? "#000000";
+          floatImg.shadowAlpha = sh.alpha ?? parsedShadowColor.alpha ?? 0.5;
+        }
+        if (shape.glow) {
+          const glow = shape.glow;
+          const parsedGlowColor = splitCssColorAlpha(glow.color);
+          floatImg.glowColor = parsedGlowColor.color ?? "#000000";
+          floatImg.glowAlpha = glow.alpha ?? parsedGlowColor.alpha ?? 0.4;
+          floatImg.glowBlurPx = glow.radiusEmu ? emuToPx(glow.radiusEmu) * 0.5 : 0;
+        }
+        if (shape.softEdge?.radiusEmu) {
+          floatImg.softEdgeBlurPx = emuToPx(shape.softEdge.radiusEmu) * 0.35;
+        }
+        if (shape.reflection) {
+          const reflection = shape.reflection;
+          floatImg.reflection = {
+            distancePx: reflection.distEmu ? emuToPx(reflection.distEmu) : 0,
+            blurPx: reflection.blurRadEmu ? emuToPx(reflection.blurRadEmu) * 0.5 : 0,
+            startAlpha: reflection.startAlpha ?? 0.5,
+            endAlpha: reflection.endAlpha ?? 0,
+            endPos: reflection.endPos ?? 0.5,
+            scaleY: reflection.scaleY ?? -1,
+          };
         }
         if (!page.floatingImages) page.floatingImages = [];
         page.floatingImages.push(floatImg);
@@ -3370,15 +3407,36 @@ export class DocumentLayouter {
         // Shape shadow effect (a:outerShdw)
         if (shape.shadow) {
           const sh = shape.shadow;
-          const emuToPx = (v: number) => v / 914400 * 96;
           const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
           const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
           floatShape.shadowDx = dist * Math.cos(dirRad);
           floatShape.shadowDy = dist * Math.sin(dirRad);
           // WPS: blurRadius = Emu2Ti(blurRad) * ltd * 0.5; for SVG feGaussianBlur stdDeviation ≈ blur/2
           floatShape.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
-          floatShape.shadowColor = sh.color ?? "#000000";
-          floatShape.shadowAlpha = sh.alpha ?? 0.5;
+          const parsedShadowColor = splitCssColorAlpha(sh.color);
+          floatShape.shadowColor = parsedShadowColor.color ?? "#000000";
+          floatShape.shadowAlpha = sh.alpha ?? parsedShadowColor.alpha ?? 0.5;
+        }
+        if (shape.glow) {
+          const glow = shape.glow;
+          const parsedGlowColor = splitCssColorAlpha(glow.color);
+          floatShape.glowColor = parsedGlowColor.color ?? "#000000";
+          floatShape.glowAlpha = glow.alpha ?? parsedGlowColor.alpha ?? 0.4;
+          floatShape.glowBlurPx = glow.radiusEmu ? emuToPx(glow.radiusEmu) * 0.5 : 0;
+        }
+        if (shape.softEdge?.radiusEmu) {
+          floatShape.softEdgeBlurPx = emuToPx(shape.softEdge.radiusEmu) * 0.35;
+        }
+        if (shape.reflection) {
+          const reflection = shape.reflection;
+          floatShape.reflection = {
+            distancePx: reflection.distEmu ? emuToPx(reflection.distEmu) : 0,
+            blurPx: reflection.blurRadEmu ? emuToPx(reflection.blurRadEmu) * 0.5 : 0,
+            startAlpha: reflection.startAlpha ?? 0.5,
+            endAlpha: reflection.endAlpha ?? 0,
+            endPos: reflection.endPos ?? 0.5,
+            scaleY: reflection.scaleY ?? -1,
+          };
         }
 
         // Layout textbox body text if this shape has a textbox

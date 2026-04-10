@@ -1132,6 +1132,88 @@ function readShapeShadowFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string,
   };
 }
 
+function splitHexColorAlpha(color: string | undefined): { color?: string; alpha?: number } {
+  if (!color) return {};
+  if (/^#[0-9a-fA-F]{8}$/.test(color)) {
+    return {
+      color: color.slice(0, 7),
+      alpha: parseInt(color.slice(7), 16) / 255,
+    };
+  }
+  return { color };
+}
+
+function readShapeGlowFromSpPr(spPrNode: XmlNode, colorScheme?: Record<string, string>): import("../ir/document").ShapeGlowIR | undefined {
+  const effectLst = findDescendants(spPrNode, "effectLst")[0];
+  if (!effectLst) return undefined;
+  const glow = findDescendants(effectLst, "glow")[0];
+  if (!glow) return undefined;
+  const radiusEmu = readIntegerAttribute(glow, "rad");
+  const parsed = splitHexColorAlpha(readDrawingColor(glow, colorScheme));
+  if (radiusEmu === undefined && !parsed.color) return undefined;
+  return {
+    radiusEmu,
+    color: parsed.color ?? "#000000",
+    alpha: parsed.alpha ?? 0.4,
+  };
+}
+
+function readShapeSoftEdgeFromSpPr(spPrNode: XmlNode): import("../ir/document").ShapeSoftEdgeIR | undefined {
+  const effectLst = findDescendants(spPrNode, "effectLst")[0];
+  if (!effectLst) return undefined;
+  const softEdge = findDescendants(effectLst, "softEdge")[0];
+  if (!softEdge) return undefined;
+  const radiusEmu = readIntegerAttribute(softEdge, "rad");
+  if (radiusEmu === undefined) return undefined;
+  return { radiusEmu };
+}
+
+function readShapeReflectionFromSpPr(spPrNode: XmlNode): import("../ir/document").ShapeReflectionIR | undefined {
+  const effectLst = findDescendants(spPrNode, "effectLst")[0];
+  if (!effectLst) return undefined;
+  const reflection = findDescendants(effectLst, "reflection")[0];
+  if (!reflection) return undefined;
+
+  const blurRadEmu = readIntegerAttribute(reflection, "blurRad");
+  const distEmu = readIntegerAttribute(reflection, "dist");
+  const startAlpha = readIntegerAttribute(reflection, "stA");
+  const endAlpha = readIntegerAttribute(reflection, "endA");
+  const endPos = readIntegerAttribute(reflection, "endPos");
+  const dir = readIntegerAttribute(reflection, "dir");
+  const scaleY = readIntegerAttribute(reflection, "sy");
+
+  if (
+    blurRadEmu === undefined
+    && distEmu === undefined
+    && startAlpha === undefined
+    && endAlpha === undefined
+    && endPos === undefined
+  ) {
+    return undefined;
+  }
+
+  return {
+    blurRadEmu,
+    distEmu,
+    startAlpha: startAlpha !== undefined ? startAlpha / 100000 : undefined,
+    endAlpha: endAlpha !== undefined ? endAlpha / 100000 : undefined,
+    endPos: endPos !== undefined ? endPos / 100000 : undefined,
+    dir,
+    scaleY: scaleY !== undefined ? scaleY / 100000 : undefined,
+  };
+}
+
+function applyDrawingEffectsFromSpPr(
+  spPrNode: XmlNode,
+  target: DrawingIR,
+  colorScheme?: Record<string, string>,
+): void {
+  target.shapeShadow = readShapeShadowFromSpPr(spPrNode, colorScheme);
+  target.shapeGlow = readShapeGlowFromSpPr(spPrNode, colorScheme);
+  target.shapeSoftEdge = readShapeSoftEdgeFromSpPr(spPrNode);
+  target.shapeReflection = readShapeReflectionFromSpPr(spPrNode);
+}
+
 /** Parse a wsp (WordprocessingShape) into DrawingIR shape properties. */
 function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: PartReaderContext): void {
   const txbxNode = findDescendants(wspNode, "txbx")[0];
@@ -1210,7 +1292,7 @@ function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: Pa
     }
     target.shapeFill = readShapeFillFromSpPr(spPrNode, context.colorScheme);
     target.shapeOutline = readShapeOutlineFromSpPr(spPrNode, context.colorScheme);
-    target.shapeShadow = readShapeShadowFromSpPr(spPrNode, context.colorScheme);
+    applyDrawingEffectsFromSpPr(spPrNode, target, context.colorScheme);
   }
   // Parse shape style fontRef color (a:style > a:fontRef > color child)
   // WPS: shapeData.private.style.fontColor → used as outFontColor for auto-color in textboxes
@@ -1290,6 +1372,12 @@ function readGroupShape(wgpNode: XmlNode, target: DrawingIR, context: PartReader
           if (flipH === "1" || flipH === "true") childDraw.flipH = true;
           if (flipV === "1" || flipV === "true") childDraw.flipV = true;
         }
+        const prstGeomNode = findDescendants(spPrNode, "prstGeom")[0];
+        if (prstGeomNode) {
+          const prst = readStringAttribute(prstGeomNode, "prst");
+          if (prst) childDraw.presetGeometry = prst;
+        }
+        applyDrawingEffectsFromSpPr(spPrNode, childDraw, context.colorScheme);
       }
       children.push(childDraw);
     } else if (name === "wgp") {
@@ -1434,6 +1522,15 @@ function readRun(node: XmlNode, context: PartReaderContext): RunIR {
             const cropRect = readSrcRect(findDescendants(picNode, "srcRect")[0]);
             if (cropRect) {
               drawingIR.cropRect = cropRect;
+            }
+            const spPrNode = findDescendants(picNode, "spPr")[0];
+            if (spPrNode) {
+              const prstGeomNode = findDescendants(spPrNode, "prstGeom")[0];
+              if (prstGeomNode) {
+                const prst = readStringAttribute(prstGeomNode, "prst");
+                if (prst) drawingIR.presetGeometry = prst;
+              }
+              applyDrawingEffectsFromSpPr(spPrNode, drawingIR, context.colorScheme);
             }
           }
         }

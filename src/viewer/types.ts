@@ -290,6 +290,18 @@ export interface LayoutFloatingImage {
   shadowColor?: string;
   /** Shadow opacity (0-1). */
   shadowAlpha?: number;
+  glowColor?: string;
+  glowAlpha?: number;
+  glowBlurPx?: number;
+  softEdgeBlurPx?: number;
+  reflection?: {
+    distancePx?: number;
+    blurPx?: number;
+    startAlpha?: number;
+    endAlpha?: number;
+    endPos?: number;
+    scaleY?: number;
+  };
   /** VML image washout/lightness adjustments (0-1 fractions). */
   imageGain?: number;
   imageBlacklevel?: number;
@@ -349,6 +361,18 @@ export interface LayoutFloatingShape {
   shadowColor?: string;
   /** Shadow opacity (0-1). */
   shadowAlpha?: number;
+  glowColor?: string;
+  glowAlpha?: number;
+  glowBlurPx?: number;
+  softEdgeBlurPx?: number;
+  reflection?: {
+    distancePx?: number;
+    blurPx?: number;
+    startAlpha?: number;
+    endAlpha?: number;
+    endPos?: number;
+    scaleY?: number;
+  };
 }
 
 export interface LayoutPage {

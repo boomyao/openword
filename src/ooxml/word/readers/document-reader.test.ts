@@ -376,6 +376,158 @@ test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", 
   });
 });
 
+test("readDocumentPart preserves DrawingML effects on WordprocessingShape anchors", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:drawing>
+              <wp:anchor>
+                <wp:extent cx="914400" cy="457200"/>
+                <wp:docPr id="3" name="Effect Shape"/>
+                <a:graphic>
+                  <a:graphicData>
+                    <wps:wsp>
+                      <wps:spPr>
+                        <a:prstGeom prst="roundRect"/>
+                        <a:effectLst>
+                          <a:outerShdw blurRad="12700" dist="3810" dir="5400000">
+                            <a:srgbClr val="445566">
+                              <a:alpha val="30000"/>
+                            </a:srgbClr>
+                          </a:outerShdw>
+                          <a:glow rad="9525">
+                            <a:srgbClr val="112233">
+                              <a:alpha val="40000"/>
+                            </a:srgbClr>
+                          </a:glow>
+                          <a:softEdge rad="6350"/>
+                          <a:reflection blurRad="3175" dist="2540" stA="50000" endA="10000" endPos="60000" sy="80000"/>
+                        </a:effectLst>
+                      </wps:spPr>
+                    </wps:wsp>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:anchor>
+            </w:drawing>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing?.presetGeometry).toBe("roundRect");
+  expect(drawing?.shapeShadow).toMatchObject({
+    blurRadEmu: 12700,
+    distEmu: 3810,
+    dir: 5400000,
+    color: "#4455664d",
+    alpha: 0.3,
+  });
+  expect(drawing?.shapeGlow).toMatchObject({
+    radiusEmu: 9525,
+    color: "#112233",
+  });
+  expect(drawing?.shapeGlow?.alpha).toBeCloseTo(0.4, 4);
+  expect(drawing?.shapeSoftEdge).toMatchObject({
+    radiusEmu: 6350,
+  });
+  expect(drawing?.shapeReflection).toMatchObject({
+    blurRadEmu: 3175,
+    distEmu: 2540,
+    startAlpha: 0.5,
+    endAlpha: 0.1,
+    endPos: 0.6,
+    scaleY: 0.8,
+  });
+});
+
+test("readDocumentPart preserves DrawingML effects on picture runs", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:drawing>
+              <wp:inline>
+                <wp:extent cx="914400" cy="457200"/>
+                <wp:docPr id="4" name="Effect Picture"/>
+                <a:graphic>
+                  <a:graphicData>
+                    <pic:pic>
+                      <pic:blipFill>
+                        <a:blip r:embed="rId8"/>
+                      </pic:blipFill>
+                      <pic:spPr>
+                        <a:prstGeom prst="ellipse"/>
+                        <a:effectLst>
+                          <a:glow rad="12700">
+                            <a:srgbClr val="AA3300">
+                              <a:alpha val="25000"/>
+                            </a:srgbClr>
+                          </a:glow>
+                          <a:softEdge rad="5080"/>
+                          <a:reflection blurRad="2540" dist="1270" stA="35000" endA="0" endPos="55000"/>
+                        </a:effectLst>
+                      </pic:spPr>
+                    </pic:pic>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:inline>
+            </w:drawing>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing?.relationshipId).toBe("rId8");
+  expect(drawing?.presetGeometry).toBe("ellipse");
+  expect(drawing?.shapeGlow).toMatchObject({
+    radiusEmu: 12700,
+    color: "#aa3300",
+  });
+  expect(drawing?.shapeGlow?.alpha).toBeCloseTo(0.25098, 5);
+  expect(drawing?.shapeSoftEdge).toMatchObject({
+    radiusEmu: 5080,
+  });
+  expect(drawing?.shapeReflection).toMatchObject({
+    blurRadEmu: 2540,
+    distEmu: 1270,
+    startAlpha: 0.35,
+    endAlpha: 0,
+    endPos: 0.55,
+  });
+});
+
 test("readDocumentPart preserves paragraph shading fill, foreground color, and texture", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
