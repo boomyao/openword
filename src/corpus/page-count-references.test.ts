@@ -201,7 +201,7 @@ test("getCorpusPageCountReference resolves the checked-in WPS page counts for ph
 
   expect(phase29).toBe(WPS_REFERENCE_PAGE_COUNTS.phase29);
   expect(phase29).toHaveProperty("corpus-libreoffice-300", 4);
-  expect(phase29).toHaveProperty("corpus-libreoffice-302", 33);
+  expect(phase29).toHaveProperty("corpus-libreoffice-302", 38);
   expect(Object.keys(phase29 ?? {})).toHaveLength(15);
 
   expect(phase30).toBe(WPS_REFERENCE_PAGE_COUNTS.phase30);

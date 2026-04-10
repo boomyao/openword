@@ -109,6 +109,8 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["spacing.after"]) papx.paraMarginAfter = parseInt(raw["spacing.after"], 10);
   if (raw["spacing.beforeAutospacing"]) papx.paraMarginBeforeAuto = raw["spacing.beforeAutospacing"] === "1";
   if (raw["spacing.afterAutospacing"]) papx.paraMarginAfterAuto = raw["spacing.afterAutospacing"] === "1";
+  if (raw["spacing.beforeLines"]) papx.paraLineUnitMarginBefore = parseInt(raw["spacing.beforeLines"], 10);
+  if (raw["spacing.afterLines"]) papx.paraLineUnitMarginAfter = parseInt(raw["spacing.afterLines"], 10);
   if (raw["spacing.line"]) {
     const value = parseInt(raw["spacing.line"], 10);
     const rule = raw["spacing.lineRule"] ?? "auto";
@@ -124,6 +126,25 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["ind.leftChars"]) papx.leftIndentChars = parseInt(raw["ind.leftChars"], 10);
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
+
+  // Tab stops (encoded as JSON array by styles reader)
+  if (raw["tabs"] && raw["tabs"].startsWith("[")) {
+    try {
+      const TT: Record<string, number> = { left: 0, center: 1, right: 2, decimal: 3, bar: 4, clear: 5 };
+      const TL: Record<string, number> = { none: 0, dot: 1, hyphen: 2, underscore: 3, heavy: 4, middleDot: 5 };
+      const tabEntries = JSON.parse(raw["tabs"]) as Array<{ pos: string; val: string; leader?: string }>;
+      papx.tabStops = {
+        defTabLen: 420,
+        stops: tabEntries.map((t) => ({
+          pos: parseInt(t.pos, 10),
+          type: TT[t.val] ?? 0,
+          leadType: TL[t.leader ?? "none"] ?? 0,
+        })),
+      };
+    } catch {
+      // Ignore malformed tabs JSON
+    }
+  }
 
   return papx;
 }

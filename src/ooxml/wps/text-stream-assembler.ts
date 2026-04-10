@@ -501,6 +501,25 @@ function convertStylePropertyMapToPapx(raw: Record<string, string> | undefined):
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
 
+  // Tab stops (encoded as JSON array by styles reader)
+  if (raw["tabs"] && raw["tabs"].startsWith("[")) {
+    try {
+      const TT: Record<string, number> = { left: 0, center: 1, right: 2, decimal: 3, bar: 4, clear: 5 };
+      const TL: Record<string, number> = { none: 0, dot: 1, hyphen: 2, underscore: 3, heavy: 4, middleDot: 5 };
+      const tabEntries = JSON.parse(raw["tabs"]) as Array<{ pos: string; val: string; leader?: string }>;
+      papx.tabStops = {
+        defTabLen: 420,
+        stops: tabEntries.map((t) => ({
+          pos: parseInt(t.pos, 10),
+          type: TT[t.val] ?? 0,
+          leadType: TL[t.leader ?? "none"] ?? 0,
+        })),
+      };
+    } catch {
+      // Ignore malformed tabs JSON
+    }
+  }
+
   return Object.keys(papx).length > 0 ? papx : undefined;
 }
 
