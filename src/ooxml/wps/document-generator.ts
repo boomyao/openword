@@ -128,6 +128,14 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["ind.rightChars"]) papx.rightIndentChars = parseInt(raw["ind.rightChars"], 10);
   if (raw["ind.firstLineChars"]) papx.firstLineIndentChars = parseInt(raw["ind.firstLineChars"], 10);
 
+  // Numbering (from numPr child elements)
+  if (raw["numPr.numId"]) {
+    papx.listId = raw["numPr.numId"] === "0" ? -1 : parseInt(raw["numPr.numId"], 10);
+  }
+  if (raw["numPr.ilvl"]) {
+    papx.listLevel = parseInt(raw["numPr.ilvl"], 10);
+  }
+
   // Paragraph borders (encoded as JSON by styles reader)
   if (raw["pBdr"] && raw["pBdr"].startsWith("{")) {
     try {

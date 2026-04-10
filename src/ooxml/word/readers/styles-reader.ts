@@ -39,6 +39,17 @@ function readStructuredPropertyMap(node: ReturnType<typeof findChild>): Record<s
   const entries: Array<[string, string]> = [];
 
   for (const child of childElements(node)) {
+    // Special handling for <w:numPr> — flatten ilvl and numId as keyed entries
+    if (child.localName === "numPr") {
+      for (const numChild of childElements(child)) {
+        const val = numChild.attributes["val"];
+        if (val !== undefined) {
+          entries.push([`numPr.${numChild.localName}`, val]);
+        }
+      }
+      continue;
+    }
+
     // Special handling for <w:pBdr> — encode border sides as JSON
     if (child.localName === "pBdr") {
       const borders: Record<string, Record<string, string>> = {};
