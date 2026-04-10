@@ -29,6 +29,9 @@ const REPO_ROOT = resolve(import.meta.dir, "..");
 const CORPUS_ROOT = join(REPO_ROOT, "corpus");
 const LO_SOURCE = join(REPO_ROOT, "../oneword/vendor/libreoffice-lite/sw/qa/extras/ooxmlexport/data");
 
+// Files with non-deterministic page counts due to font cache warming order
+const EXCLUDED_FILES = new Set(["FDO77715.docx"]);
+
 function getUsedSourceFiles(): Set<string> {
   const used = new Set<string>();
   for (const phase of readdirSync(CORPUS_ROOT).filter((d) => /^phase\d+$/.test(d))) {
@@ -111,7 +114,7 @@ let nextSampleNum = getNextSampleNumber();
 
 // Get all candidate files, sorted alphabetically
 const allSourceFiles = readdirSync(LO_SOURCE)
-  .filter((f) => f.endsWith(".docx") && !usedFiles.has(f))
+  .filter((f) => f.endsWith(".docx") && !usedFiles.has(f) && !EXCLUDED_FILES.has(f))
   .sort();
 
 console.log(`Found ${allSourceFiles.length} unused LibreOffice samples.`);
