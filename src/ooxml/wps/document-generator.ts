@@ -105,6 +105,9 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   if (raw["wordWrap"]) papx.wordWrap = raw["wordWrap"] === "1" || raw["wordWrap"] === "true";
   if (raw["adjustRightInd"]) papx.adjustRightIndent = raw["adjustRightInd"] === "1" || raw["adjustRightInd"] === "true";
   if (raw["bidi"]) papx.bidi = raw["bidi"] === "1" || raw["bidi"] === "true";
+  if (raw["topLinePunct"]) papx.topLinePunct = raw["topLinePunct"] === "1" || raw["topLinePunct"] === "true";
+  if (raw["suppressAutoHyphens"]) papx.supAutoHyphens = raw["suppressAutoHyphens"] === "1" || raw["suppressAutoHyphens"] === "true";
+  if (raw["suppressLineNumbers"]) papx.supLineNum = raw["suppressLineNumbers"] === "1" || raw["suppressLineNumbers"] === "true";
 
   if (raw["spacing.before"]) papx.paraMarginBefore = parseInt(raw["spacing.before"], 10);
   if (raw["spacing.after"]) papx.paraMarginAfter = parseInt(raw["spacing.after"], 10);
@@ -119,6 +122,10 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
   }
 
   if (raw["outlineLvl"]) papx.outLineLevel = parseInt(raw["outlineLvl"], 10);
+  if (raw["textAlignment"]) {
+    const vaMap: Record<string, number> = { top: 0, center: 1, baseline: 2, bottom: 3, auto: 4 };
+    if (vaMap[raw["textAlignment"]] !== undefined) papx.textAlign = vaMap[raw["textAlignment"]];
+  }
 
   if (raw["ind.left"]) papx.leftIndentAbs = parseInt(raw["ind.left"], 10);
   if (raw["ind.right"]) papx.rightIndentAbs = parseInt(raw["ind.right"], 10);
@@ -246,6 +253,9 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
     };
     if (uType[raw["u"]] !== undefined) chpx.underlineType = uType[raw["u"]];
     else chpx.underlineType = 1; // default to single
+    if (raw["u.color"] && raw["u.color"] !== "auto") {
+      chpx.underlineColor = raw["u.color"].startsWith("#") ? raw["u.color"] : `#${raw["u.color"]}`;
+    }
   }
   if (raw["strike"]) chpx.strike = raw["strike"] === "1" || raw["strike"] === "true" ? 1 : 0;
   if (raw["dstrike"]) chpx.doubleStrike = raw["dstrike"] === "1" || raw["dstrike"] === "true" ? 1 : 0;
@@ -256,6 +266,11 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
   if (raw["lang.val"]) chpx.language = raw["lang.val"];
   if (raw["lang.eastAsia"]) chpx.eastAsiaLanguage = raw["lang.eastAsia"];
   if (raw["lang.bidi"]) chpx.complexLanguage = raw["lang.bidi"];
+
+  // Directionality
+  if (raw["rtl"]) chpx.rightToLeftText = raw["rtl"] === "1" || raw["rtl"] === "true";
+  if (raw["cs"]) chpx.complexScript = raw["cs"] === "1" || raw["cs"] === "true";
+  if (raw["snapToGrid"]) chpx.snapToGrid = raw["snapToGrid"] === "1" || raw["snapToGrid"] === "true";
 
   // Text effects
   if (raw["outline"]) chpx.outLine = raw["outline"] === "1" || raw["outline"] === "true" ? 1 : 0;
@@ -287,6 +302,22 @@ function convertStyleChpx(raw: Record<string, string>, fontBuilder: FontTableBui
   }
   if (raw["shd.fill"] && raw["shd.fill"] !== "auto") {
     chpx.shadingFillColor = raw["shd.fill"].startsWith("#") ? raw["shd.fill"] : `#${raw["shd.fill"]}`;
+  }
+  if (raw["shd.color"] && raw["shd.color"] !== "auto") {
+    chpx.shadingBackColor = raw["shd.color"].startsWith("#") ? raw["shd.color"] : `#${raw["shd.color"]}`;
+  }
+
+  // Run border (bdr element attributes)
+  if (raw["bdr.val"] && raw["bdr.val"] !== "none" && raw["bdr.val"] !== "nil") {
+    const BT: Record<string, number> = {
+      single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
+      dotDotDash: 6, double: 7, triple: 8, wave: 11,
+    };
+    chpx.borderType = BT[raw["bdr.val"]] ?? 1;
+    if (raw["bdr.color"] && raw["bdr.color"] !== "auto") {
+      chpx.borderColor = raw["bdr.color"].startsWith("#") ? raw["bdr.color"] : `#${raw["bdr.color"]}`;
+    }
+    if (raw["bdr.sz"]) chpx.borderSize = parseInt(raw["bdr.sz"], 10);
   }
 
   return chpx;

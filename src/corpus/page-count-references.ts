@@ -540,6 +540,23 @@ export const WPS_REFERENCE_PAGE_COUNTS: Record<string, Record<string, number>> =
     "corpus-libreoffice-432": 1,
     "corpus-libreoffice-433": 1,
   },
+  phase38: {
+    "corpus-libreoffice-434": 1,
+    "corpus-libreoffice-435": 1,
+    "corpus-libreoffice-436": 1,
+    "corpus-libreoffice-437": 1,
+    "corpus-libreoffice-438": 1,
+    "corpus-libreoffice-439": 1,
+    "corpus-libreoffice-440": 1,
+    "corpus-libreoffice-441": 1,
+    "corpus-libreoffice-442": 1,
+    "corpus-libreoffice-443": 1,
+    "corpus-libreoffice-444": 1,
+    "corpus-libreoffice-445": 1,
+    "corpus-libreoffice-446": 1,
+    "corpus-libreoffice-447": 1,
+    "corpus-libreoffice-448": 1,
+  },
 };
 
 export function getCorpusSampleId(fileName: string): string {
