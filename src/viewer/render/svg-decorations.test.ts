@@ -5,6 +5,7 @@ import {
   getStrikeLineWidth,
   renderEmphasisToString,
   renderEnclosureToString,
+  renderHighlightToString,
   renderShadingToString,
   renderStrikeToString,
   renderUnderlineToString,
@@ -172,6 +173,47 @@ test("renderShadingToString uses glyph metrics for shading bounds", () => {
   expect(parts.join("")).toContain('y="15.75"');
   expect(parts.join("")).toContain('height="22.50"');
   expect(parts.join("")).toContain('fill="#ffeeaa"');
+});
+
+test("renderHighlightToString clamps auto-spacing highlights to baseline plus descent", () => {
+  const parts: string[] = [];
+
+  renderHighlightToString(parts, createRun({
+    chars: ["A", "B"],
+    xPositions: [10, 18],
+    widths: [8, 8],
+    highlightColor: "#ffff00",
+    lineTop: 2,
+    lineBottom: 28,
+    lineBaseline: 20,
+    lineDescent: 4,
+    isFixedSpacing: false,
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('x="10.00"');
+  expect(svg).toContain('y="2.00"');
+  expect(svg).toContain('width="16.00"');
+  expect(svg).toContain('height="22.00"');
+  expect(svg).toContain('fill="#ffff00"');
+});
+
+test("renderHighlightToString uses the full line box for fixed spacing", () => {
+  const parts: string[] = [];
+
+  renderHighlightToString(parts, createRun({
+    highlightColor: "#00ff00",
+    lineTop: 3,
+    lineBottom: 31,
+    lineBaseline: 20,
+    lineDescent: 4,
+    isFixedSpacing: true,
+  }));
+
+  const svg = parts.join("");
+  expect(svg).toContain('y="3.00"');
+  expect(svg).toContain('height="28.00"');
+  expect(svg).toContain('fill="#00ff00"');
 });
 
 test("renderShadingToString preserves pattern back and fill colors", () => {

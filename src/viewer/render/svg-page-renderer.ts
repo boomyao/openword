@@ -74,10 +74,6 @@ function shouldSkipInvisibleSpaceRun(run: import("./svg-text-run").TextRun): boo
     !run.highlightColor &&
     !run.shadingColor &&
     !run.shadingPattern &&
-    !run.shadow &&
-    !run.outLine &&
-    !run.emboss &&
-    !run.imprint &&
     run.charBorderType === 0 &&
     run.revisionType === null;
 }
@@ -590,51 +586,9 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
 
     if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
 
-    // Text effects: shadow, outline, emboss, imprint
-    // WPS renders these as additional <text> elements or modified attributes
-    if (run.emboss || run.imprint) {
-      // Emboss/Imprint: dual-shadow technique
-      // WPS class Ue (doc_canvas_manager line 1395):
-      //   Emboss: highlight color offset top-left, shadow color offset bottom-right
-      //   Imprint: shadow color offset top-left, highlight color offset bottom-right
-      const offset = Math.max(run.fontSizePx / 24, 0.5);
-      const highlightColor = "#ffffff";
-      const shadowColor = "#808080";
-      const [topLeftColor, bottomRightColor] = run.emboss
-        ? [highlightColor, shadowColor]
-        : [shadowColor, highlightColor];
-
-      // Bottom-right offset layer (rendered first = behind)
-      const brX = formatScaledXPositions(run.xPositions, horzScale, offset);
-      const brY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
-      parts.push(`<text ${buildTextAttrs(run, brX, brY, bottomRightColor)}>${textContent}</text>`);
-      // Top-left offset layer
-      const tlX = formatScaledXPositions(run.xPositions, horzScale, -offset);
-      const tlY = run.yPositions.map(y => (y - offset).toFixed(2) + " ").join("");
-      parts.push(`<text ${buildTextAttrs(run, tlX, tlY, topLeftColor)}>${textContent}</text>`);
-      // Main text in face color
-      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
-    } else if (run.outLine) {
-      // Outline: stroke only, no fill
-      // WPS: fill="none", stroke=color, stroke-width based on font size
-      const strokeWidth = Math.max(run.fontSizePx / 35, 0.4);
-      const outlineAttrs = attrs.map(a =>
-        a.startsWith('fill=') ? `fill="none"` : a
-      );
-      outlineAttrs.push(`stroke="${run.fill}"`);
-      outlineAttrs.push(`stroke-width="${strokeWidth.toFixed(2)}"`);
-      parts.push(`<text ${outlineAttrs.join(" ")}>${textContent}</text>`);
-    } else if (run.shadow) {
-      // Shadow: duplicate text offset by ~1px
-      // WPS (doc_canvas_manager): shadow offset = fontSize / 18, color = #808080
-      const offset = Math.max(run.fontSizePx / 18, 0.8);
-      const shadowX = formatScaledXPositions(run.xPositions, horzScale, offset);
-      const shadowY = run.yPositions.map(y => (y + offset).toFixed(2) + " ").join("");
-      parts.push(`<text ${buildTextAttrs(run, shadowX, shadowY, "#808080")}>${textContent}</text>`);
-      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
-    } else {
-      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
-    }
+    // WPS SVG text emission keeps the main text node plain even when classic
+    // run-effect flags such as shadow/outline/emboss/imprint are present.
+    parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
 
     if (needScale) parts.push(`</g>`);
 
@@ -906,26 +860,6 @@ function renderTabLeaderToString(
     `<text font-family="${escapeXml(getRenderFontFamilyName(fontFamily))}" font-size="${toFixFontSize(fontSize)}"${fontWeight !== "normal" ? ` font-weight="${fontWeight}"` : ""}${fontStyle !== "normal" ? ` font-style="${fontStyle}"` : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} ` +
     `fill="${color}" x="${xPositions.join("")}" y="${yStr}">${escapeXml(chars.join(""))}</text>`
   );
-}
-
-/**
- * Build common text attributes for shadow/emboss offset layers.
- * Uses the same font attrs but with different x/y/fill.
- */
-function buildTextAttrs(run: import("./svg-text-run").TextRun, xStr: string, yStr: string, fillColor: string, fontWeightOverride?: string): string {
-  const attrs: string[] = [];
-  attrs.push(`font-family="${escapeXml(getRenderFontFamilyName(run.fontFamily))}"`);
-  attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
-  if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
-  const weight = fontWeightOverride ?? run.fontWeight;
-  if (weight !== "normal") attrs.push(`font-weight="${weight}"`);
-  const fontSynthesis = buildFontSynthesisStyle(weight, run.fontStyle);
-  if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
-  attrs.push(`fill="${fillColor}"`);
-  attrs.push(`x="${xStr}"`);
-  attrs.push(`y="${yStr}"`);
-  if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
-  return attrs.join(" ");
 }
 
 /**

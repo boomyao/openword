@@ -239,6 +239,46 @@ test("renderPageToString divides x positions before applying characterScale", ()
   expect(svg).toContain(">AB</text>");
 });
 
+test("renderPageToString keeps classic text-effect flags as plain filled text", () => {
+  const effectRuns = [
+    { shadow: true },
+    { outLine: true },
+    { emboss: true },
+    { imprint: true },
+  ];
+
+  for (const effect of effectRuns) {
+    const svg = renderPageToString({
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 160,
+      pageHeight: 80,
+      contentRect: { left: 0, top: 0, width: 160, height: 80 },
+      lines: [{
+        range: { begin: 0, end: 1 },
+        rect: { left: 0, top: 0, width: 80, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "A", x: 0, width: 16, font: CALIBRI_FONT, color: "#123456", ...effect },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      }],
+    });
+
+    expect(svg.match(/<text\b/g)?.length ?? 0).toBe(1);
+    expect(svg).toContain('fill="#123456"');
+    expect(svg).not.toContain('fill="none"');
+    expect(svg).not.toContain('stroke="#123456"');
+    expect(svg).not.toContain('#808080');
+  }
+});
+
 test("renderPageToString starts tab leaders at the tab origin", () => {
   const svg = renderPageToString({
     pageIndex: 0,
@@ -341,6 +381,36 @@ test("renderPageToString skips invisible plain-space-only runs", () => {
   expect(svg).toContain(">日期：</text>");
   expect(svg).not.toContain(">   </text>");
   expect(svg).not.toContain('font-family="Calibri"');
+});
+
+test("renderPageToString skips space-only runs even when classic text-effect flags are present", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 180,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 180, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 2 },
+      rect: { left: 0, top: 0, width: 90, height: 24 },
+      baseline: 18,
+      ascent: 14,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "A", x: 0, width: 16, font: CALIBRI_FONT, color: "#000000" },
+        { position: 1, char: " ", x: 16, width: 8, font: CALIBRI_FONT, color: "#000000", shadow: true },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain(">A</text>");
+  expect(svg).not.toContain('xml:space="preserve"');
+  expect(svg.match(/<text\b/g)?.length ?? 0).toBe(1);
 });
 
 test("renderPageToString uses WPS footnote separator geometry from the page content rect", () => {
