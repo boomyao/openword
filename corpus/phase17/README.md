@@ -23,4 +23,4 @@ Phase 17 adds public fixtures that stress the rendering areas audited in this ro
 
 1. `corpus-public-120` is the strongest single regression anchor for the reverse-audited text-effect path because it combines outline, imprint, caps, spacing, and highlight in one file.
 2. `corpus-poi-123` is the most valuable shape fixture in this phase: it contains modern `wpg:wgp` / `wps:wsp` markup as well as VML fallbacks, so it checks both the primary and fallback shape/textbox paths.
-3. A public small-caps or explicit `fitText` fixture was not identified in this phase’s download pass, so those two properties remain audited but still need stronger corpus coverage in a later batch.
+3. A public small-caps, explicit `fitText`, or gradient-filled-shape fixture was not identified in this phase’s download pass, so those areas remain audited but still need stronger corpus coverage in a later batch.
