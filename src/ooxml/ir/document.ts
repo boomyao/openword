@@ -703,6 +703,7 @@ export interface SettingsDefinitionIR {
   mirrorMargins?: boolean;
   trackRevisions?: boolean;
   gutterAtTop?: boolean;
+  themeFontLang?: { ascii?: string; eastAsia?: string; bidi?: string };
   raw: Record<string, string | number | boolean>;
 }
 

@@ -745,7 +745,11 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
     fontTable: fontBuilder.build(),
     styleSheet: styles,
     autoNumbers: { autoNums, autoNumOverrides: [] },
-    themeFontLanguage: { ascii: "en-US", eastAsia: "zh-CN", bidi: "" },
+    themeFontLanguage: {
+      ascii: doc.settings?.themeFontLang?.ascii ?? "en-US",
+      eastAsia: doc.settings?.themeFontLang?.eastAsia ?? "zh-CN",
+      bidi: doc.settings?.themeFontLang?.bidi ?? "",
+    },
     themeAgent: {
       phColor: { toRGB: "#ffffffff", type: 0, isAutoColor: false, sRgb: 16777215 },
       schemeColorMapping: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1, 0, 3, 2, 16],

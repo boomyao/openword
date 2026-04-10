@@ -36,6 +36,14 @@ export function readSettingsPart(
     }
   }
 
+  // Extract theme font language: <w:themeFontLang w:val="en-US" w:eastAsia="zh-CN" w:bidi="ar-SA"/>
+  const themeFontLangEl = findChild(root, "themeFontLang");
+  const themeFontLang = themeFontLangEl ? {
+    ascii: readStringAttribute(themeFontLangEl, "val"),
+    eastAsia: readStringAttribute(themeFontLangEl, "eastAsia"),
+    bidi: readStringAttribute(themeFontLangEl, "bidi"),
+  } : undefined;
+
   return {
     zoomPercent: readIntegerAttribute(findChild(root, "zoom"), "percent"),
     defaultTabStopTwip: readIntegerAttribute(findChild(root, "defaultTabStop"), "val"),
@@ -43,6 +51,7 @@ export function readSettingsPart(
     mirrorMargins: !!findChild(root, "mirrorMargins"),
     trackRevisions: !!findChild(root, "trackRevisions"),
     gutterAtTop: !!findChild(root, "gutterAtTop") || undefined,
+    themeFontLang,
     raw,
   };
 }
