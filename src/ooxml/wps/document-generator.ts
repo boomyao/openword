@@ -507,8 +507,8 @@ function convertSections(doc: DocumentIR): WpsSectionRange[] {
       grid: {
         // WPS: 0=None, 1=CharAndLine, 2=LineOnly, 3=SnapText
         snapMode: ({ lines: 2, linesAndChars: 1, snapToChars: 3 } as Record<string, number>)[sp.docGrid?.type ?? ""] ?? (sp.docGrid?.linePitch ? 2 : 0),
-        // OOXML charSpace is in 4096ths of a point → convert to twips (× 20/4096)
-        width: Math.round((sp.docGrid?.charSpace ?? 0) * 20 / 4096),
+        // WPS stores raw OOXML charSpace (4096ths of a point) and converts internally
+        width: sp.docGrid?.charSpace ?? 0,
         height: sp.docGrid?.linePitch ?? 312,
       },
       footnote: {},

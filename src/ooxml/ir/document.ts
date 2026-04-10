@@ -66,7 +66,7 @@ export interface SectionPropertiesIR {
     type?: string;
     /** Line pitch in twips. */
     linePitch?: number;
-    /** Character spacing in twips (charSpace attribute). */
+    /** Character spacing in 4096ths of a point (charSpace attribute). */
     charSpace?: number;
   };
   /** Page borders (from w:pgBorders). */
