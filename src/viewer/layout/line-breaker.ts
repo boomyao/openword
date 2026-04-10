@@ -75,6 +75,7 @@ const FIELD_SEP = "\x14";
 const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
+const COLUMN_BREAK_CHAR = "\x0E";
 const SECTION_BREAK_CHAR = "\f";
 const SOFT_HYPHEN = "\u00AD";
 const OPTIONAL_BREAK_CHAR = "\u200B";
@@ -262,6 +263,7 @@ export interface LineBreakResult {
   nextPos: number;
   isParaEnd: boolean;
   isPageBreak: boolean;
+  manualBreakType?: "page" | "column";
 }
 
 interface DeferredBreakGlyph {
@@ -494,8 +496,8 @@ export class LineBreaker {
         break;
       }
 
-      // Manual page break: \x0B within paragraph text → end line + force new page
-      if (char === PAGE_BREAK_CHAR) {
+      // Manual page/column breaks within paragraph text.
+      if (char === PAGE_BREAK_CHAR || char === COLUMN_BREAK_CHAR) {
         // Use paragraph mark formatting for empty lines
         if (maxAscent === 0 && maxDescent === 0) {
           const pbChpx = this.resolver.resolveChpx(pos);
@@ -519,7 +521,13 @@ export class LineBreaker {
           baseHeight: hasInlineImage ? textMaxAscent + textMaxDescent : undefined,
           lineMdInfo,
         };
-        return { line: pbLine, nextPos: pos, isParaEnd: false, isPageBreak: true };
+        return {
+          line: pbLine,
+          nextPos: pos,
+          isParaEnd: false,
+          isPageBreak: char === PAGE_BREAK_CHAR,
+          manualBreakType: char === PAGE_BREAK_CHAR ? "page" : "column",
+        };
       }
 
       // Field characters

@@ -897,7 +897,8 @@ export class DocumentLayouter {
         nextPapxForBorders = this.resolver.resolvePapx(result.nextPos);
       }
       this.applyBorders(line, papx, prevPapx, nextPapxForBorders);
-      const skipManualBreakLine = this.shouldSkipManualBreakLine(page, line, result.isPageBreak);
+      const manualBreakType = result.manualBreakType ?? (result.isPageBreak ? "page" : undefined);
+      const skipManualBreakLine = this.shouldSkipManualBreakLine(page, line, manualBreakType);
       if (!skipManualBreakLine) {
         page.lines.push(line);
         currentY += line.beforeSpace + targetHeight;
@@ -915,29 +916,34 @@ export class DocumentLayouter {
         }
       }
 
-      // Manual page break: force a new page after this line
-      if (result.isPageBreak) {
+      // Manual page/column breaks: force a new page or column after this line.
+      if (manualBreakType) {
         if (skipManualBreakLine) {
           pos = result.nextPos;
           continue;
         }
-        pages.push(page);
-        const nextSectionIndex = this.doc.getSectionIndex(pos);
-        if (nextSectionIndex !== sectionIndex) {
-          sectionIndex = nextSectionIndex;
-          geo = this.getPageGeo(sectionIndex, pages.length);
+        if (manualBreakType === "column" && currentCol < geo.columnCount - 1) {
+          currentCol += 1;
+          currentY = 0;
+        } else {
+          pages.push(page);
+          const nextSectionIndex = this.doc.getSectionIndex(pos);
+          if (nextSectionIndex !== sectionIndex) {
+            sectionIndex = nextSectionIndex;
+            geo = this.getPageGeo(sectionIndex, pages.length);
+          }
+          page = this.createPage(pages.length, sectionIndex, geo);
+          currentY = 0;
+          currentCol = 0;
+          currentPageFootnoteRefIndices = new Set<number>();
+          currentPageFootnoteReservePx = 0;
+          sectionStartLineIndex = 0;
+          sectionStartY = 0;
         }
-        page = this.createPage(pages.length, sectionIndex, geo);
-        currentY = 0;
-        currentCol = 0;
         prevPapx = null;
         prevAfterSpace = 0;
         prevRawAfterSpace = 0;
         activeDropCap = null;
-        currentPageFootnoteRefIndices = new Set<number>();
-        currentPageFootnoteReservePx = 0;
-        sectionStartLineIndex = 0;
-        sectionStartY = 0;
         // Don't update isFirstLineInPara — we're still in the same paragraph
         pos = result.nextPos;
         continue;
@@ -984,7 +990,6 @@ export class DocumentLayouter {
               }
               sectionIndex = nextSectionIndex;
               geo = geoToPx(nextGeo);
-              page.sectionIndex = sectionIndex;
               if (nextGeo.breakType === 4) {
                 if (currentCol < geo.columnCount - 1) {
                   currentCol++;
@@ -1623,9 +1628,29 @@ export class DocumentLayouter {
     return sectionPageCounts;
   }
 
-  private getHeaderFooterSectionIndex(page: LayoutPage): number {
+  private getPageStartSectionIndex(page: LayoutPage): number {
     const pageStartPos = page.lines[0]?.range.begin;
     return pageStartPos === undefined ? page.sectionIndex : this.doc.getSectionIndex(pageStartPos);
+  }
+
+  private getPageSectionRuns(page: LayoutPage): Array<{ sectionIndex: number; lines: LayoutLine[] }> {
+    const runs: Array<{ sectionIndex: number; lines: LayoutLine[] }> = [];
+    for (const line of page.lines) {
+      const sectionIndex = typeof this.doc.getSectionIndex === "function"
+        ? this.doc.getSectionIndex(line.range.begin)
+        : page.sectionIndex;
+      const previous = runs[runs.length - 1];
+      if (previous?.sectionIndex === sectionIndex) {
+        previous.lines.push(line);
+      } else {
+        runs.push({ sectionIndex, lines: [line] });
+      }
+    }
+    return runs;
+  }
+
+  private getHeaderFooterSectionIndex(page: LayoutPage): number {
+    return this.getPageStartSectionIndex(page);
   }
 
   private getActualPageNumber(
@@ -2351,64 +2376,77 @@ export class DocumentLayouter {
    * - Restart modes: 0=newSection (reset at section), 1=newPage, 2=continuous.
    */
   private layoutLineNumbers(pages: LayoutPage[]): void {
-    let count = 1;  // Running line counter
-    let lastSectionIndex = -1;
+    let previousPageState: { nextCount: number; lastSectionIndex: number } | null = null;
 
     for (const page of pages) {
-      const geo = this.getPageGeo(page.sectionIndex, page.pageIndex);
-      const ln = geo.lineNumbering;
-      if (!ln || ln.step === 0) {
-        // No line numbering for this section — reset for continuous mode
-        lastSectionIndex = page.sectionIndex;
-        continue;
-      }
-
-      // Handle restart modes
-      // WPS Kr: 0=newSection, 1=newPage, 2=continuous
-      if (ln.restart === 1) {
-        // newPage: restart each page
-        count = Math.max(1, ln.start + 1);
-      } else if (ln.restart === 0 && page.sectionIndex !== lastSectionIndex) {
-        // newSection: restart at section boundary
-        count = Math.max(1, ln.start + 1);
-      }
-      // restart === 2 (continuous): count carries over
-
-      lastSectionIndex = page.sectionIndex;
-
-      // WPS constants: offset from content left = 315 twips → 21px
-      const offsetPx = ln.distanceTw > 0 ? twipsToPixels(ln.distanceTw) : 21;
-
       const lineNums: { number: number; x: number; y: number }[] = [];
+      let pageState: { count: number } | null = null;
+      let lastNumberedSectionIndex = -1;
 
-      for (const line of page.lines) {
-        // WPS ii(e, t): only count TextLines, skip suppressed lines
-        // Skip blank lines if blankNoLineNumber is set
-        if (ln.blankNoLineNumber && line.glyphs.length === 0) {
-          continue;
-        }
-        // Skip lines in paragraphs with suppressLineNumbers (papx.supLineNum)
-        const linePapx = this.doc.getPapxAt(line.range.begin);
-        if (linePapx.supLineNum) {
+      for (const [runIndex, run] of this.getPageSectionRuns(page).entries()) {
+        const geo = this.getPageGeo(run.sectionIndex, page.pageIndex);
+        const ln = geo.lineNumbering;
+        if (!ln || ln.step === 0) {
+          pageState = null;
           continue;
         }
 
-        if (count % ln.step === 0) {
-          // WPS: x = -offset - textWidth, y = line.rect.top + line.baseline
-          const numStr = String(count);
-          // Approximate text width: ~7px per digit at 14px sans-serif
+        if (pageState) {
+          if (runIndex > 0 && run.sectionIndex !== lastNumberedSectionIndex && ln.restart === 0) {
+            pageState.count = Math.max(1, ln.start + 1);
+          }
+        } else {
+          let startCount = Math.max(1, ln.start + 1);
+          if (runIndex === 0 && previousPageState) {
+            if (ln.restart === 2) {
+              startCount = previousPageState.nextCount;
+            } else if (ln.restart === 0 && previousPageState.lastSectionIndex === run.sectionIndex) {
+              startCount = previousPageState.nextCount;
+            }
+          }
+          pageState = { count: Math.max(1, startCount) };
+        }
+
+        lastNumberedSectionIndex = run.sectionIndex;
+        const defaultDistanceTw = geo.columnCount > 1 ? 180 : 315;
+        const offsetPx = twipsToPixels(ln.distanceTw > 0 ? ln.distanceTw : defaultDistanceTw);
+
+        for (const line of run.lines) {
+          if (ln.blankNoLineNumber && line.glyphs.length === 0) {
+            continue;
+          }
+          const linePapx = this.doc.getPapxAt(line.range.begin);
+          if (linePapx.supLineNum) {
+            continue;
+          }
+
+          const currentNumber = pageState.count++;
+          if (currentNumber % ln.step !== 0) {
+            continue;
+          }
+          const numStr = String(currentNumber);
           const textWidth = numStr.length * 7;
           lineNums.push({
-            number: count,
+            number: currentNumber,
             x: geo.marginLeft - offsetPx - textWidth,
             y: line.rect.top + line.baseline,
           });
         }
-        count++;
       }
 
       if (lineNums.length > 0) {
         page.lineNumbers = lineNums;
+      } else {
+        delete page.lineNumbers;
+      }
+
+      if (pageState) {
+        previousPageState = {
+          nextCount: pageState.count,
+          lastSectionIndex: lastNumberedSectionIndex,
+        };
+      } else {
+        previousPageState = null;
       }
     }
   }
@@ -2487,26 +2525,37 @@ export class DocumentLayouter {
    */
   private layoutColumnSeparators(pages: LayoutPage[]): void {
     for (const page of pages) {
-      const geo = this.getPageGeo(page.sectionIndex, page.pageIndex);
-      if (geo.columnCount <= 1 || !geo.columnSeparator) continue;
-
       const lines: string[] = [];
-      const y1 = geo.marginTop;
-      const y2 = geo.marginTop + geo.contentHeight;
+      for (const run of this.getPageSectionRuns(page)) {
+        const geo = this.getPageGeo(run.sectionIndex, page.pageIndex);
+        if (geo.columnCount <= 1 || !geo.columnSeparator || run.lines.length === 0) {
+          continue;
+        }
 
-      for (let c = 0; c < geo.columnCount - 1; c++) {
-        // Separator line is at the midpoint of the gap between column c and c+1
-        const colRight = getColumnLeftPx(geo, c) + getColumnWidthPx(geo, c);
-        const x = colRight + getColumnSpacePx(geo, c) / 2;
-        lines.push(
-          `<line x1="${x.toFixed(2)}" y1="${y1.toFixed(2)}" ` +
-          `x2="${x.toFixed(2)}" y2="${y2.toFixed(2)}" ` +
-          `stroke="#000000" stroke-width="0.67"/>`
+        const y1 = Math.max(
+          geo.marginTop,
+          Math.min(...run.lines.map((line) => line.rect.top - line.beforeSpace)),
         );
+        const y2 = Math.min(
+          geo.marginTop + geo.contentHeight,
+          Math.max(...run.lines.map((line) => getPageBottomAdjBottom(line))),
+        );
+
+        for (let c = 0; c < geo.columnCount - 1; c++) {
+          const colRight = getColumnLeftPx(geo, c) + getColumnWidthPx(geo, c);
+          const x = colRight + getColumnSpacePx(geo, c) / 2;
+          lines.push(
+            `<line x1="${x.toFixed(2)}" y1="${y1.toFixed(2)}" ` +
+            `x2="${x.toFixed(2)}" y2="${y2.toFixed(2)}" ` +
+            `stroke="#000000" stroke-width="0.67"/>`
+          );
+        }
       }
 
       if (lines.length > 0) {
         page.columnSeparators = lines;
+      } else {
+        delete page.columnSeparators;
       }
     }
   }
@@ -2659,8 +2708,18 @@ export class DocumentLayouter {
     return wrapMode === WRAP_MODE_TIGHT ? MIN_TIGHT_SUBLINE_WIDTH_PX : MIN_SUBLINE_WIDTH_PX;
   }
 
-  private shouldSkipManualBreakLine(page: LayoutPage, line: LayoutLine, isPageBreak: boolean): boolean {
-    return isPageBreak && page.lines.length === 0 && line.glyphs.length === 0;
+  private shouldSkipManualBreakLine(
+    page: LayoutPage,
+    line: LayoutLine,
+    manualBreakType?: "page" | "column",
+  ): boolean {
+    if (line.glyphs.length !== 0 || !manualBreakType) {
+      return false;
+    }
+    if (manualBreakType === "column") {
+      return true;
+    }
+    return page.lines.length === 0;
   }
 
   private shiftTableRow(row: TableRow, deltaY: number): void {

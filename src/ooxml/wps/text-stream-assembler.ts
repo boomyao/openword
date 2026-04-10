@@ -1359,10 +1359,12 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     // Text content (skip if handled by field chars or hyperlink)
     const isComplexFieldInstructionText = !!run.fieldInstruction && builder.isInsideFieldInstruction();
     if (run.text && !run.fieldCharType && !run.hyperlink && !isComplexFieldInstructionText) {
-      // Page/column break: replace \n with \x0B in text stream
-      // (Using \x0B instead of \x0C to avoid collision with section break \f)
-      if (run.breakType === "page" || run.breakType === "column") {
+      // Manual breaks: preserve page and column breaks distinctly in the text stream.
+      // \x0B avoids colliding with section break \f, and \x0E is currently unused.
+      if (run.breakType === "page") {
         builder.appendText(run.text.replace("\n", "\x0B"), { ...chpx, special: true });
+      } else if (run.breakType === "column") {
+        builder.appendText(run.text.replace("\n", "\x0E"), { ...chpx, special: true });
       } else {
         builder.appendText(run.text, chpx);
       }

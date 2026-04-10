@@ -246,6 +246,92 @@ test("layoutLineNumbers skips paragraphs with suppressLineNumbers", () => {
   }]);
 });
 
+test("layoutLineNumbers resolves numbering from the line's section after a continuous section change", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    getPapxAt() {
+      return {};
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+  };
+  layouter.getPageGeo = (sectionIndex: number) => {
+    if (sectionIndex === 0) {
+      return {
+        lineNumbering: undefined,
+        marginLeft: 100,
+        columnCount: 1,
+      };
+    }
+    return {
+      lineNumbering: {
+        step: 1,
+        start: 4,
+        restart: 0,
+        distanceTw: 0,
+        blankNoLineNumber: false,
+      },
+      marginLeft: 100,
+      columnCount: 1,
+    };
+  };
+
+  const pages = [{
+    sectionIndex: 0,
+    pageIndex: 0,
+    lines: [
+      makeLine("A", 0, 10),
+      makeLine("B", 2, 40),
+    ],
+  }] as any;
+
+  layouter.layoutLineNumbers(pages);
+
+  expect(pages[0].lineNumbers).toEqual([{
+    number: 5,
+    x: 72,
+    y: 50,
+  }]);
+});
+
+test("layoutLineNumbers uses the WPS multi-column default distance", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    getPapxAt() {
+      return {};
+    },
+    getSectionIndex() {
+      return 0;
+    },
+  };
+  layouter.getPageGeo = () => ({
+    lineNumbering: {
+      step: 1,
+      start: 0,
+      restart: 2,
+      distanceTw: 0,
+      blankNoLineNumber: false,
+    },
+    marginLeft: 100,
+    columnCount: 2,
+  });
+
+  const pages = [{
+    sectionIndex: 0,
+    pageIndex: 0,
+    lines: [makeLine("甲", 0, 10)],
+  }] as any;
+
+  layouter.layoutLineNumbers(pages);
+
+  expect(pages[0].lineNumbers).toEqual([{
+    number: 1,
+    x: 81,
+    y: 20,
+  }]);
+});
+
 test("calcWrapPlacement keeps the first surviving interval for both-side square wrap", () => {
   const layouter = createLayouter() as any;
 
@@ -2134,6 +2220,7 @@ test("layoutAll balances a completed multi-column section before a continuous se
   const secondColumnLeft = twipsToPixels(600 + ((1800 - 300) / 2) + 300);
 
   expect(pages).toHaveLength(1);
+  expect(page.sectionIndex).toBe(0);
   expect(page.lines.map((line) => line.glyphs[0]!.char)).toEqual(["A", "B", "C", "D", "E"]);
   expect(page.lines[0]!.rect.left).toBe(twipsToPixels(600));
   expect(page.lines[0]!.rect.top).toBe(twipsToPixels(600));
@@ -2145,6 +2232,139 @@ test("layoutAll balances a completed multi-column section before a continuous se
   expect(page.lines[3]!.rect.top).toBe(twipsToPixels(900));
   expect(page.lines[4]!.rect.left).toBe(twipsToPixels(600));
   expect(page.lines[4]!.rect.top).toBe(twipsToPixels(1200));
+});
+
+test("layoutAll advances a manual column break to the next column instead of a new page", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+
+  layouter.doc = {
+    text: "AB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 3;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 2,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, _width: number, _top: number, left: number) {
+      if (pos === 0) {
+        return {
+          line: {
+            ...makePaginationStubLine(0, 2, "A", true, false),
+            rect: { left, top: 0, width: 120, height: 20 },
+          },
+          nextPos: 2,
+          isParaEnd: false,
+          isPageBreak: false,
+          manualBreakType: "column",
+        };
+      }
+      return {
+        line: {
+          ...makePaginationStubLine(2, 3, "B", false, true),
+          rect: { left, top: 0, width: 120, height: 20 },
+        },
+        nextPos: 3,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+  const secondColumnLeft = twipsToPixels(600 + ((1800 - 300) / 2) + 300);
+
+  expect(pages).toHaveLength(1);
+  expect(pages[0]!.lines).toHaveLength(2);
+  expect(pages[0]!.lines[0]!.rect.left).toBe(twipsToPixels(600));
+  expect(pages[0]!.lines[1]!.rect.left).toBe(secondColumnLeft);
+});
+
+test("layoutColumnSeparators follows the section segment after a continuous section break", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+  };
+  layouter.getPageGeo = (sectionIndex: number) => {
+    if (sectionIndex === 0) {
+      return {
+        marginTop: 50,
+        contentHeight: 300,
+        marginLeft: 100,
+        columnCount: 1,
+        columnSeparator: false,
+      };
+    }
+    return {
+      marginTop: 50,
+      contentHeight: 300,
+      marginLeft: 100,
+      columnCount: 2,
+      columnSeparator: true,
+      columnWidthPx: 100,
+      columnSpacePx: 20,
+      columnItemsPx: [
+        { width: 100, space: 20 },
+        { width: 100, space: 20 },
+      ],
+    };
+  };
+
+  const pages = [{
+    pageIndex: 0,
+    sectionIndex: 0,
+    lines: [
+      {
+        ...makeLine("A", 0, 80, 100),
+        rect: { left: 100, top: 80, width: 100, height: 20 },
+      },
+      {
+        ...makeLine("B", 2, 160, 100),
+        rect: { left: 100, top: 160, width: 100, height: 20 },
+      },
+    ],
+  }] as any;
+
+  layouter.layoutColumnSeparators(pages);
+
+  expect(pages[0]!.columnSeparators).toEqual([
+    '<line x1="210.00" y1="160.00" x2="210.00" y2="172.00" stroke="#000000" stroke-width="0.67"/>',
+  ]);
 });
 
 test("layoutAll keeps later columns in a continuous section aligned to that section's start Y", () => {
@@ -2950,8 +3170,9 @@ test("shouldSkipManualBreakLine drops a control-only page break at the top of a 
   const emptyPage = { lines: [] };
   const line = { glyphs: [] };
 
-  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, true)).toBe(true);
-  expect(layouter.shouldSkipManualBreakLine({ lines: [{}] }, line, true)).toBe(false);
-  expect(layouter.shouldSkipManualBreakLine(emptyPage, { glyphs: [{}] }, true)).toBe(false);
-  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, false)).toBe(false);
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, "page")).toBe(true);
+  expect(layouter.shouldSkipManualBreakLine({ lines: [{}] }, line, "page")).toBe(false);
+  expect(layouter.shouldSkipManualBreakLine({ lines: [{}] }, line, "column")).toBe(true);
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, { glyphs: [{}] }, "page")).toBe(false);
+  expect(layouter.shouldSkipManualBreakLine(emptyPage, line, undefined)).toBe(false);
 });
