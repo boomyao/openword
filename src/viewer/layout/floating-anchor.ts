@@ -48,6 +48,8 @@ const VREL_BOTTOM_MARGIN = 5;
 const VREL_INSIDE_MARGIN = 6;
 const VREL_OUTSIDE_MARGIN = 7;
 const WRAP_MODE_NONE = 3;
+const WRAP_MODE_UNCLAMPED = 7;
+const UNSET_PERCENT_RELATIVE_POSITION = -10001;
 
 function rectFromEdges(left: number, top: number, right: number, bottom: number): FloatingAnchorRect {
   return {
@@ -226,6 +228,29 @@ export function getFloatingAnchorVerticalOffsetPx(anchorData: WpsAnchorData | un
   return twipsToPixels(getFloatingAnchorVerticalOffsetTwips(anchorData));
 }
 
+function resolveRelativeOffsetPx(
+  rectSizePx: number,
+  pctRelativePos: number | undefined,
+  directOffsetPx: number,
+): number {
+  if (
+    typeof pctRelativePos === "number"
+    && pctRelativePos !== UNSET_PERCENT_RELATIVE_POSITION
+  ) {
+    return rectSizePx * pctRelativePos / 1000;
+  }
+  return directOffsetPx;
+}
+
+function shouldClampWrappedAnchor(anchorData: WpsAnchorData | undefined): boolean {
+  const wrapMode = anchorData?.wrapMode ?? WRAP_MODE_NONE;
+  return wrapMode !== WRAP_MODE_NONE && wrapMode !== WRAP_MODE_UNCLAMPED;
+}
+
+function clampToPageBounds(position: number, pageExtent: number, objectExtent: number): number {
+  return Math.max(0, Math.min(position, pageExtent - objectExtent));
+}
+
 export function resolveFloatingAnchorPosition(
   anchorData: WpsAnchorData | undefined,
   widthPx: number,
@@ -240,10 +265,26 @@ export function resolveFloatingAnchorPosition(
     ? resolveVerticalAlign(verticalRect, heightPx, anchorData?.vertAlign, context)
     : null;
 
-  const x = alignedX ?? (horizontalRect.left + twipsToPixels(anchorData?.relHorzPos ?? 0));
+  const relativeOffsetX = resolveRelativeOffsetPx(
+    horizontalRect.width,
+    anchorData?.pctRelHorzPos,
+    twipsToPixels(anchorData?.relHorzPos ?? 0),
+  );
+  const x = alignedX ?? (horizontalRect.left + relativeOffsetX);
   const y = verticalRect
-    ? (alignedY ?? (verticalRect.top + getFloatingAnchorVerticalOffsetPx(anchorData)))
+    ? (alignedY ?? (verticalRect.top + resolveRelativeOffsetPx(
+        verticalRect.height,
+        anchorData?.pctRelVertPos,
+        getFloatingAnchorVerticalOffsetPx(anchorData),
+      )))
     : null;
 
-  return { x, y };
+  if (!shouldClampWrappedAnchor(anchorData)) {
+    return { x, y };
+  }
+
+  return {
+    x: clampToPageBounds(x, context.pageWidth, widthPx),
+    y: y === null ? null : clampToPageBounds(y, context.pageHeight, heightPx),
+  };
 }

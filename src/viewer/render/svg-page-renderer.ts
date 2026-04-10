@@ -215,6 +215,24 @@ function renderFormCheckboxToString(
   parts.push(`</g>`);
 }
 
+function renderMarginBandLinesWithClip(
+  parts: string[],
+  clipId: string,
+  clipRect: { x: number; y: number; width: number; height: number },
+  lines: LayoutLine[],
+): void {
+  parts.push(
+    `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
+    `<rect x="${clipRect.x.toFixed(2)}" y="${clipRect.y.toFixed(2)}" width="${clipRect.width.toFixed(2)}" height="${clipRect.height.toFixed(2)}"/>` +
+    `</clipPath></defs>`,
+  );
+  parts.push(`<g opacity="0.6" clip-path="url(#${clipId})">`);
+  for (const line of lines) {
+    renderLineToString(parts, line);
+  }
+  parts.push(`</g>`);
+}
+
 // ---------------------------------------------------------------------------
 // DOM-based renderer (browser)
 // ---------------------------------------------------------------------------
@@ -293,16 +311,23 @@ export function renderPageToString(page: LayoutPage): string {
   // Text content: para shading/borders + char shading + highlights + text + decorations
   // (these are rendered inline per-line in renderLineToString)
   // WPS renders header/footer text at opacity 0.6 in web view mode
-  if (page.headerLines) {
-    parts.push(`<g opacity="0.6">`);
-    for (const line of page.headerLines) renderLineToString(parts, line);
-    parts.push(`</g>`);
+  if (page.headerLines && page.headerLines.length > 0) {
+    renderMarginBandLinesWithClip(parts, "page-header-clip", {
+      x: 0,
+      y: 0,
+      width: page.pageWidth,
+      height: Math.max(0, page.contentRect.top),
+    }, page.headerLines);
   }
   renderLinesWithTransforms(parts, page.lines);
-  if (page.footerLines) {
-    parts.push(`<g opacity="0.6">`);
-    for (const line of page.footerLines) renderLineToString(parts, line);
-    parts.push(`</g>`);
+  if (page.footerLines && page.footerLines.length > 0) {
+    const contentBottom = page.contentRect.top + page.contentRect.height;
+    renderMarginBandLinesWithClip(parts, "page-footer-clip", {
+      x: 0,
+      y: contentBottom,
+      width: page.pageWidth,
+      height: Math.max(0, page.pageHeight - contentBottom),
+    }, page.footerLines);
   }
 
   // Footnotes at page bottom with separator line

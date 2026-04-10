@@ -174,3 +174,112 @@ test("resolveFloatingAnchorPosition keeps negative paragraph-relative offsets fo
 
   expect(position).toEqual({ x: 50, y: 80 });
 });
+
+test("resolveFloatingAnchorPosition uses line-relative offsets when a line rect is available", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 3,
+      vertRel: 3,
+      relVertPos: 150,
+    },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      columnLeft: 80,
+      columnRight: 530,
+      actualPageNumber: 1,
+      lineRect: rectFromBox(90, 140, 320, 24),
+    },
+  );
+
+  expect(position).toEqual({ x: 50, y: 150 });
+});
+
+test("resolveFloatingAnchorPosition honors percentage-relative page positions", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 3,
+      horzRel: 1,
+      vertRel: 1,
+      pctRelHorzPos: 500,
+      pctRelVertPos: 250,
+      relHorzPos: 0,
+      relVertPos: 0,
+    },
+    20,
+    10,
+    {
+      pageWidth: 200,
+      pageHeight: 100,
+      marginLeft: 20,
+      marginRight: 20,
+      marginTop: 30,
+      marginBottom: 10,
+      columnLeft: 20,
+      columnRight: 180,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(position).toEqual({ x: 100, y: 25 });
+});
+
+test("resolveFloatingAnchorPosition clamps wrapped anchors to the page bounds", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 0,
+      horzRel: 1,
+      vertRel: 1,
+      relHorzPos: 1500,
+      relVertPos: 1350,
+    },
+    30,
+    20,
+    {
+      pageWidth: 100,
+      pageHeight: 80,
+      marginLeft: 20,
+      marginRight: 20,
+      marginTop: 20,
+      marginBottom: 20,
+      columnLeft: 20,
+      columnRight: 80,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(position).toEqual({ x: 70, y: 60 });
+});
+
+test("resolveFloatingAnchorPosition keeps wrap mode 7 unclamped like WPS", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      wrapMode: 7,
+      horzRel: 1,
+      vertRel: 1,
+      relHorzPos: 1500,
+      relVertPos: 1350,
+    },
+    30,
+    20,
+    {
+      pageWidth: 100,
+      pageHeight: 80,
+      marginLeft: 20,
+      marginRight: 20,
+      marginTop: 20,
+      marginBottom: 20,
+      columnLeft: 20,
+      columnRight: 80,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(position).toEqual({ x: 100, y: 90 });
+});

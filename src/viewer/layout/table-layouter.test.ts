@@ -744,6 +744,31 @@ test("layoutTableRow keeps vertically merged content within the full rowspan reg
   expect(lastMergedLine.rect.top + lastMergedLine.rect.height).toBeLessThanOrEqual(mergedRegionBottom);
 });
 
+test("layoutTableRow keeps vertically merged restart and continuation rows from collapsing to zero height", () => {
+  const doc = createStubTableDocument(
+    [
+      [{ text: "A", tcPr: { vertMerge: 1 } }],
+      [{ text: "B", tcPr: { vertMerge: 2 } }],
+    ],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 120)!;
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  let currentY = 0;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, 0, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  expect(table.rows[0]!.heightPx).toBeGreaterThan(0);
+  expect(table.rows[1]!.heightPx).toBeGreaterThan(0);
+  expect(table.rows[1]!.topPx).toBeCloseTo(table.rows[0]!.heightPx, 4);
+});
+
 test("renderRowBorders resolves collapsed horizontal borders per overlapping grid segment", () => {
   const table: Table = {
     tblPr: {

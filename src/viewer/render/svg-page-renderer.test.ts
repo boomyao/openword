@@ -441,6 +441,47 @@ test("renderPageToString clips textbox text to the inner textbox rect with a cli
   expect(svg).not.toContain('overflow="hidden"><g transform="translate(-18.00, -24.00)">');
 });
 
+test("renderPageToString clips header and footer lines to their page margin bands", () => {
+  const decorativeLine: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 12, top: 24, width: 80, height: 20 },
+    baseline: 16,
+    ascent: 12,
+    descent: 4,
+    glyphs: [
+      { position: 0, char: "H", x: 0, width: 10, font: CALIBRI_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 20, top: 40, width: 160, height: 100 },
+    lines: [],
+    headerLines: [decorativeLine],
+    footerLines: [{
+      ...decorativeLine,
+      rect: { left: 18, top: 142, width: 80, height: 20 },
+      glyphs: [
+        { position: 1, char: "F", x: 0, width: 10, font: CALIBRI_FONT, color: "#000000" },
+      ],
+    }],
+  });
+
+  expect(svg).toContain('<clipPath id="page-header-clip" clipPathUnits="userSpaceOnUse">');
+  expect(svg).toContain('<rect x="0.00" y="0.00" width="200.00" height="40.00"/>');
+  expect(svg).toContain('<g opacity="0.6" clip-path="url(#page-header-clip)">');
+  expect(svg).toContain('<clipPath id="page-footer-clip" clipPathUnits="userSpaceOnUse">');
+  expect(svg).toContain('<rect x="0.00" y="140.00" width="200.00" height="20.00"/>');
+  expect(svg).toContain('<g opacity="0.6" clip-path="url(#page-footer-clip)">');
+});
+
 test("renderPageToString skips fallback rectangles for text-effect preset shapes", () => {
   const svg = renderPageToString({
     pageIndex: 0,

@@ -1168,6 +1168,13 @@ export function layoutTableRow(
     colX += cell.widthPx + cellSpacingPx;
   }
 
+  if (
+    maxRowHeight <= 0
+    && (hasTransposed || row.cells.some((cell) => cell.isMergeContinue || cell.rowSpan > 1))
+  ) {
+    maxRowHeight = getRowHeightBaselinePx(table, row, rowIndex);
+  }
+
   // Apply specified row height constraints (preliminary for transposed cells)
   let rowHeight = applyRowHeightRule(row, maxRowHeight, rowTopInset, rowBottomInset);
 
