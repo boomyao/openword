@@ -28,6 +28,32 @@ test("resolveFloatingAnchorPosition uses page-core offsets in twips", () => {
   expect(position).toEqual({ x: 60, y: 60 });
 });
 
+test("resolveFloatingAnchorPosition uses content top and bottom for margin-relative vertical offsets when provided", () => {
+  const position = resolveFloatingAnchorPosition(
+    {
+      vertRel: 0,
+      relVertPos: -300,
+    },
+    20,
+    20,
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 50,
+      marginRight: 70,
+      marginTop: 40,
+      marginBottom: 60,
+      contentTop: 66,
+      contentBottom: 720,
+      columnLeft: 50,
+      columnRight: 530,
+      actualPageNumber: 1,
+    },
+  );
+
+  expect(position).toEqual({ x: 50, y: 46 });
+});
+
 test("resolveFloatingAnchorPosition flips inside and outside margins by page parity", () => {
   const oddInside = resolveFloatingAnchorPosition(
     { horzRel: 6, relHorzPos: 0 },

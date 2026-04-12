@@ -28,6 +28,7 @@ import {
   convertTableCellProperties,
 } from "./table-mapper";
 import { convertRunRevision, convertPropertyChangeRevision } from "./revision-mapper";
+import { resolveStyleRef, type StyleIdMap } from "./style-id-map";
 import { OOXML_SHD_VAL_MAP } from "./shading-texture";
 import type {
   WpsAnchorRange,
@@ -739,13 +740,13 @@ function applyStyleOverlay<T extends object>(
 // IR → WPS property conversion
 // ---------------------------------------------------------------------------
 
-function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
+function irRunToChpx(run: RunIR, fontLookup: FontTableLookup, styleIdMap: StyleIdMap): WpsChpxPropBag {
   const bag: WpsChpxPropBag = {};
   const rp = run.properties ?? {};
 
   // Style reference
   if (rp.styleId) {
-    bag.baseStyle = { id: parseInt(rp.styleId, 10) || 0, name: rp.styleId };
+    bag.baseStyle = resolveStyleRef(styleIdMap, rp.styleId);
   }
 
   // Boolean formatting (0/1 integer)
@@ -906,13 +907,13 @@ function irRunToChpx(run: RunIR, fontLookup: FontTableLookup): WpsChpxPropBag {
   return bag;
 }
 
-function irParagraphToPapx(para: ParagraphIR): WpsPapxPropBag {
+function irParagraphToPapx(para: ParagraphIR, styleIdMap: StyleIdMap): WpsPapxPropBag {
   const bag: WpsPapxPropBag = {};
   const pp = para.properties;
 
   // Style reference
   if (pp.styleId) {
-    bag.baseStyle = { id: parseInt(pp.styleId, 10) || 0, name: pp.styleId };
+    bag.baseStyle = resolveStyleRef(styleIdMap, pp.styleId);
   }
 
   // Alignment
@@ -998,7 +999,11 @@ function irParagraphToPapx(para: ParagraphIR): WpsPapxPropBag {
 
   // Borders
   const mapBorder = (b: import("../ir/document").BorderDefIR | undefined): import("./types").WpsBorderDef | undefined => {
-    if (!b || b.type === "none" || b.type === "nil") return undefined;
+    if (!b) return undefined;
+    const isNone = b.type === "none" || b.type === "nil";
+    const size = b.size ?? 0;
+    const space = b.space ?? 0;
+    if (isNone && size === 0 && space === 0) return undefined;
     // WPS 968d module border style IDs
     const BT: Record<string, number> = {
       single: 1, thick: 1, dotted: 3, dashed: 4, dotDash: 5,
@@ -1012,10 +1017,10 @@ function irParagraphToPapx(para: ParagraphIR): WpsPapxPropBag {
       threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,
     };
     return {
-      type: BT[b.type ?? "single"] ?? 1,
+      type: isNone ? 0 : (BT[b.type ?? "single"] ?? 1),
       color: b.color && b.color !== "auto" ? (b.color.startsWith("#") ? b.color : `#${b.color}`) : undefined,
-      size: b.size,
-      space: b.space,
+      size,
+      space,
     };
   };
   if (pp.borderTop) bag.borderTop = mapBorder(pp.borderTop);
@@ -1055,6 +1060,7 @@ function irParagraphToPapx(para: ParagraphIR): WpsPapxPropBag {
 interface ProcessContext {
   builder: TextStreamBuilder;
   fontLookup: FontTableLookup;
+  styleIdMap: StyleIdMap;
   ranges: CollectedRanges;
   /** Maps bookmark ID → name, for cross-paragraph bookmark close */
   bookmarkNames: Map<string, string>;
@@ -1352,7 +1358,7 @@ function processBlocks(blocks: BlockIR[], ctx: ProcessContext): void {
 
 function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
   const { builder, fontLookup, ranges } = ctx;
-  const papx = irParagraphToPapx(para);
+  const papx = irParagraphToPapx(para, ctx.styleIdMap);
 
   // Track bookmark starts (cross-paragraph: start is marked here, end may be in a later paragraph)
   for (const bm of para.bookmarks) {
@@ -1372,7 +1378,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
   let activeHyperlink: import("../ir/document").HyperlinkIR | undefined;
 
   for (const run of para.runs) {
-    const chpx = irRunToChpx(run, fontLookup);
+    const chpx = irRunToChpx(run, fontLookup, ctx.styleIdMap);
 
     // Close hyperlink field when switching away from current hyperlink
     if (activeHyperlink && !isSameHyperlink(run.hyperlink, activeHyperlink)) {
@@ -1949,6 +1955,7 @@ export interface AssembledTextStream {
 export function assembleTextStream(
   doc: DocumentIR,
   fontLookup: FontTableLookup,
+  styleIdMap: StyleIdMap,
 ): AssembledTextStream {
   const builder = new TextStreamBuilder();
   const ranges = createCollectedRanges();
@@ -1958,7 +1965,7 @@ export function assembleTextStream(
   const nextTableId = { value: 0 };
   const pendingTextboxes: PendingTextbox[] = [];
   const ctx: ProcessContext = {
-    builder, fontLookup, ranges, bookmarkNames, nextShapeId,
+    builder, fontLookup, styleIdMap, ranges, bookmarkNames, nextShapeId,
     nextTextboxRefId, nextTableId, pendingTextboxes, currentRegion: "main",
     styles: doc.styles, theme: doc.theme,
   };
@@ -1981,6 +1988,10 @@ export function assembleTextStream(
   if (doc.footnotes.length > 0) {
     processNotes(doc.footnotes, ctx, ranges.footnoteBodies);
   } else {
+    // WPS keeps two empty paragraph separators ahead of the header/footer
+    // region when no footnotes are present. This shifts downstream subdoc
+    // ranges, especially header/footer and textbox bodies.
+    builder.appendParaMark(undefined, {});
     builder.appendParaMark(undefined, {});
   }
   subdocMap.footnote = { pos: fnStart, len: builder.markPosition() - fnStart };
@@ -1992,6 +2003,9 @@ export function assembleTextStream(
     const headerRanges = processPartDocuments(doc.headers, ctx);
     const footerRanges = processPartDocuments(doc.footers, ctx);
     ranges.headersFooters.push(...headerRanges, ...footerRanges);
+    if (doc.headers.length > 0 && doc.footers.length === 0) {
+      builder.appendParaMark(undefined, {});
+    }
   } else {
     builder.appendParaMark(undefined, {});
   }

@@ -1061,8 +1061,11 @@ function layoutCellContent(
 
       const line = result.line;
       const naturalHeight = line.ascent + line.descent;
+      const preserveNaturalHeight = papx.lineSpacing?.rule === "exact"
+        && papx.lineSpacing.value < 600
+        && !hasVisibleLineContent(line);
       const targetHeight = resolveLineHeight(
-        papx.lineSpacing?.rule === "exact" && !hasVisibleLineContent(line) ? undefined : papx.lineSpacing,
+        preserveNaturalHeight ? undefined : papx.lineSpacing,
         naturalHeight,
       );
       line.rect.height = targetHeight;
@@ -1413,11 +1416,11 @@ export function renderRowBorders(
     if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, cellBottomY, drawLb);
     if (drawRb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, cellBottomY, drawRb);
 
-    const tl2Br = resolveCellBorder(cell.tcPr.borderTl2Br, undefined);
+    const tl2Br = resolveExplicitCellBorder(cell.tcPr.borderTl2Br);
     if (tl2Br) {
       pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, cellBottomY, tl2Br);
     }
-    const tr2Bl = resolveCellBorder(cell.tcPr.borderTr2Bl, undefined);
+    const tr2Bl = resolveExplicitCellBorder(cell.tcPr.borderTr2Bl);
     if (tr2Bl) {
       pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX, cellBottomY, tr2Bl);
     }
@@ -1544,6 +1547,14 @@ function resolveCellBorder(
   // Border size in eighths of a point → CSS px
   const widthPx = Math.max((b.size / 8) * (96 / 72), 0.5);
   return { widthPx, color: b.color, style: b.type };
+}
+
+function resolveExplicitCellBorder(
+  border: WpsCellBorder | undefined,
+): ResolvedTableBorder | null {
+  if (!border || border.type === 0) return null;
+  const widthPx = Math.max((border.size / 8) * (96 / 72), 0.5);
+  return { widthPx, color: border.color, style: border.type };
 }
 
 /**

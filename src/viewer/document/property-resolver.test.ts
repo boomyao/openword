@@ -38,6 +38,380 @@ test("resolvePapx defaults missing line spacing to WPS single-spacing", () => {
   expect(resolver.resolvePapx(0).lineSpacing).toEqual({ rule: "auto", value: 240 });
 });
 
+test("resolvePapx does not inherit Normal spacing for a non-basedOn paragraph style with a non-numeric styleId", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "Normal",
+        type: "paragraph",
+        name: "Normal",
+        isDefault: true,
+        paragraphProperties: {
+          "spacing.line": "1440",
+          "spacing.lineRule": "exact",
+        },
+      },
+      {
+        id: "TextBody",
+        type: "paragraph",
+        name: "Body Text",
+        paragraphProperties: {
+          "spacing.after": "140",
+        },
+      },
+    ],
+    sections: [{
+      sectionIndex: 0,
+      properties: {
+        headerReferences: [],
+        footerReferences: [],
+      },
+      blocks: [{
+        kind: "paragraph",
+        text: "Body text",
+        runs: [{ kind: "run", text: "Body text" }],
+        properties: {
+          styleId: "TextBody",
+        },
+        bookmarks: [],
+        bookmarkEndIds: [],
+        commentIds: [],
+        footnoteIds: [],
+        endnoteIds: [],
+      }],
+    }],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const resolver = new PropertyResolver(layoutDoc);
+  const bodyStyle = layoutDoc.styles.find((style) => style.name === "Body Text");
+
+  expect(bodyStyle?.id).not.toBe(0);
+  expect(resolver.resolvePapx(0).lineSpacing).toEqual({ rule: "auto", value: 240 });
+  expect(resolver.resolvePapx(0).paraMarginAfter).toBe(140);
+});
+
+test("resolvePapx normalizes negative direct auto line spacing without inheriting the style rule", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        lineSpacing: { rule: "auto", value: -240 },
+        baseStyle: { id: 1, name: "SpacingAtLeast" },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 1
+        ? {
+            id: 1,
+            family: 1,
+            name: "SpacingAtLeast",
+            props: { papx: { lineSpacing: { rule: "atLeast", value: 240 } }, chpx: {} },
+          }
+        : undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).lineSpacing).toEqual({ rule: "auto", value: 240 });
+});
+
+test("resolvePapx keeps explicit negative exact line spacing exact while normalizing the value", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        lineSpacing: { rule: "exact", value: -240 },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).lineSpacing).toEqual({ rule: "exact", value: 240 });
+});
+
+test("resolvePapx inherits pageBreakBefore from numeric paragraph style ids", () => {
+  const resolver = new PropertyResolver({
+    text: "AB",
+    styles: [
+      {
+        id: 1,
+        family: 1,
+        name: "Heading 1",
+        props: {
+          papx: {
+            pageBreakBefore: true,
+          },
+          chpx: {},
+        },
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        baseStyle: { id: 1, name: "1" },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 1 ? this.styles[0] : undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).pageBreakBefore).toBe(true);
+});
+
+test("resolvePapx does not inherit pageBreakBefore from non-numeric paragraph style ids", () => {
+  const resolver = new PropertyResolver({
+    text: "AB",
+    styles: [
+      {
+        id: 1,
+        family: 1,
+        name: "Heading 1",
+        props: {
+          papx: {
+            pageBreakBefore: true,
+          },
+          chpx: {},
+        },
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        baseStyle: { id: 1, name: "Heading1" },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 1 ? this.styles[0] : undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).pageBreakBefore).toBe(false);
+});
+
+test("resolvePapx does not inherit auto paragraph spacing from non-NormalWeb styles", () => {
+  const resolver = new PropertyResolver({
+    text: "AB",
+    styles: [
+      {
+        id: 1,
+        family: 1,
+        name: "Body",
+        props: {
+          papx: {
+            paraMarginBeforeAuto: true,
+            paraMarginAfterAuto: true,
+          },
+          chpx: {},
+        },
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        baseStyle: { id: 1, name: "BodyText" },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 1 ? this.styles[0] : undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  const papx = resolver.resolvePapx(0);
+  expect(papx.paraMarginBeforeAuto).toBe(false);
+  expect(papx.paraMarginAfterAuto).toBe(false);
+});
+
+test("resolvePapx inherits auto paragraph spacing from NormalWeb style ids", () => {
+  const resolver = new PropertyResolver({
+    text: "AB",
+    styles: [
+      {
+        id: 1,
+        family: 1,
+        name: "Normal (Web)",
+        props: {
+          papx: {
+            paraMarginBeforeAuto: true,
+            paraMarginAfterAuto: true,
+          },
+          chpx: {},
+        },
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        baseStyle: { id: 1, name: "NormalWeb" },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 1 ? this.styles[0] : undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  const papx = resolver.resolvePapx(0);
+  expect(papx.paraMarginBeforeAuto).toBe(true);
+  expect(papx.paraMarginAfterAuto).toBe(true);
+});
+
+test("resolvePapx preserves space-only paragraph borders for decorative bounds", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {
+        borderTop: { type: 0, size: 0, space: 1 },
+        borderBottom: { space: 2 },
+      };
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).borderTop).toEqual({
+    style: 0,
+    width: 0,
+    color: "#000000",
+    space: 1,
+  });
+  expect(resolver.resolvePapx(0).borderBottom).toEqual({
+    style: 0,
+    width: 0,
+    color: "#000000",
+    space: 2,
+  });
+});
+
 test("resolveChpx applies default hyperlink styling only inside hyperlink result text", () => {
   const resolver = new PropertyResolver({
     text: "\x13HYPERLINK\x14A\x15",

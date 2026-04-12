@@ -195,3 +195,113 @@ test("convertDocumentIRToWps keeps WPS highlight colors and section page border 
   expect(pageBorder?.top?.style).toBe(9);
   expect(pageBorder?.bottom?.style).toBe(10);
 });
+
+test("convertDocumentIRToWps preserves style paragraph border spacing when OOXML border val is none", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "3",
+        type: "paragraph",
+        name: "header",
+        resolvedParagraphProperties: {
+          pBdr: JSON.stringify({
+            top: { val: "none", sz: "0", space: "1" },
+            bottom: { val: "none", sz: "0", space: "1" },
+          }),
+        },
+      },
+    ],
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const style = wpsOutput.document.styleSheet.find((entry) => entry.id === 3);
+
+  expect(style?.props?.papx?.borderTop).toEqual({
+    type: 0,
+    size: 0,
+    space: 1,
+  });
+  expect(style?.props?.papx?.borderBottom).toEqual({
+    type: 0,
+    size: 0,
+    space: 1,
+  });
+});
+
+test("convertDocumentIRToWps aligns section ranges to emitted section break positions", () => {
+  const makeParagraph = (text: string, runs: Array<Record<string, unknown>>) => ({
+    kind: "paragraph" as const,
+    text,
+    runs: runs.map((run) => ({ kind: "run" as const, ...run })),
+    properties: {},
+    bookmarks: [],
+    bookmarkEndIds: [],
+    commentIds: [],
+    footnoteIds: [],
+    endnoteIds: [],
+  });
+
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          makeParagraph("Intro Link", [
+            { text: "Intro " },
+            { text: "Link", hyperlink: { relationshipId: "rId1" } },
+          ]),
+          {
+            kind: "table",
+            rows: [
+              {
+                cells: [
+                  { blocks: [makeParagraph("Left", [{ text: "Left" }])] },
+                  { blocks: [makeParagraph("Right", [{ text: "Right" }])] },
+                ],
+              },
+            ],
+          },
+          makeParagraph("", []),
+        ],
+      },
+      {
+        sectionIndex: 1,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          makeParagraph("Tail", [{ text: "Tail" }]),
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const text = wpsOutput.textContent.text;
+  const breakPos = text.indexOf("\f");
+  const mainTextEnd = wpsOutput.document.rangeClasses.subdocument.mainText.pos
+    + wpsOutput.document.rangeClasses.subdocument.mainText.len
+    - 1;
+
+  expect(breakPos).toBeGreaterThanOrEqual(0);
+  expect(wpsOutput.document.rangeClasses.section[0]?.pos).toBe(breakPos);
+  expect(wpsOutput.document.rangeClasses.section[1]?.pos).toBe(mainTextEnd);
+  expect(text.slice(breakPos + 1)).toContain("Tail");
+});

@@ -17,6 +17,8 @@ export interface FloatingAnchorContext {
   marginRight: number;
   marginTop: number;
   marginBottom: number;
+  contentTop?: number;
+  contentBottom?: number;
   columnLeft: number;
   columnRight: number;
   actualPageNumber: number;
@@ -71,11 +73,13 @@ function getPageRect(context: FloatingAnchorContext): FloatingAnchorRect {
 }
 
 function getPageCoreRect(context: FloatingAnchorContext): FloatingAnchorRect {
+  const top = context.contentTop ?? context.marginTop;
+  const bottom = context.contentBottom ?? (context.pageHeight - context.marginBottom);
   return rectFromEdges(
     context.marginLeft,
-    context.marginTop,
+    top,
     context.pageWidth - context.marginRight,
-    context.pageHeight - context.marginBottom,
+    bottom,
   );
 }
 

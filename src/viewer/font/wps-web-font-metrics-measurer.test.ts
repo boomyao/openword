@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 
 import {
+  compensateHostedRegularMetrics,
+  compensateSyntheticBoldFallbackMetrics,
   deriveAdjustedWpsMetrics,
   deriveWpsScriptScale,
   deriveWpsTextMeasure,
@@ -95,4 +97,97 @@ test("deriveWpsScriptScale follows WPS OS/2-based script sizing", () => {
   const fallbackOs2 = [997, 400, 100, 250, 833, -200, 0, 830, 170, 100, 427, 100, 833, 64, 2684355263];
   expect(deriveWpsScriptScale(1000, fallbackOs2, true)).toBe(0.6);
   expect(deriveWpsScriptScale(1000, fallbackOs2, false)).toBeUndefined();
+});
+
+test("compensateSyntheticBoldFallbackMetrics rebalances serif CJK fallback baselines", () => {
+  const compensated = compensateSyntheticBoldFallbackMetrics(
+    {
+      ascent: 23.52,
+      descent: 7.68,
+      height: 31.2,
+      measureAscent: 19.92,
+      measureDescent: 4.08,
+      external: 3.6,
+      emSize: 1000,
+    },
+    {
+      family: "汉仪仿宋KW",
+      sizePx: 24,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "汉仪仿宋KW",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.ascent).toBeCloseTo(24.2736, 4);
+  expect(compensated.descent).toBeCloseTo(6.9264, 4);
+  expect(compensated.measureAscent).toBeCloseTo(20.6736, 4);
+  expect(compensated.measureDescent).toBeCloseTo(3.3264, 4);
+  expect(compensated.external).toBeCloseTo(3.6, 6);
+});
+
+test("compensateSyntheticBoldFallbackMetrics rebalances sans CJK fallback baselines", () => {
+  const compensated = compensateSyntheticBoldFallbackMetrics(
+    {
+      ascent: 43.49333333333334,
+      descent: 20.570666666666668,
+      height: 64.064,
+      measureAscent: 36.10133333333334,
+      measureDescent: 13.178666666666668,
+      external: 7.392,
+      emSize: 1000,
+    },
+    {
+      family: "汉仪旗黑KW 55S",
+      sizePx: 37.333333333333336,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "汉仪旗黑KW 55S",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.ascent).toBeCloseTo(46.9589, 4);
+  expect(compensated.descent).toBeCloseTo(17.1051, 4);
+  expect(compensated.measureAscent).toBeCloseTo(39.5669, 4);
+  expect(compensated.measureDescent).toBeCloseTo(9.7131, 4);
+  expect(compensated.external).toBeCloseTo(7.392, 6);
+});
+
+test("compensateHostedRegularMetrics rebalances 华文宋体 regular baselines", () => {
+  const compensated = compensateHostedRegularMetrics(
+    {
+      ascent: 21.930666666666667,
+      descent: 9.130666666666666,
+      height: 31.061333333333334,
+      measureAscent: 18.346666666666668,
+      measureDescent: 5.546666666666667,
+      external: 3.584,
+      emSize: 1000,
+    },
+    {
+      family: "华文宋体",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "regular",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.ascent).toBeCloseTo(23.1997, 3);
+  expect(compensated.descent).toBeCloseTo(7.8616, 3);
+  expect(compensated.measureAscent).toBeCloseTo(19.6157, 3);
+  expect(compensated.measureDescent).toBeCloseTo(4.2776, 3);
+  expect(compensated.external).toBeCloseTo(3.584, 6);
 });

@@ -43,6 +43,7 @@ import {
   readIntegerAttribute,
   readOnOffAttribute,
   readStringAttribute,
+  readTwipsMeasureAttribute,
 } from "../../xml/values";
 import type { WordContentCallback } from "../callbacks/content-callback";
 
@@ -482,7 +483,7 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
     lineNumbering = {
       countBy: readIntegerAttribute(lnNumType, "countBy"),
       start: readIntegerAttribute(lnNumType, "start"),
-      distanceTwip: readIntegerAttribute(lnNumType, "distance"),
+      distanceTwip: readTwipsMeasureAttribute(lnNumType, "distance"),
       restart: readStringAttribute(lnNumType, "restart"),
     };
   }
@@ -496,15 +497,15 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
   let columns: SectionPropertiesIR["columns"];
   if (colsEl) {
     const columnItems = findChildren(colsEl, "col").map((col) => ({
-      widthTwip: readIntegerAttribute(col, "w"),
-      spaceTwip: readIntegerAttribute(col, "space"),
+      widthTwip: readTwipsMeasureAttribute(col, "w"),
+      spaceTwip: readTwipsMeasureAttribute(col, "space"),
     }));
     const num = Math.max(readIntegerAttribute(colsEl, "num") ?? 1, columnItems.length || 0);
     if (num > 1) {
       const equalWidth = readOnOffAttribute(colsEl, "equalWidth");
       columns = {
         count: num,
-        spaceTwip: readIntegerAttribute(colsEl, "space"),
+        spaceTwip: readTwipsMeasureAttribute(colsEl, "space"),
         equalWidth,
         separator: readOnOffAttribute(colsEl, "sep", false),
         items: !equalWidth && columnItems.length > 0 ? columnItems : undefined,
@@ -554,7 +555,7 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
   if (docGridEl) {
     docGrid = {
       type: readStringAttribute(docGridEl, "type"),
-      linePitch: readIntegerAttribute(docGridEl, "linePitch"),
+      linePitch: readTwipsMeasureAttribute(docGridEl, "linePitch"),
       charSpace: readIntegerAttribute(docGridEl, "charSpace"),
     };
   }
@@ -564,16 +565,16 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
 
   return {
     sectionType: sectionType || undefined,
-    pageWidthTwip: readIntegerAttribute(pgSz, "w"),
-    pageHeightTwip: readIntegerAttribute(pgSz, "h"),
+    pageWidthTwip: readTwipsMeasureAttribute(pgSz, "w"),
+    pageHeightTwip: readTwipsMeasureAttribute(pgSz, "h"),
     orientation: readStringAttribute(pgSz, "orient"),
-    marginTopTwip: readIntegerAttribute(pgMar, "top"),
-    marginRightTwip: readIntegerAttribute(pgMar, "right"),
-    marginBottomTwip: readIntegerAttribute(pgMar, "bottom"),
-    marginLeftTwip: readIntegerAttribute(pgMar, "left"),
-    gutterTwip: readIntegerAttribute(pgMar, "gutter"),
-    headerDistanceTwip: readIntegerAttribute(pgMar, "header"),
-    footerDistanceTwip: readIntegerAttribute(pgMar, "footer"),
+    marginTopTwip: readTwipsMeasureAttribute(pgMar, "top"),
+    marginRightTwip: readTwipsMeasureAttribute(pgMar, "right"),
+    marginBottomTwip: readTwipsMeasureAttribute(pgMar, "bottom"),
+    marginLeftTwip: readTwipsMeasureAttribute(pgMar, "left"),
+    gutterTwip: readTwipsMeasureAttribute(pgMar, "gutter"),
+    headerDistanceTwip: readTwipsMeasureAttribute(pgMar, "header"),
+    footerDistanceTwip: readTwipsMeasureAttribute(pgMar, "footer"),
     headerReferences: findChildren(node, "headerReference")
       .map((reference) => readReference(reference, "header"))
       .filter((reference): reference is HeaderFooterReferenceIR => reference !== null),
@@ -635,9 +636,9 @@ function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record
   // Spacing
   const spacing = findChild(node, "spacing");
   if (spacing) {
-    result.spacingBeforeTwip = readIntegerAttribute(spacing, "before") ?? undefined;
-    result.spacingAfterTwip = readIntegerAttribute(spacing, "after") ?? undefined;
-    result.spacingLineTwip = readIntegerAttribute(spacing, "line") ?? undefined;
+    result.spacingBeforeTwip = readTwipsMeasureAttribute(spacing, "before") ?? undefined;
+    result.spacingAfterTwip = readTwipsMeasureAttribute(spacing, "after") ?? undefined;
+    result.spacingLineTwip = readTwipsMeasureAttribute(spacing, "line") ?? undefined;
     const lineRule = readStringAttribute(spacing, "lineRule");
     if (lineRule) result.spacingLineRule = lineRule;
     const ba = readStringAttribute(spacing, "beforeAutospacing");
@@ -652,10 +653,10 @@ function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record
   // Indents
   const ind = findChild(node, "ind");
   if (ind) {
-    result.indentLeftTwip = readIntegerAttribute(ind, "left") ?? readIntegerAttribute(ind, "start") ?? undefined;
-    result.indentRightTwip = readIntegerAttribute(ind, "right") ?? readIntegerAttribute(ind, "end") ?? undefined;
-    const hanging = readIntegerAttribute(ind, "hanging");
-    const firstLine = readIntegerAttribute(ind, "firstLine");
+    result.indentLeftTwip = readTwipsMeasureAttribute(ind, "left") ?? readTwipsMeasureAttribute(ind, "start") ?? undefined;
+    result.indentRightTwip = readTwipsMeasureAttribute(ind, "right") ?? readTwipsMeasureAttribute(ind, "end") ?? undefined;
+    const hanging = readTwipsMeasureAttribute(ind, "hanging");
+    const firstLine = readTwipsMeasureAttribute(ind, "firstLine");
     if (hanging !== undefined) {
       result.indentFirstLineTwip = -hanging;
     } else if (firstLine !== undefined) {
@@ -739,7 +740,7 @@ function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record
   if (tabsNode) {
     const stops: TabStopIR[] = [];
     for (const tab of findChildren(tabsNode, "tab")) {
-      const pos = readIntegerAttribute(tab, "pos");
+      const pos = readTwipsMeasureAttribute(tab, "pos");
       if (pos !== undefined) {
         stops.push({
           position: pos,
@@ -1215,7 +1216,12 @@ function applyDrawingEffectsFromSpPr(
 }
 
 /** Parse a wsp (WordprocessingShape) into DrawingIR shape properties. */
-function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: PartReaderContext): void {
+function readWspShapeProperties(
+  wspNode: XmlNode,
+  target: DrawingIR,
+  context: PartReaderContext,
+  options: { useTransformOffsetAsGroupPosition?: boolean } = {},
+): void {
   const txbxNode = findDescendants(wspNode, "txbx")[0];
   const txbxContent = txbxNode ? findDescendants(txbxNode, "txbxContent")[0] : undefined;
   if (txbxContent) {
@@ -1281,10 +1287,11 @@ function readWspShapeProperties(wspNode: XmlNode, target: DrawingIR, context: Pa
       if (offNode || extNode) {
         target.extentCx = readIntegerAttribute(extNode, "cx");
         target.extentCy = readIntegerAttribute(extNode, "cy");
-        // Store offset in positionH/V for group children
+        // The shape transform offset is only a positioning primitive for
+        // shapes inside a group. Top-level anchors must keep wp:positionH/V.
         const offX = readIntegerAttribute(offNode, "x");
         const offY = readIntegerAttribute(offNode, "y");
-        if (offX !== undefined || offY !== undefined) {
+        if (options.useTransformOffsetAsGroupPosition && (offX !== undefined || offY !== undefined)) {
           target.positionH = { relativeFrom: "group", offset: offX ?? 0 };
           target.positionV = { relativeFrom: "group", offset: offY ?? 0 };
         }
@@ -1338,7 +1345,9 @@ function readGroupShape(wgpNode: XmlNode, target: DrawingIR, context: PartReader
     const name = childNode.localName;
     if (name === "wsp") {
       const childDraw: DrawingIR = { type: "anchor" };
-      readWspShapeProperties(childNode, childDraw, context);
+      readWspShapeProperties(childNode, childDraw, context, {
+        useTransformOffsetAsGroupPosition: true,
+      });
       // Get blip for image within the wsp
       const blip = findDescendants(childNode, "blip")[0];
       if (blip) childDraw.relationshipId = readStringAttribute(blip, "embed");
@@ -1946,6 +1955,7 @@ function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record
     return undefined;
   }
   const tcW = findChild(node, "tcW");
+  const tcWType = readStringAttribute(tcW, "type");
   // Resolve cell shading with theme color
   const cellShd = findChild(node, "shd");
   let cellShading = readStringAttribute(cellShd, "fill");
@@ -1971,8 +1981,8 @@ function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record
   if (cellShadingForeColor === "auto") cellShadingForeColor = undefined;
   const cellShadingVal = readStringAttribute(cellShd, "val");
   const result: TableCellPropertiesIR = {
-    width: readIntegerAttribute(tcW, "w"),
-    widthType: readStringAttribute(tcW, "type"),
+    width: tcWType === "pct" ? readIntegerAttribute(tcW, "w") : readTwipsMeasureAttribute(tcW, "w"),
+    widthType: tcWType,
     gridSpan: readIntegerAttribute(findChild(node, "gridSpan"), "val"),
     verticalMerge: findChild(node, "vMerge")
       ? (readStringAttribute(findChild(node, "vMerge"), "val") ?? "continue")
@@ -2020,10 +2030,10 @@ function readTableCellProperties(node: XmlNode | undefined, colorScheme?: Record
   // Cell margins: <w:tcMar> → <w:top w:w="..." w:type="dxa"/>
   const tcMar = findChild(node, "tcMar");
   if (tcMar) {
-    result.marginTop = readIntegerAttribute(findChild(tcMar, "top"), "w");
-    result.marginBottom = readIntegerAttribute(findChild(tcMar, "bottom"), "w");
-    result.marginLeft = readIntegerAttribute(findChild(tcMar, "left") ?? findChild(tcMar, "start"), "w");
-    result.marginRight = readIntegerAttribute(findChild(tcMar, "right") ?? findChild(tcMar, "end"), "w");
+    result.marginTop = readTwipsMeasureAttribute(findChild(tcMar, "top"), "w");
+    result.marginBottom = readTwipsMeasureAttribute(findChild(tcMar, "bottom"), "w");
+    result.marginLeft = readTwipsMeasureAttribute(findChild(tcMar, "left") ?? findChild(tcMar, "start"), "w");
+    result.marginRight = readTwipsMeasureAttribute(findChild(tcMar, "right") ?? findChild(tcMar, "end"), "w");
   }
 
   return result;
@@ -2035,7 +2045,7 @@ function readTableRowProperties(node: XmlNode | undefined): TableRowPropertiesIR
   }
   const trHeight = findChild(node, "trHeight");
   return {
-    heightTwip: readIntegerAttribute(trHeight, "val"),
+    heightTwip: readTwipsMeasureAttribute(trHeight, "val"),
     heightRule: readStringAttribute(trHeight, "hRule"),
     isHeader: findChild(node, "tblHeader") ? readOnOffAttribute(findChild(node, "tblHeader")) : undefined,
     cantSplit: findChild(node, "cantSplit") ? readOnOffAttribute(findChild(node, "cantSplit")) : undefined,
@@ -2066,16 +2076,17 @@ function readTableProperties(node: XmlNode | undefined, colorScheme?: Record<str
     return undefined;
   }
   const tblW = findChild(node, "tblW");
+  const tblWType = readStringAttribute(tblW, "type");
   const result: TablePropertiesIR = {
     style: readStringAttribute(findChild(node, "tblStyle"), "val"),
-    width: readIntegerAttribute(tblW, "w"),
-    widthType: readStringAttribute(tblW, "type"),
+    width: tblWType === "pct" ? readIntegerAttribute(tblW, "w") : readTwipsMeasureAttribute(tblW, "w"),
+    widthType: tblWType,
     layout: readStringAttribute(findChild(node, "tblLayout"), "type"),
     look: readStringAttribute(findChild(node, "tblLook"), "val")
       ?? buildTblLookFromAttrs(findChild(node, "tblLook")),
     jc: readStringAttribute(findChild(node, "jc"), "val"),
-    indentTwip: readIntegerAttribute(findChild(node, "tblInd"), "w"),
-    cellSpacingTwip: readIntegerAttribute(findChild(node, "tblCellSpacing"), "w"),
+    indentTwip: readTwipsMeasureAttribute(findChild(node, "tblInd"), "w"),
+    cellSpacingTwip: readTwipsMeasureAttribute(findChild(node, "tblCellSpacing"), "w"),
   };
 
   // Table borders (tblBorders) with theme color resolution
@@ -2111,10 +2122,10 @@ function readTableProperties(node: XmlNode | undefined, colorScheme?: Record<str
   // Table-level default cell margins: <w:tblCellMar>
   const tblCellMar = findChild(node, "tblCellMar");
   if (tblCellMar) {
-    result.cellMarginTop = readIntegerAttribute(findChild(tblCellMar, "top"), "w");
-    result.cellMarginBottom = readIntegerAttribute(findChild(tblCellMar, "bottom"), "w");
-    result.cellMarginLeft = readIntegerAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
-    result.cellMarginRight = readIntegerAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
+    result.cellMarginTop = readTwipsMeasureAttribute(findChild(tblCellMar, "top"), "w");
+    result.cellMarginBottom = readTwipsMeasureAttribute(findChild(tblCellMar, "bottom"), "w");
+    result.cellMarginLeft = readTwipsMeasureAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
+    result.cellMarginRight = readTwipsMeasureAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
   }
 
   return result;
@@ -2149,7 +2160,7 @@ export function readTable(node: XmlNode, context: PartReaderContext): TableIR {
   if (tblGrid) {
     const cols = findChildren(tblGrid, "gridCol");
     if (cols.length > 0) {
-      gridColumnsTwip = cols.map(col => readIntegerAttribute(col, "w") ?? 0);
+      gridColumnsTwip = cols.map(col => readTwipsMeasureAttribute(col, "w") ?? 0);
     }
   }
 

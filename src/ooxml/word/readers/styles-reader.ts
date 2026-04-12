@@ -1,10 +1,35 @@
 import type { BorderDefIR, StyleDefinitionIR, TableStyleDefaultsIR, TableStylePropertyIR } from "../../ir/document";
 import { childElements, findChild, findChildren } from "../../xml/node-cursor";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
-import { readIntegerAttribute, readStringAttribute } from "../../xml/values";
+import { parseTwipsMeasureValue, readIntegerAttribute, readStringAttribute, readTwipsMeasureAttribute } from "../../xml/values";
 
 export interface StylesReaderOptions {
   xmlParser?: XmlParser;
+}
+
+function normalizeStructuredTwipPropertyValue(
+  localName: string,
+  attrName: string,
+  value: string,
+): string {
+  const isTwipAttr =
+    (localName === "spacing" && (attrName === "before" || attrName === "after" || attrName === "line")) ||
+    (localName === "ind" && (
+      attrName === "left" ||
+      attrName === "start" ||
+      attrName === "right" ||
+      attrName === "end" ||
+      attrName === "firstLine" ||
+      attrName === "hanging"
+    )) ||
+    (localName === "tab" && attrName === "pos");
+
+  if (!isTwipAttr) {
+    return value;
+  }
+
+  const normalized = parseTwipsMeasureValue(value);
+  return normalized !== undefined ? String(normalized) : value;
 }
 
 function mergePropertyMaps(
@@ -65,17 +90,20 @@ function readStructuredPropertyMap(node: ReturnType<typeof findChild>): Record<s
     }
 
     // Special handling for <w:tabs> — encode as JSON array of tab stop objects
-    if (child.localName === "tabs") {
-      const tabs: Array<{ pos: string; val: string; leader?: string }> = [];
-      for (const tab of childElements(child)) {
-        if (tab.localName === "tab") {
-          const pos = tab.attributes["pos"];
-          const val = tab.attributes["val"];
-          if (pos !== undefined && val !== undefined) {
-            const entry: { pos: string; val: string; leader?: string } = { pos, val };
-            if (tab.attributes["leader"]) entry.leader = tab.attributes["leader"];
-            tabs.push(entry);
-          }
+      if (child.localName === "tabs") {
+        const tabs: Array<{ pos: string; val: string; leader?: string }> = [];
+        for (const tab of childElements(child)) {
+          if (tab.localName === "tab") {
+            const pos = tab.attributes["pos"];
+            const val = tab.attributes["val"];
+            if (pos !== undefined && val !== undefined) {
+              const entry: { pos: string; val: string; leader?: string } = {
+                pos: normalizeStructuredTwipPropertyValue("tab", "pos", pos),
+                val,
+              };
+              if (tab.attributes["leader"]) entry.leader = tab.attributes["leader"];
+              tabs.push(entry);
+            }
         }
       }
       if (tabs.length > 0) {
@@ -89,10 +117,13 @@ function readStructuredPropertyMap(node: ReturnType<typeof findChild>): Record<s
 
     for (const [attrName, attrValue] of attributeEntries) {
       if (attrName === "val") {
-        entries.push([child.localName, attrValue]);
+        entries.push([child.localName, normalizeStructuredTwipPropertyValue(child.localName, attrName, attrValue)]);
         addedDirectValue = true;
       } else {
-        entries.push([`${child.localName}.${attrName}`, attrValue]);
+        entries.push([
+          `${child.localName}.${attrName}`,
+          normalizeStructuredTwipPropertyValue(child.localName, attrName, attrValue),
+        ]);
       }
     }
 
@@ -233,10 +264,10 @@ function readTableStyleDefaults(styleNode: ReturnType<typeof findChild>): TableS
   // Default cell margins from tblCellMar
   const tblCellMar = findChild(tblPr, "tblCellMar");
   if (tblCellMar) {
-    result.cellMarginTop = readIntegerAttribute(findChild(tblCellMar, "top"), "w");
-    result.cellMarginBottom = readIntegerAttribute(findChild(tblCellMar, "bottom"), "w");
-    result.cellMarginLeft = readIntegerAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
-    result.cellMarginRight = readIntegerAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
+    result.cellMarginTop = readTwipsMeasureAttribute(findChild(tblCellMar, "top"), "w");
+    result.cellMarginBottom = readTwipsMeasureAttribute(findChild(tblCellMar, "bottom"), "w");
+    result.cellMarginLeft = readTwipsMeasureAttribute(findChild(tblCellMar, "left") ?? findChild(tblCellMar, "start"), "w");
+    result.cellMarginRight = readTwipsMeasureAttribute(findChild(tblCellMar, "right") ?? findChild(tblCellMar, "end"), "w");
     if (result.cellMarginTop !== undefined || result.cellMarginBottom !== undefined ||
         result.cellMarginLeft !== undefined || result.cellMarginRight !== undefined) {
       hasAny = true;
@@ -265,9 +296,7 @@ export function readStylesPart(
         basedOn: readStringAttribute(findChild(styleNode, "basedOn"), "val"),
         next: readStringAttribute(findChild(styleNode, "next"), "val"),
         isDefault: readStringAttribute(styleNode, "default") === "1",
-        paragraphProperties: styleType === "table"
-          ? readStructuredPropertyMap(findChild(styleNode, "pPr"))
-          : readPropertyMap(findChild(styleNode, "pPr")),
+        paragraphProperties: readStructuredPropertyMap(findChild(styleNode, "pPr")),
         runProperties: styleType === "table"
           ? readStructuredPropertyMap(findChild(styleNode, "rPr"))
           : readPropertyMap(findChild(styleNode, "rPr")),

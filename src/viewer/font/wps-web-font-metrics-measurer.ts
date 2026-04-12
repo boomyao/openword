@@ -15,7 +15,10 @@ import {
 } from "./wps-web-font-common";
 import { decodeWpsBinVar } from "./wps-binvar";
 
-const LOCAL_CACHE_DIR = resolve(import.meta.dir, "wps-font-metrics-cache");
+const LOCAL_CACHE_DIR =
+  typeof window === "undefined" && typeof import.meta.dir === "string"
+    ? resolve(import.meta.dir, "wps-font-metrics-cache")
+    : undefined;
 
 interface WpsWebFontCmap {
   format: number;
@@ -97,9 +100,34 @@ interface LoadedWpsMetricsFamily {
   remoteFamily: string;
 }
 
+interface LoadedWpsFaceMatch {
+  face: LoadedWpsMetricsFace;
+  remoteFamily: string;
+  requestedStyle: WpsWebFaceStyle;
+  resolvedStyle: WpsWebFaceStyle;
+}
+
 const manifestPromiseCache: { promise?: Promise<Map<string, WpsWebFontMetricsEntry>> } = {};
 const loadedAliasMetrics = new Map<string, LoadedWpsMetricsFamily>();
 const loadingAliasMetrics = new Map<string, Promise<void>>();
+
+// Empirical WPS baselines show that a few hosted CJK families expose only a
+// regular metrics face while the runtime still lays out synthetic bold text
+// with a higher baseline. Keep this narrowly scoped to validated families.
+const SYNTHETIC_BOLD_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
+  ["汉仪仿宋KW", 0.778],
+  ["华文仿宋", 0.778],
+  ["华文宋体", 0.778],
+  ["汉仪中等线KW", 0.733],
+  ["汉仪旗黑KW 55S", 0.733],
+]);
+
+// Live WPS geometry baselines show that hosted 华文宋体 regular sits on a
+// slightly higher baseline than the downloaded face metrics suggest. Rebalance
+// ascent/descent without changing the overall height.
+const REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
+  ["华文宋体", 0.7469],
+]);
 
 function scaleDetailedMetrics(metrics: DetailedFontMetrics, sizePx: number): DetailedFontMetrics {
   const emSize = metrics.emSize ?? 1;
@@ -281,6 +309,7 @@ export function mapCodePointToGlyphIndex(cmap: WpsWebFontCmap, codePoint: number
 }
 
 function tryLoadLocalManifest(): Map<string, WpsWebFontMetricsEntry> | undefined {
+  if (!LOCAL_CACHE_DIR) return undefined;
   const localPath = join(LOCAL_CACHE_DIR, "fontmetrics.json");
   if (!existsSync(localPath)) return undefined;
   try {
@@ -358,6 +387,7 @@ async function loadAliasMetrics(aliasName: string, remoteFamily: string): Promis
 }
 
 function tryLoadLocalMetricsFile(face: { fn: string; js: string }): WpsWebFontMetricsFile | undefined {
+  if (!LOCAL_CACHE_DIR) return undefined;
   // Try binary file first
   const binPath = join(LOCAL_CACHE_DIR, face.fn);
   if (existsSync(binPath)) {
@@ -409,7 +439,7 @@ async function loadMetricsFile(face: { fn: string; js: string }): Promise<WpsWeb
   return await response.json() as WpsWebFontMetricsFile;
 }
 
-function getLoadedFaceForFont(font: ResolvedFont): LoadedWpsMetricsFace | undefined {
+function getLoadedFaceMatchForFont(font: ResolvedFont): LoadedWpsFaceMatch | undefined {
   const familyName = extractPrimaryFamily(font.family);
   const loadedFamily = loadedAliasMetrics.get(familyName);
   if (!loadedFamily) return undefined;
@@ -417,10 +447,105 @@ function getLoadedFaceForFont(font: ResolvedFont): LoadedWpsMetricsFace | undefi
   const desiredStyle = resolveDesiredWpsFaceStyle(font);
   for (const style of getWpsFaceStylePreference(desiredStyle)) {
     const face = loadedFamily.faces.get(style);
-    if (face) return face;
+    if (face) {
+      return {
+        face,
+        remoteFamily: loadedFamily.remoteFamily,
+        requestedStyle: desiredStyle,
+        resolvedStyle: style,
+      };
+    }
   }
 
-  return loadedFamily.defaultFace;
+  if (!loadedFamily.defaultFace) return undefined;
+
+  return {
+    face: loadedFamily.defaultFace,
+    remoteFamily: loadedFamily.remoteFamily,
+    requestedStyle: desiredStyle,
+    resolvedStyle: loadedFamily.defaultFace.style,
+  };
+}
+
+function resolveSyntheticBoldFallbackAscentRatio(
+  familyName: string,
+  remoteFamily: string,
+): number | undefined {
+  return SYNTHETIC_BOLD_ASCENT_RATIO_BY_REMOTE_FAMILY.get(remoteFamily)
+    ?? SYNTHETIC_BOLD_ASCENT_RATIO_BY_REMOTE_FAMILY.get(extractPrimaryFamily(familyName));
+}
+
+function resolveRegularAscentRatio(
+  familyName: string,
+  remoteFamily: string,
+): number | undefined {
+  return REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY.get(remoteFamily)
+    ?? REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY.get(extractPrimaryFamily(familyName));
+}
+
+function rebalanceMetricsToTargetAscentRatio(
+  metrics: DetailedFontMetrics,
+  targetAscentRatio: number | undefined,
+): DetailedFontMetrics {
+  if (targetAscentRatio === undefined) {
+    return metrics;
+  }
+
+  const totalHeight = metrics.ascent + metrics.descent;
+  if (!Number.isFinite(totalHeight) || totalHeight <= 0) {
+    return metrics;
+  }
+
+  const targetAscent = totalHeight * targetAscentRatio;
+  const requestedShift = targetAscent - metrics.ascent;
+  const maxShift = Math.min(metrics.descent, metrics.measureDescent);
+  const shift = Math.min(maxShift, requestedShift);
+  if (!Number.isFinite(shift) || shift <= 0.01) {
+    return metrics;
+  }
+
+  return {
+    ...metrics,
+    ascent: metrics.ascent + shift,
+    descent: Math.max(0, metrics.descent - shift),
+    measureAscent: metrics.measureAscent + shift,
+    measureDescent: Math.max(0, metrics.measureDescent - shift),
+  };
+}
+
+export function compensateHostedRegularMetrics(
+  metrics: DetailedFontMetrics,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): DetailedFontMetrics {
+  if (match.requestedStyle !== "regular" || match.resolvedStyle !== "regular") {
+    return metrics;
+  }
+
+  return rebalanceMetricsToTargetAscentRatio(
+    metrics,
+    resolveRegularAscentRatio(font.family, match.remoteFamily),
+  );
+}
+
+export function compensateSyntheticBoldFallbackMetrics(
+  metrics: DetailedFontMetrics,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): DetailedFontMetrics {
+  if (match.requestedStyle !== "bold" && match.requestedStyle !== "bold-italic") {
+    return metrics;
+  }
+  if (match.resolvedStyle !== "regular" && match.resolvedStyle !== "italic") {
+    return metrics;
+  }
+
+  const targetAscentRatio = resolveSyntheticBoldFallbackAscentRatio(font.family, match.remoteFamily);
+  if (targetAscentRatio === undefined) {
+    return metrics;
+  }
+
+  return rebalanceMetricsToTargetAscentRatio(metrics, targetAscentRatio);
 }
 
 export async function preloadWpsWebFontMetricsForRequestedNames(requestedNames: Iterable<string>): Promise<void> {
@@ -459,7 +584,8 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     if (cached !== undefined) return cached;
 
     let result: number | undefined;
-    const face = getLoadedFaceForFont(font);
+    const match = getLoadedFaceMatchForFont(font);
+    const face = match?.face;
     const codePoint = char.codePointAt(0);
 
     if (face && codePoint !== undefined) {
@@ -484,9 +610,11 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     if (cached) return cached;
 
     let result: DetailedFontMetrics | undefined;
-    const face = getLoadedFaceForFont(font);
-    if (face) {
-      result = scaleDetailedMetrics(face.detailedMetrics, font.sizePx);
+    const match = getLoadedFaceMatchForFont(font);
+    if (match) {
+      result = scaleDetailedMetrics(match.face.detailedMetrics, font.sizePx);
+      result = compensateHostedRegularMetrics(result, font, match);
+      result = compensateSyntheticBoldFallbackMetrics(result, font, match);
     } else {
       result = this.fallback.getDetailedFontMetrics?.(font);
     }
@@ -516,7 +644,8 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     if (cached !== undefined) return cached;
 
     let result: number | undefined;
-    const face = getLoadedFaceForFont(font);
+    const match = getLoadedFaceMatchForFont(font);
+    const face = match?.face;
     if (face) {
       result = scriptPos === 1 ? face.scriptScaleSuperscript : face.scriptScaleSubscript;
     } else {

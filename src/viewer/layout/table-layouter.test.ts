@@ -447,6 +447,74 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
   expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
 });
 
+test("layoutTableRow keeps exact spacing for empty cell paragraphs", () => {
+  const doc = createStubTableDocument(
+    [[{
+      text: "",
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+      },
+    }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const resolver = {
+    ...createStubResolver(),
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: {
+          rule: "exact" as const,
+          value: 600,
+        },
+      };
+    },
+  } as unknown as PropertyResolverType;
+
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  layoutTableRow(table.rows[0]!, table, doc, resolver, createStubMeasurer(), 0, 0, 0);
+
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(twipsToPixels(600), 4);
+});
+
+test("layoutTableRow preserves natural height for empty exact single-spacing cell paragraphs", () => {
+  const doc = createStubTableDocument(
+    [[{
+      text: "",
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+      },
+    }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const resolver = {
+    ...createStubResolver(),
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: {
+          rule: "exact" as const,
+          value: 240,
+        },
+      };
+    },
+  } as unknown as PropertyResolverType;
+
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  layoutTableRow(table.rows[0]!, table, doc, resolver, createStubMeasurer(), 0, 0, 0);
+
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(8, 4);
+});
+
 test("layoutTableRow keeps cell top and bottom margins outside exact and atLeast row heights", () => {
   const exactDoc = createStubTableDocument(
     [[{
@@ -959,6 +1027,49 @@ test("renderRowBorders emits cell shading and lets explicit cell borders beat ta
   )).toBe(true);
   expect(result.borders.some((border) => border.includes('stroke="#ff0000"'))).toBe(true);
   expect(result.borders.some((border) => border.includes('stroke="#00ff00"'))).toBe(false);
+});
+
+test("renderRowBorders does not emit diagonal borders when the cell has none", () => {
+  const table: Table = {
+    tblPr: {},
+    rows: [{
+      cells: [{
+        startPos: 0,
+        endPos: 1,
+        tcPr: {},
+        widthPx: 80,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      }],
+      trPr: {},
+      heightPx: 20,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: 1,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, true);
+
+  expect(result.borders.some((border) =>
+    border.includes('x1="0.00"') &&
+    border.includes('y1="0.00"') &&
+    border.includes('x2="80.00"') &&
+    border.includes('y2="20.00"')
+  )).toBe(false);
+  expect(result.borders.some((border) =>
+    border.includes('x1="80.00"') &&
+    border.includes('y1="0.00"') &&
+    border.includes('x2="0.00"') &&
+    border.includes('y2="20.00"')
+  )).toBe(false);
 });
 
 test("renderRowBorders emits table cell diagonal borders", () => {

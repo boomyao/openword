@@ -69,6 +69,11 @@ const TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER = 1024;
 const LAYOUT_EPSILON = 1e-6;
 const EMU_TO_PX = 96 / 914400;
 
+interface NoteHeightMetrics {
+  totalHeight: number;
+  continuationHeight: number;
+}
+
 function emuToPx(value: number): number {
   return value * EMU_TO_PX;
 }
@@ -92,6 +97,8 @@ interface GeoPx {
   marginRight: number;
   marginTop: number;
   marginBottom: number;
+  headerDistance?: number;
+  footerDistance?: number;
   contentWidth: number;
   contentHeight: number;
   /** Grid height in twips (passed through for grid snapping). 0 = no grid. */
@@ -139,6 +146,8 @@ function geoToPx(geo: SectionGeometry): GeoPx {
     marginRight: twipsToPixels(geo.marginRight),
     marginTop: twipsToPixels(geo.marginTop),
     marginBottom: twipsToPixels(geo.marginBottom),
+    headerDistance: twipsToPixels(geo.headerDistance ?? 720),
+    footerDistance: twipsToPixels(geo.footerDistance ?? 720),
     contentWidth,
     contentHeight: twipsToPixels(geo.contentHeight),
     gridHeightTw: geo.gridHeightTw,
@@ -211,6 +220,7 @@ interface WrapFloat {
   rotationDeg?: number;
   flipH?: boolean;
   flipV?: boolean;
+  hasTextbox?: boolean;
 }
 
 interface WrapInterval {
@@ -239,6 +249,11 @@ interface PageFieldValues {
   SECTIONPAGES?: number;
 }
 
+interface SubdocFlowLayout {
+  lines: import("../types").LayoutLine[];
+  flowHeight: number;
+}
+
 const UNRESOLVED_FLOAT_POS = -1e9;
 
 function hasVisibleLineContent(line: Pick<LayoutLine, "glyphs">): boolean {
@@ -248,12 +263,37 @@ function hasVisibleLineContent(line: Pick<LayoutLine, "glyphs">): boolean {
   return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
 }
 
+function shouldPreserveNaturalHeightForEmptyExactLine(
+  line: Pick<LayoutLine, "glyphs">,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+): boolean {
+  // WPS keeps authored height for large fixed blank spacers (e.g. 600 twips),
+  // but smaller exact blank paragraphs still follow the default single-line channel.
+  return papx.lineSpacing?.rule === "exact"
+    && papx.lineSpacing.value < 600
+    && !hasVisibleLineContent(line);
+}
+
+function hasShortSingleLineGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs" | "isFixedSpacing" | "isParaFirst" | "isParaLast">): boolean {
+  return !line.isFixedSpacing
+    && line.isParaFirst
+    && line.isParaLast
+    && line.glyphs.length <= 9
+    && !line.glyphs.some((glyph) => glyph.isInlineObject);
+}
+
 export class DocumentLayouter {
   private doc: LayoutDocument;
   private resolver: PropertyResolver;
   private lineBreaker: LineBreaker;
   private measurer: FontMeasurer;
   private numState: NumberingState;
+  private pageDecorativeBandsCache = new Map<string, {
+    headerRect?: { top: number; bottom: number };
+    footerRect?: { top: number; bottom: number };
+    headerReserve?: boolean;
+    footerReserve?: boolean;
+  }>();
 
   constructor(doc: LayoutDocument, measurer: FontMeasurer) {
     this.doc = doc;
@@ -277,9 +317,10 @@ export class DocumentLayouter {
     const mainEnd = this.doc.getMainTextEnd();
     let pos = 0;
     let sectionIndex = 0;
+    let sectionFirstPageIndex = 0;
     let geo = this.getPageGeo(sectionIndex, pages.length);
     const wrapFloats = this.preResolveWrapFloats();
-    let page = this.createPage(pages.length, sectionIndex, geo);
+    let page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
     let currentY = 0;
     let currentCol = 0;       // current column index (0-based) for multi-column layout
     let sectionStartLineIndex = 0;
@@ -298,7 +339,7 @@ export class DocumentLayouter {
     } | null = null;
     const footnoteRefs = this.doc.rangeClasses.footnote ?? [];
     const footnoteBodies = this.doc.rangeClasses.footnoteBody ?? [];
-    const footnoteHeightCache = new Map<number, number>();
+    const footnoteHeightCache = new Map<number, NoteHeightMetrics>();
     let currentPageFootnoteRefIndices = new Set<number>();
     let currentPageFootnoteReservePx = 0;
 
@@ -371,9 +412,10 @@ export class DocumentLayouter {
               const nextSI = this.doc.getSectionIndex(pos);
               if (nextSI !== sectionIndex) {
                 sectionIndex = nextSI;
+                sectionFirstPageIndex = pages.length;
                 geo = this.getPageGeo(sectionIndex, pages.length);
               }
-              page = this.createPage(pages.length, sectionIndex, geo);
+              page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
               currentY = 0;
               currentCol = 0;
               prevPapx = null;
@@ -395,13 +437,13 @@ export class DocumentLayouter {
             let tblColLeft = getColumnLeftPx(geo, currentCol);
             let tblColWidth = getColumnWidthPx(geo, currentCol);
             let tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
-            let hdrH = prepareHeaderRows(tblLeft, geo.marginTop + currentY);
-            if (page.lines.length > 0 && currentY + hdrH > geo.contentHeight) {
+            let hdrH = prepareHeaderRows(tblLeft, page.contentRect.top + currentY);
+            if (page.lines.length > 0 && currentY + hdrH > page.contentRect.height) {
               advancePageOrColumn();
               tblColLeft = getColumnLeftPx(geo, currentCol);
               tblColWidth = getColumnWidthPx(geo, currentCol);
               tblLeft = getTableLeft(table, tblColLeft, tblColWidth);
-              hdrH = prepareHeaderRows(tblLeft, geo.marginTop + currentY);
+              hdrH = prepareHeaderRows(tblLeft, page.contentRect.top + currentY);
             }
             appendPreparedHeaderRows(tblLeft);
             currentY += hdrH;
@@ -454,13 +496,13 @@ export class DocumentLayouter {
               this.resolver,
               this.measurer,
               tblLeft,
-              geo.marginTop + currentY,
+              page.contentRect.top + currentY,
               ri,
               page.pageIndex,
             );
 
             while (true) {
-              const remainingHeight = geo.contentHeight - currentY;
+              const remainingHeight = page.contentRect.height - currentY;
               if (row.heightPx <= remainingHeight || (page.lines.length === 0 && isFirstRowOnPage)) {
                 break;
               }
@@ -478,12 +520,12 @@ export class DocumentLayouter {
                     const newTblColLeft = getColumnLeftPx(geo, currentCol);
                     const newTblColWidth = getColumnWidthPx(geo, currentCol);
                     const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
-                    const hdrH = prepareHeaderRows(newTblLeft, geo.marginTop + currentY);
+                    const hdrH = prepareHeaderRows(newTblLeft, page.contentRect.top + currentY);
                     appendPreparedHeaderRows(newTblLeft);
                     currentY += hdrH;
                   }
 
-                  const newTop = geo.marginTop + currentY;
+                  const newTop = page.contentRect.top + currentY;
                   this.shiftTableRow(split.tail, newTop - split.tail.topPx);
                   row = split.tail;
                   continue;
@@ -497,7 +539,7 @@ export class DocumentLayouter {
                 const newTblColLeft = getColumnLeftPx(geo, currentCol);
                 const newTblColWidth = getColumnWidthPx(geo, currentCol);
                 const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
-                const hdrH = prepareHeaderRows(newTblLeft, geo.marginTop + currentY);
+                const hdrH = prepareHeaderRows(newTblLeft, page.contentRect.top + currentY);
                 appendPreparedHeaderRows(newTblLeft);
                 currentY += hdrH;
               }
@@ -512,7 +554,7 @@ export class DocumentLayouter {
                 this.resolver,
                 this.measurer,
                 newTblLeft,
-                geo.marginTop + currentY,
+                page.contentRect.top + currentY,
                 ri,
                 page.pageIndex,
               );
@@ -558,10 +600,11 @@ export class DocumentLayouter {
         const nextSectionIndex = this.doc.getSectionIndex(pos);
         if (nextSectionIndex !== sectionIndex) {
           sectionIndex = nextSectionIndex;
+          sectionFirstPageIndex = pages.length;
           geo = this.getPageGeo(sectionIndex, pages.length);
         }
 
-        page = this.createPage(pages.length, sectionIndex, geo);
+        page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
         currentY = 0;
         currentCol = 0;
         prevPapx = null;
@@ -577,7 +620,7 @@ export class DocumentLayouter {
           const newColLeft = getColumnLeftPx(geo, currentCol);
           for (const rl of reflowedLines) {
             rl.rect.left = newColLeft + (rl.rect.left - oldColLeft);
-            rl.rect.top = geo.marginTop + currentY;
+            rl.rect.top = page.contentRect.top + currentY;
             rl.beforeSpace = 0;
             page.lines.push(rl);
             currentY += rl.rect.height;
@@ -616,7 +659,7 @@ export class DocumentLayouter {
             : dropCapColumnLeft;
           const dcLine: LayoutLine = {
             range: { begin: pos, end: pos + 1 },
-            rect: { left: dcLeft, top: geo.marginTop + currentY + spaceBefore, width: dcWidthPx, height: dcHeightPx },
+            rect: { left: dcLeft, top: page.contentRect.top + currentY + spaceBefore, width: dcWidthPx, height: dcHeightPx },
             baseline: dcHeightPx * 0.85,
             ascent: dcHeightPx * 0.85,
             descent: dcHeightPx * 0.15,
@@ -673,11 +716,27 @@ export class DocumentLayouter {
 
       // Floating object text wrapping: adjust available width
       // Resolve paragraph-relative floats now that we know the paragraph Y position
-      const lineTopAbs = geo.marginTop + currentY + spaceBefore;
+      const lineTopAbs = page.contentRect.top + currentY + spaceBefore;
       for (const wf of wrapFloats) {
         if (wf.sectionIndex !== sectionIndex) continue;
-        if (wf.y < -1e8 && (wf.vertRel === 2 || wf.vertRel === 3)) {
-          // Paragraph/line-relative: resolve once the anchor paragraph is active.
+        if (wf.y < -1e8 && wf.vertRel === 2) {
+          // A square-wrapped textbox anchored in its own empty paragraph should
+          // resolve from that anchor paragraph, not from the heuristic window
+          // ahead of it. Broader paragraph-relative cases still need the legacy
+          // heuristic to match WPS pagination across corpus samples.
+          if (
+            wf.hasTextbox
+            && isFirstLineInPara
+            && this.isAnchorInCurrentParagraph(pos, wf.anchorPos)
+            && this.isAnchorOnlyParagraph(wf.anchorPos)
+          ) {
+            wf.y = lineTopAbs + wf.vertOffsetPx;
+          } else if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
+            wf.y = lineTopAbs + wf.vertOffsetPx;
+          }
+        } else if (wf.y < -1e8 && wf.vertRel === 3) {
+          // Line-relative anchors still need an approximate local trigger because
+          // the anchor marker itself may be omitted from visible line ranges.
           if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
             wf.y = lineTopAbs + wf.vertOffsetPx;
           }
@@ -692,7 +751,7 @@ export class DocumentLayouter {
       );
 
       if (wrapPlacement.skipToY > 0 && wrapPlacement.skipToY > lineTopAbs) {
-        currentY = wrapPlacement.skipToY - geo.marginTop;
+        currentY = wrapPlacement.skipToY - page.contentRect.top;
         continue mainLoop;
       }
 
@@ -727,7 +786,7 @@ export class DocumentLayouter {
         );
 
         if (refinedPlacement.skipToY > 0 && refinedPlacement.skipToY > lineTopAbs) {
-          currentY = refinedPlacement.skipToY - geo.marginTop;
+          currentY = refinedPlacement.skipToY - page.contentRect.top;
           continue mainLoop;
         }
 
@@ -783,7 +842,9 @@ export class DocumentLayouter {
       // the rendered bottom overflows the content area. Clamp to whichever
       // height is larger so grid-snapped auto lines still use the committed box
       // while tall inline-object baselines paginate like WPS.
-      const overflowHeight = Math.max(targetHeight, getPageBottomAdjHeight(line));
+      const flowPaginationHeight = this.getMainFlowPaginationHeight(line, targetHeight, geo);
+      const flowAdvanceHeight = this.getMainFlowAdvanceHeight(line, targetHeight, geo);
+      const overflowHeight = Math.max(flowPaginationHeight, getPageBottomAdjHeight(line));
       let footnoteReserveAddition = this.getNoteReserveAddition(
         line.range.begin,
         line.range.end,
@@ -793,13 +854,21 @@ export class DocumentLayouter {
         footnoteHeightCache,
         geo,
       );
+      let effectiveFootnoteReserveHeight = this.resolveEffectiveNoteReserveHeight(
+        footnoteReserveAddition,
+        currentY,
+        spaceBefore,
+        overflowHeight,
+        currentPageFootnoteReservePx,
+        geo,
+      );
       let movedToNextPage = false;
       let movedToNextColumn = false;
 
       // Check if line fits on current page
       if (
-        currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + footnoteReserveAddition.height
-          > geo.contentHeight
+        currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
+          > page.contentRect.height
         && page.lines.length > 0
       ) {
         // Widow/orphan control & keep-with-next/keep-lines-together
@@ -831,10 +900,11 @@ export class DocumentLayouter {
           const nextSectionIndex = this.doc.getSectionIndex(pos);
           if (nextSectionIndex !== sectionIndex) {
             sectionIndex = nextSectionIndex;
+            sectionFirstPageIndex = pages.length;
             geo = this.getPageGeo(sectionIndex, pages.length);
           }
 
-          page = this.createPage(pages.length, sectionIndex, geo);
+          page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
           currentY = 0;
           currentCol = 0;
           prevPapx = null;
@@ -855,10 +925,31 @@ export class DocumentLayouter {
         if (reflowedLines.length > 0) {
           for (const rl of reflowedLines) {
             rl.rect.left = newColLeft + (rl.rect.left - colMarginLeft); // adjust left for new column
-            rl.rect.top = geo.marginTop + currentY;
+            rl.rect.top = page.contentRect.top + currentY;
             rl.beforeSpace = 0;
+            const reflowedNoteReserve = this.getNoteReserveAddition(
+              rl.range.begin,
+              rl.range.end,
+              footnoteRefs,
+              footnoteBodies,
+              currentPageFootnoteRefIndices,
+              footnoteHeightCache,
+              geo,
+            );
+            const reflowedNoteReserveHeight = this.resolveEffectiveNoteReserveHeight(
+              reflowedNoteReserve,
+              currentY,
+              0,
+              Math.max(rl.rect.height, getPageBottomAdjHeight(rl)),
+              currentPageFootnoteReservePx,
+              geo,
+            );
             page.lines.push(rl);
-            currentY += rl.rect.height;
+            currentY += this.getMainFlowAdvanceHeight(rl, rl.rect.height, geo);
+            for (const noteIndex of reflowedNoteReserve.noteIndices) {
+              currentPageFootnoteRefIndices.add(noteIndex);
+            }
+            currentPageFootnoteReservePx += reflowedNoteReserveHeight;
           }
         }
 
@@ -866,7 +957,7 @@ export class DocumentLayouter {
           continue mainLoop;
         }
 
-        line.rect.top = geo.marginTop + currentY;
+        line.rect.top = page.contentRect.top + currentY;
         line.beforeSpace = 0;
       }
 
@@ -880,10 +971,18 @@ export class DocumentLayouter {
           footnoteHeightCache,
           geo,
         );
+        effectiveFootnoteReserveHeight = this.resolveEffectiveNoteReserveHeight(
+          footnoteReserveAddition,
+          currentY,
+          0,
+          overflowHeight,
+          currentPageFootnoteReservePx,
+          geo,
+        );
       }
 
       // Update line Y position
-      line.rect.top = geo.marginTop + currentY + line.beforeSpace;
+      line.rect.top = page.contentRect.top + currentY + line.beforeSpace;
 
       // Auto-numbering (first line of paragraph only)
       if (isFirstLineInPara) {
@@ -914,14 +1013,21 @@ export class DocumentLayouter {
       }
       this.applyBorders(line, papx, prevPapx, nextPapxForBorders);
       const manualBreakType = result.manualBreakType ?? (result.isPageBreak ? "page" : undefined);
-      const skipManualBreakLine = this.shouldSkipManualBreakLine(page, line, manualBreakType);
+      const skipManualBreakLine = this.shouldSkipManualBreakLine(
+        page,
+        line,
+        manualBreakType,
+        sectionIndex,
+        result.nextPos,
+        mainEnd,
+      );
       if (!skipManualBreakLine) {
         page.lines.push(line);
-        currentY += line.beforeSpace + targetHeight;
+        currentY += line.beforeSpace + flowAdvanceHeight;
         for (const noteIndex of footnoteReserveAddition.noteIndices) {
           currentPageFootnoteRefIndices.add(noteIndex);
         }
-        currentPageFootnoteReservePx += footnoteReserveAddition.height;
+        currentPageFootnoteReservePx += effectiveFootnoteReserveHeight;
       }
 
       // Decrement drop cap lines remaining
@@ -946,9 +1052,10 @@ export class DocumentLayouter {
           const nextSectionIndex = this.doc.getSectionIndex(pos);
           if (nextSectionIndex !== sectionIndex) {
             sectionIndex = nextSectionIndex;
+            sectionFirstPageIndex = pages.length;
             geo = this.getPageGeo(sectionIndex, pages.length);
           }
-          page = this.createPage(pages.length, sectionIndex, geo);
+          page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
           currentY = 0;
           currentCol = 0;
           currentPageFootnoteRefIndices = new Set<number>();
@@ -995,23 +1102,35 @@ export class DocumentLayouter {
           if (nextSectionIndex !== sectionIndex) {
             const nextGeo = this.doc.getSectionGeometry(nextSectionIndex);
             const curGeo = this.doc.getSectionGeometry(sectionIndex);
+            const nextGeoPx = geoToPx(nextGeo);
+            const nextMinLineHeight = Math.max(
+              nextGeoPx.gridHeightTw > 0 ? twipsToPixels(nextGeoPx.gridHeightTw) : 0,
+              20,
+            );
             const samePageBreak =
               nextGeo.pageWidth === curGeo.pageWidth
               && nextGeo.pageHeight === curGeo.pageHeight
-              && (nextGeo.breakType === 1 || nextGeo.breakType === 4);
+              && (
+                nextGeo.breakType === 4
+                || (
+                  nextGeo.breakType === 1
+                  && currentY + nextMinLineHeight <= page.contentRect.height
+                )
+              );
             if (samePageBreak) {
               if (nextGeo.breakType === 1) {
                 currentY = this.balanceColumnsForContinuousSection(page, geo, sectionStartLineIndex, sectionStartY);
                 currentCol = 0;
               }
               sectionIndex = nextSectionIndex;
-              geo = geoToPx(nextGeo);
+              sectionFirstPageIndex = page.pageIndex;
+              geo = nextGeoPx;
               if (nextGeo.breakType === 4) {
                 if (currentCol < geo.columnCount - 1) {
                   currentCol++;
                 } else {
                   pages.push(page);
-                  page = this.createPage(pages.length, sectionIndex, geo);
+                  page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
                   currentY = 0;
                   currentCol = 0;
                   currentPageFootnoteRefIndices = new Set<number>();
@@ -1026,9 +1145,15 @@ export class DocumentLayouter {
               sectionStartLineIndex = page.lines.length;
               sectionStartY = currentY;
             } else {
-              pages.push(page);
+              const skipLeadingControlOnlyPage = pages.length === 0
+                && this.isControlOnlyPage(page)
+                && !this.shouldPreserveLeadingControlOnlyPage(page, sectionIndex, sectionFirstPageIndex, geo);
+              if (!skipLeadingControlOnlyPage) {
+                pages.push(page);
+              }
               sectionIndex = nextSectionIndex;
               geo = geoToPx(nextGeo);
+              sectionFirstPageIndex = pages.length;
               // evenPage/oddPage: insert blank page if needed so section starts on correct parity
               if (nextGeo.breakType === 2 || nextGeo.breakType === 3) {
                 const nextPageNum = pages.length + 1; // 1-based
@@ -1036,10 +1161,10 @@ export class DocumentLayouter {
                 const needOdd = nextGeo.breakType === 3 && nextPageNum % 2 === 0;
                 if (needEven || needOdd) {
                   // Insert a blank page
-                  pages.push(this.createPage(pages.length, sectionIndex, geo));
+                  pages.push(this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex));
                 }
               }
-              page = this.createPage(pages.length, sectionIndex, geo);
+              page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
               currentY = 0;
               currentCol = 0;
               prevPapx = null;
@@ -1067,6 +1192,7 @@ export class DocumentLayouter {
     if (page.lines.length > 0) {
       pages.push(page);
     }
+    this.trimTrailingControlOnlyPages(pages);
 
     // Layout footnotes for each page
     this.layoutFootnotes(pages);
@@ -1076,6 +1202,7 @@ export class DocumentLayouter {
 
     // Layout headers and footers for each page after note pages are finalized.
     this.layoutHeadersFooters(pages);
+    this.updatePageContentRectsFromDecorativeBounds(pages);
 
     // Compute line numbers for each page
     this.layoutLineNumbers(pages);
@@ -1116,7 +1243,7 @@ export class DocumentLayouter {
         blockHeight: line.beforeSpace + line.rect.height + (line.isParaLast ? line.afterSpace : 0),
       };
     });
-    const availableHeight = Math.max(0, geo.contentHeight - sectionStartY);
+    const availableHeight = Math.max(0, (page.contentRect?.height ?? geo.contentHeight) - sectionStartY);
 
     const fitsWithinColumns = (limit: number): boolean => {
       if (limit > availableHeight + LAYOUT_EPSILON) {
@@ -1171,7 +1298,7 @@ export class DocumentLayouter {
       }
       const columnLeft = getColumnLeftPx(geo, column);
       item.line.rect.left = columnLeft + item.leftOffset;
-      item.line.rect.top = geo.marginTop + sectionStartY + used + item.line.beforeSpace;
+      item.line.rect.top = (page.contentRect?.top ?? geo.marginTop) + sectionStartY + used + item.line.beforeSpace;
       used += item.blockHeight;
     }
 
@@ -1188,7 +1315,7 @@ export class DocumentLayouter {
     for (const line of page.lines.slice(lineStartIndex)) {
       const blockBottom =
         line.rect.top
-        - geo.marginTop
+        - (page.contentRect?.top ?? geo.marginTop)
         + line.rect.height
         + (line.isParaLast ? line.afterSpace : 0);
       sectionBottomY = Math.max(sectionBottomY, blockBottom);
@@ -1203,6 +1330,238 @@ export class DocumentLayouter {
       pos += 1;
     }
     return pos;
+  }
+
+  private resolvePageHeaderFooterSelection(
+    sectionIndex: number,
+    pageIndex: number,
+    sectionFirstPageIndex: number,
+    geo: GeoPx,
+  ): {
+    headerRef?: { pos: number; len: number };
+    footerRef?: { pos: number; len: number };
+    actualPageNum: number;
+  } {
+    const section = this.doc?.sections?.[sectionIndex];
+    const hfs = section?.props?.headerFooters;
+    if (!section || !hfs) {
+      return {
+        actualPageNum: geo.pageNumberStart !== undefined && geo.pageNumberStart > 0
+          ? geo.pageNumberStart + (pageIndex - sectionFirstPageIndex)
+          : pageIndex + 1,
+      };
+    }
+
+    const pageInSection = pageIndex - sectionFirstPageIndex;
+    const actualPageNum = geo.pageNumberStart !== undefined && geo.pageNumberStart > 0
+      ? geo.pageNumberStart + pageInSection
+      : pageIndex + 1;
+    const isFirstPageOfSection = pageInSection === 0;
+    const hasTitlePage = section.props.titlePage ?? false;
+    const hasEvenAndOdd = this.doc?.settings?.evenAndOddHeaders ?? false;
+    const isEvenPage = actualPageNum % 2 === 0;
+
+    let headerRef = hfs.oddHeader;
+    let footerRef = hfs.oddFooter;
+
+    if (isFirstPageOfSection && hasTitlePage) {
+      headerRef = hfs.firstHeader ?? undefined;
+      footerRef = hfs.firstFooter ?? undefined;
+    } else if (hasEvenAndOdd && isEvenPage) {
+      headerRef = hfs.evenHeader ?? hfs.oddHeader;
+      footerRef = hfs.evenFooter ?? hfs.oddFooter;
+    }
+
+    return { headerRef, footerRef, actualPageNum };
+  }
+
+  private getPageDecorativeBands(
+    sectionIndex: number,
+    pageIndex: number,
+    sectionFirstPageIndex: number,
+    geo: GeoPx,
+  ): {
+    headerRect?: { top: number; bottom: number };
+    footerRect?: { top: number; bottom: number };
+    headerReserve?: boolean;
+    footerReserve?: boolean;
+  } {
+    const cacheKey = `${sectionIndex}:${pageIndex}:${sectionFirstPageIndex}`;
+    const cache = this.pageDecorativeBandsCache ?? (this.pageDecorativeBandsCache = new Map());
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const section = this.doc?.sections?.[sectionIndex];
+    const hfs = section?.props?.headerFooters;
+    const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIndex);
+    const { headerRef, footerRef, actualPageNum } = this.resolvePageHeaderFooterSelection(
+      sectionIndex,
+      pageIndex,
+      sectionFirstPageIndex,
+      geo,
+    );
+    const nextBands: {
+      headerRect?: { top: number; bottom: number };
+      footerRect?: { top: number; bottom: number };
+      headerReserve?: boolean;
+      footerReserve?: boolean;
+    } = {};
+
+    const collectDistinctRefs = (
+      refs: Array<{ pos: number; len: number } | undefined>,
+    ): Array<{ pos: number; len: number }> => {
+      const seen = new Set<string>();
+      const distinct: Array<{ pos: number; len: number }> = [];
+      for (const ref of refs) {
+        if (!ref || ref.len <= 0) continue;
+        const key = `${ref.pos}:${ref.len}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        distinct.push(ref);
+      }
+      return distinct;
+    };
+
+    const measureMaxFlowHeight = (refs: Array<{ pos: number; len: number }>): number => {
+      let maxHeight = 0;
+      for (const ref of refs) {
+        maxHeight = Math.max(
+          maxHeight,
+          this.measureSubdocContentHeight(ref.pos, ref.pos + ref.len, geo),
+        );
+      }
+      return maxHeight;
+    };
+
+    const headerHeight =
+      useNegativeMarginDecorativeReserve && geo.marginTop < 0 && hfs
+        ? measureMaxFlowHeight(collectDistinctRefs([hfs.firstHeader, hfs.oddHeader, hfs.evenHeader]))
+        : 0;
+    let selectedHeaderHeight = 0;
+    if (!useNegativeMarginDecorativeReserve && headerRef && headerRef.len > 0) {
+      const headerFlow = this.layoutSubdocFlow(
+        headerRef.pos,
+        headerRef.pos + headerRef.len,
+        geo.contentWidth,
+        0,
+        geo.marginLeft,
+        { PAGE: actualPageNum, NUMPAGES: 1, SECTIONPAGES: 1 },
+        pageIndex,
+        geo,
+      );
+      selectedHeaderHeight = headerFlow.flowHeight;
+      nextBands.headerReserve = this.shouldReserveDecorativeBand(headerFlow.lines, false);
+    }
+    const resolvedHeaderHeight = useNegativeMarginDecorativeReserve ? headerHeight : selectedHeaderHeight;
+    if (resolvedHeaderHeight > 0) {
+      const headerTop = geo.headerDistance ?? twipsToPixels(720);
+      nextBands.headerRect = {
+        top: headerTop,
+        bottom: headerTop + resolvedHeaderHeight,
+      };
+      nextBands.headerReserve ??= useNegativeMarginDecorativeReserve;
+    }
+
+    const footerHeight =
+      useNegativeMarginDecorativeReserve && geo.marginBottom < 0 && hfs
+        ? measureMaxFlowHeight(collectDistinctRefs([hfs.firstFooter, hfs.oddFooter, hfs.evenFooter]))
+        : 0;
+    let selectedFooterHeight = 0;
+    if (!useNegativeMarginDecorativeReserve && footerRef && footerRef.len > 0) {
+      const footerFlow = this.layoutSubdocFlow(
+        footerRef.pos,
+        footerRef.pos + footerRef.len,
+        geo.contentWidth,
+        0,
+        geo.marginLeft,
+        { PAGE: actualPageNum, NUMPAGES: 1, SECTIONPAGES: 1 },
+        pageIndex,
+        geo,
+      );
+      selectedFooterHeight = footerFlow.flowHeight;
+      nextBands.footerReserve = this.shouldReserveDecorativeBand(footerFlow.lines, false);
+    }
+    const resolvedFooterHeight = useNegativeMarginDecorativeReserve ? footerHeight : selectedFooterHeight;
+    if (resolvedFooterHeight > 0) {
+      const footerBottom = geo.pageHeight - (geo.footerDistance ?? twipsToPixels(720));
+      nextBands.footerRect = {
+        top: footerBottom - resolvedFooterHeight,
+        bottom: footerBottom,
+      };
+      nextBands.footerReserve ??= useNegativeMarginDecorativeReserve;
+    }
+
+    cache.set(cacheKey, nextBands);
+    return nextBands;
+  }
+
+  private resolvePageContentBounds(
+    geo: GeoPx,
+    bands: {
+      headerRect?: { top: number; bottom: number };
+      footerRect?: { top: number; bottom: number };
+    },
+    useNegativeMarginDecorativeReserve: boolean = false,
+  ): { top: number; bottom: number } {
+    let nextTop = geo.marginTop;
+    let nextBottom = geo.marginTop + geo.contentHeight;
+
+    if (bands.headerRect) {
+      const headerTop = useNegativeMarginDecorativeReserve && geo.marginTop < 0
+        ? bands.headerRect.bottom - geo.marginTop
+        : Math.max(nextTop, bands.headerRect.bottom);
+      nextTop = Math.max(nextTop, headerTop);
+    }
+
+    if (bands.footerRect) {
+      const footerBottom = useNegativeMarginDecorativeReserve && geo.marginBottom < 0
+        ? bands.footerRect.top + geo.marginBottom
+        : Math.min(nextBottom, bands.footerRect.top);
+      nextBottom = Math.min(nextBottom, footerBottom);
+    }
+
+    if (nextBottom < nextTop) {
+      nextBottom = nextTop;
+    }
+
+    return { top: nextTop, bottom: nextBottom };
+  }
+
+  private shouldReserveDecorativeBand(
+    lines: LayoutLine[] | undefined,
+    useNegativeMarginDecorativeReserve: boolean,
+  ): boolean {
+    if (useNegativeMarginDecorativeReserve) {
+      return true;
+    }
+    return !!lines && lines.length > 0 && lines.every((line) => !hasVisibleLineContent(line));
+  }
+
+  private shouldUseNegativeMarginDecorativeReserve(sectionIndex: number): boolean {
+    const section = this.doc?.sections?.[sectionIndex];
+    if (!section?.props?.titlePage || !(this.doc?.settings?.evenAndOddHeaders ?? false)) {
+      return false;
+    }
+
+    const sectionGeo = this.doc.getSectionGeometry(sectionIndex);
+    if (sectionGeo.marginTop >= 0 && sectionGeo.marginBottom >= 0) {
+      return false;
+    }
+
+    const hfs = section.props.headerFooters;
+    if (!hfs) {
+      return false;
+    }
+
+    const headerVariantCount = [hfs.firstHeader, hfs.oddHeader, hfs.evenHeader]
+      .filter((ref): ref is { pos: number; len: number } => !!ref && ref.len > 0)
+      .length;
+    const footerVariantCount = [hfs.firstFooter, hfs.oddFooter, hfs.evenFooter]
+      .filter((ref): ref is { pos: number; len: number } => !!ref && ref.len > 0)
+      .length;
+    return headerVariantCount >= 2 && footerVariantCount >= 2;
   }
 
   /**
@@ -1220,42 +1579,40 @@ export class DocumentLayouter {
       if (!section?.props?.headerFooters) continue;
 
       const geo = this.getPageGeo(sectionIdx, page.pageIndex);
-      const hfs = section.props.headerFooters;
-      const pageDef = section.props.page;
-
-      // Compute actual page number considering section pageNumberStart
       const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
-      const pageInSection = page.pageIndex - sectionFirstPageIdx;
-      const actualPageNum = this.getActualPageNumber(page, geo, sectionFirstPage, sectionIdx);
+      const pageDef = section.props.page;
+      const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIdx);
+      const { headerRef, footerRef, actualPageNum } = this.resolvePageHeaderFooterSelection(
+        sectionIdx,
+        page.pageIndex,
+        sectionFirstPageIdx,
+        geo,
+      );
       const pageFieldValues: PageFieldValues = {
         PAGE: actualPageNum,
         NUMPAGES: totalPages,
         SECTIONPAGES: sectionPageCounts.get(sectionIdx) ?? 1,
       };
-
-      // Determine which header/footer to use:
-      // 1. First page of section + titlePage → firstHeader/firstFooter
-      // 2. Even page + evenAndOddHeaders → evenHeader/evenFooter
-      // 3. Otherwise → oddHeader/oddFooter (default)
-      const isFirstPageOfSection = pageInSection === 0;
-      const hasTitlePage = section.props.titlePage ?? false;
-      const hasEvenAndOdd = this.doc.settings?.evenAndOddHeaders ?? false;
-      const isEvenPage = actualPageNum % 2 === 0;
-
-      let headerRef = hfs.oddHeader;
-      let footerRef = hfs.oddFooter;
-
-      if (isFirstPageOfSection && hasTitlePage) {
-        headerRef = hfs.firstHeader ?? undefined;
-        footerRef = hfs.firstFooter ?? undefined;
-      } else if (hasEvenAndOdd && isEvenPage) {
-        headerRef = hfs.evenHeader ?? hfs.oddHeader;
-        footerRef = hfs.evenFooter ?? hfs.oddFooter;
-      }
+      const decorativeBands = this.getPageDecorativeBands(
+        sectionIdx,
+        page.pageIndex,
+        sectionFirstPageIdx,
+        geo,
+      );
 
       // Header: use header2Top as Y offset (twips → px)
       if (headerRef && headerRef.len > 0) {
         const headerTopPx = twipsToPixels(pageDef.header2Top ?? 720);
+        const headerFlow = this.layoutSubdocFlow(
+          headerRef.pos,
+          headerRef.pos + headerRef.len,
+          geo.contentWidth,
+          headerTopPx,
+          geo.marginLeft,
+          pageFieldValues,
+          page.pageIndex,
+          geo,
+        );
         const headerLines = this.layoutDecorativeSubdocLines(
           headerRef.pos,
           headerRef.pos + headerRef.len,
@@ -1267,14 +1624,33 @@ export class DocumentLayouter {
           page.pageIndex,
         );
         if (headerLines.length > 0) {
+          this.alignDecorativeOnlySubdocLines(headerLines, decorativeBands.headerRect?.top ?? headerTopPx);
           page.headerLines = headerLines;
+        }
+        if (
+          headerFlow.flowHeight > 0
+          && decorativeBands.headerRect
+          && this.shouldReserveDecorativeBand(headerLines, useNegativeMarginDecorativeReserve)
+        ) {
+          page.headerRect = decorativeBands.headerRect;
         }
       }
 
       // Footer: position from bottom
       if (footerRef && footerRef.len > 0) {
-        const footerBottomPx = twipsToPixels(pageDef.footer2Bottom ?? 720);
-        const footerTopPx = geo.pageHeight - footerBottomPx;
+        const footerDistancePx = twipsToPixels(pageDef.footer2Bottom ?? 720);
+        const footerBandBottomPx = geo.pageHeight - footerDistancePx;
+        const footerTopPx = decorativeBands.footerRect?.top ?? footerBandBottomPx;
+        const footerFlow = this.layoutSubdocFlow(
+          footerRef.pos,
+          footerRef.pos + footerRef.len,
+          geo.contentWidth,
+          footerTopPx,
+          geo.marginLeft,
+          pageFieldValues,
+          page.pageIndex,
+          geo,
+        );
 
         // Check for textbox anchors in footer (use section-aware page number)
         const footerLines = this.layoutDecorativeSubdocLines(
@@ -1290,7 +1666,67 @@ export class DocumentLayouter {
         if (footerLines.length > 0) {
           page.footerLines = footerLines;
         }
+        if (
+          footerFlow.flowHeight > 0
+          && decorativeBands.footerRect
+          && this.shouldReserveDecorativeBand(footerLines, useNegativeMarginDecorativeReserve)
+        ) {
+          page.footerRect = decorativeBands.footerRect;
+        }
       }
+    }
+  }
+
+  private updatePageContentRectsFromDecorativeBounds(pages: LayoutPage[]): void {
+    for (const page of pages) {
+      const geo = this.getPageGeo(page.sectionIndex, page.pageIndex);
+      const { top: nextTop, bottom: nextBottom } = this.resolvePageContentBounds(geo, {
+        headerRect: page.headerRect,
+        footerRect: page.footerRect,
+      }, this.shouldUseNegativeMarginDecorativeReserve(page.sectionIndex));
+
+      const deltaY = nextTop - page.contentRect.top;
+      if (Math.abs(deltaY) > LAYOUT_EPSILON) {
+        for (const line of page.lines) {
+          line.rect.top += deltaY;
+        }
+      }
+
+      page.contentRect.top = nextTop;
+      page.contentRect.height = nextBottom - nextTop;
+    }
+  }
+
+  private alignDecorativeOnlySubdocLines(lines: LayoutLine[], containerTop: number): void {
+    if (lines.length === 0 || lines.some((line) => line.glyphs.length > 0)) {
+      return;
+    }
+
+    let minDecorativeTop = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]!;
+      const papx = this.resolver.resolvePapx(line.range.begin);
+      const prevPapx = index > 0
+        ? this.resolver.resolvePapx(lines[index - 1]!.range.begin)
+        : null;
+      const sharesPrevBorderGroup = this.sharesParagraphBorderGroup(prevPapx, papx);
+      minDecorativeTop = Math.min(
+        minDecorativeTop,
+        line.rect.top - this.getParagraphTopBorderOutsetPx(line, papx, sharesPrevBorderGroup),
+      );
+    }
+
+    if (!Number.isFinite(minDecorativeTop)) {
+      return;
+    }
+
+    const deltaY = containerTop - minDecorativeTop;
+    if (Math.abs(deltaY) <= LAYOUT_EPSILON) {
+      return;
+    }
+
+    for (const line of lines) {
+      line.rect.top += deltaY;
     }
   }
 
@@ -1298,7 +1734,7 @@ export class DocumentLayouter {
    * Layout lines for a subdocument range (header, footer, etc).
    * Returns an array of laid-out lines with absolute page coordinates.
    */
-  private layoutSubdocLines(
+  private layoutSubdocFlow(
     startPos: number,
     endPos: number,
     contentWidth: number,
@@ -1306,10 +1742,13 @@ export class DocumentLayouter {
     contentLeft: number,
     pageFieldValues?: PageFieldValues,
     pageIndex: number = 0,
-  ): import("../types").LayoutLine[] {
+    geo?: GeoPx,
+  ): SubdocFlowLayout {
     const lines: import("../types").LayoutLine[] = [];
     let pos = startPos;
     let currentY = 0;
+    let minDecorativeTop = 0;
+    let maxDecorativeBottom = 0;
     let isFirstLineInPara = true;
     let prevPapxSub: ResolvedPapx | null = null;
 
@@ -1328,10 +1767,22 @@ export class DocumentLayouter {
 
       const line = result.line;
       const naturalHeight = line.ascent + line.descent;
-      const targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
+      const lineTopAbs = startY + currentY;
+      let targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
         undefined, line.baseHeight);
+      let baseline = calcBaselinePos(
+        getBaselineAlign(papx.lineSpacing, papx.textAlign),
+        targetHeight,
+        line.ascent,
+        line.descent,
+      );
+      if (geo) {
+        const bands = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
+        targetHeight = bands.targetHeight;
+        baseline = bands.baseline;
+      }
       line.rect.height = targetHeight;
-      line.rect.top = startY + currentY;
+      line.rect.top = lineTopAbs;
 
       if (papx.lineSpacing?.rule === "exact") {
         line.isFixedSpacing = true;
@@ -1340,15 +1791,26 @@ export class DocumentLayouter {
         line.clipHeight = targetHeight;
       }
 
-      const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
-      line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
+      line.baseline = baseline;
 
       applyAlignment(line);
       let nextPapxSub: ResolvedPapx | null = null;
       if (result.isParaEnd && result.nextPos < endPos) {
         nextPapxSub = this.resolver.resolvePapx(result.nextPos);
       }
+      const sharesPrevBorderGroup = this.sharesParagraphBorderGroup(prevPapxSub, papx);
+      const sharesNextBorderGroup = this.sharesParagraphBorderGroup(papx, nextPapxSub);
       this.applyBorders(line, papx, prevPapxSub, nextPapxSub);
+      const lineTop = currentY;
+      const lineBottom = currentY + targetHeight;
+      minDecorativeTop = Math.min(
+        minDecorativeTop,
+        lineTop - this.getParagraphTopBorderOutsetPx(line, papx, sharesPrevBorderGroup),
+      );
+      maxDecorativeBottom = Math.max(
+        maxDecorativeBottom,
+        lineBottom + this.getParagraphBottomBorderOutsetPx(line, papx, sharesNextBorderGroup),
+      );
       lines.push(line);
       currentY += targetHeight;
 
@@ -1368,7 +1830,32 @@ export class DocumentLayouter {
       this.substitutePageFieldsInLines(lines, startPos, endPos, pageFieldValues);
     }
 
-    return lines;
+    return {
+      lines,
+      flowHeight: Math.max(currentY, maxDecorativeBottom) - Math.min(0, minDecorativeTop),
+    };
+  }
+
+  private layoutSubdocLines(
+    startPos: number,
+    endPos: number,
+    contentWidth: number,
+    startY: number,
+    contentLeft: number,
+    pageFieldValues?: PageFieldValues,
+    pageIndex: number = 0,
+    geo?: GeoPx,
+  ): import("../types").LayoutLine[] {
+    return this.layoutSubdocFlow(
+      startPos,
+      endPos,
+      contentWidth,
+      startY,
+      contentLeft,
+      pageFieldValues,
+      pageIndex,
+      geo,
+    ).lines;
   }
 
   /**
@@ -1392,6 +1879,7 @@ export class DocumentLayouter {
       contentLeft,
       pageFieldValues,
       pageIndex,
+      geo,
     );
     const textboxLines: import("../types").LayoutLine[] = [];
 
@@ -1486,6 +1974,7 @@ export class DocumentLayouter {
       x + padL,
       pageFieldValues,
       pageIndex,
+      geo,
     );
 
     this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
@@ -1593,7 +2082,25 @@ export class DocumentLayouter {
     }
   }
 
-  private createPage(pageIndex: number, sectionIndex: number, geo: GeoPx): LayoutPage {
+  private createPage(
+    pageIndex: number,
+    sectionIndex: number,
+    geo: GeoPx,
+    sectionFirstPageIndex: number = pageIndex,
+  ): LayoutPage {
+    const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIndex);
+    const decorativeBands = this.getPageDecorativeBands(sectionIndex, pageIndex, sectionFirstPageIndex, geo);
+    const reserveBands = {
+      headerRect: decorativeBands.headerReserve ? decorativeBands.headerRect : undefined,
+      footerRect: decorativeBands.footerReserve ? decorativeBands.footerRect : undefined,
+    };
+    const { top, bottom } = useNegativeMarginDecorativeReserve || reserveBands.headerRect || reserveBands.footerRect
+      ? this.resolvePageContentBounds(
+          geo,
+          reserveBands,
+          useNegativeMarginDecorativeReserve,
+        )
+      : { top: geo.marginTop, bottom: geo.marginTop + geo.contentHeight };
     return {
       pageIndex,
       sectionIndex,
@@ -1601,9 +2108,9 @@ export class DocumentLayouter {
       pageHeight: geo.pageHeight,
       contentRect: {
         left: geo.marginLeft,
-        top: geo.marginTop,
+        top,
         width: geo.contentWidth,
-        height: geo.contentHeight,
+        height: bottom - top,
       },
       lines: [],
       backgroundColor: this.doc.backgroundColor,
@@ -1688,18 +2195,243 @@ export class DocumentLayouter {
     endPos: number,
     geo: GeoPx,
   ): number {
-    const lines = this.layoutSubdocLines(
+    return this.layoutSubdocFlow(
       startPos,
       endPos,
       geo.contentWidth,
       0,
       geo.marginLeft,
-    );
-    let totalHeight = 0;
-    for (const line of lines) {
-      totalHeight += line.rect.height;
+      undefined,
+      0,
+      geo,
+    ).flowHeight;
+  }
+
+  private getNoteLayoutGeo(geo: GeoPx): GeoPx {
+    if (geo.gridSnapMode === 0 && geo.gridHeightTw === 0) {
+      return geo;
     }
-    return totalHeight;
+    return {
+      ...geo,
+      gridSnapMode: 0,
+      gridHeightTw: 0,
+      gridCharWidthPx: 0,
+    };
+  }
+
+  private trimTrailingBlankLines(lines: LayoutLine[]): LayoutLine[] {
+    let end = lines.length;
+    while (end > 0) {
+      const text = lines[end - 1]!.glyphs.map((glyph) => glyph.char).join("").trim();
+      if (text.length > 0) break;
+      end--;
+    }
+    return end === lines.length ? lines : lines.slice(0, end);
+  }
+
+  private isControlOnlyLine(line: LayoutLine): boolean {
+    return (line.glyphs?.length ?? 0) === 0;
+  }
+
+  private isPureBlankParagraphLine(line: LayoutLine): boolean {
+    if (!this.isControlOnlyLine(line)) {
+      return false;
+    }
+    if (line.range.end - line.range.begin !== 1) {
+      return false;
+    }
+
+    const marker = this.doc.text[line.range.begin];
+    return marker === "\r" || marker === "\x07";
+  }
+
+  private isControlOnlyPage(page: LayoutPage): boolean {
+    return page.lines.length > 0 && page.lines.every((line) => this.isControlOnlyLine(line));
+  }
+
+  private shouldPreserveLeadingControlOnlyPage(
+    page: LayoutPage,
+    sectionIndex: number,
+    sectionFirstPageIndex: number,
+    geo: GeoPx,
+  ): boolean {
+    if (!this.isControlOnlyPage(page)) {
+      return false;
+    }
+
+    for (const line of page.lines) {
+      if (this.rangeHasRenderableContent(line.range.begin, line.range.end)) {
+        return true;
+      }
+    }
+    if (page.pageIndex === 0) {
+      const pageContentEnd = page.lines.reduce((max, line) => Math.max(max, line.range.end), 0);
+      const mainTextStart = this.doc.subdocMap?.mainText?.pos ?? 0;
+      if (this.rangeHasRenderableContent(mainTextStart, pageContentEnd)) {
+        return true;
+      }
+    }
+
+    const { headerRef, footerRef } = this.resolvePageHeaderFooterSelection(
+      sectionIndex,
+      page.pageIndex,
+      sectionFirstPageIndex,
+      geo,
+    );
+    if (!headerRef && !footerRef) {
+      return true;
+    }
+    return this.subdocRangeHasRenderableContent(headerRef) || this.subdocRangeHasRenderableContent(footerRef);
+  }
+
+  private subdocRangeHasRenderableContent(range?: { pos: number; len: number }): boolean {
+    if (!range || range.len <= 0) {
+      return false;
+    }
+    return this.rangeHasRenderableContent(range.pos, range.pos + range.len, false);
+  }
+
+  private rangeHasRenderableContent(begin: number, end: number, includeFloatingAnchors: boolean = true): boolean {
+    for (let pos = begin; pos < end; pos += 1) {
+      const char = this.doc.text[pos];
+      if (char === "\b") {
+        if (includeFloatingAnchors && this.doc.getFloatingAnchorAt(pos)) {
+          return true;
+        }
+        continue;
+      }
+      if (
+        char !== "\r"
+        && char !== "\f"
+        && char !== "\x07"
+        && char !== "\v"
+        && char !== "\x13"
+        && char !== "\x14"
+        && char !== "\x15"
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private getMainFlowPaginationHeight(line: LayoutLine, defaultHeight: number, geo?: GeoPx): number {
+    if (
+      geo?.gridSnapMode === 2
+      && (geo.columnCount ?? 1) === 1
+      && defaultHeight >= 30
+      && hasShortSingleLineGridSnapExceptionShape(line)
+      && (hasVisibleLineContent(line) || this.isPureBlankParagraphLine(line))
+    ) {
+      // WPS still paginates some tall single-line auto-spacing paragraphs by the
+      // adjusted text bottom instead of the snapped line box. This avoids
+      // creating orphan pages for short headings/labels in grid-snapped layouts.
+      return Math.min(defaultHeight, getPageBottomAdjHeight(line));
+    }
+    return defaultHeight;
+  }
+
+  private getMainFlowAdvanceHeight(line: LayoutLine, defaultHeight: number, geo?: GeoPx): number {
+    if (
+      geo?.gridSnapMode === 2
+      && (geo.columnCount ?? 1) === 1
+      && defaultHeight >= 30
+      && hasShortSingleLineGridSnapExceptionShape(line)
+      && this.isPureBlankParagraphLine(line)
+    ) {
+      // Pure blank control-only paragraphs also collapse their committed
+      // placement advance in WPS, rather than only relaxing the page-fit check.
+      return Math.min(defaultHeight, getPageBottomAdjHeight(line));
+    }
+    return defaultHeight;
+  }
+
+  private isTrimmableTrailingControlOnlyLine(line: LayoutLine): boolean {
+    if (!this.isControlOnlyLine(line)) {
+      return false;
+    }
+    for (let pos = line.range.begin; pos < line.range.end; pos += 1) {
+      const char = this.doc.text[pos];
+      if (char !== "\r" && char !== "\x07") {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private trimTrailingControlOnlyPages(pages: LayoutPage[]): void {
+    while (
+      pages.length > 1
+      && pages[pages.length - 1]!.lines.every((line) => this.isTrimmableTrailingControlOnlyLine(line))
+      && (() => {
+        const firstPos = pages[pages.length - 1]!.lines[0]!.range.begin;
+        if (firstPos <= 0) {
+          return true;
+        }
+        const previousChar = this.doc.text[firstPos - 1];
+        return previousChar !== "\x0B" && previousChar !== "\x0C" && previousChar !== "\b";
+      })()
+    ) {
+      pages.pop();
+    }
+  }
+
+  private layoutNoteLines(
+    startPos: number,
+    endPos: number,
+    geo: GeoPx,
+    pageIndex: number = 0,
+  ): LayoutLine[] {
+    const noteGeo = this.getNoteLayoutGeo(geo);
+    return this.trimTrailingBlankLines(this.layoutSubdocLines(
+      startPos,
+      endPos,
+      noteGeo.contentWidth,
+      0,
+      noteGeo.marginLeft,
+      undefined,
+      pageIndex,
+      noteGeo,
+    ));
+  }
+
+  private measureNoteHeights(
+    startPos: number,
+    endPos: number,
+    geo: GeoPx,
+  ): NoteHeightMetrics {
+    const lines = this.layoutNoteLines(startPos, endPos, geo);
+    const totalHeight = lines.reduce((sum, line) => sum + line.rect.height, 0);
+    return {
+      totalHeight,
+      continuationHeight: lines[0]?.rect.height ?? 0,
+    };
+  }
+
+  private resolveEffectiveNoteReserveHeight(
+    addition: { noteIndices: number[]; height: number; continuationHeight: number },
+    _currentY: number,
+    _spaceBefore: number,
+    _overflowHeight: number,
+    _currentPageFootnoteReservePx: number,
+    _geo: GeoPx,
+  ): number {
+    const continuationHeight = addition.continuationHeight ?? addition.height;
+    if (
+      addition.noteIndices.length === 0
+      || continuationHeight <= 0
+      || continuationHeight >= addition.height
+    ) {
+      return addition.height;
+    }
+
+    // WPS noteUpdater computes each note body's max height against the
+    // remaining page-bottom note area and lets overflow continue in the
+    // note_page chain, rather than reserving the full body height in main-text
+    // flow up front. Our approximation keeps main-flow reserve to the landing
+    // height (first line) for multi-line notes, and lets layoutFootnotes()
+    // carry the rest onto following pages.
+    return continuationHeight;
   }
 
   private getNoteReserveAddition(
@@ -1708,15 +2440,16 @@ export class DocumentLayouter {
     noteRefs: Array<{ pos: number; len: number; noteId?: string }>,
     noteBodies: Array<{ pos: number; len: number; noteId?: string }>,
     seenNoteIndices: Set<number>,
-    heightCache: Map<number, number>,
+    heightCache: Map<number, number | NoteHeightMetrics>,
     geo: GeoPx,
-  ): { noteIndices: number[]; height: number } {
+  ): { noteIndices: number[]; height: number; continuationHeight: number } {
     if (noteRefs.length === 0 || noteBodies.length === 0 || end <= begin) {
-      return { noteIndices: [], height: 0 };
+      return { noteIndices: [], height: 0, continuationHeight: 0 };
     }
 
     const noteIndices: number[] = [];
     let totalHeight = 0;
+    let continuationHeight = 0;
     for (let idx = 0; idx < noteRefs.length; idx++) {
       const ref = noteRefs[idx]!;
       if (ref.pos < begin || ref.pos >= end || seenNoteIndices.has(idx)) {
@@ -1727,25 +2460,34 @@ export class DocumentLayouter {
         continue;
       }
 
-      let bodyHeight = heightCache.get(idx);
-      if (bodyHeight === undefined) {
-        bodyHeight = this.measureSubdocContentHeight(body.pos, body.pos + body.len, geo);
-        heightCache.set(idx, bodyHeight);
+      let bodyMetrics = heightCache.get(idx);
+      if (bodyMetrics === undefined) {
+        bodyMetrics = this.measureNoteHeights(body.pos, body.pos + body.len, geo);
+        heightCache.set(idx, bodyMetrics);
+      }
+
+      if (typeof bodyMetrics === "number") {
+        bodyMetrics = {
+          totalHeight: bodyMetrics,
+          continuationHeight: bodyMetrics,
+        };
+        heightCache.set(idx, bodyMetrics);
       }
 
       noteIndices.push(idx);
-      totalHeight += bodyHeight;
+      totalHeight += bodyMetrics.totalHeight;
+      continuationHeight += bodyMetrics.continuationHeight;
     }
 
     if (noteIndices.length === 0) {
-      return { noteIndices, height: 0 };
+      return { noteIndices, height: 0, continuationHeight: 0 };
     }
 
     if (seenNoteIndices.size === 0) {
       totalHeight += NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
     }
 
-    return { noteIndices, height: totalHeight };
+    return { noteIndices, height: totalHeight, continuationHeight };
   }
 
   private getPageContentBottom(page: LayoutPage): number {
@@ -1777,8 +2519,58 @@ export class DocumentLayouter {
     anchorPos: number,
   ): { line: LayoutLine; lineIndex: number } | null {
     const lineIndex = lines.findIndex((line) => line.range.begin <= anchorPos && line.range.end > anchorPos);
-    if (lineIndex < 0) return null;
-    return { line: lines[lineIndex]!, lineIndex };
+    if (lineIndex >= 0) {
+      return { line: lines[lineIndex]!, lineIndex };
+    }
+
+    const anchorMarker = this.doc.text[anchorPos];
+    if (anchorMarker !== "\b") {
+      return null;
+    }
+
+    // Floating anchor placeholders live in the text stream but are omitted
+    // from visible line ranges. Prefer the following visible line so
+    // paragraph-relative anchors keep their local paragraph geometry,
+    // including anchors emitted before the first visible line.
+    const nextLineIndex = lines.findIndex((line) => line.range.begin > anchorPos);
+    if (nextLineIndex >= 0) {
+      return { line: lines[nextLineIndex]!, lineIndex: nextLineIndex };
+    }
+
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      if (lines[index]!.range.end <= anchorPos) {
+        return { line: lines[index]!, lineIndex: index };
+      }
+    }
+
+    return null;
+  }
+
+  private isAnchorInCurrentParagraph(currentPos: number, anchorPos: number): { pos: number; len: number } | null {
+    let lo = 0;
+    let hi = this.doc.papxRuns.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const run = this.doc.papxRuns[mid]!;
+      if (currentPos < run.pos) {
+        hi = mid - 1;
+      } else if (currentPos >= run.pos + run.len) {
+        lo = mid + 1;
+      } else {
+        return anchorPos >= run.pos && anchorPos < run.pos + run.len ? run : null;
+      }
+    }
+    return null;
+  }
+
+  private isAnchorOnlyParagraph(anchorPos: number): boolean {
+    const para = this.doc.papxRuns.find((run) => anchorPos >= run.pos && anchorPos < run.pos + run.len);
+    if (!para) {
+      return false;
+    }
+
+    const text = this.doc.text.slice(para.pos, para.pos + para.len);
+    return /^[\b\r\f\x07]+$/.test(text);
   }
 
   private findAnchorLineOnPage(
@@ -1965,8 +2757,11 @@ export class DocumentLayouter {
     prevPapx: ResolvedPapx | null,
     nextPapx: ResolvedPapx | null,
   ): void {
-    const hasBorder = papx.borderTop || papx.borderBottom ||
-                      papx.borderLeft || papx.borderRight || papx.borderBetween;
+    const hasBorder = hasRenderableResolvedBorder(papx.borderTop) ||
+      hasRenderableResolvedBorder(papx.borderBottom) ||
+      hasRenderableResolvedBorder(papx.borderLeft) ||
+      hasRenderableResolvedBorder(papx.borderRight) ||
+      hasRenderableResolvedBorder(papx.borderBetween);
     const hasShading = papx.shadingFillColor || papx.shadingTexture !== undefined;
 
     if (!hasBorder && !hasShading) return;
@@ -1977,21 +2772,21 @@ export class DocumentLayouter {
     if (line.isParaFirst) {
       // Consecutive paragraphs with matching pBdr settings render the shared
       // between-edge once, on the following paragraph's top edge.
-      if (papx.borderBetween && sharesPrevBorderGroup) {
+      if (hasRenderableResolvedBorder(papx.borderBetween) && sharesPrevBorderGroup) {
         line.borderTop = toBorderPx(papx.borderBetween);
-      } else if (papx.borderTop) {
+      } else if (hasRenderableResolvedBorder(papx.borderTop)) {
         line.borderTop = toBorderPx(papx.borderTop);
       }
     }
     if (line.isParaLast) {
-      if (!sharesNextBorderGroup && papx.borderBottom) {
+      if (!sharesNextBorderGroup && hasRenderableResolvedBorder(papx.borderBottom)) {
         line.borderBottom = toBorderPx(papx.borderBottom);
       }
     }
-    if (papx.borderLeft) {
+    if (hasRenderableResolvedBorder(papx.borderLeft)) {
       line.borderLeft = toBorderPx(papx.borderLeft);
     }
-    if (papx.borderRight) {
+    if (hasRenderableResolvedBorder(papx.borderRight)) {
       line.borderRight = toBorderPx(papx.borderRight);
     }
     if (hasShading) {
@@ -2032,6 +2827,31 @@ export class DocumentLayouter {
       a.width === b.width &&
       a.space === b.space &&
       a.color === b.color;
+  }
+
+  private getParagraphTopBorderOutsetPx(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    sharesPrevBorderGroup: boolean,
+  ): number {
+    if (!line.isParaFirst) {
+      return 0;
+    }
+    const topBorder = papx.borderBetween && sharesPrevBorderGroup
+      ? papx.borderBetween
+      : papx.borderTop;
+    return getResolvedBorderOutsetPx(topBorder);
+  }
+
+  private getParagraphBottomBorderOutsetPx(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    sharesNextBorderGroup: boolean,
+  ): number {
+    if (!line.isParaLast || sharesNextBorderGroup) {
+      return 0;
+    }
+    return getResolvedBorderOutsetPx(papx.borderBottom);
   }
 
   /**
@@ -2224,73 +3044,85 @@ export class DocumentLayouter {
     const footnoteBodies = this.doc.rangeClasses.footnoteBody;
     if (!footnoteRefs || footnoteRefs.length === 0 || !footnoteBodies || footnoteBodies.length === 0) return;
 
-    for (const page of pages) {
-      if (page.lines.length === 0) continue;
+    type PendingFootnote = {
+      refIndex: number;
+      lines: LayoutLine[];
+      lineOffset: number;
+    };
 
-      const pageBegin = page.lines[0]!.range.begin;
-      const pageEnd = page.lines[page.lines.length - 1]!.range.end;
+    let carry: PendingFootnote[] = [];
+    for (let pageIndex = 0; pageIndex < pages.length || carry.length > 0; pageIndex++) {
+      let page = pages[pageIndex];
+      if (!page) {
+        const lastPage = pages[pages.length - 1];
+        const sectionIndex = lastPage?.sectionIndex ?? 0;
+        const geo = this.getPageGeo(sectionIndex, pageIndex);
+        page = this.createPage(pageIndex, sectionIndex, geo);
+        pages.push(page);
+      }
+
       const geo = this.getPageGeo(page.sectionIndex, page.pageIndex);
+      const pageBegin = page.lines[0]?.range.begin ?? Number.POSITIVE_INFINITY;
+      const pageEnd = page.lines.length > 0
+        ? page.lines[page.lines.length - 1]!.range.end
+        : Number.NEGATIVE_INFINITY;
 
-      // Find footnote references on this page
-      const pageFootnotes: { refIndex: number; bodyRange: { pos: number; len: number; noteId?: string } }[] = [];
+      const pending: PendingFootnote[] = [...carry];
       for (let i = 0; i < footnoteRefs.length; i++) {
         const ref = footnoteRefs[i]!;
-        if (ref.pos >= pageBegin && ref.pos < pageEnd) {
-          const body = this.resolveNoteBodyRange(ref, footnoteBodies, i);
-          if (body && body.len > 0) {
-            pageFootnotes.push({ refIndex: i, bodyRange: { pos: body.pos, len: body.len } });
+        if (ref.pos < pageBegin || ref.pos >= pageEnd) {
+          continue;
+        }
+        const body = this.resolveNoteBodyRange(ref, footnoteBodies, i);
+        if (!body || body.len <= 0) {
+          continue;
+        }
+        const lines = this.layoutNoteLines(body.pos, body.pos + body.len, geo, page.pageIndex);
+        this.prependNoteMarker(lines, i + 1);
+        if (lines.length > 0) {
+          pending.push({ refIndex: i, lines, lineOffset: 0 });
+        }
+      }
+
+      if (pending.length === 0) continue;
+
+      const availableBottom = geo.pageHeight - geo.marginBottom;
+      const availableHeight = Math.max(0, availableBottom - this.getPageContentBottom(page) - NOTE_SEPARATOR_BLOCK_HEIGHT_PX);
+      let remainingHeight = availableHeight;
+      const placedLines: LayoutLine[] = [];
+      const nextCarry: PendingFootnote[] = [];
+
+      for (const note of pending) {
+        let lineIndex = note.lineOffset;
+        while (lineIndex < note.lines.length) {
+          const line = note.lines[lineIndex]!;
+          if (line.rect.height > remainingHeight + LAYOUT_EPSILON) {
+            break;
           }
+          placedLines.push(line);
+          remainingHeight -= line.rect.height;
+          lineIndex++;
+        }
+        if (lineIndex < note.lines.length) {
+          nextCarry.push({ ...note, lineOffset: lineIndex });
         }
       }
 
-      if (pageFootnotes.length === 0) continue;
-
-      // Layout footnote body text at page bottom
-      const footnoteLines: import("../types").LayoutLine[] = [];
-
-      // First pass: layout all footnote bodies to measure total height
-      const allFnLines: import("../types").LayoutLine[][] = [];
-      for (const fn of pageFootnotes) {
-        const lines = this.layoutSubdocLines(
-          fn.bodyRange.pos,
-          fn.bodyRange.pos + fn.bodyRange.len,
-          geo.contentWidth,
-          0, // temp Y, repositioned below
-          geo.marginLeft,
-          undefined,
-          page.pageIndex,
-        );
-        this.prependNoteMarker(lines, fn.refIndex + 1);
-        allFnLines.push(lines);
+      if (placedLines.length === 0) {
+        carry = nextCarry.length > 0 ? nextCarry : pending;
+        continue;
       }
 
-      // Calculate total footnote height
-      let totalFnHeight = 0;
-      for (const lines of allFnLines) {
-        for (const line of lines) {
-          totalFnHeight += line.rect.height;
-        }
+      const totalFnHeight = placedLines.reduce((sum, line) => sum + line.rect.height, 0);
+      let fnY = availableBottom - totalFnHeight;
+      for (const line of placedLines) {
+        line.rect.top = fnY;
+        fnY += line.rect.height;
       }
 
-      // WPS note separator block height = 243 twips, with the rule centered
-      // within that block (doc_application_pc/module 5209 + doc_canvas_manager).
-      const separatorSpace = NOTE_SEPARATOR_BLOCK_HEIGHT_PX;
-      totalFnHeight += separatorSpace;
-
-      // Position footnotes from bottom
-      let fnY = geo.pageHeight - geo.marginBottom - totalFnHeight + separatorSpace;
-      for (const lines of allFnLines) {
-        for (const line of lines) {
-          line.rect.top = fnY;
-          fnY += line.rect.height;
-          footnoteLines.push(line);
-        }
-      }
-
-      if (footnoteLines.length > 0) {
-        page.footnoteLines = footnoteLines;
-        page.hasFootnoteSeparator = true;
-      }
+      page.footnoteLines = placedLines;
+      page.hasFootnoteSeparator = true;
+      carry = nextCarry;
     }
   }
 
@@ -2341,6 +3173,7 @@ export class DocumentLayouter {
           geo.marginLeft,
           undefined,
           targetPageIndex,
+          geo,
         );
         this.prependNoteMarker(lines, endnoteIndex + 1);
         allEnLines.push(lines);
@@ -2651,6 +3484,7 @@ export class DocumentLayouter {
         rotationDeg: typeof t2d.rotationDeg === "number" ? t2d.rotationDeg : undefined,
         flipH: t2d.flipH ? true : undefined,
         flipV: t2d.flipV ? true : undefined,
+        hasTextbox: shape.hasTextbox ? true : undefined,
       });
     }
     return result;
@@ -2728,14 +3562,20 @@ export class DocumentLayouter {
     page: LayoutPage,
     line: LayoutLine,
     manualBreakType?: "page" | "column",
+    currentSectionIndex?: number,
+    nextPos?: number,
+    mainEnd?: number,
   ): boolean {
-    if (line.glyphs.length !== 0 || !manualBreakType) {
+    if (!this.isControlOnlyLine(line) || !manualBreakType) {
       return false;
     }
     if (manualBreakType === "column") {
       return true;
     }
-    return page.lines.length === 0;
+    if (page.lines.length === 0) {
+      return true;
+    }
+    return false;
   }
 
   private shiftTableRow(row: TableRow, deltaY: number): void {
@@ -2830,7 +3670,7 @@ export class DocumentLayouter {
     const naturalHeight = line.ascent + line.descent;
     const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid !== false;
     const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
-    const preserveNaturalHeight = papx.lineSpacing?.rule === "exact" && !hasVisibleLineContent(line);
+    const preserveNaturalHeight = shouldPreserveNaturalHeightForEmptyExactLine(line, papx);
     let targetHeight = resolveLineHeight(
       preserveNaturalHeight ? undefined : papx.lineSpacing,
       naturalHeight,
@@ -2838,8 +3678,13 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact") {
-      const snapInput = Math.max(naturalHeight, targetHeight);
-      targetHeight = Math.max(targetHeight, snapToGrid(snapInput, geo.gridHeightTw, lineSpacingScale));
+      // WPS updateChannelByAlignGrid (app-ready-common): snap naturalHeight to grid units,
+      // then use the result as a lower bound — do NOT snap the atLeast/targetHeight itself.
+      // Snapping max(naturalHeight, targetHeight) causes atLeast lines whose minimum exceeds
+      // one grid unit to be pushed to the next grid multiple (e.g. atLeast=26.67px with
+      // gridHeight=20.8px incorrectly yields 41.6px instead of 26.67px).
+      const gridSnappedNatural = snapToGrid(naturalHeight, geo.gridHeightTw, lineSpacingScale);
+      targetHeight = Math.max(targetHeight, gridSnappedNatural);
     }
 
     const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
@@ -3263,6 +4108,8 @@ export class DocumentLayouter {
         marginRight: geo.marginRight,
         marginTop: geo.marginTop,
         marginBottom: geo.marginBottom,
+        contentTop: page.contentRect.top,
+        contentBottom: page.contentRect.top + page.contentRect.height,
         columnLeft,
         columnRight,
         actualPageNumber: this.getActualPageNumber(page, geo, sectionFirstPage),
@@ -3281,6 +4128,8 @@ export class DocumentLayouter {
         // Image shape
         const floatImg: LayoutFloatingImage = {
           x, y, width: widthPx, height: heightPx,
+          anchorRange: { pos: anchor.pos, len: anchor.len },
+          wrapMode,
           imageDataUrl: shape.imageDataUrl,
           zOrder, behindText,
         };
@@ -3385,6 +4234,9 @@ export class DocumentLayouter {
 
         const floatShape: LayoutFloatingShape = {
           x, y, width: widthPx, height: heightPx,
+          range: shape.textRange ? { pos: shape.textRange.pos, len: shape.textRange.len } : undefined,
+          anchorRange: { pos: anchor.pos, len: anchor.len },
+          wrapMode,
           fillColor,
           gradientFill,
           strokeColor,
@@ -3469,6 +4321,7 @@ export class DocumentLayouter {
               this.resolveTextboxLayoutWidth(tbWidth, shape.textboxWrap), y + padT, x + padL,
               undefined,
               page.pageIndex,
+              geo,
             );
             if (tbLines.length > 0) {
               this.applyTextboxAutoFit(floatShape, tbLines, {
@@ -3539,4 +4392,27 @@ function toBorderPx(b: ResolvedBorder): LayoutBorder {
     color: b.color,
     spacePx,
   };
+}
+
+function hasRenderableResolvedBorder(border: ResolvedBorder | null | undefined): border is ResolvedBorder {
+  return !!border && border.style !== 0 && border.width > 0;
+}
+
+function getResolvedBorderOutsetPx(border: ResolvedBorder | null | undefined): number {
+  if (!border) {
+    return 0;
+  }
+  const borderPx = toBorderPx(border);
+  return borderPx.spacePx + getLayoutBorderSpanPx(borderPx) / 2;
+}
+
+function getLayoutBorderSpanPx(border: LayoutBorder): number {
+  const { style, widthPx } = border;
+  if ((style >= 7 && style <= 17) || style === 21 || style === 22) {
+    return widthPx * 3;
+  }
+  if (style === 19) {
+    return Math.max(widthPx * 2, 2) + widthPx;
+  }
+  return widthPx;
 }

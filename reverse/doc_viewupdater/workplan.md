@@ -56,6 +56,7 @@ Must produce:
 - operation replay plan
 - baseline schema
 - diff buckets
+- geometry baseline MVP spec in `reverse/doc_viewupdater/geometry-baseline-mvp.md`
 
 ## Canonical model
 

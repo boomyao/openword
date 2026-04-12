@@ -605,6 +605,57 @@ test("readDocumentPart preserves section-level docGrid and layout properties", a
   });
 });
 
+test("readDocumentPart converts strict measurement values to twips", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main">
+      <w:body>
+        <w:p>
+          <w:pPr>
+            <w:spacing w:before="8pt" w:line="12.95pt" w:lineRule="auto"/>
+            <w:ind w:start="36pt" w:hanging="18pt"/>
+          </w:pPr>
+          <w:r><w:t>Strict units</w:t></w:r>
+        </w:p>
+        <w:sectPr>
+          <w:pgSz w:w="419.60pt" w:h="297.70pt" w:orient="landscape"/>
+          <w:pgMar w:top="72pt" w:right="72pt" w:bottom="72pt" w:left="72pt" w:header="35.45pt" w:footer="35.45pt" w:gutter="0pt"/>
+          <w:cols w:num="2" w:space="35.40pt"/>
+        </w:sectPr>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  expect(paragraph?.kind === "paragraph" ? paragraph.properties : undefined).toMatchObject({
+    spacingBeforeTwip: 160,
+    spacingLineTwip: 259,
+    spacingLineRule: "auto",
+    indentLeftTwip: 720,
+    indentFirstLineTwip: -360,
+  });
+  expect(part.sections[0]?.properties).toMatchObject({
+    pageWidthTwip: 8392,
+    pageHeightTwip: 5954,
+    orientation: "landscape",
+    marginTopTwip: 1440,
+    marginRightTwip: 1440,
+    marginBottomTwip: 1440,
+    marginLeftTwip: 1440,
+    headerDistanceTwip: 709,
+    footerDistanceTwip: 709,
+    columns: {
+      count: 2,
+      spaceTwip: 708,
+    },
+  });
+});
+
 test("readDocumentPart imports VML line shapes from w:pict", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document
@@ -648,6 +699,73 @@ test("readDocumentPart imports VML line shapes from w:pict", async () => {
       widthEmu: 19050,
     },
     shapeFill: { type: "none" },
+  });
+});
+
+test("readDocumentPart keeps top-level wp anchor offsets when wsp transform offsets are present", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document
+      xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+      <w:body>
+        <w:p>
+          <w:r>
+            <w:drawing>
+              <wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">
+                <wp:simplePos x="0" y="0"/>
+                <wp:positionH relativeFrom="column"><wp:posOffset>875665</wp:posOffset></wp:positionH>
+                <wp:positionV relativeFrom="paragraph"><wp:posOffset>-380365</wp:posOffset></wp:positionV>
+                <wp:extent cx="4032250" cy="914400"/>
+                <wp:wrapNone/>
+                <wp:docPr id="9" name="文本框 9"/>
+                <a:graphic>
+                  <a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+                    <wps:wsp>
+                      <wps:cNvSpPr txBox="1"/>
+                      <wps:spPr>
+                        <a:xfrm>
+                          <a:off x="1317625" y="563245"/>
+                          <a:ext cx="4032250" cy="914400"/>
+                        </a:xfrm>
+                        <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                      </wps:spPr>
+                      <wps:txbx>
+                        <w:txbxContent>
+                          <w:p>
+                            <w:r><w:t>Box</w:t></w:r>
+                          </w:p>
+                        </w:txbxContent>
+                      </wps:txbx>
+                      <wps:bodyPr wrap="square"/>
+                    </wps:wsp>
+                  </a:graphicData>
+                </a:graphic>
+              </wp:anchor>
+            </w:drawing>
+          </w:r>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  const drawing = paragraph?.kind === "paragraph" ? paragraph.runs[0]?.drawing : undefined;
+
+  expect(drawing).toMatchObject({
+    type: "anchor",
+    name: "文本框 9",
+    positionH: { relativeFrom: "column", offset: 875665 },
+    positionV: { relativeFrom: "paragraph", offset: -380365 },
+    extentCx: 4032250,
+    extentCy: 914400,
   });
 });
 

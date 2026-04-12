@@ -480,6 +480,8 @@ export interface TableCellPropertiesIR {
   borderBottom?: BorderDefIR;
   borderLeft?: BorderDefIR;
   borderRight?: BorderDefIR;
+  borderTl2Br?: BorderDefIR;
+  borderTr2Bl?: BorderDefIR;
   borderInsideH?: BorderDefIR;
   borderInsideV?: BorderDefIR;
   /** Cell margins in twips (overrides table-level tblCellMar). */

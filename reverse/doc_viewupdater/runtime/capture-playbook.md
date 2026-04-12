@@ -14,6 +14,7 @@ can be replayed and compared against a later implementation.
 - Open the target contract review page in Chrome.
 - Open DevTools and focus the WPS iframe context when needed.
 - Load or paste [`install-hooks.template.js`](./install-hooks.template.js) first.
+- Load or paste [`geometry-capture.js`](./geometry-capture.js) when page-object geometry capture is needed.
 - Keep the document stable before starting a capture step.
 
 ## Recommended capture order
@@ -41,6 +42,15 @@ Optional helper usage:
 ```js
 const trace = window.__DOC_VIEWUPDATER_TRACE__;
 trace.clear();
+```
+
+Geometry snapshot usage:
+
+```js
+const snapshot = window.__DOC_VIEWUPDATER_GEOMETRY__.capture({
+  sampleId: "corpus-edu-004",
+  sourcePath: "corpus/phase1/corpus-edu-004-safety-board-template.docx",
+});
 ```
 
 If the updater cannot be found immediately, focus the WPS iframe and retry.
@@ -86,6 +96,15 @@ Export the current trace buffer as NDJSON:
 
 ```js
 const ndjson = window.__DOC_VIEWUPDATER_TRACE__.toNDJSON();
+```
+
+Export the current geometry snapshot as formatted JSON:
+
+```js
+const geometryJson = window.__DOC_VIEWUPDATER_GEOMETRY__.exportJSON({
+  sampleId: "corpus-edu-004",
+  sourcePath: "corpus/phase1/corpus-edu-004-safety-board-template.docx",
+});
 ```
 
 If you want a file on disk, copy the NDJSON out of DevTools or route it through

@@ -117,6 +117,10 @@ function isWordSeparator(code: number): boolean {
   return false;
 }
 
+function isAsciiLetter(code: number): boolean {
+  return (code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A);
+}
+
 function isCJKChar(code: number): boolean {
   return (
     (code >= 0x2E80 && code <= 0x9FFF) ||
@@ -152,6 +156,9 @@ function getCompressionTier(char: string): CompressionTier {
 }
 
 function getCompressionCapacity(char: string, width: number, minWidth: number): { tier: CompressionTier; capacity: number } {
+  if (char === "\u3001") {
+    return { tier: -1, capacity: 0 };
+  }
   const tier = getCompressionTier(char);
   const baseCapacity = Math.max(0, width - minWidth);
   if (tier < 0 || baseCapacity <= 0) return { tier, capacity: 0 };
@@ -320,6 +327,97 @@ export class LineBreaker {
     return this.measurer.getScriptScale?.(font, scriptPos) ?? 0.6;
   }
 
+  private hasExplicitEmptyLineFontProps(pos: number): boolean {
+    const chpx = this.doc.getChpxAt(pos);
+    return chpx.fontSizeNormal !== undefined
+      || chpx.fontSizeCs !== undefined
+      || chpx.fontNameAscii !== undefined
+      || chpx.fontNameAsiaEast !== undefined
+      || chpx.fontNameComplex !== undefined
+      || chpx.fontNameFtcbi !== undefined
+      || chpx.bold !== undefined
+      || chpx.italic !== undefined
+      || chpx.spacing !== undefined
+      || chpx.characterScale !== undefined
+      || chpx.language !== undefined
+      || chpx.eastAsiaLanguage !== undefined
+      || chpx.shareHint !== undefined;
+  }
+
+  private getEmptyLineFontSearchLowerBound(pos: number): number {
+    const ranges = this.doc.subdocMap ? Object.values(this.doc.subdocMap) : [];
+    for (const range of ranges) {
+      if (pos >= range.pos && pos < range.pos + range.len) {
+        return range.pos;
+      }
+    }
+    return 0;
+  }
+
+  private isInMainTextSubdoc(pos: number): boolean {
+    const mainText = this.doc.subdocMap?.mainText;
+    if (!mainText) {
+      return true;
+    }
+    return pos >= mainText.pos && pos < mainText.pos + mainText.len;
+  }
+
+  private shouldSkipImmediateDecorativeFloatingAnchorForEmptyLine(
+    candidate: number,
+    paraMarkPos: number,
+  ): boolean {
+    if (candidate !== paraMarkPos - 1 || this.isInMainTextSubdoc(candidate)) {
+      return false;
+    }
+
+    const anchorMetrics = this.resolveFontMetrics(this.resolver.resolveChpx(candidate).font, {
+      preferFontCjkLeading: true,
+    });
+    const paraMetrics = this.resolveFontMetrics(this.resolver.resolveChpx(paraMarkPos).font, {
+      preferFontCjkLeading: true,
+    });
+    return anchorMetrics.height > paraMetrics.height + LINE_FIT_EPSILON;
+  }
+
+  private findEmptyLineFontSourcePos(paraMarkPos: number): number {
+    if (this.hasExplicitEmptyLineFontProps(paraMarkPos)) {
+      return paraMarkPos;
+    }
+
+    const lowerBound = this.getEmptyLineFontSearchLowerBound(paraMarkPos);
+    for (let candidate = paraMarkPos - 1; candidate >= lowerBound; candidate -= 1) {
+      const char = this.doc.text[candidate]!;
+      if (char === "\b") {
+        if (this.doc.getFloatingAnchorAt(candidate)) {
+          if (!this.shouldSkipImmediateDecorativeFloatingAnchorForEmptyLine(candidate, paraMarkPos)) {
+            return candidate;
+          }
+          continue;
+        }
+        break;
+      }
+      if (
+        char === PARA_MARK
+        || char === "\x07"
+        || char === SECTION_BREAK_CHAR
+        || char === FIELD_BEGIN
+        || char === FIELD_SEP
+        || char === FIELD_END
+      ) {
+        continue;
+      }
+      return candidate;
+    }
+
+    return paraMarkPos;
+  }
+
+  private resolveEmptyLineMetrics(paraMarkPos: number): DetailedFontMetrics {
+    const sourcePos = this.findEmptyLineFontSourcePos(paraMarkPos);
+    const chpx = this.resolver.resolveChpx(sourcePos);
+    return this.resolveFontMetrics(chpx.font, { preferFontCjkLeading: true });
+  }
+
   private recomputeGlyphXs(glyphs: LayoutGlyph[], gapBefore: number[]): number {
     let x = 0;
     for (let i = 0; i < glyphs.length; i++) {
@@ -478,8 +576,7 @@ export class LineBreaker {
         // previous paragraph mark in the WPS text stream. All three terminate a paragraph.
         // WPS: paragraph mark's chpx determines empty line height
         if (maxAscent === 0 && maxDescent === 0) {
-          const paraMarkChpx = this.resolver.resolveChpx(pos);
-          const pmMetrics = this.resolveFontMetrics(paraMarkChpx.font, { preferFontCjkLeading: true });
+          const pmMetrics = this.resolveEmptyLineMetrics(pos);
           maxAscent = pmMetrics.ascent;
           maxDescent = pmMetrics.descent;
           maxMeasureAscent = pmMetrics.measureAscent;
@@ -908,9 +1005,6 @@ export class LineBreaker {
         // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
         // Head compress: first char on line, if topline_punct enabled
         // WPS: lineHeaderWidth *= 0.5 → half-width at line start
-        if (char === FULL_WIDTH_SPACE) {
-          charMinWidth = Math.min(charMinWidth, font.sizePx * 0.5);
-        }
         if (glyphs.length === 0 && papx.topLinePunct && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
           charRenderWidth = charWidth;
           charLineHeaderWidth = charWidth * 0.5;
@@ -1177,8 +1271,9 @@ export class LineBreaker {
           lastBreakGlyphCount = glyphs.length;
           deferredBreakGlyph = null;
         }
-      } else if (allowWordWrap && code > 0x20 && code < 0x7F) {
-        // wordWrap=true: allow Latin text to break mid-word (WPS bWordWrap)
+      } else if (allowWordWrap && isAsciiLetter(code)) {
+        // wordWrap=true: allow Latin alphabetic runs to break mid-word.
+        // Keep pure digit runs intact so document numbers stay on one line like WPS.
         lastBreakPos = pos;
         lastBreakGlyphCount = glyphs.length;
         deferredBreakGlyph = null;
@@ -1220,8 +1315,7 @@ export class LineBreaker {
     // Default line height for empty lines — use paragraph mark formatting
     if (maxAscent === 0 && maxDescent === 0) {
       const paraMarkPos = Math.max(startPos, pos - 1);
-      const emptyChpx = this.resolver.resolveChpx(paraMarkPos);
-      const emptyMetrics = this.resolveFontMetrics(emptyChpx.font, { preferFontCjkLeading: true });
+      const emptyMetrics = this.resolveEmptyLineMetrics(paraMarkPos);
       maxAscent = emptyMetrics.ascent;
       maxDescent = emptyMetrics.descent;
       maxMeasureAscent = emptyMetrics.measureAscent;

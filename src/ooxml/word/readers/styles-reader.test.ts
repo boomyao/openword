@@ -54,3 +54,74 @@ test("readStylesPart preserves tblStylePr boolean flags, nested attributes, and 
   expect(firstRow?.cellBorderLeft?.type).toBe("nil");
   expect(firstRow?.cellBorderInsideV?.type).toBe("nil");
 });
+
+test("readStylesPart encodes paragraph style pBdr and spacing nodes structurally", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const styles = readStylesPart(`
+    <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Header">
+        <w:name w:val="Header"/>
+        <w:pPr>
+          <w:spacing w:line="240" w:lineRule="auto"/>
+          <w:pBdr>
+            <w:top w:val="none" w:sz="0" w:space="1"/>
+            <w:bottom w:val="none" w:sz="0" w:space="1"/>
+          </w:pBdr>
+        </w:pPr>
+      </w:style>
+    </w:styles>
+  `, { xmlParser });
+
+  const headerStyle = styles.find((style) => style.id === "Header");
+
+  expect(headerStyle?.paragraphProperties).toEqual({
+    "spacing.line": "240",
+    "spacing.lineRule": "auto",
+    pBdr: JSON.stringify({
+      top: { val: "none", sz: "0", space: "1" },
+      bottom: { val: "none", sz: "0", space: "1" },
+    }),
+  });
+});
+
+test("readStylesPart normalizes strict paragraph and table measurements to twips", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const styles = readStylesPart(`
+    <w:styles xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main">
+      <w:style w:type="paragraph" w:styleId="ListParagraph">
+        <w:name w:val="List Paragraph"/>
+        <w:pPr>
+          <w:spacing w:after="8pt" w:line="12.95pt" w:lineRule="auto"/>
+          <w:ind w:start="36pt"/>
+          <w:tabs>
+            <w:tab w:val="left" w:pos="36pt"/>
+          </w:tabs>
+        </w:pPr>
+      </w:style>
+      <w:style w:type="table" w:styleId="TableNormal">
+        <w:name w:val="Normal Table"/>
+        <w:tblPr>
+          <w:tblCellMar>
+            <w:start w:w="5.40pt" w:type="dxa"/>
+            <w:end w:w="5.40pt" w:type="dxa"/>
+          </w:tblCellMar>
+        </w:tblPr>
+      </w:style>
+    </w:styles>
+  `, { xmlParser });
+
+  const paragraphStyle = styles.find((style) => style.id === "ListParagraph");
+  const tableStyle = styles.find((style) => style.id === "TableNormal");
+
+  expect(paragraphStyle?.paragraphProperties).toEqual({
+    "spacing.after": "160",
+    "spacing.line": "259",
+    "spacing.lineRule": "auto",
+    "ind.start": "720",
+    tabs: JSON.stringify([{ pos: "720", val: "left" }]),
+  });
+  expect(tableStyle?.tableDefaults).toEqual({
+    cellMarginLeft: 108,
+    cellMarginRight: 108,
+  });
+});

@@ -7,6 +7,7 @@
 
 import type { BorderDefIR, DocumentIR, HeaderFooterReferenceIR, NumberingDefinitionIR, SectionPropertiesIR, StyleDefinitionIR, ThemeDefinitionIR } from "../ir/document";
 import { FontTableBuilder } from "./font-table-builder";
+import { buildStyleIdMap, resolveStyleRef, type StyleIdMap } from "./style-id-map";
 import { assembleTextStream } from "./text-stream-assembler";
 import type {
   WpsAnchorRange,
@@ -56,7 +57,12 @@ function resolveThemeFontName(themeVal: string | undefined, theme: ThemeDefiniti
   }
 }
 
-function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder, theme: ThemeDefinitionIR | null): WpsStyleDef {
+function convertStyle(
+  style: StyleDefinitionIR,
+  fontBuilder: FontTableBuilder,
+  theme: ThemeDefinitionIR | null,
+  styleIdMap: StyleIdMap,
+): WpsStyleDef {
   const props: WpsStyleProps = {};
 
   if (style.resolvedParagraphProperties || style.paragraphProperties) {
@@ -71,14 +77,11 @@ function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder, t
   // WPS SDK's getNormalStyle() calls findStyle(0) — the default paragraph
   // style must have id=0.  Other styles keep their parsed numeric IDs.
   const family = style.type ? (STYLE_FAMILY_MAP[style.type] ?? 1) : 1;
-  const isNormalDefault = style.isDefault && family === 1;
-  const numericId = isNormalDefault ? 0 : (parseInt(style.id, 10) || 0);
+  const numericId = styleIdMap.get(style.id) ?? 0;
 
   // Propagate basedOn → baseStyle into papx and chpx so the property resolver
   // can traverse the style chain for contextual spacing and font inheritance.
-  const baseStyleRef = style.basedOn
-    ? { id: parseInt(style.basedOn, 10) || 0, name: style.basedOn }
-    : undefined;
+  const baseStyleRef = resolveStyleRef(styleIdMap, style.basedOn);
   if (baseStyleRef) {
     if (props.papx) props.papx.baseStyle = baseStyleRef;
     if (props.chpx) props.chpx.baseStyle = baseStyleRef;
@@ -93,7 +96,7 @@ function convertStyle(style: StyleDefinitionIR, fontBuilder: FontTableBuilder, t
     apply: true,
     hide: false,
     visible: !style.isDefault,
-    nextStyle: style.next ? { id: parseInt(style.next, 10) || 0, name: style.next } : undefined,
+    nextStyle: resolveStyleRef(styleIdMap, style.next),
     props,
   };
 }
@@ -173,12 +176,16 @@ function convertStylePapx(raw: Record<string, string>): Partial<WpsPapxPropBag> 
       };
       const sides = JSON.parse(raw["pBdr"]) as Record<string, Record<string, string>>;
       const decodeBorder = (s: Record<string, string> | undefined): WpsBorderDef | undefined => {
-        if (!s || s.val === "none" || s.val === "nil") return undefined;
+        if (!s) return undefined;
+        const isNone = s.val === "none" || s.val === "nil";
+        const size = s.sz ? parseInt(s.sz, 10) : 0;
+        const space = s.space ? parseInt(s.space, 10) : 0;
+        if (isNone && size === 0 && space === 0) return undefined;
         return {
-          type: BT[s.val ?? "single"] ?? 1,
+          type: isNone ? 0 : (BT[s.val ?? "single"] ?? 1),
           color: s.color && s.color !== "auto" ? (s.color.startsWith("#") ? s.color : `#${s.color}`) : undefined,
-          size: s.sz ? parseInt(s.sz, 10) : undefined,
-          space: s.space ? parseInt(s.space, 10) : undefined,
+          size,
+          space,
         };
       };
       if (sides.top) papx.borderTop = decodeBorder(sides.top);
@@ -663,13 +670,14 @@ function wireHeaderFooterRefs(
 
 export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
   const fontBuilder = new FontTableBuilder(doc.fontTable);
+  const styleIdMap = buildStyleIdMap(doc.styles);
 
   // Convert styles and numbering (registers fonts)
-  const styles = doc.styles.map((s) => convertStyle(s, fontBuilder, doc.theme));
+  const styles = doc.styles.map((s) => convertStyle(s, fontBuilder, doc.theme, styleIdMap));
   const autoNums = doc.numbering.map((n) => convertNumbering(n, fontBuilder, doc.theme));
 
   // Assemble text stream with full range tracking
-  const { textContent, subdocMap, ranges } = assembleTextStream(doc, fontBuilder);
+  const { textContent, subdocMap, ranges } = assembleTextStream(doc, fontBuilder, styleIdMap);
 
   // Build mapping from header/footer part names to their index in ranges.headersFooters
   // The assembler processes headers first (indices 0..N-1) then footers (N..N+M-1)
@@ -681,17 +689,24 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
     hfPartIndex.set(doc.footers[i]!.partName, doc.headers.length + i);
   }
 
-  // Convert and resolve sections
+  // Convert section properties, then anchor their ranges to the actual section
+  // break characters emitted into the assembled main text.
   const sections = convertSections(doc);
-  let sectionPos = 0;
+  const mainText = textContent.text.slice(subdocMap.mainText.pos, subdocMap.mainText.pos + subdocMap.mainText.len);
+  const sectionBreakPositions: number[] = [];
+  for (let i = 0; i < mainText.length; i++) {
+    if (mainText[i] === "\f") {
+      sectionBreakPositions.push(subdocMap.mainText.pos + i);
+    }
+  }
+  const mainEndPos = subdocMap.mainText.pos + subdocMap.mainText.len - 1;
+
   for (let i = 0; i < doc.sections.length && i < sections.length; i++) {
     const docSection = doc.sections[i]!;
     const wpsSection = sections[i]!;
-    let sectionLen = 0;
-    for (const block of docSection.blocks) {
-      sectionLen += countBlockTextLength(block);
-    }
-    wpsSection.pos = sectionPos + sectionLen - 1;
+    wpsSection.pos = i < sectionBreakPositions.length
+      ? sectionBreakPositions[i]!
+      : mainEndPos;
     wpsSection.len = 1;
 
     // Wire header/footer references to section
@@ -702,8 +717,6 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
       ranges.headersFooters,
     );
     wpsSection.props.headerFooters = hfDef;
-
-    sectionPos += sectionLen;
   }
 
   // Cap inline image dimensions to fit within section content width.
@@ -807,39 +820,5 @@ function capInlineImageDimensions(
       t2d.extentCx = Math.round(contentWidthEmu);
       t2d.extentCy = Math.round((t2d.extentCy ?? 0) * scale);
     }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function countBlockTextLength(block: import("../ir/document").BlockIR): number {
-  switch (block.kind) {
-    case "paragraph": {
-      let len = 0;
-      for (const run of block.runs) {
-        len += run.text.length;
-        if (run.fieldCharType) len += 1;
-        if (run.drawing) len += 1;
-      }
-      return len + 1; // +1 for \r
-    }
-    case "table": {
-      let len = 0;
-      for (const row of block.rows) {
-        for (const cell of row.cells) {
-          for (const b of cell.blocks) len += countBlockTextLength(b);
-        }
-      }
-      return len;
-    }
-    case "sdt": {
-      let len = 0;
-      for (const b of block.blocks) len += countBlockTextLength(b);
-      return len;
-    }
-    case "unsupported":
-      return 0;
   }
 }

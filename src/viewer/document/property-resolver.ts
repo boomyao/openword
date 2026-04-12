@@ -439,6 +439,16 @@ export class PropertyResolver {
     const direct = this.doc.getPapxAt(pos);
     const stylePapx = this.resolveStylePapx(direct);
     const numberingPapx = this.resolveNumberingPapx(direct);
+    const directStyleName = direct.baseStyle?.name;
+    const stylePageBreakBefore = /^\d+$/.test(directStyleName ?? "")
+      ? stylePapx.pageBreakBefore
+      : undefined;
+    const styleParaMarginBeforeAuto = directStyleName === "NormalWeb"
+      ? stylePapx.paraMarginBeforeAuto
+      : undefined;
+    const styleParaMarginAfterAuto = directStyleName === "NormalWeb"
+      ? stylePapx.paraMarginAfterAuto
+      : undefined;
 
     // Resolve paragraph's font size (twips) for first-line indent char-unit resolution.
     // WPS: uses chpx font_size_normal at paragraph start position.
@@ -486,9 +496,11 @@ export class PropertyResolver {
       alignMode: this.resolveVal(direct.alignMode, stylePapx.alignMode, PAPX_DEFAULTS.alignMode),
       paraMarginBefore: this.resolveVal(direct.paraMarginBefore, stylePapx.paraMarginBefore, PAPX_DEFAULTS.paraMarginBefore),
       paraMarginAfter: this.resolveVal(direct.paraMarginAfter, stylePapx.paraMarginAfter, PAPX_DEFAULTS.paraMarginAfter),
-      paraMarginBeforeAuto: this.resolveVal(direct.paraMarginBeforeAuto, stylePapx.paraMarginBeforeAuto, false),
-      paraMarginAfterAuto: this.resolveVal(direct.paraMarginAfterAuto, stylePapx.paraMarginAfterAuto, false),
-      lineSpacing: direct.lineSpacing ?? stylePapx.lineSpacing ?? PAPX_DEFAULTS.lineSpacing,
+      // WPS Web only promotes style-level autospacing on the built-in
+      // NormalWeb style; imported HTML custom styles keep using direct bits.
+      paraMarginBeforeAuto: this.resolveVal(direct.paraMarginBeforeAuto, styleParaMarginBeforeAuto, false),
+      paraMarginAfterAuto: this.resolveVal(direct.paraMarginAfterAuto, styleParaMarginAfterAuto, false),
+      lineSpacing: this.resolveLineSpacing(direct.lineSpacing, stylePapx.lineSpacing, PAPX_DEFAULTS.lineSpacing),
       snapToGrid: this.resolveVal(direct.snapToGrid, stylePapx.snapToGrid, PAPX_DEFAULTS.snapToGrid),
       leftIndent,
       rightIndent: this.resolveIndentLR(
@@ -508,7 +520,7 @@ export class PropertyResolver {
       ),
       keepNext: this.resolveVal(direct.keepNext, stylePapx.keepNext, PAPX_DEFAULTS.keepNext),
       keepLines: this.resolveVal(direct.keepLines, stylePapx.keepLines, PAPX_DEFAULTS.keepLines),
-      pageBreakBefore: this.resolveVal(direct.pageBreakBefore, stylePapx.pageBreakBefore, PAPX_DEFAULTS.pageBreakBefore),
+      pageBreakBefore: this.resolveVal(direct.pageBreakBefore, stylePageBreakBefore, PAPX_DEFAULTS.pageBreakBefore),
       widowControl: this.resolveVal(direct.windowControl, stylePapx.windowControl, PAPX_DEFAULTS.widowControl),
       contextualSpacing: this.resolveVal(direct.contextualSpacing, stylePapx.contextualSpacing, PAPX_DEFAULTS.contextualSpacing),
       baseStyleId: direct.baseStyle?.id ?? stylePapx.baseStyle?.id,
@@ -668,12 +680,16 @@ export class PropertyResolver {
     style: import("../../ooxml/wps/types").WpsBorderDef | undefined,
   ): ResolvedBorder | null {
     const b = direct ?? style;
-    if (!b || !b.type || !b.size) return null;
+    if (!b) return null;
+    const styleId = b.type ?? 0;
+    const width = b.size ?? 0;
+    const space = b.space ?? 0;
+    if (styleId === 0 && width === 0 && space === 0) return null;
     return {
-      style: b.type,
-      width: b.size,
+      style: styleId,
+      width,
       color: b.color ?? "#000000",
-      space: b.space ?? 0,
+      space,
     };
   }
 
@@ -681,5 +697,24 @@ export class PropertyResolver {
     if (direct !== undefined && direct !== null) return direct;
     if (style !== undefined && style !== null) return style;
     return def;
+  }
+
+  private resolveLineSpacing(
+    direct: WpsPapxPropBag["lineSpacing"],
+    style: WpsPapxPropBag["lineSpacing"],
+    def: WpsPapxPropBag["lineSpacing"],
+  ): WpsPapxPropBag["lineSpacing"] {
+    const resolved = direct ?? style ?? def;
+    if (!resolved) {
+      return resolved;
+    }
+    if (resolved.value >= 0) {
+      return resolved;
+    }
+
+    return {
+      rule: resolved.rule,
+      value: Math.abs(resolved.value),
+    };
   }
 }

@@ -42,12 +42,15 @@ function ooxmlColorToHex(val: string | undefined): string | undefined {
 function readBorderDef(node: XmlNode | undefined): WpsBorderDef | undefined {
   if (!node) return undefined;
   const val = readStringAttribute(node, "val");
-  if (!val || val === "none" || val === "nil") return undefined;
+  const size = readIntegerAttribute(node, "sz") ?? 0;
+  const space = readIntegerAttribute(node, "space") ?? 0;
+  const isNone = !val || val === "none" || val === "nil";
+  if (isNone && size === 0 && space === 0) return undefined;
   return {
-    type: undefined, // WPS uses numeric type, but we pass the raw data for now
+    type: isNone ? 0 : undefined, // WPS uses numeric type, but we pass the raw data for now
     color: ooxmlColorToHex(readStringAttribute(node, "color")),
-    size: readIntegerAttribute(node, "sz"),
-    space: readIntegerAttribute(node, "space"),
+    size,
+    space,
   };
 }
 

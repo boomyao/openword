@@ -1,10 +1,32 @@
 import type { NumberingDefinitionIR, NumberingLevelIR, TabStopIR } from "../../ir/document";
 import { childElements, findChild, findChildren } from "../../xml/node-cursor";
 import { parseXmlDocument, type XmlParser } from "../../xml/xml-reader";
-import { readIntegerAttribute, readStringAttribute } from "../../xml/values";
+import { parseTwipsMeasureValue, readIntegerAttribute, readStringAttribute, readTwipsMeasureAttribute } from "../../xml/values";
 
 export interface NumberingReaderOptions {
   xmlParser?: XmlParser;
+}
+
+function normalizeNumberingPropertyValue(
+  localName: string,
+  attrName: string,
+  value: string,
+): string {
+  const isTwipAttr =
+    (localName === "spacing" && (attrName === "before" || attrName === "after" || attrName === "line")) ||
+    (localName === "ind" && (
+      attrName === "left" ||
+      attrName === "start" ||
+      attrName === "right" ||
+      attrName === "end" ||
+      attrName === "firstLine" ||
+      attrName === "hanging"
+    ));
+  if (!isTwipAttr) {
+    return value;
+  }
+  const normalized = parseTwipsMeasureValue(value);
+  return normalized !== undefined ? String(normalized) : value;
 }
 
 function readLevelRestart(node: ReturnType<typeof findChild>, level: number): Pick<NumberingLevelIR, "noRestart" | "restartAfterLevel"> {
@@ -36,7 +58,7 @@ function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, str
       const keyBase = prefix ? `${prefix}.${child.localName}` : child.localName;
       const valueAttr = readStringAttribute(child, "val");
       if (valueAttr !== undefined) {
-        result[keyBase] = valueAttr;
+        result[keyBase] = normalizeNumberingPropertyValue(child.localName, "val", valueAttr);
       } else if (child.text) {
         result[keyBase] = child.text;
       } else if (child.children.length === 0) {
@@ -47,7 +69,7 @@ function readPropertyMap(node: ReturnType<typeof findChild>): Record<string, str
         if (attrName === "val") {
           continue;
         }
-        result[`${keyBase}.${attrName}`] = attrValue;
+        result[`${keyBase}.${attrName}`] = normalizeNumberingPropertyValue(child.localName, attrName, attrValue);
       }
 
       if (child.children.length > 0) {
@@ -68,7 +90,7 @@ function readTabs(node: ReturnType<typeof findChild>): TabStopIR[] | undefined {
 
   const tabs = findChildren(tabsNode, "tab")
     .map<TabStopIR | null>((tabNode) => {
-      const position = readIntegerAttribute(tabNode, "pos");
+      const position = readTwipsMeasureAttribute(tabNode, "pos");
       if (position === undefined) {
         return null;
       }

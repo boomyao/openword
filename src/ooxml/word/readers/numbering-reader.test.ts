@@ -87,3 +87,37 @@ test("readNumberingPart preserves legal numbering and custom restart metadata", 
   });
   expect(definition?.levels[1]?.restartAfterLevel).toBeUndefined();
 });
+
+test("readNumberingPart normalizes strict indent and tab measurements to twips", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:numbering xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main">
+      <w:abstractNum w:abstractNumId="1">
+        <w:lvl w:ilvl="0">
+          <w:start w:val="1"/>
+          <w:numFmt w:val="bullet"/>
+          <w:lvlText w:val="•"/>
+          <w:pPr>
+            <w:ind w:start="170.10pt" w:hanging="56.70pt"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="36pt"/>
+            </w:tabs>
+          </w:pPr>
+        </w:lvl>
+      </w:abstractNum>
+      <w:num w:numId="42">
+        <w:abstractNumId w:val="1"/>
+      </w:num>
+    </w:numbering>`;
+
+  const [definition] = readNumberingPart(xml, { xmlParser });
+  const level = definition?.levels[0];
+
+  expect(level?.paragraphProperties).toMatchObject({
+    "ind.start": "3402",
+    "ind.hanging": "1134",
+  });
+  expect(level?.tabs).toEqual([
+    { position: 720, alignment: "left", leader: undefined },
+  ]);
+});

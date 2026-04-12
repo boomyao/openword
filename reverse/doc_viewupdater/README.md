@@ -21,6 +21,7 @@ line.
 4. Extract method slices into `reverse/doc_viewupdater/extracted/methods/` and write the method index.
 5. Build a heuristic call graph from the extracted method slices.
 6. Use `reverse/doc_viewupdater/runtime/capture-playbook.md` and `reverse/doc_viewupdater/runtime/install-hooks.template.js` to capture the first live WPS baseline.
+7. Use `reverse/doc_viewupdater/runtime/geometry-capture.js` to export page-object geometry snapshots from the same live session.
 
 ## Commands
 
@@ -52,6 +53,7 @@ node reverse/doc_viewupdater/scripts/build-callgraph.mjs \
 - `runtime/capture-playbook.md`: first live capture procedure
 - `runtime/install-hooks.template.js`: browser-side hook wrapper
 - `runtime/capture-helper.js`: optional step-boundary helper
+- `runtime/geometry-capture.js`: browser-side geometry snapshot exporter
 
 ## Notes
 

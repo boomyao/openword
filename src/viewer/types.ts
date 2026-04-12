@@ -192,6 +192,8 @@ export interface LayoutLine {
     cellW: number;   // cell width (CSS px)
     cellH: number;   // cell height (CSS px, = row height)
   };
+  /** True when this line originated from table cell layout. */
+  isTableLine?: boolean;
   // Auto-numbering (bullets/lists)
   autoNum?: {
     text: string;           // rendered numbering text (e.g. "1.", "•", "a)")
@@ -266,6 +268,8 @@ export interface LayoutFloatingImage {
   y: number;               // CSS px from page top
   width: number;           // CSS px
   height: number;          // CSS px
+  anchorRange?: { pos: number; len: number };
+  wrapMode?: number;
   imageDataUrl: string;
   zOrder: number;
   behindText: boolean;
@@ -317,6 +321,9 @@ export interface LayoutFloatingShape {
   y: number;               // CSS px from page top
   width: number;           // CSS px
   height: number;          // CSS px
+  range?: { pos: number; len: number };
+  anchorRange?: { pos: number; len: number };
+  wrapMode?: number;
   fillColor?: string;      // solid fill color
   /** Gradient fill (linear or radial). */
   gradientFill?: {
@@ -389,6 +396,9 @@ export interface LayoutPage {
   lines: LayoutLine[];
   headerLines?: LayoutLine[];
   footerLines?: LayoutLine[];
+  /** Decorative header/footer bounds that shrink the usable main-text area. */
+  headerRect?: { top: number; bottom: number };
+  footerRect?: { top: number; bottom: number };
   floatingImages?: LayoutFloatingImage[];
   floatingShapes?: LayoutFloatingShape[];
   tableShading?: string[];   // SVG cell shading elements (behind text, WPS cell-shd layer)

@@ -335,6 +335,43 @@ test("convertDocumentIRToWps maps run highlights and paragraph borders to the WP
   expect(papx?.borderBottom?.type).toBe(12);
 });
 
+test("convertDocumentIRToWps keeps paragraph border spacing when the border style is none", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "A",
+            runs: [{ kind: "run", text: "A", properties: {} }],
+            properties: {
+              borderTop: { type: "none", size: 0, color: "auto", space: 1 },
+              borderBottom: { type: "none", size: 0, color: "auto", space: 1 },
+            },
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const papx = wpsOutput.textContent.papxRuns[0]?.prop;
+
+  expect(papx?.borderTop).toEqual({ type: 0, size: 0, space: 1 });
+  expect(papx?.borderBottom).toEqual({ type: 0, size: 0, space: 1 });
+});
+
 test("convertDocumentIRToWps recursively flattens nested group shapes and preserves textbox metadata", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",
