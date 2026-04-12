@@ -1128,6 +1128,7 @@ export class DocumentLayouter {
               sectionFirstPageIndex = page.pageIndex;
               geo = nextGeoPx;
               if (nextGeo.breakType === 4) {
+                currentY = sectionStartY;
                 if (currentCol < geo.columnCount - 1) {
                   currentCol++;
                 } else {
@@ -2396,16 +2397,20 @@ export class DocumentLayouter {
   }
 
   private isTrimmableTrailingControlOnlyLine(line: LayoutLine): boolean {
-    if (!this.isControlOnlyLine(line)) {
+    const glyphs = line.glyphs ?? [];
+    if (glyphs.length > 0 && !glyphs.every((glyph) => this.isTrailingTrimControlChar(glyph.char))) {
       return false;
     }
     for (let pos = line.range.begin; pos < line.range.end; pos += 1) {
-      const char = this.doc.text[pos];
-      if (char !== "\r" && char !== "\x07") {
+      if (!this.isTrailingTrimControlChar(this.doc.text[pos])) {
         return false;
       }
     }
     return true;
+  }
+
+  private isTrailingTrimControlChar(char: string | undefined): boolean {
+    return char === "\r" || char === "\x07" || char === "\b" || char === "\n";
   }
 
   private trimTrailingControlOnlyPages(pages: LayoutPage[]): void {
@@ -2693,12 +2698,19 @@ export class DocumentLayouter {
       beforeSpace = 0;
     }
 
+    if (
+      mergeSpacing
+      && gridSnapMode > 0
+      && papx.hasNumbering
+      && (papx.paraMarginBeforeAuto || papx.paraMarginBefore > 0 || papx.paraLineUnitMarginBefore > 0)
+    ) {
+      return 0;
+    }
+
     // WPS onLineBegin: when adjacent paragraphs belong to the same auto-numbered list
     // and the current paragraph uses auto before-spacing, that spacing is suppressed.
     if (
       mergeSpacing
-      &&
-      papx.paraMarginBeforeAuto
       && papx.hasNumbering
       && prevPapx?.hasNumbering
       && papx.listId !== undefined
@@ -2773,6 +2785,19 @@ export class DocumentLayouter {
         nextPapx.baseStyleId !== undefined && papx.baseStyleId !== undefined &&
         nextPapx.baseStyleId === papx.baseStyleId) {
       afterSpace = 0;
+    } else if (
+      nextPapx
+      && gridSnapMode > 0
+      && (this.doc.rangeClasses.inlineAnchor?.length ?? 0) === 0
+      && this.shouldMergeParagraphSpacing()
+      && nextPapx.baseStyleId !== undefined
+      && papx.baseStyleId !== undefined
+      && nextPapx.baseStyleId === papx.baseStyleId
+    ) {
+      // Imported same-style paragraphs often rely on the following paragraph's
+      // before-space instead of carrying this paragraph's after-space into a
+      // page break, even when the contextualSpacing bit is not set.
+      afterSpace = 0;
     }
 
     // WPS onLineEnd: same-list auto-number paragraphs suppress auto after-spacing.
@@ -2785,6 +2810,19 @@ export class DocumentLayouter {
       && nextPapx.listId === papx.listId
     ) {
       return 0;
+    }
+
+    if (
+      gridSnapMode > 0
+      && papx.keepNext
+      && papx.hasNumbering
+      && papx.paraMarginBefore >= 240
+      && papx.paraMarginAfter > 0
+      && papx.paraMarginAfter <= 60
+      && !papx.paraMarginAfterAuto
+      && !papx.paraLineUnitMarginAfter
+    ) {
+      return afterSpace / 2;
     }
 
     return afterSpace;
@@ -3008,7 +3046,11 @@ export class DocumentLayouter {
     while (scanIndex >= 0) {
       const line = lines[scanIndex]!;
       const linePapx = this.resolver.resolvePapx(line.range.begin);
-      if (!linePapx.keepNext || !line.isParaLast) {
+      if (
+        !linePapx.keepNext
+        || !line.isParaLast
+        || (linePapx.keepLines && linePapx.paraMarginAfter === 0)
+      ) {
         break;
       }
 

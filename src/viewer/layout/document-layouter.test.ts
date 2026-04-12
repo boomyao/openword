@@ -1976,6 +1976,39 @@ test("calcSpaceBefore suppresses auto spacing between paragraphs in the same num
   expect(beforeSpace).toBe(0);
 });
 
+test("calcSpaceBefore suppresses explicit before spacing between paragraphs in the same numbering list", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {} };
+  const current = makePapx({
+    paraMarginBefore: 120,
+    hasNumbering: true,
+    listId: 7,
+  });
+  const previous = makePapx({
+    hasNumbering: true,
+    listId: 7,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(current, previous, 0, 0, true, false, 0, 0);
+
+  expect(beforeSpace).toBe(0);
+});
+
+test("calcSpaceBefore suppresses numbered before spacing in grid-snapped sections", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {} };
+  const current = makePapx({
+    paraMarginBefore: 120,
+    hasNumbering: true,
+    listId: 7,
+  });
+  const previous = makePapx();
+
+  const beforeSpace = layouter.calcSpaceBefore(current, previous, 0, 0, true, false, 360, 2);
+
+  expect(beforeSpace).toBe(0);
+});
+
 test("getNoteReserveAddition measures newly introduced notes and only adds the separator once", () => {
   const layouter = createLayouter() as any;
   layouter.measureNoteHeights = (startPos: number) => (
@@ -2384,6 +2417,89 @@ test("calcSpaceAfter suppresses auto spacing between paragraphs in the same numb
   expect(afterSpace).toBe(0);
 });
 
+test("calcSpaceAfter suppresses same-style after spacing when paragraph-spacing merge is enabled", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {}, rangeClasses: { inlineAnchor: [] } };
+  const current = makePapx({
+    baseStyleId: 9,
+    paraMarginAfter: 120,
+  });
+  const next = makePapx({
+    baseStyleId: 9,
+    paraMarginBefore: 120,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 0, 2, twipsToPixels(120));
+
+  expect(afterSpace).toBe(0);
+});
+
+test("calcSpaceAfter keeps same-style after spacing when inline anchors are present", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {}, rangeClasses: { inlineAnchor: [{ pos: 0, len: 1 }] } };
+  const current = makePapx({
+    baseStyleId: 9,
+    paraMarginAfter: 120,
+  });
+  const next = makePapx({
+    baseStyleId: 9,
+    paraMarginBefore: 120,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 0, 2, twipsToPixels(120));
+
+  expect(afterSpace).toBeCloseTo(twipsToPixels(120), 5);
+});
+
+test("calcSpaceAfter keeps same-style after spacing when the section is not grid-snapped", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {}, rangeClasses: { inlineAnchor: [] } };
+  const current = makePapx({
+    baseStyleId: 9,
+    paraMarginAfter: 120,
+  });
+  const next = makePapx({
+    baseStyleId: 9,
+    paraMarginBefore: 120,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 0, 0, twipsToPixels(120));
+
+  expect(afterSpace).toBeCloseTo(twipsToPixels(120), 5);
+});
+
+test("calcSpaceAfter keeps same-style after spacing when paragraph-spacing merge is disabled", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: { noMegerParaSpacing: true }, rangeClasses: { inlineAnchor: [] } };
+  const current = makePapx({
+    baseStyleId: 9,
+    paraMarginAfter: 120,
+  });
+  const next = makePapx({
+    baseStyleId: 9,
+    paraMarginBefore: 120,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 0, 2, twipsToPixels(120));
+
+  expect(afterSpace).toBeCloseTo(twipsToPixels(120), 5);
+});
+
+test("calcSpaceAfter halves short after spacing for grid-snapped numbered keep-next headings", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {}, rangeClasses: { inlineAnchor: [] } };
+  const current = makePapx({
+    keepNext: true,
+    hasNumbering: true,
+    paraMarginBefore: 240,
+    paraMarginAfter: 60,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, null, 0, 2, twipsToPixels(60));
+
+  expect(afterSpace).toBeCloseTo(twipsToPixels(30), 5);
+});
+
 test("countWidowReflowLines moves a stranded paragraph-first line off the page bottom", () => {
   const layouter = createLayouter() as any;
   const first = makeLine("A", 0);
@@ -2408,6 +2524,23 @@ test("countWidowReflowLines reflows both committed lines when the rejected line 
   const count = layouter.countWidowReflowLines({ lines: [first, second] }, true);
 
   expect(count).toBe(2);
+});
+
+test("findKeepNextReflowStartIndex ignores keep-next headings that already keep lines together with zero after-spacing", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        keepNext: true,
+        keepLines: true,
+        paraMarginAfter: 0,
+      });
+    },
+  };
+  const line = makeLine("A", 0);
+  line.isParaLast = true;
+
+  expect(layouter.findKeepNextReflowStartIndex([line], 0)).toBe(-1);
 });
 
 test("layoutAll reflows both committed paragraph lines when widow control rejects a one-line tail", () => {
@@ -3366,6 +3499,86 @@ test("layoutAll advances a manual column break to the next column instead of a n
   expect(pages[0]!.lines).toHaveLength(2);
   expect(pages[0]!.lines[0]!.rect.left).toBe(twipsToPixels(600));
   expect(pages[0]!.lines[1]!.rect.left).toBe(secondColumnLeft);
+});
+
+test("layoutAll resets a next-column section break to the section segment top", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+
+  layouter.doc = {
+    text: "A\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 2,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        breakType: sectionIndex === 0 ? 0 : 4,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, _width: number, _top: number, left: number) {
+      if (pos === 0) {
+        return {
+          line: {
+            ...makePaginationStubLine(0, 2, "A", true, true),
+            rect: { left, top: 0, width: 120, height: 20 },
+          },
+          nextPos: 2,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: {
+          ...makePaginationStubLine(2, 4, "B", true, true),
+          rect: { left, top: 0, width: 120, height: 20 },
+        },
+        nextPos: 4,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+  const secondColumnLeft = twipsToPixels(600 + ((1800 - 300) / 2) + 300);
+
+  expect(pages).toHaveLength(1);
+  expect(pages[0]!.lines).toHaveLength(2);
+  expect(pages[0]!.lines[0]!.rect.left).toBe(twipsToPixels(600));
+  expect(pages[0]!.lines[0]!.rect.top).toBe(twipsToPixels(600));
+  expect(pages[0]!.lines[1]!.rect.left).toBe(secondColumnLeft);
+  expect(pages[0]!.lines[1]!.rect.top).toBe(twipsToPixels(600));
 });
 
 test("layoutColumnSeparators follows the section segment after a continuous section break", () => {
@@ -4667,4 +4880,37 @@ test("trimTrailingControlOnlyPages preserves pages that start right after a boun
   layouter.trimTrailingControlOnlyPages(pages);
 
   expect(pages).toHaveLength(2);
+});
+
+test("trimTrailingControlOnlyPages drops a trailing page made only of blank and anchor markers", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "A\r\r\n\b\r" };
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 100,
+      pageHeight: 100,
+      contentRect: { left: 0, top: 0, width: 100, height: 100 },
+      lines: [makePaginationStubLine(0, 2, "A", true, true)],
+      backgroundColor: undefined,
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 0,
+      pageWidth: 100,
+      pageHeight: 100,
+      contentRect: { left: 0, top: 0, width: 100, height: 100 },
+      lines: [
+        { ...makePaginationStubLine(2, 3, "\r", true, true), glyphs: [] },
+        { ...makePaginationStubLine(3, 5, "\b", true, true), glyphs: [{ position: 4, char: "\b", x: 0, width: 0, font: TEST_FONT, color: "#000" }] },
+        { ...makePaginationStubLine(5, 6, "\r", true, true), glyphs: [] },
+      ],
+      backgroundColor: undefined,
+    },
+  ];
+
+  layouter.trimTrailingControlOnlyPages(pages);
+
+  expect(pages).toHaveLength(1);
 });
