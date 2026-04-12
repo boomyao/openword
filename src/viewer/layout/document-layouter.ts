@@ -2427,11 +2427,25 @@ export class DocumentLayouter {
       if (this.isPureBlankParagraphLine(line) && this.isStandaloneBlankSeparatorLine(line)) {
         return defaultHeight;
       }
-      // WPS also advances short single-line auto paragraphs by the adjusted
-      // text bottom in line-grid sections. Keeping the larger snapped box here
-      // accumulates enough extra height to create spurious trailing pages in
-      // form-like documents with many short labels and blank rows.
-      return Math.min(defaultHeight, getPageBottomAdjHeight(line));
+      if (this.isPureBlankParagraphLine(line)) {
+        // Extended blank runs still collapse their committed placement advance,
+        // but visible single-line paragraphs keep the full snapped line box.
+        return Math.min(defaultHeight, getPageBottomAdjHeight(line));
+      }
+      const papx = this.resolver?.resolvePapx?.(line.range.begin);
+      if (
+        papx
+        && (
+          papx.baseStyleId !== undefined
+          || papx.keepNext
+          || papx.keepLines
+          || (papx.lineSpacing?.rule === "auto" && papx.lineSpacing.value > 240)
+        )
+      ) {
+        // Styled headings/index lines and explicitly expanded auto-spacing still
+        // follow the adjusted text-bottom advance in grid-snapped sections.
+        return Math.min(defaultHeight, getPageBottomAdjHeight(line));
+      }
     }
     return defaultHeight;
   }
