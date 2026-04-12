@@ -239,6 +239,53 @@ test("convertDocumentIRToWps preserves style paragraph border spacing when OOXML
   });
 });
 
+test("convertDocumentIRToWps prefers raw paragraph style props over flattened resolved spacing", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "Normal",
+        type: "paragraph",
+        name: "Normal",
+        isDefault: true,
+        paragraphProperties: {
+          "spacing.after": "160",
+        },
+      },
+      {
+        id: "Code",
+        type: "paragraph",
+        name: "Code",
+        basedOn: "Normal",
+        paragraphProperties: {
+          keepLines: "1",
+        },
+        resolvedParagraphProperties: {
+          keepLines: "1",
+          "spacing.after": "160",
+        },
+      },
+    ],
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const style = wpsOutput.document.styleSheet.find((entry) => entry.name === "Code");
+
+  expect(style?.props?.papx?.keepLines).toBe(true);
+  expect(style?.props?.papx?.paraMarginAfter).toBeUndefined();
+  expect(style?.props?.papx?.baseStyle).toEqual({ id: 0, name: "Normal" });
+});
+
 test("convertDocumentIRToWps aligns section ranges to emitted section break positions", () => {
   const makeParagraph = (text: string, runs: Array<Record<string, unknown>>) => ({
     kind: "paragraph" as const,

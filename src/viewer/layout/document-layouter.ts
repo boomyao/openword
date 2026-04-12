@@ -3712,6 +3712,9 @@ export class DocumentLayouter {
     geo: GeoPx,
   ): LineVerticalBands {
     const naturalHeight = line.ascent + line.descent;
+    const measuredTextHeight =
+      (line.measureAscent ?? line.ascent) +
+      (line.measureDescent ?? line.descent);
     const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid !== false;
     const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
     const preserveNaturalHeight = shouldPreserveNaturalHeightForEmptyExactLine(line, papx);
@@ -3722,13 +3725,11 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact") {
-      // WPS updateChannelByAlignGrid (app-ready-common): snap naturalHeight to grid units,
-      // then use the result as a lower bound — do NOT snap the atLeast/targetHeight itself.
-      // Snapping max(naturalHeight, targetHeight) causes atLeast lines whose minimum exceeds
-      // one grid unit to be pushed to the next grid multiple (e.g. atLeast=26.67px with
-      // gridHeight=20.8px incorrectly yields 41.6px instead of 26.67px).
-      const gridSnappedNatural = snapToGrid(naturalHeight, geo.gridHeightTw, lineSpacingScale);
-      targetHeight = Math.max(targetHeight, gridSnappedNatural);
+      // WPS aligns the text box to the section grid, not the full line box with
+      // CJK external leading already baked in. Snapping the expanded natural
+      // height can inflate a 1-grid-line paragraph to 2 grid rows.
+      const gridSnappedMeasured = snapToGrid(measuredTextHeight, geo.gridHeightTw, lineSpacingScale);
+      targetHeight = Math.max(targetHeight, gridSnappedMeasured);
     }
 
     const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);

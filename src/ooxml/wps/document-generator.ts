@@ -65,8 +65,11 @@ function convertStyle(
 ): WpsStyleDef {
   const props: WpsStyleProps = {};
 
-  if (style.resolvedParagraphProperties || style.paragraphProperties) {
-    const raw = style.resolvedParagraphProperties ?? style.paragraphProperties ?? {};
+  if (style.paragraphProperties || style.resolvedParagraphProperties) {
+    // Keep style papx scoped to the style's own declarations when possible.
+    // The layout property resolver already walks basedOn chains; feeding it
+    // pre-resolved paragraph maps bakes Normal spacing into derived styles.
+    const raw = style.paragraphProperties ?? style.resolvedParagraphProperties ?? {};
     props.papx = convertStylePapx(raw);
   }
   if (style.resolvedRunProperties || style.runProperties) {

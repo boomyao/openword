@@ -93,6 +93,59 @@ test("resolvePapx does not inherit Normal spacing for a non-basedOn paragraph st
   expect(resolver.resolvePapx(0).paraMarginAfter).toBe(140);
 });
 
+test("resolvePapx suppresses inherited after-spacing for keepLines styles without their own spacing", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    styles: [
+      {
+        id: "Normal",
+        type: "paragraph",
+        name: "Normal",
+        isDefault: true,
+        paragraphProperties: {
+          "spacing.after": "160",
+        },
+      },
+      {
+        id: "Code",
+        type: "paragraph",
+        name: "Code",
+        basedOn: "Normal",
+        paragraphProperties: {
+          keepLines: "1",
+        },
+      },
+    ],
+    sections: [{
+      sectionIndex: 0,
+      properties: {
+        headerReferences: [],
+        footerReferences: [],
+      },
+      blocks: [{
+        kind: "paragraph",
+        text: "Code sample",
+        runs: [{ kind: "run", text: "Code sample" }],
+        properties: {
+          styleId: "Code",
+        },
+        bookmarks: [],
+        bookmarkEndIds: [],
+        commentIds: [],
+        footnoteIds: [],
+        endnoteIds: [],
+      }],
+    }],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const resolver = new PropertyResolver(layoutDoc);
+
+  expect(resolver.resolvePapx(0).keepLines).toBe(true);
+  expect(resolver.resolvePapx(0).paraMarginAfter).toBe(0);
+});
+
 test("resolvePapx normalizes negative direct auto line spacing without inheriting the style rule", () => {
   const resolver = new PropertyResolver({
     text: "A",
@@ -315,7 +368,7 @@ test("resolvePapx does not inherit auto paragraph spacing from non-NormalWeb sty
   expect(papx.paraMarginAfterAuto).toBe(false);
 });
 
-test("resolvePapx inherits auto paragraph spacing from NormalWeb style ids", () => {
+test("resolvePapx does not inherit auto paragraph spacing from NormalWeb style ids", () => {
   const resolver = new PropertyResolver({
     text: "AB",
     styles: [
@@ -361,8 +414,8 @@ test("resolvePapx inherits auto paragraph spacing from NormalWeb style ids", () 
   } as any);
 
   const papx = resolver.resolvePapx(0);
-  expect(papx.paraMarginBeforeAuto).toBe(true);
-  expect(papx.paraMarginAfterAuto).toBe(true);
+  expect(papx.paraMarginBeforeAuto).toBe(false);
+  expect(papx.paraMarginAfterAuto).toBe(false);
 });
 
 test("resolvePapx preserves space-only paragraph borders for decorative bounds", () => {

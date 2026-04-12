@@ -438,17 +438,30 @@ export class PropertyResolver {
   resolvePapx(pos: number): ResolvedPapx {
     const direct = this.doc.getPapxAt(pos);
     const stylePapx = this.resolveStylePapx(direct);
+    const ownStylePapx = direct.baseStyle?.id !== undefined
+      ? this.doc.getStyleById(direct.baseStyle.id)?.props?.papx
+      : undefined;
     const numberingPapx = this.resolveNumberingPapx(direct);
     const directStyleName = direct.baseStyle?.name;
     const stylePageBreakBefore = /^\d+$/.test(directStyleName ?? "")
       ? stylePapx.pageBreakBefore
       : undefined;
-    const styleParaMarginBeforeAuto = directStyleName === "NormalWeb"
-      ? stylePapx.paraMarginBeforeAuto
-      : undefined;
-    const styleParaMarginAfterAuto = directStyleName === "NormalWeb"
-      ? stylePapx.paraMarginAfterAuto
-      : undefined;
+    // Imported DOCX paragraphs keep auto-spacing as paragraph-local state. WPS
+    // does not promote the style-level NormalWeb autospacing flags through the
+    // style chain during layout.
+    const styleParaMarginBeforeAuto = undefined;
+    const styleParaMarginAfterAuto = undefined;
+    // WPS keeps many keep-lines helper styles (code blocks, issue callouts, grammar
+    // samples) from inheriting Normal's default after-spacing unless the style
+    // declares its own after-spacing explicitly.
+    const suppressInheritedAfterSpacing =
+      direct.paraMarginAfter === undefined
+      && direct.paraMarginAfterAuto === undefined
+      && direct.paraLineUnitMarginAfter === undefined
+      && ownStylePapx?.keepLines === true
+      && ownStylePapx.paraMarginAfter === undefined
+      && ownStylePapx.paraMarginAfterAuto === undefined
+      && ownStylePapx.paraLineUnitMarginAfter === undefined;
 
     // Resolve paragraph's font size (twips) for first-line indent char-unit resolution.
     // WPS: uses chpx font_size_normal at paragraph start position.
@@ -495,11 +508,19 @@ export class PropertyResolver {
     return {
       alignMode: this.resolveVal(direct.alignMode, stylePapx.alignMode, PAPX_DEFAULTS.alignMode),
       paraMarginBefore: this.resolveVal(direct.paraMarginBefore, stylePapx.paraMarginBefore, PAPX_DEFAULTS.paraMarginBefore),
-      paraMarginAfter: this.resolveVal(direct.paraMarginAfter, stylePapx.paraMarginAfter, PAPX_DEFAULTS.paraMarginAfter),
+      paraMarginAfter: this.resolveVal(
+        direct.paraMarginAfter,
+        suppressInheritedAfterSpacing ? undefined : stylePapx.paraMarginAfter,
+        PAPX_DEFAULTS.paraMarginAfter,
+      ),
       // WPS Web only promotes style-level autospacing on the built-in
       // NormalWeb style; imported HTML custom styles keep using direct bits.
       paraMarginBeforeAuto: this.resolveVal(direct.paraMarginBeforeAuto, styleParaMarginBeforeAuto, false),
-      paraMarginAfterAuto: this.resolveVal(direct.paraMarginAfterAuto, styleParaMarginAfterAuto, false),
+      paraMarginAfterAuto: this.resolveVal(
+        direct.paraMarginAfterAuto,
+        suppressInheritedAfterSpacing ? undefined : styleParaMarginAfterAuto,
+        false,
+      ),
       lineSpacing: this.resolveLineSpacing(direct.lineSpacing, stylePapx.lineSpacing, PAPX_DEFAULTS.lineSpacing),
       snapToGrid: this.resolveVal(direct.snapToGrid, stylePapx.snapToGrid, PAPX_DEFAULTS.snapToGrid),
       leftIndent,
@@ -541,7 +562,11 @@ export class PropertyResolver {
       wordWrap: this.resolveVal(direct.wordWrap, stylePapx.wordWrap, false),
       textAlign: this.resolveVal(direct.textAlign, stylePapx.textAlign, 0),
       paraLineUnitMarginBefore: this.resolveVal(direct.paraLineUnitMarginBefore, stylePapx.paraLineUnitMarginBefore, 0),
-      paraLineUnitMarginAfter: this.resolveVal(direct.paraLineUnitMarginAfter, stylePapx.paraLineUnitMarginAfter, 0),
+      paraLineUnitMarginAfter: this.resolveVal(
+        direct.paraLineUnitMarginAfter,
+        suppressInheritedAfterSpacing ? undefined : stylePapx.paraLineUnitMarginAfter,
+        0,
+      ),
       bidi: this.resolveVal(direct.bidi, stylePapx.bidi, false),
       tabStops: direct.tabStops ?? stylePapx.tabStops ?? numberingPapx.tabStops,
       hasNumbering: !!this.getNumberingLevel(direct.listId, direct.listLevel),

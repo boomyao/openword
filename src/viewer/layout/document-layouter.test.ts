@@ -2548,6 +2548,29 @@ test("computeLineVerticalBands snaps atLeast spacing up to whole grid rows when 
   expect(bands.targetHeight).toBeCloseTo(twipsToPixels(420), 5);
 });
 
+test("computeLineVerticalBands snaps against the measured text box instead of CJK external leading", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 16.674791466666665,
+    descent: 5.65054186666667,
+    measureAscent: 14.599609375,
+    measureDescent: 4.117838541666667,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+
+  const bands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "atLeast", value: 300 } }),
+    geo,
+  );
+
+  expect(bands.targetHeight).toBeCloseTo(line.ascent + line.descent, 5);
+});
+
 test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   const layouter = createLayouter() as any;
   const row = {
