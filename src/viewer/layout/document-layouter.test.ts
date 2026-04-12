@@ -1589,6 +1589,75 @@ test("createPage reserves decorative-only bands when flagged by band analysis", 
   expect(page.contentRect.height).toBe(840);
 });
 
+test("createPage does not reserve anchor-only header subdocs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\b\r",
+    backgroundColor: undefined,
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 0, len: 2 },
+          },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry() {
+      return {
+        pageWidth: 800,
+        pageHeight: 1000,
+        marginLeft: 50,
+        marginRight: 50,
+        marginTop: 60,
+        marginBottom: 70,
+        contentWidth: 700,
+        contentHeight: 870,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getPapxAt() {
+      return {};
+    },
+    getFloatingAnchorAt() {
+      return { pos: 0, len: 1 };
+    },
+  };
+  layouter.layoutSubdocFlow = () => ({
+    lines: [{ ...makeLine("A", 0), glyphs: [] }],
+    flowHeight: 30,
+  });
+  layouter.shouldUseNegativeMarginDecorativeReserve = () => false;
+
+  const page = layouter.createPage(0, 0, {
+    pageWidth: 800,
+    pageHeight: 1000,
+    marginLeft: 50,
+    marginRight: 50,
+    marginTop: 60,
+    marginBottom: 70,
+    contentWidth: 700,
+    contentHeight: 870,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthTw: 0,
+    columnCount: 1,
+    columnSpaceTw: 0,
+    columnSeparator: false,
+    breakType: 0,
+  });
+
+  expect(page.contentRect.top).toBe(60);
+  expect(page.contentRect.height).toBe(870);
+});
+
 test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color context", () => {
   const layouter = createLayouter() as any;
   let seenOuterShading: string | undefined;
@@ -3422,6 +3491,136 @@ test("layoutAll starts a continuous section on a new page when the next frame ca
   expect(pages[1]!.lines.map((line) => line.glyphs[0]!.char)).toEqual(["B"]);
 });
 
+test("layoutAll starts the next continuous section on a fresh page after a blank pageBreakBefore paragraph", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const pageBreakPapx = makePapx({ widowControl: false, pageBreakBefore: true });
+
+  layouter.doc = {
+    text: "A\r\r\f\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 5;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      if (sectionIndex === 0) {
+        return {
+          pageWidth: 3000,
+          pageHeight: 2400,
+          marginLeft: 600,
+          marginRight: 600,
+          marginTop: 600,
+          marginBottom: 900,
+          contentWidth: 1800,
+          contentHeight: 900,
+          gridHeightTw: 0,
+          gridSnapMode: 0,
+          gridCharWidthTw: 0,
+          columnCount: 1,
+          columnSpaceTw: 0,
+          columnSeparator: false,
+          breakType: 0,
+        };
+      }
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 900,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 1,
+      };
+    },
+    getSectionIndex(pos: number) {
+      if (pos <= 1) return 0;
+      if (pos <= 3) return 1;
+      return 2;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      return pos === 2 ? pageBreakPapx : normalPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makePaginationStubLine(0, 2, "A", true, true), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return {
+          line: { ...makePaginationStubLine(2, 3, "\r", true, true), glyphs: [] },
+          nextPos: 3,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: { ...makePaginationStubLine(4, 5, "\r", true, true), glyphs: [] },
+        nextPos: 5,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(3);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2]);
+  expect(pages[2]!.lines.map((line) => line.range.begin)).toEqual([4]);
+});
+
+test("shouldPreserveShortContinuousSectionHeight only matches short 3-column sections that never reached the last column", () => {
+  const layouter = createLayouter() as any;
+  const geo = {
+    marginLeft: 40,
+    contentWidth: 360,
+    columnCount: 3,
+    columnSpacePx: 20,
+    columnWidthPx: 106.6666666667,
+    columnItemsPx: [
+      { width: 106.6666666667, space: 20 },
+      { width: 106.6666666667, space: 20 },
+      { width: 106.6666666667, space: 20 },
+    ],
+  };
+  const nextGeo = {
+    columnCount: 1,
+  };
+  const shortPage = {
+    lines: Array.from({ length: 8 }, (_unused, index) => ({
+      ...makePaginationStubLine(index * 2, index * 2 + 2, "A", true, true),
+      rect: { left: 40, top: 96 + index * 20, width: 100, height: 20 },
+    })),
+  };
+  const fullSpanPage = {
+    lines: Array.from({ length: 8 }, (_unused, index) => ({
+      ...makePaginationStubLine(index * 2, index * 2 + 2, "A", true, true),
+      rect: { left: index >= 6 ? 300 : index >= 3 ? 173 : 40, top: 96 + (index % 3) * 20, width: 100, height: 20 },
+    })),
+  };
+
+  expect(layouter.shouldPreserveShortContinuousSectionHeight(shortPage, geo, 0, nextGeo)).toBe(true);
+  expect(layouter.shouldPreserveShortContinuousSectionHeight(fullSpanPage, geo, 0, nextGeo)).toBe(false);
+});
+
 test("layoutAll advances a manual column break to the next column instead of a new page", () => {
   const layouter = createLayouter() as any;
   const papx = makePapx({ widowControl: false });
@@ -4787,7 +4986,12 @@ test("shouldPreserveLeadingControlOnlyPage ignores header-only floating anchors"
 
 test("trimTrailingControlOnlyPages drops trailing pages that only contain control lines", () => {
   const layouter = createLayouter() as any;
-  layouter.doc = { text: "A\r\r\r" };
+  layouter.doc = {
+    text: "A\r\r\r",
+    getPapxAt() {
+      return {};
+    },
+  };
   const pages = [
     {
       pageIndex: 0,
@@ -4826,7 +5030,12 @@ test("trimTrailingControlOnlyPages drops trailing pages that only contain contro
 
 test("trimTrailingControlOnlyPages preserves pages that start right after an explicit break", () => {
   const layouter = createLayouter() as any;
-  layouter.doc = { text: "A\u000B\r\r" };
+  layouter.doc = {
+    text: "A\u000B\r\r",
+    getPapxAt() {
+      return {};
+    },
+  };
   const pages = [
     {
       pageIndex: 0,
@@ -4855,7 +5064,12 @@ test("trimTrailingControlOnlyPages preserves pages that start right after an exp
 
 test("trimTrailingControlOnlyPages preserves pages that start right after a boundary marker", () => {
   const layouter = createLayouter() as any;
-  layouter.doc = { text: "A\b\r\r" };
+  layouter.doc = {
+    text: "A\b\r\r",
+    getPapxAt() {
+      return {};
+    },
+  };
   const pages = [
     {
       pageIndex: 0,
@@ -4884,7 +5098,12 @@ test("trimTrailingControlOnlyPages preserves pages that start right after a boun
 
 test("trimTrailingControlOnlyPages drops a trailing page made only of blank and anchor markers", () => {
   const layouter = createLayouter() as any;
-  layouter.doc = { text: "A\r\r\n\b\r" };
+  layouter.doc = {
+    text: "A\r\r\n\b\r",
+    getPapxAt() {
+      return {};
+    },
+  };
   const pages = [
     {
       pageIndex: 0,
@@ -4913,4 +5132,38 @@ test("trimTrailingControlOnlyPages drops a trailing page made only of blank and 
   layouter.trimTrailingControlOnlyPages(pages);
 
   expect(pages).toHaveLength(1);
+});
+
+test("trimTrailingControlOnlyPages preserves a trailing blank page created by pageBreakBefore", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "A\r\r",
+    getPapxAt(pos: number) {
+      return pos === 2 ? { pageBreakBefore: true } : {};
+    },
+  };
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 100,
+      pageHeight: 100,
+      contentRect: { left: 0, top: 0, width: 100, height: 100 },
+      lines: [makePaginationStubLine(0, 2, "A", true, true)],
+      backgroundColor: undefined,
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 0,
+      pageWidth: 100,
+      pageHeight: 100,
+      contentRect: { left: 0, top: 0, width: 100, height: 100 },
+      lines: [{ ...makePaginationStubLine(2, 3, "\r", true, true), glyphs: [] }],
+      backgroundColor: undefined,
+    },
+  ];
+
+  layouter.trimTrailingControlOnlyPages(pages);
+
+  expect(pages).toHaveLength(2);
 });

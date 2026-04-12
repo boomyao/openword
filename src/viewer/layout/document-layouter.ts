@@ -1109,8 +1109,13 @@ export class DocumentLayouter {
               nextGeoPx.gridHeightTw > 0 ? twipsToPixels(nextGeoPx.gridHeightTw) : 0,
               20,
             );
+            const forceNewPageAfterBlankPageBreakBefore =
+              nextGeo.breakType === 1
+              && papx.pageBreakBefore
+              && this.isPureBlankParagraphLine(line);
             const samePageBreak =
-              nextGeo.pageWidth === curGeo.pageWidth
+              !forceNewPageAfterBlankPageBreakBefore
+              && nextGeo.pageWidth === curGeo.pageWidth
               && nextGeo.pageHeight === curGeo.pageHeight
               && (
                 nextGeo.breakType === 4
@@ -1121,7 +1126,14 @@ export class DocumentLayouter {
               );
             if (samePageBreak) {
               if (nextGeo.breakType === 1) {
-                currentY = this.balanceColumnsForContinuousSection(page, geo, sectionStartLineIndex, sectionStartY);
+                currentY = this.shouldPreserveShortContinuousSectionHeight(
+                  page,
+                  geo,
+                  sectionStartLineIndex,
+                  nextGeoPx,
+                )
+                  ? this.getSectionBottomY(page, geo, sectionStartLineIndex, sectionStartY)
+                  : this.balanceColumnsForContinuousSection(page, geo, sectionStartLineIndex, sectionStartY);
                 currentCol = 0;
               }
               sectionIndex = nextSectionIndex;
@@ -1308,6 +1320,27 @@ export class DocumentLayouter {
     return sectionStartY + Math.max(maxUsed, used);
   }
 
+  private shouldPreserveShortContinuousSectionHeight(
+    page: LayoutPage,
+    geo: GeoPx,
+    lineStartIndex: number,
+    nextGeo: GeoPx,
+  ): boolean {
+    if (nextGeo.columnCount !== 1 || geo.columnCount < 3 || lineStartIndex >= page.lines.length) {
+      return false;
+    }
+
+    const sectionLines = page.lines.slice(lineStartIndex);
+    if (sectionLines.length > geo.columnCount * 4 + 2) {
+      return false;
+    }
+
+    const maxOriginalColumn = Math.max(
+      ...sectionLines.map((line) => Math.min(getColumnIndexAtX(geo, line.rect.left), geo.columnCount - 1)),
+    );
+    return maxOriginalColumn < geo.columnCount - 1;
+  }
+
   private getSectionBottomY(
     page: LayoutPage,
     geo: GeoPx,
@@ -1455,7 +1488,8 @@ export class DocumentLayouter {
         geo,
       );
       selectedHeaderHeight = headerFlow.flowHeight;
-      nextBands.headerReserve = this.shouldReserveDecorativeBand(headerFlow.lines, false);
+      nextBands.headerReserve = this.subdocRangeHasRenderableContent(headerRef)
+        && this.shouldReserveDecorativeBand(headerFlow.lines, false);
     }
     const resolvedHeaderHeight = useNegativeMarginDecorativeReserve ? headerHeight : selectedHeaderHeight;
     if (resolvedHeaderHeight > 0) {
@@ -1484,7 +1518,8 @@ export class DocumentLayouter {
         geo,
       );
       selectedFooterHeight = footerFlow.flowHeight;
-      nextBands.footerReserve = this.shouldReserveDecorativeBand(footerFlow.lines, false);
+      nextBands.footerReserve = this.subdocRangeHasRenderableContent(footerRef)
+        && this.shouldReserveDecorativeBand(footerFlow.lines, false);
     }
     const resolvedFooterHeight = useNegativeMarginDecorativeReserve ? footerHeight : selectedFooterHeight;
     if (resolvedFooterHeight > 0) {
@@ -1633,6 +1668,7 @@ export class DocumentLayouter {
         if (
           headerFlow.flowHeight > 0
           && decorativeBands.headerRect
+          && this.subdocRangeHasRenderableContent(headerRef)
           && this.shouldReserveDecorativeBand(headerLines, useNegativeMarginDecorativeReserve)
         ) {
           page.headerRect = decorativeBands.headerRect;
@@ -1672,6 +1708,7 @@ export class DocumentLayouter {
         if (
           footerFlow.flowHeight > 0
           && decorativeBands.footerRect
+          && this.subdocRangeHasRenderableContent(footerRef)
           && this.shouldReserveDecorativeBand(footerLines, useNegativeMarginDecorativeReserve)
         ) {
           page.footerRect = decorativeBands.footerRect;
@@ -2334,6 +2371,9 @@ export class DocumentLayouter {
     if (!range || range.len <= 0) {
       return false;
     }
+    if (typeof this.doc.text !== "string") {
+      return true;
+    }
     return this.rangeHasRenderableContent(range.pos, range.pos + range.len, false);
   }
 
@@ -2417,6 +2457,9 @@ export class DocumentLayouter {
     while (
       pages.length > 1
       && pages[pages.length - 1]!.lines.every((line) => this.isTrimmableTrailingControlOnlyLine(line))
+      && !pages[pages.length - 1]!.lines.some((line) =>
+        this.doc.getPapxAt(line.range.begin).pageBreakBefore && this.isPureBlankParagraphLine(line)
+      )
       && (() => {
         const firstPos = pages[pages.length - 1]!.lines[0]!.range.begin;
         if (firstPos <= 0) {
