@@ -1488,8 +1488,15 @@ export class DocumentLayouter {
         geo,
       );
       selectedHeaderHeight = headerFlow.flowHeight;
-      nextBands.headerReserve = this.subdocRangeHasRenderableContent(headerRef)
-        && this.shouldReserveDecorativeBand(headerFlow.lines, false);
+      nextBands.headerReserve = this.shouldReserveDecorativeSubdocBand(headerRef, headerFlow.lines, false);
+      if (
+        !nextBands.headerReserve
+        && pageIndex === sectionFirstPageIndex
+        && this.shouldReserveLeadingAnchorSpacerHeader(headerRef, headerFlow.lines)
+      ) {
+        selectedHeaderHeight = this.getDecorativeOnlyBaselineHeight(headerFlow.lines);
+        nextBands.headerReserve = true;
+      }
     }
     const resolvedHeaderHeight = useNegativeMarginDecorativeReserve ? headerHeight : selectedHeaderHeight;
     if (resolvedHeaderHeight > 0) {
@@ -1518,8 +1525,7 @@ export class DocumentLayouter {
         geo,
       );
       selectedFooterHeight = footerFlow.flowHeight;
-      nextBands.footerReserve = this.subdocRangeHasRenderableContent(footerRef)
-        && this.shouldReserveDecorativeBand(footerFlow.lines, false);
+      nextBands.footerReserve = this.shouldReserveDecorativeSubdocBand(footerRef, footerFlow.lines, false);
     }
     const resolvedFooterHeight = useNegativeMarginDecorativeReserve ? footerHeight : selectedFooterHeight;
     if (resolvedFooterHeight > 0) {
@@ -1575,6 +1581,67 @@ export class DocumentLayouter {
       return true;
     }
     return !!lines && lines.length > 0 && lines.every((line) => !hasVisibleLineContent(line));
+  }
+
+  private shouldReserveDecorativeSubdocBand(
+    range: { pos: number; len: number } | undefined,
+    lines: LayoutLine[] | undefined,
+    useNegativeMarginDecorativeReserve: boolean,
+  ): boolean {
+    if (!range || range.len <= 0 || !this.shouldReserveDecorativeBand(lines, useNegativeMarginDecorativeReserve)) {
+      return false;
+    }
+    if (useNegativeMarginDecorativeReserve) {
+      return true;
+    }
+    if (typeof this.doc.text !== "string") {
+      return true;
+    }
+    if (this.rangeHasRenderableContent(range.pos, range.pos + range.len, true)) {
+      return false;
+    }
+    return !!lines?.some((line) =>
+      !!line.borderTop
+      || !!line.borderBottom
+      || !!line.borderLeft
+      || !!line.borderRight
+      || !!line.shadingColor
+      || !!line.shadingPattern,
+    );
+  }
+
+  private getDecorativeOnlyBaselineHeight(lines: LayoutLine[] | undefined): number {
+    if (!lines || lines.length === 0) {
+      return 0;
+    }
+    return Math.max(...lines.map((line) => line.baseline));
+  }
+
+  private shouldReserveLeadingAnchorSpacerHeader(
+    range: { pos: number; len: number } | undefined,
+    lines: LayoutLine[] | undefined,
+  ): boolean {
+    if (!range || range.len <= 0 || typeof this.doc.text !== "string" || !lines || lines.length === 0) {
+      return false;
+    }
+    if (this.rangeHasRenderableContent(range.pos, range.pos + range.len, true)) {
+      return false;
+    }
+    const baselineHeight = this.getDecorativeOnlyBaselineHeight(lines);
+    if (baselineHeight <= 0 || lines.some((line) => hasVisibleLineContent(line))) {
+      return false;
+    }
+
+    const mainTextEnd = typeof this.doc.getMainTextEnd === "function"
+      ? this.doc.getMainTextEnd()
+      : this.doc.text.length;
+    const mainStart = Math.min(this.doc.subdocMap?.mainText?.pos ?? 0, mainTextEnd);
+    const firstParagraphEnd = this.findParagraphEnd(mainStart);
+    if (firstParagraphEnd <= mainStart) {
+      return false;
+    }
+    const firstParagraphText = this.doc.text.slice(mainStart, firstParagraphEnd);
+    return firstParagraphText.includes("\b") && /^[\b \t]+$/.test(firstParagraphText);
   }
 
   private shouldUseNegativeMarginDecorativeReserve(sectionIndex: number): boolean {
@@ -1665,11 +1732,16 @@ export class DocumentLayouter {
           this.alignDecorativeOnlySubdocLines(headerLines, decorativeBands.headerRect?.top ?? headerTopPx);
           page.headerLines = headerLines;
         }
+        const shouldReserveHeaderBand =
+          this.shouldReserveDecorativeSubdocBand(headerRef, headerLines, useNegativeMarginDecorativeReserve)
+          || (
+            page.pageIndex === sectionFirstPageIdx
+            && this.shouldReserveLeadingAnchorSpacerHeader(headerRef, headerLines)
+          );
         if (
           headerFlow.flowHeight > 0
           && decorativeBands.headerRect
-          && this.subdocRangeHasRenderableContent(headerRef)
-          && this.shouldReserveDecorativeBand(headerLines, useNegativeMarginDecorativeReserve)
+          && shouldReserveHeaderBand
         ) {
           page.headerRect = decorativeBands.headerRect;
         }
@@ -1708,8 +1780,11 @@ export class DocumentLayouter {
         if (
           footerFlow.flowHeight > 0
           && decorativeBands.footerRect
-          && this.subdocRangeHasRenderableContent(footerRef)
-          && this.shouldReserveDecorativeBand(footerLines, useNegativeMarginDecorativeReserve)
+          && this.shouldReserveDecorativeSubdocBand(
+            footerRef,
+            footerLines,
+            useNegativeMarginDecorativeReserve,
+          )
         ) {
           page.footerRect = decorativeBands.footerRect;
         }
@@ -2285,6 +2360,16 @@ export class DocumentLayouter {
     return marker === "\r" || marker === "\x07";
   }
 
+  private isAnchorOnlyParagraphLine(line: LayoutLine): boolean {
+    if (!this.isPureBlankParagraphLine(line)) {
+      return false;
+    }
+
+    const paragraphStart = this.findParagraphStart(line.range.begin);
+    return !this.rangeHasRenderableContent(paragraphStart, line.range.begin, false)
+      && this.rangeHasRenderableContent(paragraphStart, line.range.begin, true);
+  }
+
   private findParagraphStart(pos: number): number {
     let start = pos;
     while (start > 0) {
@@ -2315,7 +2400,7 @@ export class DocumentLayouter {
     }
 
     const prevStart = this.findParagraphStart(Math.max(0, line.range.begin - 1));
-    if (!this.rangeHasRenderableContent(prevStart, line.range.begin, false)) {
+    if (!this.rangeHasRenderableContent(prevStart, line.range.begin, true)) {
       return false;
     }
 
@@ -2325,7 +2410,7 @@ export class DocumentLayouter {
     }
 
     const nextEnd = this.findParagraphEnd(nextStart);
-    return this.rangeHasRenderableContent(nextStart, nextEnd, false);
+    return this.rangeHasRenderableContent(nextStart, nextEnd, true);
   }
 
   private isControlOnlyPage(page: LayoutPage): boolean {
@@ -2428,6 +2513,9 @@ export class DocumentLayouter {
         return defaultHeight;
       }
       if (this.isPureBlankParagraphLine(line)) {
+        if (this.isAnchorOnlyParagraphLine(line)) {
+          return defaultHeight;
+        }
         // Extended blank runs still collapse their committed placement advance,
         // but visible single-line paragraphs keep the full snapped line box.
         return Math.min(defaultHeight, getPageBottomAdjHeight(line));

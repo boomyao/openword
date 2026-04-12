@@ -1586,6 +1586,50 @@ test("getMainFlowAdvanceHeight compresses blank lines inside extended pure parag
   })).toBeCloseTo(36.33, 2);
 });
 
+test("getMainFlowAdvanceHeight keeps full height for blank anchor-only paragraphs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\b\r",
+    getFloatingAnchorAt(pos: number) {
+      return pos === 0 ? { pos: 0, len: 1 } : undefined;
+    },
+  };
+  const blankLine = makeLine("A", 0);
+  blankLine.range = { begin: 1, end: 2 };
+  blankLine.rect.height = 41.6;
+  blankLine.ascent = 28.45;
+  blankLine.descent = 7.88;
+  blankLine.baseline = 28.45;
+  blankLine.glyphs = [];
+
+  expect(layouter.getMainFlowAdvanceHeight(blankLine, blankLine.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(41.6, 2);
+});
+
+test("getMainFlowAdvanceHeight keeps blank separators after anchor-only paragraphs at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\b\r\rB",
+    getFloatingAnchorAt(pos: number) {
+      return pos === 0 ? { pos: 0, len: 1 } : undefined;
+    },
+  };
+  const blankLine = makeLine("A", 0);
+  blankLine.range = { begin: 2, end: 3 };
+  blankLine.rect.height = 41.6;
+  blankLine.ascent = 28.45;
+  blankLine.descent = 7.88;
+  blankLine.baseline = 28.45;
+  blankLine.glyphs = [];
+
+  expect(layouter.getMainFlowAdvanceHeight(blankLine, blankLine.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(41.6, 2);
+});
+
 test("createPage reserves decorative-only bands when flagged by band analysis", () => {
   const layouter = createLayouter() as any;
   layouter.doc = { backgroundColor: undefined };
@@ -1617,6 +1661,229 @@ test("createPage reserves decorative-only bands when flagged by band analysis", 
 
   expect(page.contentRect.top).toBe(90);
   expect(page.contentRect.height).toBe(840);
+});
+
+test("createPage reserves decorative-only bordered header subdocs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\r",
+    backgroundColor: undefined,
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 0, len: 1 },
+          },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry() {
+      return {
+        pageWidth: 800,
+        pageHeight: 1000,
+        marginLeft: 50,
+        marginRight: 50,
+        marginTop: 60,
+        marginBottom: 70,
+        contentWidth: 700,
+        contentHeight: 870,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getPapxAt() {
+      return {};
+    },
+    getFloatingAnchorAt() {
+      return undefined;
+    },
+  };
+  layouter.layoutSubdocFlow = () => ({
+    lines: [{
+      ...makeLine("A", 0),
+      glyphs: [],
+      borderTop: { style: 1, widthPx: 1, color: "#000", spacePx: 0 },
+      borderBottom: { style: 1, widthPx: 1, color: "#000", spacePx: 0 },
+    }],
+    flowHeight: 30,
+  });
+  layouter.shouldUseNegativeMarginDecorativeReserve = () => false;
+
+  const page = layouter.createPage(0, 0, {
+    pageWidth: 800,
+    pageHeight: 1000,
+    marginLeft: 50,
+    marginRight: 50,
+    marginTop: 60,
+    marginBottom: 70,
+    contentWidth: 700,
+    contentHeight: 870,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthTw: 0,
+    columnCount: 1,
+    columnSpaceTw: 0,
+    columnSeparator: false,
+    breakType: 0,
+  });
+
+  expect(page.contentRect.top).toBe(78);
+  expect(page.contentRect.height).toBe(852);
+});
+
+test("createPage does not reserve undecorated empty header subdocs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\r",
+    backgroundColor: undefined,
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 0, len: 1 },
+          },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry() {
+      return {
+        pageWidth: 800,
+        pageHeight: 1000,
+        marginLeft: 50,
+        marginRight: 50,
+        marginTop: 60,
+        marginBottom: 70,
+        contentWidth: 700,
+        contentHeight: 870,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getPapxAt() {
+      return {};
+    },
+    getFloatingAnchorAt() {
+      return undefined;
+    },
+  };
+  layouter.layoutSubdocFlow = () => ({
+    lines: [{ ...makeLine("A", 0), glyphs: [] }],
+    flowHeight: 30,
+  });
+  layouter.shouldUseNegativeMarginDecorativeReserve = () => false;
+
+  const page = layouter.createPage(0, 0, {
+    pageWidth: 800,
+    pageHeight: 1000,
+    marginLeft: 50,
+    marginRight: 50,
+    marginTop: 60,
+    marginBottom: 70,
+    contentWidth: 700,
+    contentHeight: 870,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthTw: 0,
+    columnCount: 1,
+    columnSpaceTw: 0,
+    columnSeparator: false,
+    breakType: 0,
+  });
+
+  expect(page.contentRect.top).toBe(60);
+  expect(page.contentRect.height).toBe(870);
+});
+
+test("createPage reserves empty header subdocs for leading anchor spacer paragraphs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\r\b   \rA",
+    subdocMap: {
+      mainText: { pos: 1, len: 6 },
+    },
+    backgroundColor: undefined,
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            oddHeader: { pos: 0, len: 1 },
+          },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry() {
+      return {
+        pageWidth: 800,
+        pageHeight: 1000,
+        marginLeft: 50,
+        marginRight: 50,
+        marginTop: 60,
+        marginBottom: 70,
+        contentWidth: 700,
+        contentHeight: 870,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getPapxAt() {
+      return {};
+    },
+    getFloatingAnchorAt(pos: number) {
+      return pos === 1 ? { pos: 1, len: 1 } : undefined;
+    },
+  };
+  layouter.layoutSubdocFlow = () => ({
+    lines: [{
+      ...makeLine("A", 0),
+      glyphs: [],
+      baseline: 18,
+      rect: { left: 50, top: 0, width: 700, height: 12 },
+    }],
+    flowHeight: 30,
+  });
+  layouter.shouldUseNegativeMarginDecorativeReserve = () => false;
+
+  const page = layouter.createPage(0, 0, {
+    pageWidth: 800,
+    pageHeight: 1000,
+    marginLeft: 50,
+    marginRight: 50,
+    marginTop: 60,
+    marginBottom: 70,
+    headerDistance: 48,
+    contentWidth: 700,
+    contentHeight: 870,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthPx: 0,
+    columnCount: 1,
+    columnSpacePx: 0,
+    columnWidthPx: 700,
+    columnSeparator: false,
+    columnItemsPx: [{ width: 700, space: 0 }],
+    pageNumberStart: 0,
+  });
+
+  expect(page.contentRect.top).toBe(66);
+  expect(page.contentRect.height).toBe(864);
 });
 
 test("createPage does not reserve anchor-only header subdocs", () => {
