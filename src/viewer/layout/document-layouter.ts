@@ -278,7 +278,9 @@ function hasShortSingleLineGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs
   return !line.isFixedSpacing
     && line.isParaFirst
     && line.isParaLast
-    && line.glyphs.length <= 9
+    // WPS applies the page-bottom-adjusted line advance to more than just
+    // ultra-short headings; one-line labels in form documents also use it.
+    && line.glyphs.length <= 32
     && !line.glyphs.some((glyph) => glyph.isInlineObject);
 }
 
@@ -2380,11 +2382,14 @@ export class DocumentLayouter {
       && (geo.columnCount ?? 1) === 1
       && defaultHeight >= 30
       && hasShortSingleLineGridSnapExceptionShape(line)
-      && this.isPureBlankParagraphLine(line)
-      && !this.isStandaloneBlankSeparatorLine(line)
     ) {
-      // Extended blank runs still collapse their committed placement advance,
-      // but single blank separators between visible paragraphs keep the full grid step.
+      if (this.isPureBlankParagraphLine(line) && this.isStandaloneBlankSeparatorLine(line)) {
+        return defaultHeight;
+      }
+      // WPS also advances short single-line auto paragraphs by the adjusted
+      // text bottom in line-grid sections. Keeping the larger snapped box here
+      // accumulates enough extra height to create spurious trailing pages in
+      // form-like documents with many short labels and blank rows.
       return Math.min(defaultHeight, getPageBottomAdjHeight(line));
     }
     return defaultHeight;

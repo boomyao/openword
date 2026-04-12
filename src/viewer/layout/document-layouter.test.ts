@@ -1473,7 +1473,7 @@ test("getMainFlowAdvanceHeight keeps the committed line box for multi-line or fi
   longSingleLine.ascent = 17.3997824;
   longSingleLine.descent = 5.8962176;
   longSingleLine.baseline = 21.3517824;
-  longSingleLine.glyphs = Array.from({ length: 10 }, (_unused, index) => ({
+  longSingleLine.glyphs = Array.from({ length: 40 }, (_unused, index) => ({
     position: index,
     char: "字",
     x: index * 10,
@@ -1498,6 +1498,28 @@ test("getMainFlowAdvanceHeight keeps the committed line box for multi-line or fi
     gridSnapMode: 1,
     columnCount: 1,
   })).toBe(31.2);
+});
+
+test("getMainFlowAdvanceHeight uses adjusted height for paragraph-final auto paragraphs", () => {
+  const layouter = createLayouter() as any;
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  line.glyphs = Array.from({ length: 10 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(27.248, 3);
 });
 
 test("getMainFlowAdvanceHeight keeps standalone blank grid-snapped separators at full height", () => {
