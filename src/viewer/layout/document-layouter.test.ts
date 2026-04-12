@@ -1500,7 +1500,7 @@ test("getMainFlowAdvanceHeight keeps the committed line box for multi-line or fi
   })).toBe(31.2);
 });
 
-test("getMainFlowAdvanceHeight compresses blank grid-snapped paragraphs to page-bottom adjusted height", () => {
+test("getMainFlowAdvanceHeight keeps standalone blank grid-snapped separators at full height", () => {
   const layouter = createLayouter() as any;
   layouter.doc = { text: "A\r\rB" };
   const blankLine = makeLine("A", 0);
@@ -1514,7 +1514,7 @@ test("getMainFlowAdvanceHeight compresses blank grid-snapped paragraphs to page-
   expect(layouter.getMainFlowAdvanceHeight(blankLine, blankLine.rect.height, {
     gridSnapMode: 2,
     columnCount: 1,
-  })).toBeCloseTo(36.33, 2);
+  })).toBeCloseTo(41.6, 2);
 });
 
 test("getMainFlowAdvanceHeight compresses blank lines inside extended pure paragraph-break runs", () => {

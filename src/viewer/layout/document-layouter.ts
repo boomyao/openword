@@ -2245,6 +2245,49 @@ export class DocumentLayouter {
     return marker === "\r" || marker === "\x07";
   }
 
+  private findParagraphStart(pos: number): number {
+    let start = pos;
+    while (start > 0) {
+      const prevChar = this.doc.text[start - 1];
+      if (prevChar === "\r" || prevChar === "\x07" || prevChar === "\f") {
+        break;
+      }
+      start -= 1;
+    }
+    return start;
+  }
+
+  private findParagraphEnd(pos: number): number {
+    let end = pos;
+    while (end < this.doc.text.length) {
+      const char = this.doc.text[end];
+      if (char === "\r" || char === "\x07" || char === "\f") {
+        break;
+      }
+      end += 1;
+    }
+    return end;
+  }
+
+  private isStandaloneBlankSeparatorLine(line: LayoutLine): boolean {
+    if (!this.isPureBlankParagraphLine(line)) {
+      return false;
+    }
+
+    const prevStart = this.findParagraphStart(Math.max(0, line.range.begin - 1));
+    if (!this.rangeHasRenderableContent(prevStart, line.range.begin, false)) {
+      return false;
+    }
+
+    const nextStart = this.skipBoundaryMarkers(line.range.end, this.doc.text.length);
+    if (nextStart >= this.doc.text.length) {
+      return false;
+    }
+
+    const nextEnd = this.findParagraphEnd(nextStart);
+    return this.rangeHasRenderableContent(nextStart, nextEnd, false);
+  }
+
   private isControlOnlyPage(page: LayoutPage): boolean {
     return page.lines.length > 0 && page.lines.every((line) => this.isControlOnlyLine(line));
   }
@@ -2338,9 +2381,10 @@ export class DocumentLayouter {
       && defaultHeight >= 30
       && hasShortSingleLineGridSnapExceptionShape(line)
       && this.isPureBlankParagraphLine(line)
+      && !this.isStandaloneBlankSeparatorLine(line)
     ) {
-      // Pure blank control-only paragraphs also collapse their committed
-      // placement advance in WPS, rather than only relaxing the page-fit check.
+      // Extended blank runs still collapse their committed placement advance,
+      // but single blank separators between visible paragraphs keep the full grid step.
       return Math.min(defaultHeight, getPageBottomAdjHeight(line));
     }
     return defaultHeight;
