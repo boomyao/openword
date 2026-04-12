@@ -149,6 +149,31 @@ function resolveSlotFamily(slot: FontSlot, slots: NormalizedFontSlots): string {
   }
 }
 
+function shouldUseConcreteArialFallback(
+  slot: FontSlot,
+  asciiFont: string | undefined,
+  eastAsiaFont: string | undefined,
+  complexFont: string | undefined,
+  hAnsiFont: string | undefined,
+  theme: WpsTheme | undefined,
+): boolean {
+  if (slot !== "ascii" && slot !== "hAnsi") {
+    return false;
+  }
+
+  const hasExplicitSlot =
+    normalizeFamilyName(asciiFont)
+    || normalizeFamilyName(eastAsiaFont)
+    || normalizeFamilyName(hAnsiFont)
+    || normalizeFamilyName(complexFont);
+  if (hasExplicitSlot) {
+    return false;
+  }
+
+  const themeLatin = normalizeFamilyName(getThemeFont("latin", theme));
+  return !themeLatin || themeLatin === "Calibri";
+}
+
 export function resolveFontFamily(
   charCode: number,
   asciiFont: string | undefined,
@@ -170,6 +195,9 @@ export function resolveFontFamily(
 
   const slots = normalizeSlots(asciiFont, eastAsiaFont, hAnsiFont, complexFont, theme);
   const slot = chooseSlot(charCode, shareHint, complexScript, rightToLeftText);
+  if (shouldUseConcreteArialFallback(slot, asciiFont, eastAsiaFont, complexFont, hAnsiFont, theme)) {
+    return "Arial";
+  }
   const family = resolveSlotFamily(slot, slots);
   return resolveWpsRenderFamily(family) ?? family;
 }

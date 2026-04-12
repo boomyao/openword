@@ -22,6 +22,26 @@ const TEST_THEME = {
   },
 } as const;
 
+const OFFICE_THEME = {
+  name: "Office",
+  baseStyle: {
+    colorScheme: { name: "Office", colors: [] },
+    fontScheme: {
+      name: "Office",
+      majorFont: {
+        latinFont: { name: "Calibri Light" },
+        eastAsianFont: { name: "宋体" },
+        complexScriptFont: { name: "Arial" },
+      },
+      minorFont: {
+        latinFont: { name: "Calibri" },
+        eastAsianFont: { name: "宋体" },
+        complexScriptFont: { name: "Arial" },
+      },
+    },
+  },
+} as const;
+
 test("resolveFontFamily keeps a single CJK face for CJK runs", () => {
   expect(
     resolveFontFamily(
@@ -156,4 +176,53 @@ test("resolveFontFamily falls back from hAnsi to eastAsia before theme fonts", (
       undefined,
     ),
   ).toBe("华文宋体");
+});
+
+test("resolveFontFamily uses Arial for western runs with no explicit slots under Office defaults", () => {
+  expect(
+    resolveFontFamily(
+      "A".charCodeAt(0),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      false,
+      false,
+      OFFICE_THEME as any,
+      undefined,
+    ),
+  ).toBe("Arial");
+
+  expect(
+    resolveFontFamily(
+      "9".charCodeAt(0),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      false,
+      false,
+      OFFICE_THEME as any,
+      undefined,
+    ),
+  ).toBe("Arial");
+});
+
+test("resolveFontFamily keeps explicit western slots ahead of the concrete Arial fallback", () => {
+  expect(
+    resolveFontFamily(
+      "A".charCodeAt(0),
+      "Calibri",
+      undefined,
+      undefined,
+      undefined,
+      0,
+      false,
+      false,
+      OFFICE_THEME as any,
+      undefined,
+    ),
+  ).toBe("Calibri");
 });
