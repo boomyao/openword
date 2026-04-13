@@ -10,6 +10,8 @@ Persistent index of WPS Web viewer internals, reverse-engineered from the `doc_v
 
 Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc_viewupdater.pretty.js` unless noted.
 
+**Quick lookup**: `bun scripts/reverse-grep.ts <pattern> [--file pretty|analysis|all]`
+
 **Update protocol**:
 1. When you locate a new symbol that may be useful to a future round, append an entry to the relevant section.
 2. Each entry: symbol + file:line + one-line purpose + 1-2 line quoted excerpt.
