@@ -3553,6 +3553,12 @@ export class DocumentLayouter {
     return count;
   }
 
+  private isWrapTableReflowLine(line: LayoutLine | undefined): boolean {
+    // WPS pagination skips wrap-table hosts during widow/keep scans
+    // (`dealOrphanLine` / `dealKeepWithNext` / `dealKeepTogether`).
+    return !!line?.floatingTableId;
+  }
+
   /**
    * Count how many committed lines must move to the next page/column to satisfy
    * WPS widow/orphan control (`dealOrphanLine`).
@@ -3569,6 +3575,7 @@ export class DocumentLayouter {
 
     const lastIndex = lines.length - 1;
     const lastLine = lines[lastIndex]!;
+    if (this.isWrapTableReflowLine(lastLine)) return 0;
     if (lastLine.isParaLast) return 0;
     if (!lastLine.isParaFirst && !nextLineIsParaLast) return 0;
 
@@ -3643,6 +3650,9 @@ export class DocumentLayouter {
 
     while (scanIndex >= 0) {
       const line = lines[scanIndex]!;
+      if (this.isWrapTableReflowLine(line)) {
+        break;
+      }
       const linePapx = this.resolver.resolvePapx(line.range.begin);
       if (
         !linePapx.keepNext
@@ -3670,6 +3680,9 @@ export class DocumentLayouter {
   private findKeepLinesReflowStartIndex(lines: LayoutLine[], startIndex: number): number {
     if (startIndex < 0) return -1;
     const line = lines[startIndex]!;
+    if (this.isWrapTableReflowLine(line)) {
+      return -1;
+    }
     const linePapx = this.resolver.resolvePapx(line.range.begin);
     if (!linePapx.keepLines || line.isParaLast) {
       return -1;

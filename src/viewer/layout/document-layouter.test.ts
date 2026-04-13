@@ -3145,6 +3145,18 @@ test("countWidowReflowLines reflows both committed lines when the rejected line 
   expect(count).toBe(2);
 });
 
+test("countWidowReflowLines ignores wrap-table lines", () => {
+  const layouter = createLayouter() as any;
+  const line = makeLine("A", 0);
+  line.isParaFirst = true;
+  line.isParaLast = false;
+  line.floatingTableId = "table:0:0:1";
+
+  const count = layouter.countWidowReflowLines({ lines: [line] }, false);
+
+  expect(count).toBe(0);
+});
+
 test("findKeepNextReflowStartIndex ignores keep-next headings that already keep lines together with zero after-spacing", () => {
   const layouter = createLayouter() as any;
   layouter.resolver = {
@@ -3160,6 +3172,38 @@ test("findKeepNextReflowStartIndex ignores keep-next headings that already keep 
   line.isParaLast = true;
 
   expect(layouter.findKeepNextReflowStartIndex([line], 0)).toBe(-1);
+});
+
+test("findKeepNextReflowStartIndex stops at wrap-table lines", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        keepNext: true,
+      });
+    },
+  };
+  const line = makeLine("A", 0);
+  line.isParaLast = true;
+  line.floatingTableId = "table:0:0:1";
+
+  expect(layouter.findKeepNextReflowStartIndex([line], 0)).toBe(-1);
+});
+
+test("findKeepLinesReflowStartIndex ignores wrap-table lines", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        keepLines: true,
+      });
+    },
+  };
+  const line = makeLine("A", 0);
+  line.isParaLast = false;
+  line.floatingTableId = "table:0:0:1";
+
+  expect(layouter.findKeepLinesReflowStartIndex([line], 0)).toBe(-1);
 });
 
 test("layoutAll reflows both committed paragraph lines when widow control rejects a one-line tail", () => {
