@@ -220,6 +220,33 @@ Primary source anchors:
 - `pushPendingLines`
 - `makeLookaheadOfRollback`
 
+## Round 57 Note: `bid-002` Grid Snap
+
+What was ruled out:
+
+- `corpus-bid-002-tax-bureau-canteen-procurement.docx` does contain
+  `w:docGrid w:type="lines" w:linePitch="312"` in `w:sectPr`.
+- WPS reads both section snap mode and paragraph `snap_to_grid` in
+  `Ye.initLine()` (`pretty.js:2375-2393`), and `Ne.calcHeightMax()`
+  (`pretty.js:2016-2023`) clearly routes non-exact line height through the
+  grid-aware branch when `gridMode != None && snapToGrid`.
+- OpenWord already parses `w:docGrid` and `w:snapToGrid`, and already applies a
+  grid-snap pass in `computeLineVerticalBands(...)`.
+
+Why this is not patch-ready:
+
+- `bid-002` still differs on page `0` in ways that are not explained by missing
+  grid height alone: the centered title/image paragraphs already have different
+  widths/ranges, and the first-page table rows do not yet match WPS baseline
+  structure.
+- Because those structural differences exist before the later page drift, a new
+  `src/` grid patch here would be a guess, not a source-grounded fix.
+
+Next hypothesis:
+
+- Investigate the page `0` centered title/logo block first: paragraph alignment,
+  inline drawing width/placement, and the range split around the image paragraph
+  are better candidates for the early drift than missing `docGrid` parsing.
 ## Next Translation Rule
 
 For the next layout tranche, prefer changes that satisfy at least one of:

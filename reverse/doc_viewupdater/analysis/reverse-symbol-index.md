@@ -58,6 +58,14 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > classifies weak glyphs for line-height purposes; paragraph breaks are explicitly weak chars
   > `return(t.isSpace()||t.isFullWidthSpace()||t.isTab()||t.isParaBreak()||t.isLineBreak())&&(n=!0),n`
 
+- **`H.adjustMargin()`** — `pretty.js:1065-1089`
+  > expands line width to the section char grid when `adjust_right_indent` is enabled and the grid mode is not line-only/none
+  > `if(E.d.Typo_GridMode_LineOnly!=a&&E.d.Typo_GridMode_None!=a)... e.rect.updateByWidth(Object(B.j)(s))`
+
+- **`_initParaSpacing()`** — `pretty.js:3244-3258`
+  > converts line-unit paragraph before/after spacing through the section grid height and snap mode before applying `paraSpacingScale`
+  > `r=l.getGridHeight()||0,s=l.getSnapMode() ... p.value*r/100 ... g.value*r/100`
+
 ---
 
 ## TableLine (row-band host + cell pages)
@@ -134,6 +142,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`La.calcSplitPos()`** — `pretty.js:9493-9515`
   > maps the current line into parent coordinates and picks the nearest wrap-card edge as the split target
   > `a&&a.collectWrapCardsByRect(i).forEach((function(e) { r.push(e) }));`
+
+- **`_getMoveDownOffset()`** — `pretty.js:3732-3758`
+  > wrap-card move-down helper with a line-grid exception: when the section snap mode is `De.b`, exact line spacing equal to the current band can clamp the move distance
+  > `e.section&&e.section.getSnapMode()===De.b ... b&&b.rule===E.a.RowHeightRule_Exact&&b.value===m&&(P=Math.min(P,m))`
 
 - **`La.isParaLastLine()`** — `pretty.js:9536-9538`
   > paragraph-tail predicate shared by rejected-line, widow, and keep-with-next logic
