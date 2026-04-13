@@ -88,3 +88,20 @@ Treat the missing row slot as **incomplete, not disproved**. The next candidate 
 1. empty-line metrics after a table tail (`Ne.calcHeight()` / `Ne.calcBaseLinePos()` / `Ne.isWeekChar()`)
 2. table-bottom / paragraph handoff after the last row band (`Jn.calcTableLineHeight()` / `Jn.adjustTableLineHeight()`)
 3. paragraph-before/after spacing conversion right after the table host (`_initParaSpacing()`)
+
+## Round 61 ruled out: empty-line metrics alone
+
+- Guard check before any experiment matched the required baseline: `7057 structural / 2946 geometry`.
+- On page 0, WPS already shows the first post-table blank line starting at roughly the same top as OW, but with a taller box:
+  `747.28 -> 788.88` in WPS versus `747.68 -> 778.88` in OW.
+- The paragraph itself is `lineSpacing auto 360` in a `gridHeightTw=312`, `gridSnapMode=2` section. That makes `Ne.calcHeight()` / `Re.a.adjust(...)` the right place to inspect for the `+10px` gap (`pretty.js:1964-1971`).
+- Reverse follow-up also found that normal page flow keeps `lineSpacingScale=1`; the runtime status only overrides it in mobile reading mode (`pretty.js:3570`, `16338`).
+- A source-guided `src/` experiment that widened blank auto lines toward the WPS `41.6px` box did improve the first blank line’s height, but it also shifted upstream page-0 geometry and later line tops in the wrong direction. It was not guard-safe and was reverted.
+
+Conclusion:
+
+- Candidate 1 is **not sufficient as a standalone patch**. The empty-line line box is part of the story, but the bad geometry is coupled to how the table tail hands vertical state to the following paragraph.
+
+Next candidate:
+
+- Reinspect candidate 2 at the table/paragraph boundary: `Jn.calcTableLineHeight()` / `Jn.adjustTableLineHeight()` and the last committed TableLine bottom need to be compared against OW’s table exit path before touching line metrics again.

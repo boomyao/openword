@@ -54,6 +54,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > final line-height gate: feeds `maxCharHeight` + `baseHeight` into `Re.a.adjust(...)`, then applies `calcBaseLinePos(...)`
   > `var o=Re.a.adjust(t,a.maxCharHeight,a.baseHeight),i=this.calcBaseLinePos(e,t,a,o),r=o.height;`
 
+- **`Re.a.adjust(...)`** — `pretty.js:1969`
+  > shared line-channel height resolver invoked from `Ne.calcHeight()` before `rect.bottom` is finalized
+  > `var o=Re.a.adjust(t,a.maxCharHeight,a.baseHeight),i=this.calcBaseLinePos(e,t,a,o),r=o.height;`
+
 - **`Ne.calcBaseLinePos()`** — `pretty.js:2031-2047`
   > resolves baseline placement from the chosen line-height band, defaulting to the WPS `0.8 * height` fallback
   > `case E.b.Typo_caBottom:o=i+.8*(s-r); ... default:o=.8*s`
@@ -69,6 +73,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
 - **`_initParaSpacing()`** — `pretty.js:3244-3258`
   > converts line-unit paragraph before/after spacing through the section grid height and snap mode before applying `paraSpacingScale`
   > `r=l.getGridHeight()||0,s=l.getSnapMode() ... p.value*r/100 ... g.value*r/100`
+
+- **`packStatus.lineSpacingScale`** — `pretty.js:3570` and `:16338`
+  > normal page flow initializes line/paragraph spacing scales to `1`; only mobile reading mode overrides them later
+  > `n.paraSpacingScale=1,n.lineSpacingScale=1` / `window.APP.isMobileMode()&&(a.paraSpacingScale=...,a.lineSpacingScale=...)`
 
 ---
 
