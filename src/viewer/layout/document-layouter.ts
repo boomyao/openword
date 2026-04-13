@@ -2274,6 +2274,7 @@ export class DocumentLayouter {
       const anchor = this.doc.getFloatingAnchorAt(i);
       const tbLines = this.layoutDecorativeTextboxLines(
         anchor,
+        lines,
         startY,
         contentLeft,
         pageFieldValues,
@@ -2298,6 +2299,7 @@ export class DocumentLayouter {
    */
   private layoutDecorativeTextboxLines(
     anchor: ReturnType<LayoutDocument["getFloatingAnchorAt"]>,
+    anchorLines: import("../types").LayoutLine[],
     fallbackTop: number,
     fallbackLeft: number,
     pageFieldValues: PageFieldValues,
@@ -2313,6 +2315,19 @@ export class DocumentLayouter {
 
     const widthPx = t2d.extentCx / 914400 * 96;
     const heightPx = t2d.extentCy / 914400 * 96;
+    const lineMatch = this.findAnchorLine(anchorLines, anchor.pos);
+    const lineRect = lineMatch
+      ? rectFromBox(lineMatch.line.rect.left, lineMatch.line.rect.top, lineMatch.line.rect.width, lineMatch.line.rect.height)
+      : undefined;
+    const paragraphRect = lineMatch
+      ? this.getParagraphAnchorRect(anchorLines, lineMatch.lineIndex)
+      : undefined;
+    const charRect = lineMatch
+      ? this.getAnchorCharRect(lineMatch.line, anchor.pos)
+      : undefined;
+    const columnIndex = lineMatch ? getColumnIndexAtX(geo, lineMatch.line.rect.left) : 0;
+    const columnLeft = getColumnLeftPx(geo, columnIndex);
+    const columnRight = columnLeft + getColumnWidthPx(geo, columnIndex);
     const resolved = resolveFloatingAnchorPosition(anchor.anchorData, widthPx, heightPx, {
       pageWidth: geo.pageWidth,
       pageHeight: geo.pageHeight,
@@ -2320,9 +2335,12 @@ export class DocumentLayouter {
       marginRight: geo.marginRight,
       marginTop: geo.marginTop,
       marginBottom: geo.marginBottom,
-      columnLeft: geo.marginLeft,
-      columnRight: geo.marginLeft + geo.contentWidth,
+      columnLeft,
+      columnRight,
       actualPageNumber: pageFieldValues.PAGE ?? 1,
+      paragraphRect,
+      lineRect,
+      charRect,
     });
     const x = resolved.x ?? fallbackLeft;
     const y = resolved.y ?? fallbackTop;

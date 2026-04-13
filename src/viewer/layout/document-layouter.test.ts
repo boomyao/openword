@@ -1360,6 +1360,7 @@ test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is als
         return undefined;
       }
       return {
+        pos,
         anchorData: {},
         shapeData: {
           hasTextbox: true,
@@ -1401,6 +1402,7 @@ test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is als
       columnSpacePx: 0,
       columnWidthPx: 520,
       columnSeparator: false,
+      columnItemsPx: [],
     },
   );
 
@@ -2088,6 +2090,7 @@ test("createPage does not reserve anchor-only header subdocs", () => {
 test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color context", () => {
   const layouter = createLayouter() as any;
   let seenOuterShading: string | undefined;
+  layouter.doc = { text: "" };
   layouter.resolver = { autoColorContext: {} };
   layouter.layoutSubdocLines = () => {
     seenOuterShading = layouter.resolver.autoColorContext.outerShadingColor;
@@ -2096,6 +2099,7 @@ test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color c
 
   layouter.layoutDecorativeTextboxLines(
     {
+      pos: 0,
       anchorData: {},
       shapeData: {
         hasTextbox: true,
@@ -2108,6 +2112,7 @@ test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color c
         bottomPadding: 0,
       },
     },
+    [],
     0,
     40,
     { PAGE: 1 },
@@ -2127,6 +2132,7 @@ test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color c
       columnSpacePx: 0,
       columnWidthPx: 520,
       columnSeparator: false,
+      columnItemsPx: [],
     },
   );
 
@@ -2137,6 +2143,7 @@ test("layoutDecorativeTextboxLines forwards textbox fill color into auto-color c
 test("layoutDecorativeTextboxLines preserves bodyPr wrap=none by disabling width-based wrapping", () => {
   const layouter = createLayouter() as any;
   let seenWidth = 0;
+  layouter.doc = { text: "" };
   layouter.resolver = { autoColorContext: {} };
   layouter.layoutSubdocLines = (_start: number, _end: number, width: number) => {
     seenWidth = width;
@@ -2145,6 +2152,7 @@ test("layoutDecorativeTextboxLines preserves bodyPr wrap=none by disabling width
 
   layouter.layoutDecorativeTextboxLines(
     {
+      pos: 0,
       anchorData: {},
       shapeData: {
         hasTextbox: true,
@@ -2157,6 +2165,7 @@ test("layoutDecorativeTextboxLines preserves bodyPr wrap=none by disabling width
         bottomPadding: 0,
       },
     },
+    [],
     0,
     0,
     { PAGE: 1 },
@@ -2176,11 +2185,81 @@ test("layoutDecorativeTextboxLines preserves bodyPr wrap=none by disabling width
       columnSpacePx: 0,
       columnWidthPx: 520,
       columnSeparator: false,
+      columnItemsPx: [],
     },
     1,
   );
 
   expect(seenWidth).toBeGreaterThan(9000);
+});
+
+test("layoutDecorativeTextboxLines uses footer paragraph geometry for paragraph-relative anchors", () => {
+  const layouter = createLayouter() as any;
+  let seenTop = 0;
+  let seenLeft = 0;
+  layouter.doc = { text: "\bA" };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (_start: number, _end: number, _width: number, startY: number, left: number) => {
+    seenTop = startY;
+    seenLeft = left;
+    return [makeLine("T", 100, startY, left)];
+  };
+
+  const anchorLines = [
+    {
+      ...makeLine("A", 1, 120, 80),
+      range: { begin: 1, end: 2 },
+      rect: { left: 80, top: 120, width: 200, height: 20 },
+    },
+  ];
+
+  layouter.layoutDecorativeTextboxLines(
+    {
+      pos: 0,
+      anchorData: {
+        horzRel: 2,
+        vertRel: 2,
+        relHorzPos: 150,
+        relVertPos: 300,
+        wrapMode: 3,
+      },
+      shapeData: {
+        hasTextbox: true,
+        textRange: { pos: 100, len: 1 },
+        transform2D: { extentCx: 914400, extentCy: 914400 },
+        leftPadding: 0,
+        topPadding: 0,
+        rightPadding: 0,
+        bottomPadding: 0,
+      },
+    },
+    anchorLines,
+    0,
+    0,
+    { PAGE: 1 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+      columnItemsPx: [],
+    },
+    0,
+  );
+
+  expect(seenTop).toBe(140);
+  expect(seenLeft).toBe(50);
 });
 test("applyTextboxAutoFit expands textbox bounds for spAutoFit", () => {
   const layouter = createLayouter() as any;

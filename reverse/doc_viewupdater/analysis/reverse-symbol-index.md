@@ -252,7 +252,6 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`DOCViewUpdater.linkPage()`** — `pretty.js:15278-15280`
   > binds the new page to its absolute Y origin, then copies computed `sectionInfo` (`section`, `isSecFirstPage`, `pageNum`) onto the page
   > `a&&(o+=a.outer_rect.bottom),n.outer_rect.updateByOrigin(null,o),Object.assign(n,t.sectionInfo)`
-
 - **`DOCViewUpdater.sectionDone()` [note-aware override]** — `pretty.js:15244-15252`
   > note-aware override of the base section gate: refuses section completion while settled footnotes/endnotes remain on the page
   > `if(t.footnotes&&t.footnotes.settled&&t.footnotes.settled.length)return!1; if(t.endnotes&&t.endnotes.settled&&t.endnotes.settled.length)return!1`
@@ -278,6 +277,9 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`co.calcPackRect()`** — `pretty.js:12388-12396`
   > sizes and anchors the header/footer pack from the last line bottom, then pins it to `header2Top` or `pageHeight - footer2Bottom`
   > `a=e.lines[e.lines.length-1].getLineBottom() ... this.isFooter ? e.rect.top=e.rect.bottom-a : e.rect.bottom=r+a`
+- **`PageUpdater.pushCoreRect()`** — `pretty.js:11825-11830`
+  > shrinks the content page against committed header/footer packs by consuming `header.rect.bottom` and `pageHeight - footer.rect.top`
+  > `e.footer&&(l=...Math.max(l,e.outer_rect.height-e.footer.rect.top)...),e.inner_rect=...`
 - **`calcVertPos_RelPage()`** — `pretty.js:8933-8948`
   > page-relative floating-anchor Y resolver uses half of `header2Top` / `footer2Bottom` for header/footer-relative positioning on normal pages
   > `case ka.d: ... r=n.section.getPageHeader2Top(); i=n.viewPage.isDecorativePage?Pa:ma(r)/2`
@@ -293,11 +295,9 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`go.getHeader()` / `go.getFooter()`** — `pretty.js:12533-12541`
   > chooses first-page vs odd/even header/footer variants for the decorative page updater
   > `return t&&e.isFirstDiff()? ... : ... (!e.isOddEvenDiff()||n%2 ? odd : even)`
-
 ---
 
 ## Floating shapes / textbox
-
 - **`oa.makeEmbedCard()`** — `pretty.js:8004-8015`
   > creates an embedded drawing card, initializes `textbox_page`, and immediately runs textbox layout through the textbox updater
   > `p.initTextbox(),p.has_textbox&&(p.updater=o.getTextboxUpdater(),p.updater.pendingToHost(p.textbox_page,p),p.updater.updateTextBox(n,p))`
