@@ -131,3 +131,22 @@ Conclusion:
 
 - No `src/` patch this round. A grounded table-tail offset mismatch was not found.
 - The next concrete candidate is narrower: compare WPS row-band bottom accumulation in `Jn.calcTableLineHeight()` (`maxBottomMargin + Object(En.f)(e)`) and `Jn.adjustTableLineHeight()` (`Object(En.e)(e)` on the last row) against OW's simplified `rowBottomInset + cellSpacingPx * 2` path in `layoutTableRow()`. That keeps the search on the table bottom band without retrying the ruled-out blank-line metric widening.
+
+## Round 63: row-height drill, no bottom-only patch
+
+- Guard rechecked first and still matched the required baseline: `7057 structural / 2946 geometry`.
+- Reverse grounding sharpened where WPS gets the row-band terms:
+  - `Co.makeTableLine()` builds `maxBottomMargin` directly from the largest cell bottom inner margin, then converts it to px: `pretty.js:13177-13182`.
+  - The same constructor seeds each child `cell_page.rect.top` from `maxTopMargin`, top borders, and for non-first rows the previous row's `maxBottomBorder`; only after that does it add `En.b.getTableTopSpacing(r)`: `pretty.js:13214-13215`.
+  - `Jn.calcTableLineHeight()` takes the tallest child pack as `cell_page.rect.height + cell_page.rect.top`, then adds `maxBottomMargin + Object(En.f)(e)`, with one more separated-border add only on the last row: `pretty.js:7402-7421`.
+  - `Jn.adjustTableLineHeight()` adds `Object(En.e)(e)` only when `isTableLast`, and `Jn.updateTransposeAndDiagonals()` subtracts the same helper back out of transposed cell heights, so `En.e` is a last-row trailer outside the core cell-page band: `pretty.js:7548-7556`, `7591-7595`.
+- OpenWord comparison:
+  - `getCellContentInsets()` already folds cell padding plus resolved top/bottom border widths into `top`/`bottom` insets, including separated-borders behavior: [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:812).
+  - `layoutCellContent()` returns `topInset + content + bottomInset`, so the per-cell contribution already includes both vertical insets before row aggregation: [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:986), [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:1122).
+  - `layoutTableRow()` then uses `cellTop = currentY + cellSpacingPx + rowTopInset` and stores `row.heightPx = rowHeight + cellSpacingPx * 2`: [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:1173), [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:1278).
+
+Conclusion:
+
+- A narrow "missing bottom term" patch is not grounded yet. OpenWord already includes bottom padding/border in the returned cell height, while WPS splits row-top and row-bottom bands across `cell_page.rect.top`, `maxBottomMargin`, `Object(En.f)(e)`, and a last-row-only `Object(En.e)(e)`.
+- The 4-row `bid-002` drift therefore does **not** currently justify adding another bottom-only spacer in `layoutTableRow()`.
+- Next candidate: compare WPS's inter-row top-band handoff (`s.maxBottomBorder` feeding the next row's `maxTopGap`) against OW's flattened `cellTop = currentY + cellSpacingPx + rowTopInset` path. That is the remaining grounded place where a per-row subpixel drift can accumulate without another last-row-only heuristic.

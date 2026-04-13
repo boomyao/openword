@@ -140,6 +140,18 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > post-adjustment to row-band height (vertical merge, transposed cells, etc.)
   > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
+- **`TableLine.maxBottomMargin`** — `pretty.js:13177-13182`
+  > row host caches the largest bottom inner margin across cells, then converts it to px before height resolution
+  > `var h=...defCellInnerMarginBottom; void 0!==h&&(r.maxBottomMargin=Math.max(r.maxBottomMargin,h))`
+
+- **`TableLine.maxTopGap`** — `pretty.js:13214-13215`
+  > per-row top band seed for child cell pages; combines current top margin/border or previous-row bottom border, then adds table top spacing
+  > `m=s?Math.max(s.maxBottomBorder,r.maxTopBorder+r.maxTopMargin):... r.maxTopGap=Math.max(m,r.maxTopGap) ... m+=En.b.getTableTopSpacing(r)`
+
+- **`Jn.updateTransposeAndDiagonals()`** — `pretty.js:7491-7556`
+  > transpose/diagonal reflow subtracts `Object(En.e)(e)` from last-row cell heights, showing that helper is an extra bottom trailer outside core cell-page height
+  > `if(e.isTableLast&&(L=Object(En.e)(e)),u) { ... var U=e.rect.bottom-p.parent.rect.top-L; ... }`
+
 - **Cell page sub-objects** — `pretty.js:13184-13247`
   > per-cell `cell_page` structures created inside `Co.makeTableLine()`
   > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
