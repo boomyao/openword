@@ -77,6 +77,8 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
 - **`_initParaSpacing()`** — `pretty.js:3244-3258`
   > converts line-unit paragraph before/after spacing through the section grid height and snap mode before applying `paraSpacingScale`
   > `r=l.getGridHeight()||0,s=l.getSnapMode() ... p.value*r/100 ... g.value*r/100`
+- **`tt.onLineBegin()`** — `pretty.js:3167-3219`
+  > computes paragraph `before_space` at line start; `"a.before_space=o.paraSpace.beforeSpace-u.after_space"` and page-top cases skip it when `0===n.updatingLineTop`
 
 - **`packStatus.lineSpacingScale`** — `pretty.js:3570` and `:16338`
   > normal page flow initializes line/paragraph spacing scales to `1`; only mobile reading mode overrides them later
