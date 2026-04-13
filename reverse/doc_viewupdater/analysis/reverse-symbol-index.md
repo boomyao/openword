@@ -80,6 +80,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > base line-policy factory (not table-specific)
   > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
+- **`Co.getLastTableLine()`** — `pretty.js:13141-13142`
+  > returns the previous committed line only when it is already a `TableLine`, feeding repeat-header and top-gap decisions
+  > `return e.lastLine&&e.lastLine.layoutType===S.c.TableLine?e.lastLine:null`
+
 - **`Co.makeTableLine()`** — `pretty.js:13146-13251`
   > **creates the row host + per-cell `cell_page`**; does NOT calculate a placeholder range — the child cell lines fall out of generic cell-line layout
   > empty-cell placeholder "kind" of entries (`len:1` in baseline) are generic cell child lines, not a distinct object

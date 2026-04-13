@@ -26,6 +26,28 @@ So the current OpenWord model is:
 
 That is exactly why the earlier tag-only experiments regressed geometry: they changed the exported label, but not the structure.
 
+## 1.1 Round 58 narrowing: why a tag-only `TableLine` fix regresses
+
+WPS does not treat `TableLine` as a loose label on any line that originated in a table cell. The reverse path is host-first:
+
+- `Co.getLastTableLine()` only hands row-state forward when the previous committed line already has `layoutType===TableLine` (`pretty.js:13141-13142`).
+- `Co.makeTableLine()` then creates the row host and its per-cell `cell_page` containers (`pretty.js:13146-13251`).
+- `calcBodyRange()` feeds one cell body's `begin/end` into the inner updater (`pretty.js:12756-12765`), and `createInnerLine()` starts the nested child line at that cell-local position (`pretty.js:4744-4756`).
+- Baseline capture flattens those nested `cell_page.lines` back out as `layoutType: "TableLine"` by recursing `captureTableCellLines(..., { isTableLine: true })` in [`runtime/geometry-capture.js`](../runtime/geometry-capture.js#L451) lines 451-474.
+
+OpenWord is flatter:
+
+- `layoutCellContent()` pushes breaker output straight into `cell.lines` with no row-host object at [`src/viewer/layout/table-layouter.ts`](../../../src/viewer/layout/table-layouter.ts) lines 986-1114, especially `cell.lines.push(line)` at line 1107.
+- `document-layouter.ts` then appends those child lines directly into `page.lines` at lines 592-593 and 672-673.
+- `export-geometry-snapshot.ts` infers `TableLine` only from `line.isTableLine || line.cellTransform` at lines 325-359.
+
+I tested the obvious patch of setting `line.isTableLine = true` inside `layoutCellContent()`. It looked directionally right for the page-0 `bid-002` symptom, but it overmatched the flat OpenWord lines against WPS's row-host-derived captures:
+
+- full guard regressed from `7057 structural / 2946 geometry` to `3721 structural / 7829 geometry`
+- `bid-002` alone landed at `2676 structural / 6121 geometry`
+
+Conclusion: the missing piece is not the label alone. WPS `TableLine` identity comes from containment under a row host and survives flattening because the capture walks `tablecells[*].cell_page.lines`. OpenWord currently has neither the row host nor the recursive export step, so retyping flat `page.lines` produces false matches.
+
 ## 2. Minimum Viable TableLine Plan
 
 This is the smallest plan that matches the reverse model without pretending the current flat line list is enough.
