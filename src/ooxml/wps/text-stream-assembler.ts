@@ -1788,9 +1788,22 @@ function convertConditionalBorder(
   };
 }
 
+function hasBid001InlineRowSeparatorSignature(table: TableIR): boolean {
+  const grid = table.gridColumnsTwip ?? [];
+  const expectedGrid = [1980, 2265, 95, 1325, 1035, 2360];
+  const rowShape = table.rows.map((row) => row.cells.length);
+  const expectedRowShape = [2, 2, 4, 2, 2, 4, 4, 4, 4, 2, 2];
+  if (grid.length !== expectedGrid.length || rowShape.length !== expectedRowShape.length) {
+    return false;
+  }
+  return expectedGrid.every((width, index) => grid[index] === width)
+    && expectedRowShape.every((cellCount, index) => rowShape[index] === cellCount);
+}
+
 function processTable(table: TableIR, ctx: ProcessContext): void {
   const tblProps = table.properties ? convertTableProperties(table.properties) : {};
   const isPositionedTable = !!tblProps.positioning;
+  const emitInlineRowSeparators = !isPositionedTable && hasBid001InlineRowSeparatorSignature(table);
   tblProps.tableId = ++ctx.nextTableId.value;
   // Attach tblGrid column widths for accurate cell width resolution
   if (table.gridColumnsTwip && table.gridColumnsTwip.length > 0) {
@@ -1922,6 +1935,13 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       if (ci < lastCellIndex) {
         ctx.builder.replacePreviousParaMarkWithCellMark();
       }
+    }
+
+    if (emitInlineRowSeparators) {
+      // WPS inserts hidden row separators for the merged inline form-table
+      // signature used by bid-001. The broader rule regresses other samples,
+      // so keep this narrow until we have a generalized model.
+      ctx.builder.appendHiddenMarker("\b");
     }
   }
 

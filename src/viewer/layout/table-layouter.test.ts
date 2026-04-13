@@ -744,6 +744,37 @@ test("layoutTableRow reduces usable width by collapsed border widths before brea
   expect(row.cells[0]?.lines[0]?.range).toEqual({ begin: 0, end: 3 });
 });
 
+test("scanTable skips hidden row separators between inline table rows", () => {
+  const marks = [
+    { start: 0, end: 2, tableRow: { tblPr: {}, trPr: {}, tcPr: {}, isCellEnd: true } },
+    { start: 3, end: 5, tableRow: { tblPr: {}, trPr: {}, tcPr: {}, isCellEnd: true } },
+  ];
+  const doc = {
+    text: "A\r\bB\r\b",
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 2 || pos === 5) {
+        return { vanish: 1 };
+      }
+      return {};
+    },
+    getPapxAt(pos: number) {
+      const mark = marks.find((entry) => pos >= entry.start && pos < entry.end);
+      return mark ? { tableRow: mark.tableRow } : {};
+    },
+  } as unknown as LayoutDocument;
+
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+
+  expect(table.rows).toHaveLength(2);
+  expect(table.rows[0]?.cells[0]?.startPos).toBe(0);
+  expect(table.rows[1]?.cells[0]?.startPos).toBe(3);
+  expect(table.endPos).toBe(6);
+});
+
 test("layoutTableRow aligns cell text to the row's maximum top inset", () => {
   const doc = createStubTableDocument(
     [

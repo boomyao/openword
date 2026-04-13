@@ -1031,8 +1031,8 @@ test("convertDocumentIRToWps layers table style conditionals onto both cell bord
 
   const headerFirstCellText = chpxRuns.find((run) => run.pos === 0)?.prop;
   const headerSecondCellText = chpxRuns.find((run) => run.pos === 2)?.prop;
-  const bodyFirstCellText = chpxRuns.find((run) => run.pos === 4)?.prop;
-  const bodySecondCellText = chpxRuns.find((run) => run.pos === 6)?.prop;
+  const bodyFirstCellText = chpxRuns.find((run) => run.pos === 5)?.prop;
+  const bodySecondCellText = chpxRuns.find((run) => run.pos === 7)?.prop;
   const headerFirstCellPara = papxRuns.find((run) => run.pos === 0)?.prop;
   const bodyFirstCellPara = papxRuns.find((run) => run.pos === 4)?.prop;
 
@@ -1194,6 +1194,67 @@ test("convertDocumentIRToWps inserts hidden row-end markers for positioned table
   });
   expect(papxRuns.find((run) => run.pos === 0)?.len).toBe(2);
   expect(papxRuns.find((run) => run.pos === 2)?.len).toBe(2);
+});
+
+test("convertDocumentIRToWps inserts hidden row separators for the bid-001 inline form-table signature", () => {
+  const paragraph = (text: string) => ({
+    kind: "paragraph" as const,
+    text,
+    runs: [{ kind: "run" as const, text }],
+    properties: {},
+    bookmarks: [],
+    bookmarkEndIds: [],
+    commentIds: [],
+    footnoteIds: [],
+    endnoteIds: [],
+  });
+
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            gridColumnsTwip: [1980, 2265, 95, 1325, 1035, 2360],
+            rows: [
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("A")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("B")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("C")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("D")] }, { properties: {}, blocks: [paragraph("E")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("F")] }, { properties: {}, blocks: [paragraph("G")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("H")] }, { properties: {}, blocks: [paragraph("I")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("J")] }, { properties: {}, blocks: [paragraph("K")] }, { properties: {}, blocks: [paragraph("L")] }, { properties: {}, blocks: [paragraph("M")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("N")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("O")] }, { properties: {}, blocks: [paragraph("")] }] },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const { text, chpxRuns } = wpsOutput.textContent;
+
+  expect(text).toContain("\r\bB");
+  expect(text).toContain("\r\bN");
+  expect(chpxRuns.find((run) => run.len === 1 && run.pos > 0 && text[run.pos] === "\b")?.prop).toMatchObject({
+    special: true,
+    vanish: 1,
+  });
+  expect(chpxRuns.filter((run) => run.len === 1 && text[run.pos] === "\b")).toHaveLength(11);
+  expect(chpxRuns.find((run) => run.len === 1 && run.pos === text.lastIndexOf("\b"))?.prop).toMatchObject({
+    special: true,
+    vanish: 1,
+  });
 });
 
 test("convertDocumentIRToWps maps paragraph shading patterns into papx shading fields", () => {

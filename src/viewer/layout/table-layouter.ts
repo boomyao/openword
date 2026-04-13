@@ -529,7 +529,10 @@ export function scanTable(
           tcPr: tr.tcPr ?? {},
         });
         cellStart = pos + 1;
-        pos++;
+        while (cellStart < endPos && isHiddenTrailingTableRangeMarker(doc, cellStart)) {
+          cellStart += 1;
+        }
+        pos = cellStart;
 
         // Check if next paragraph is still in a table
         if (cellStart < endPos) {
@@ -720,10 +723,8 @@ export function scanTable(
 
   const lastCell = cells[cells.length - 1];
   let tableEndPos = lastCell ? lastCell.end : startPos;
-  if (tblPr.positioning) {
-    while (tableEndPos < endPos && isHiddenTrailingTableRangeMarker(doc, tableEndPos)) {
-      tableEndPos += 1;
-    }
+  while (tableEndPos < endPos && isHiddenTrailingTableRangeMarker(doc, tableEndPos)) {
+    tableEndPos += 1;
   }
 
   // Calculate total width and left offset
