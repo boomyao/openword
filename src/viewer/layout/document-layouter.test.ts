@@ -2265,6 +2265,41 @@ test("resolveFloatingImages attaches paragraph-relative anchors to the next visi
   expect(page.floatingShapes?.[0]?.y).toBe(500);
 });
 
+test("applyFloatingAnchorOverlapPolicy shifts disallowed wrap floats to the right of earlier floats", () => {
+  const layouter = createLayouter() as any;
+  const previous = {
+    x: 100,
+    y: 120,
+    width: 80,
+    height: 70,
+    effectLeft: 0,
+    effectRight: 0,
+    effectTop: 0,
+    effectBottom: 0,
+    wrapCoordWidth: 21600,
+    wrapCoordHeight: 21600,
+    allowOverlap: true,
+  };
+  const current = {
+    x: 120,
+    y: 120,
+    width: 90,
+    height: 60,
+    effectLeft: 0,
+    effectRight: 0,
+    effectTop: 0,
+    effectBottom: 0,
+    wrapCoordWidth: 21600,
+    wrapCoordHeight: 21600,
+    allowOverlap: false,
+  };
+
+  layouter.applyFloatingAnchorOverlapPolicy(current, [previous], 400);
+
+  expect(current.x).toBeCloseTo(180.5, 5);
+  expect(current.y).toBe(120);
+});
+
 test("isAnchorOnlyParagraph only matches control-only anchor paragraphs", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {

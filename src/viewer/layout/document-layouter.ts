@@ -221,6 +221,8 @@ interface WrapFloat {
   flipH?: boolean;
   flipV?: boolean;
   hasTextbox?: boolean;
+  allowOverlap: boolean;
+  pageIndex?: number;
 }
 
 interface WrapInterval {
@@ -252,6 +254,24 @@ interface PageFieldValues {
 interface SubdocFlowLayout {
   lines: import("../types").LayoutLine[];
   flowHeight: number;
+}
+
+interface FloatingCollisionTarget {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  effectLeft: number;
+  effectRight: number;
+  effectTop: number;
+  effectBottom: number;
+  wrapPoints?: Array<{ x: number; y: number }>;
+  wrapCoordWidth: number;
+  wrapCoordHeight: number;
+  rotationDeg?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  allowOverlap: boolean;
 }
 
 const UNRESOLVED_FLOAT_POS = -1e9;
@@ -721,6 +741,7 @@ export class DocumentLayouter {
       const lineTopAbs = page.contentRect.top + currentY + spaceBefore;
       for (const wf of wrapFloats) {
         if (wf.sectionIndex !== sectionIndex) continue;
+        let justResolved = false;
         if (wf.y < -1e8 && wf.vertRel === 2) {
           // A square-wrapped textbox anchored in its own empty paragraph should
           // resolve from that anchor paragraph, not from the heuristic window
@@ -733,15 +754,27 @@ export class DocumentLayouter {
             && this.isAnchorOnlyParagraph(wf.anchorPos)
           ) {
             wf.y = lineTopAbs + wf.vertOffsetPx;
+            justResolved = true;
           } else if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
             wf.y = lineTopAbs + wf.vertOffsetPx;
+            justResolved = true;
           }
         } else if (wf.y < -1e8 && wf.vertRel === 3) {
           // Line-relative anchors still need an approximate local trigger because
           // the anchor marker itself may be omitted from visible line ranges.
           if (wf.anchorPos >= pos - 50 && wf.anchorPos <= pos + 200) {
             wf.y = lineTopAbs + wf.vertOffsetPx;
+            justResolved = true;
           }
+        }
+
+        if (justResolved) {
+          wf.pageIndex = page.pageIndex;
+          this.applyFloatingAnchorOverlapPolicy(
+            wf,
+            wrapFloats.filter((candidate) => candidate !== wf && candidate.pageIndex === page.pageIndex),
+            page.pageWidth,
+          );
         }
       }
       let wrapPlacement = this.calcWrapPlacement(
@@ -3721,6 +3754,7 @@ export class DocumentLayouter {
         flipH: t2d.flipH ? true : undefined,
         flipV: t2d.flipV ? true : undefined,
         hasTextbox: shape.hasTextbox ? true : undefined,
+        allowOverlap: ad.allowover !== false,
       });
     }
     return result;
@@ -3966,6 +4000,55 @@ export class DocumentLayouter {
       wf.width + wf.effectLeft + wf.effectRight,
       wf.height + wf.effectTop + wf.effectBottom,
     );
+  }
+
+  private rectsIntersect(left: FloatingAnchorRect, right: FloatingAnchorRect): boolean {
+    return left.left < right.right - LAYOUT_EPSILON
+      && left.right > right.left + LAYOUT_EPSILON
+      && left.top < right.bottom - LAYOUT_EPSILON
+      && left.bottom > right.top + LAYOUT_EPSILON;
+  }
+
+  private applyFloatingAnchorOverlapPolicy(
+    current: FloatingCollisionTarget,
+    prior: FloatingCollisionTarget[],
+    contentRight: number,
+  ): void {
+    const collisionCandidates = prior.filter((candidate) => (
+      current.allowOverlap
+        ? !candidate.allowOverlap
+        : true
+    ));
+    if (collisionCandidates.length === 0) {
+      return;
+    }
+
+    const originalX = current.x;
+    const originalY = current.y;
+    let moved = true;
+
+    while (moved) {
+      moved = false;
+      const currentBoundary = this.getWrapBoundaryRect(current as WrapFloat);
+
+      for (const candidate of collisionCandidates) {
+        const candidateBoundary = this.getWrapBoundaryRect(candidate as WrapFloat);
+        if (!this.rectsIntersect(currentBoundary, candidateBoundary)) {
+          continue;
+        }
+
+        const rightShift = candidateBoundary.right + 0.5 - currentBoundary.left;
+        const shiftedRight = currentBoundary.right + rightShift;
+        if (shiftedRight <= contentRight + LAYOUT_EPSILON) {
+          current.x += rightShift;
+        } else {
+          current.x = originalX;
+          current.y = originalY + (candidateBoundary.bottom + 0.5 - currentBoundary.top);
+        }
+        moved = true;
+        break;
+      }
+    }
   }
 
   private getAbsoluteWrapPoints(wf: WrapFloat): Array<{ x: number; y: number }> | undefined {
@@ -4354,8 +4437,35 @@ export class DocumentLayouter {
         lineRect,
         charRect,
       });
-      const x = resolved.x ?? columnLeft;
-      const y = resolved.y ?? (lineRect?.top ?? page.contentRect.top);
+      const geometry2D = shape.geometry2D as { coordWidth?: number; coordHeight?: number } | undefined;
+      const collisionTarget: FloatingCollisionTarget = {
+        x: resolved.x ?? columnLeft,
+        y: resolved.y ?? (lineRect?.top ?? page.contentRect.top),
+        width: widthPx,
+        height: heightPx,
+        effectLeft: twipsToPixels(ad?.effectExtents?.left ?? 0),
+        effectRight: twipsToPixels(ad?.effectExtents?.right ?? 0),
+        effectTop: twipsToPixels(ad?.effectExtents?.top ?? 0),
+        effectBottom: twipsToPixels(ad?.effectExtents?.bottom ?? 0),
+        wrapPoints: ad?.wrapPoints,
+        wrapCoordWidth: geometry2D?.coordWidth ?? 21600,
+        wrapCoordHeight: geometry2D?.coordHeight ?? 21600,
+        rotationDeg: typeof t2d.rotationDeg === "number" ? t2d.rotationDeg : undefined,
+        flipH: t2d.flipH ? true : undefined,
+        flipV: t2d.flipV ? true : undefined,
+        allowOverlap: ad?.allowover !== false,
+      };
+      const priorCollisionTargets = (page as LayoutPage & { _floatingCollisionTargets?: FloatingCollisionTarget[] })._floatingCollisionTargets ?? [];
+      this.applyFloatingAnchorOverlapPolicy(
+        collisionTarget,
+        priorCollisionTargets,
+        page.pageWidth,
+      );
+      priorCollisionTargets.push(collisionTarget);
+      (page as LayoutPage & { _floatingCollisionTargets?: FloatingCollisionTarget[] })._floatingCollisionTargets = priorCollisionTargets;
+
+      const x = collisionTarget.x;
+      const y = collisionTarget.y;
 
       const zOrder = ad?.zorder ?? 0;
       const wrapMode = ad?.wrapMode ?? WRAP_MODE_NONE;
@@ -4614,6 +4724,7 @@ export class DocumentLayouter {
       if (page.floatingShapes) {
         page.floatingShapes.sort((a, b) => a.zOrder - b.zOrder);
       }
+      delete (page as LayoutPage & { _floatingCollisionTargets?: FloatingCollisionTarget[] })._floatingCollisionTargets;
     }
   }
 }
