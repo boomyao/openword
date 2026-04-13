@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import {
   compensateHostedRegularMetrics,
+  compensateSyntheticItalicFallbackMetrics,
   compensateSyntheticBoldFallbackMetrics,
   deriveAdjustedWpsMetrics,
   deriveWpsScriptScale,
@@ -190,4 +191,35 @@ test("compensateHostedRegularMetrics rebalances 华文宋体 regular baselines",
   expect(compensated.measureAscent).toBeCloseTo(19.6157, 3);
   expect(compensated.measureDescent).toBeCloseTo(4.2776, 3);
   expect(compensated.external).toBeCloseTo(3.584, 6);
+});
+
+test("compensateSyntheticItalicFallbackMetrics rebalances 华文宋体 synthetic italic baselines", () => {
+  const compensated = compensateSyntheticItalicFallbackMetrics(
+    {
+      ascent: 13.706666666666667,
+      descent: 5.706666666666667,
+      height: 19.413333333333334,
+      measureAscent: 11.466666666666667,
+      measureDescent: 3.466666666666667,
+      external: 2.24,
+      emSize: 1000,
+    },
+    {
+      family: "华文宋体",
+      sizePx: 13.333333333333334,
+      bold: false,
+      italic: true,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "italic",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.ascent).toBeCloseTo(14.7367, 3);
+  expect(compensated.descent).toBeCloseTo(4.6767, 3);
+  expect(compensated.measureAscent).toBeCloseTo(12.4967, 3);
+  expect(compensated.measureDescent).toBeCloseTo(2.4367, 3);
+  expect(compensated.external).toBeCloseTo(2.24, 6);
 });

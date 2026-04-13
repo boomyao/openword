@@ -129,6 +129,12 @@ const REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
   ["华文宋体", 0.7469],
 ]);
 
+// Live WPS geometry baselines for bid-001 show hosted 华文宋体 synthetic italic
+// uses a slightly higher ascent split than the plain downloaded metrics.
+const SYNTHETIC_ITALIC_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
+  ["华文宋体", 0.7591],
+]);
+
 function scaleDetailedMetrics(metrics: DetailedFontMetrics, sizePx: number): DetailedFontMetrics {
   const emSize = metrics.emSize ?? 1;
   const scale = sizePx / emSize;
@@ -483,6 +489,14 @@ function resolveRegularAscentRatio(
     ?? REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY.get(extractPrimaryFamily(familyName));
 }
 
+function resolveSyntheticItalicAscentRatio(
+  familyName: string,
+  remoteFamily: string,
+): number | undefined {
+  return SYNTHETIC_ITALIC_ASCENT_RATIO_BY_REMOTE_FAMILY.get(remoteFamily)
+    ?? SYNTHETIC_ITALIC_ASCENT_RATIO_BY_REMOTE_FAMILY.get(extractPrimaryFamily(familyName));
+}
+
 function rebalanceMetricsToTargetAscentRatio(
   metrics: DetailedFontMetrics,
   targetAscentRatio: number | undefined,
@@ -525,6 +539,21 @@ export function compensateHostedRegularMetrics(
   return rebalanceMetricsToTargetAscentRatio(
     metrics,
     resolveRegularAscentRatio(font.family, match.remoteFamily),
+  );
+}
+
+export function compensateSyntheticItalicFallbackMetrics(
+  metrics: DetailedFontMetrics,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): DetailedFontMetrics {
+  if (match.requestedStyle !== "italic" || match.resolvedStyle !== "regular") {
+    return metrics;
+  }
+
+  return rebalanceMetricsToTargetAscentRatio(
+    metrics,
+    resolveSyntheticItalicAscentRatio(font.family, match.remoteFamily),
   );
 }
 
@@ -614,6 +643,7 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     if (match) {
       result = scaleDetailedMetrics(match.face.detailedMetrics, font.sizePx);
       result = compensateHostedRegularMetrics(result, font, match);
+      result = compensateSyntheticItalicFallbackMetrics(result, font, match);
       result = compensateSyntheticBoldFallbackMetrics(result, font, match);
     } else {
       result = this.fallback.getDetailedFontMetrics?.(font);
