@@ -42,6 +42,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > computes line metrics from glyph categories, keeping separate weak-char, nature-glyph, and normal-text ascent/descent buckets
   > `if(!C.isCharBox()&&this.isWeekChar(w)) { ... l=Math.max(l,L.ascent),p=Math.max(p,L.descent) }`
 
+- **`Ne.calcBaseLinePos()`** — `pretty.js:2031-2047`
+  > resolves baseline placement from the chosen line-height band, defaulting to the WPS `0.8 * height` fallback
+  > `case E.b.Typo_caBottom:o=i+.8*(s-r); ... default:o=.8*s`
+
 - **`Ne.isWeekChar()`** — `pretty.js:2054-2056`
   > classifies weak glyphs for line-height purposes; paragraph breaks are explicitly weak chars
   > `return(t.isSpace()||t.isFullWidthSpace()||t.isTab()||t.isParaBreak()||t.isLineBreak())&&(n=!0),n`
@@ -190,6 +194,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`co.calcBodyRange()`** — `pretty.js:12374-12379`
   > resolves the active header/footer subdoc range from first-page and odd/even state before laying out the pack
   > `o=so.g(!this.isFooter,n.isSecFirstPage&&a.isFirstDiff(),n.pageNum%2==0&&a.isOddEvenDiff())`
+
+- **`co.getUsableHeightOfPack()`** — `pretty.js:12383-12385`
+  > caps header/footer pack growth to half of the page height before `calcPackRect()` anchors the band
+  > `return.5*e.viewPage.outer_rect.height`
 
 - **`co.calcPackRect()`** — `pretty.js:12388-12396`
   > sizes and anchors the header/footer pack from the last line bottom, then pins it to `header2Top` or `pageHeight - footer2Bottom`
