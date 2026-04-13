@@ -511,7 +511,7 @@ test("renderPageToString clips textbox text to the inner textbox rect with a cli
   expect(svg).not.toContain('overflow="hidden"><g transform="translate(-18.00, -24.00)">');
 });
 
-test("renderPageToString clips header and footer lines to their page margin bands", () => {
+test("renderPageToString renders header and footer lines without clipping or opacity", () => {
   const decorativeLine: LayoutLine = {
     range: { begin: 0, end: 1 },
     rect: { left: 12, top: 24, width: 80, height: 20 },
@@ -544,12 +544,15 @@ test("renderPageToString clips header and footer lines to their page margin band
     }],
   });
 
-  expect(svg).toContain('<clipPath id="page-header-clip" clipPathUnits="userSpaceOnUse">');
-  expect(svg).toContain('<rect x="0.00" y="0.00" width="200.00" height="40.00"/>');
-  expect(svg).toContain('<g opacity="0.6" clip-path="url(#page-header-clip)">');
-  expect(svg).toContain('<clipPath id="page-footer-clip" clipPathUnits="userSpaceOnUse">');
-  expect(svg).toContain('<rect x="0.00" y="140.00" width="200.00" height="20.00"/>');
-  expect(svg).toContain('<g opacity="0.6" clip-path="url(#page-footer-clip)">');
+  // WPS does not clip header/footer text to a margin band, nor does it apply
+  // a 0.6 opacity overlay. Header/footer lines are drawn at full opacity at
+  // their absolute coordinates, just like body lines.
+  expect(svg).not.toContain('page-header-clip');
+  expect(svg).not.toContain('page-footer-clip');
+  expect(svg).not.toContain('opacity="0.6"');
+  // Header glyph ("H") and footer glyph ("F") still appear in the SVG.
+  expect(svg).toContain('>H</text>');
+  expect(svg).toContain('>F</text>');
 });
 
 test("renderPageToString skips fallback rectangles for text-effect preset shapes", () => {
