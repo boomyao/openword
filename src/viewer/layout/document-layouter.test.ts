@@ -3389,6 +3389,32 @@ test("computeLineVerticalBands snaps against the measured text box instead of CJ
   expect(bands.targetHeight).toBeCloseTo(line.ascent + line.descent, 5);
 });
 
+test("computeLineVerticalBands keeps compressed auto line-only bands on the natural text path", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 20.299746133333336,
+    descent: 6.878920533333331,
+    measureAscent: 17.163746133333337,
+    measureDescent: 3.742920533333331,
+    baseHeight: 27.178666666666665,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 2,
+  };
+
+  const bands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "auto", value: 219 } }),
+    geo,
+  );
+
+  expect(bands.targetHeight).toBeCloseTo(24.8, 1);
+  expect(bands.targetHeight).toBeGreaterThan(twipsToPixels(312) * (219 / 240));
+  expect(bands.targetHeight).toBeLessThan(twipsToPixels(312) * (219 / 120));
+});
+
 test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   const layouter = createLayouter() as any;
   const row = {

@@ -4375,15 +4375,21 @@ export class DocumentLayouter {
       (line.measureAscent ?? line.ascent) +
       (line.measureDescent ?? line.descent);
     const useGrid = geo.gridSnapMode > 0 && geo.gridHeightTw > 0 && papx.snapToGrid !== false;
+    const useCompressedLineOnlyAutoBand = geo.gridSnapMode === 2
+      && papx.lineSpacing?.rule === "auto"
+      && papx.lineSpacing.value < 240;
+    const gridBandHeightTw = useGrid && !useCompressedLineOnlyAutoBand
+      ? geo.gridHeightTw
+      : undefined;
     const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
     const preserveNaturalHeight = shouldPreserveNaturalHeightForEmptyExactLine(line, papx);
     let targetHeight = resolveLineHeight(
       preserveNaturalHeight ? undefined : papx.lineSpacing,
       naturalHeight,
-      useGrid ? geo.gridHeightTw : undefined,
+      gridBandHeightTw,
       line.baseHeight,
     );
-    if (useGrid && papx.lineSpacing?.rule !== "exact") {
+    if (useGrid && papx.lineSpacing?.rule !== "exact" && !useCompressedLineOnlyAutoBand) {
       // WPS aligns the text box to the section grid, not the full line box with
       // CJK external leading already baked in. Snapping the expanded natural
       // height can inflate a 1-grid-line paragraph to 2 grid rows.
