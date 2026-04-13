@@ -105,6 +105,8 @@ const WRAP_SIDE: Record<string, number> = {
   right: 2,
   largest: 3,
 };
+const SDT_BEGIN = "\x03";
+const SDT_END = "\x04";
 const HORZ_ALIGN: Record<string, number> = {
   left: 1,
   center: 2,
@@ -197,6 +199,10 @@ class TextStreamBuilder {
     if (chpx) this.addChpxRun(startPos, text.length, chpx);
   }
 
+  appendHiddenMarker(marker: string): void {
+    this.appendText(marker, { special: true, vanish: 1 });
+  }
+
   appendParaMark(chpx?: WpsChpxPropBag, papx?: WpsPapxPropBag): void {
     const paraStart = this.currentParaStart;
     const markPos = this.length;
@@ -211,6 +217,45 @@ class TextStreamBuilder {
     }
 
     this.currentParaStart = this.length;
+  }
+
+  insertHiddenMarkerBeforeTrailingParaMark(marker: string): boolean {
+    const lastPartIndex = this.parts.length - 1;
+    if (lastPartIndex < 0 || this.parts[lastPartIndex] !== "\r") {
+      return false;
+    }
+
+    const paraPos = this.length - 1;
+    this.parts[lastPartIndex] = `${marker}\r`;
+    this.length += marker.length;
+
+    const lastPapx = this.papxRuns[this.papxRuns.length - 1];
+    if (lastPapx && lastPapx.pos + lastPapx.len === paraPos + 1) {
+      lastPapx.len += marker.length;
+    }
+
+    const lastChpx = this.chpxRuns[this.chpxRuns.length - 1];
+    if (lastChpx && lastChpx.pos <= paraPos && paraPos < lastChpx.pos + lastChpx.len) {
+      if (lastChpx.pos === paraPos && lastChpx.len === 1) {
+        lastChpx.prop = { ...lastChpx.prop, vanish: 1 };
+      } else {
+        const suffixLen = lastChpx.pos + lastChpx.len - paraPos;
+        lastChpx.len -= suffixLen;
+        this.chpxRuns.push({
+          pos: paraPos,
+          len: 1,
+          prop: { ...lastChpx.prop, special: true, vanish: 1 },
+        });
+      }
+    } else {
+      this.chpxRuns.push({
+        pos: paraPos,
+        len: 1,
+        prop: { special: true, vanish: 1 },
+      });
+    }
+
+    return true;
   }
 
   /** Check if a papx run at the given index has a specific property set. */
@@ -274,12 +319,21 @@ class TextStreamBuilder {
   }
 
   /** Append field instruction text (between begin and separate) */
-  appendFieldInstrText(text: string): void {
+  appendFieldInstrText(text: string, chpx?: WpsChpxPropBag): void {
     const current = this.fieldStack[this.fieldStack.length - 1];
     if (current) {
       current.instrText += text;
     }
     this.fieldInstrText += text;
+    if (text.length === 0) {
+      return;
+    }
+    const startPos = this.length;
+    this.parts.push(text);
+    this.length += text.length;
+    if (chpx) {
+      this.addChpxRun(startPos, text.length, { ...chpx, special: true });
+    }
   }
 
   isInsideFieldInstruction(): boolean {
@@ -1348,7 +1402,11 @@ function processBlocks(blocks: BlockIR[], ctx: ProcessContext): void {
         processTable(block, ctx);
         break;
       case "sdt":
+        ctx.builder.appendHiddenMarker(SDT_BEGIN);
         processBlocks(block.blocks, ctx);
+        if (!ctx.builder.insertHiddenMarkerBeforeTrailingParaMark(SDT_END)) {
+          ctx.builder.appendHiddenMarker(SDT_END);
+        }
         break;
       case "unsupported":
         break;
@@ -1408,7 +1466,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
 
     // Track field instruction text (between begin and separate)
     if (run.fieldInstruction) {
-      builder.appendFieldInstrText(run.fieldInstruction);
+      builder.appendFieldInstrText(run.fieldInstruction, chpx);
     }
 
     // Hyperlink: open field on first run, then just emit text for subsequent runs

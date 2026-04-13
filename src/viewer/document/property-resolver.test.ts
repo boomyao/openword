@@ -733,9 +733,10 @@ test("resolveChpx applies hyperlink styling to internal bookmark hyperlink resul
   const { wpsOutput } = convertDocumentIRToWps(doc);
   const layoutDoc = createLayoutDocument(wpsOutput);
   const resolver = new PropertyResolver(layoutDoc);
-  const visiblePos = layoutDoc.text.indexOf("E");
+  const hyperlinkField = layoutDoc.rangeClasses.field[0]!;
+  const visiblePos = hyperlinkField.pos + (hyperlinkField.separatorOffset ?? 0) + 1;
 
-  expect(layoutDoc.rangeClasses.field[0]?.instruction).toContain('HYPERLINK \\l "_Toc12345"');
+  expect(hyperlinkField.instruction).toContain('HYPERLINK \\l "_Toc12345"');
   expect(layoutDoc.isInHyperlinkResult(visiblePos)).toBe(true);
 
   const chpx = resolver.resolveChpx(visiblePos);

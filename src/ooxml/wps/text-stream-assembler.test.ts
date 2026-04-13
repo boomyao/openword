@@ -190,6 +190,7 @@ test("convertDocumentIRToWps maps wrap side, effect extents, and wrap points int
 });
 
 test("convertDocumentIRToWps preserves field instruction text for PAGE switch formatting", () => {
+  const instructionText = " PAGE \\* roman \\* MERGEFORMAT ";
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",
     sections: [
@@ -205,7 +206,7 @@ test("convertDocumentIRToWps preserves field instruction text for PAGE switch fo
             text: "1",
             runs: [
               { kind: "run", text: "", fieldCharType: "begin" },
-              { kind: "run", text: "", fieldInstruction: " PAGE \\* roman \\* MERGEFORMAT " },
+              { kind: "run", text: "", fieldInstruction: instructionText },
               { kind: "run", text: "", fieldCharType: "separate" },
               { kind: "run", text: "1" },
               { kind: "run", text: "", fieldCharType: "end" },
@@ -223,10 +224,60 @@ test("convertDocumentIRToWps preserves field instruction text for PAGE switch fo
   });
 
   const { wpsOutput } = convertDocumentIRToWps(doc);
+  const text = wpsOutput.textContent.text;
   const field = wpsOutput.document.rangeClasses.field[0];
 
+  expect(text).toContain(`\x13${instructionText}\x141\x15`);
   expect(field?.fieldType).toBe("PAGE");
   expect(field?.instruction).toBe("PAGE \\* roman \\* MERGEFORMAT");
+  expect(field?.separatorOffset).toBe(instructionText.length + 1);
+  expect(field?.len).toBe(instructionText.length + 4);
+});
+
+test("convertDocumentIRToWps wraps block SDT contents with hidden stream markers", () => {
+  const instructionText = "PAGE   \\* MERGEFORMAT";
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "sdt",
+            properties: {
+              sdtType: "docPartObj",
+            },
+            blocks: [
+              {
+                kind: "paragraph",
+                text: `${instructionText}1`,
+                runs: [
+                  { kind: "run", text: "", fieldCharType: "begin" },
+                  { kind: "run", text: instructionText, fieldInstruction: instructionText },
+                  { kind: "run", text: "", fieldCharType: "separate" },
+                  { kind: "run", text: "1" },
+                  { kind: "run", text: "", fieldCharType: "end" },
+                ],
+                properties: {},
+                bookmarks: [],
+                bookmarkEndIds: [],
+                commentIds: [],
+                footnoteIds: [],
+                endnoteIds: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  expect(wpsOutput.textContent.text).toContain(`\x03\x13${instructionText}\x141\x15\x04\r`);
 });
 
 test("convertDocumentIRToWps carries legacy checkbox form field data into WPS field ranges", () => {
@@ -785,7 +836,7 @@ test("convertDocumentIRToWps keeps nested TOC and PAGEREF field ranges", () => {
   expect(fields[1]!.len).toBeGreaterThan(fields[0]!.len);
 });
 
-test("convertDocumentIRToWps keeps field instructions out of visible text while retaining TOC, PAGEREF, and HYPERLINK ranges", () => {
+test("convertDocumentIRToWps serializes field instructions into the text stream while retaining TOC, PAGEREF, and HYPERLINK ranges", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",
     sections: [
@@ -826,13 +877,15 @@ test("convertDocumentIRToWps keeps field instructions out of visible text while 
 
   const { wpsOutput } = convertDocumentIRToWps(doc);
   const text = wpsOutput.textContent.text;
-  const visibleText = text.replace(/[\x13\x14\x15\r]/g, "");
+  const renderableText = text
+    .replace(/\x13[^\x14]*\x14/g, "")
+    .replace(/[\x13\x14\x15\r]/g, "");
   const fields = wpsOutput.document.rangeClasses.field;
 
-  expect(text).not.toContain("TOC");
-  expect(text).not.toContain("PAGEREF");
-  expect(text).not.toContain("HYPERLINK");
-  expect(visibleText).toContain("Entry\t1");
+  expect(text).toContain("TOC");
+  expect(text).toContain("PAGEREF");
+  expect(text).toContain("HYPERLINK");
+  expect(renderableText).toContain("Entry\t1");
   expect(fields.map((field) => field.fieldType)).toEqual(["PAGEREF", "HYPERLINK", "TOC"]);
 });
 
