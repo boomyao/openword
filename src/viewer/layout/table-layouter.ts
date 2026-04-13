@@ -197,10 +197,9 @@ function applyRowHeightRule(
   if (spec.hRule === "exact") {
     return specHeightPx + outerInsetsPx;
   }
-  if (spec.hRule === "atLeast") {
-    return Math.max(innerContentHeightPx, specHeightPx) + outerInsetsPx;
-  }
-  return contentHeightPx;
+  // WPS treats every non-exact row height as a minimum height, even when the
+  // source row omits w:hRule and lands in our "auto" bucket.
+  return Math.max(innerContentHeightPx, specHeightPx) + outerInsetsPx;
 }
 
 function getRowInsets(

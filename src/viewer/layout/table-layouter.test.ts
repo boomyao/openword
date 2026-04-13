@@ -427,7 +427,7 @@ test("scanTable keeps hidden positioned-table row-end markers inside the table r
   expect(table?.endPos).toBe(6);
 });
 
-test("layoutTableRow keeps exact and atLeast row heights below the old 20px floor", () => {
+test("layoutTableRow keeps exact and non-exact row heights below the old 20px floor", () => {
   const doc = createStubLayoutDocument("A\r");
   const resolver = createStubResolver();
   const measurer = createStubMeasurer();
@@ -501,6 +501,41 @@ test("layoutTableRow keeps exact and atLeast row heights below the old 20px floo
 
   layoutTableRow(atLeastRow, atLeastTable, doc, resolver, measurer, 0, 0, 0);
   expect(atLeastRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
+
+  const autoRow: Table["rows"][number] = {
+    cells: [{
+      startPos: 0,
+      endPos: 2,
+      tcPr: {
+        borderTop: NO_BORDER,
+        borderBottom: NO_BORDER,
+        borderLeft: NO_BORDER,
+        borderRight: NO_BORDER,
+      },
+      widthPx: 80,
+      lines: [],
+      contentHeight: 0,
+      colIndex: 0,
+      gridSpan: 1,
+      rowSpan: 1,
+      isMergeContinue: false,
+    }],
+    trPr: { height: { val: 180, hRule: "auto" } },
+    heightPx: 0,
+    topPx: 0,
+  };
+  const autoTable: Table = {
+    tblPr: {},
+    rows: [autoRow],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  layoutTableRow(autoRow, autoTable, doc, resolver, measurer, 0, 0, 0);
+  expect(autoRow.heightPx).toBeCloseTo(twipsToPixels(180), 4);
 });
 
 test("layoutTableRow keeps exact spacing for empty cell paragraphs", () => {
