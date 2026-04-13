@@ -185,8 +185,29 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 
 ## Floating shapes / textbox
 
-- **(unmapped)** — known to be relevant to gov-005 textbox-table and earlier floating-table work (`e2ca2ff`, `1e0983d`, `bd87b5b`)
-- Next round touching floating/textbox must add entries here
+- **`oa.makeEmbedCard()`** — `pretty.js:8004-8015`
+  > creates an embedded drawing card, initializes `textbox_page`, and immediately runs textbox layout through the textbox updater
+  > `p.initTextbox(),p.has_textbox&&(p.updater=o.getTextboxUpdater(),p.updater.pendingToHost(p.textbox_page,p),p.updater.updateTextBox(n,p))`
+
+- **`ha.makesureTextbox()`** — `pretty.js:8395-8400`
+  > ensures a floating shape with text owns a `textbox_page`; reused shapes go through `moveHost(...)`, fresh shapes get `calcTextBoxPackRect(...)`
+  > `if(t.has_textbox)... n.moveHost(o,t),n.updateTextBox(o,t) ... t.textbox_page.rect=r,t.updater=n,n.pendingToHost(...),n.updateTextBox(o,t)`
+
+- **`ha.calcTextBoxPackRect()`** — `pretty.js:8449-8473`
+  > sizes the textbox pack from the stored textbox rect, expanding the unconstrained axis and capping the width to page core or the narrowest section column
+  > `"L2R"===i.corX?a.updateByHeight(Number.MAX_SAFE_INTEGER):a.updateByWidth(Number.MAX_SAFE_INTEGER) ... a.updateByWidth(r)`
+
+- **`Fa.calcTextboxRange()`** — `pretty.js:10450-10466`
+  > resolves textbox body text either from `anchor.body` or from the shape's private `textRange.refId` inside `doc.textboxs.rangeClass`
+  > `a.anchor&&a.anchor.body?n.pos=a.anchor.body.pos... : ... l=e.textboxs.rangeClass.findRangeByRefId(r.refId),n.pos=l.pos,n.len=l.len`
+
+- **`Ha.leaveHost()`** — `pretty.js:10545-10560`
+  > textbox host finalization: auto-fit can pend the outer wrap/embed shape again, expire parent render info, and refresh the top shape's inner boundary
+  > `o=(n=e.autoFitByContent(...))||window.APP.isWebMode()||window.APP.isMobileMode() ... n&&e.isTopShape&&e.updateInnerBoundary()`
+
+- **`Ha.updateTextBox()`** — `pretty.js:10596-10602`
+  > reflows a textbox host from scratch, then restores the caller's document position after the nested update finishes
+  > `var n={dataStatus:e,startFromScratch:!0},a=e.pos||0; this.updateHost(t,n),e.locate(a)`
 
 ---
 
