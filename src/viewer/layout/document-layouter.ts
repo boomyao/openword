@@ -1738,7 +1738,7 @@ export class DocumentLayouter {
         && pageIndex === sectionFirstPageIndex
         && this.shouldReserveLeadingAnchorSpacerHeader(headerRef, headerFlow.lines)
       ) {
-        selectedHeaderHeight = this.getDecorativeOnlyBaselineHeight(headerFlow.lines);
+        selectedHeaderHeight = headerFlow.flowHeight;
         nextBands.headerReserve = true;
       }
     }

@@ -2012,8 +2012,8 @@ test("createPage reserves empty header subdocs for leading anchor spacer paragra
     pageNumberStart: 0,
   });
 
-  expect(page.contentRect.top).toBe(66);
-  expect(page.contentRect.height).toBe(864);
+  expect(page.contentRect.top).toBe(78);
+  expect(page.contentRect.height).toBe(852);
 });
 
 test("createPage does not reserve anchor-only header subdocs", () => {
