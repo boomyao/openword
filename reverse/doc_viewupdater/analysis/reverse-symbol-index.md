@@ -48,36 +48,45 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
 
 ## TableLine (row-band host + cell pages)
 
-Full writeup: [`table-line-model.md`](./table-line-model.md).
+TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line-runtime-model.md`](./table-line-runtime-model.md). Anchors: [`table-line-anchors.md`](./table-line-anchors.md). OpenWord gap: [`table-line-openword-gap.md`](./table-line-openword-gap.md).
 
 - **`Ao.makeTableLinePolicy()`** — `pretty.js:13950-13952`
   > factory for the TableLine policy wrapper
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **`Co.makeLine()`** — `pretty.js:12963-12966`
   > base line-policy factory (not table-specific)
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **`Co.makeTableLine()`** — `pretty.js:13146-13251`
   > **creates the row host + per-cell `cell_page`**; does NOT calculate a placeholder range — the child cell lines fall out of generic cell-line layout
   > empty-cell placeholder "kind" of entries (`len:1` in baseline) are generic cell child lines, not a distinct object
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md) and [`table-line-anchors.md`](./table-line-anchors.md)
 
 - **`Lo.makeTableLine()`** — `pretty.js:13386-13389`
   > placement wrapper for the TableLine policy
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **`calcBodyRange()`** — `pretty.js:12756-12765`
   > reads `outerRowData.cellDatas[t.updatingCellIndex]` and hands cell `begin/end` to the inner updater
   > this is where cell pack body range enters the line engine
+  > see [`table-line-anchors.md`](./table-line-anchors.md)
 
 - **`Jn.leaveHost()`** — `pretty.js:7293-7313`
   > finalization hook when leaving a TableLine host during layout
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **`Jn.calcTableLineHeight()`** — `pretty.js:7387-7598`
   > computes row-band height across all cell pages (the "shared row band" height)
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **`Jn.adjustTableLineHeight()`** — `pretty.js:7387-7598`
   > post-adjustment to row-band height (vertical merge, transposed cells, etc.)
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 - **Cell page sub-objects** — `pretty.js:13184-13247`
   > per-cell `cell_page` structures created inside `Co.makeTableLine()`
+  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
 
 ### Known extraction: baseline serialization
 - **`geometry-capture.js:415-478`** — in `reverse/doc_viewupdater/runtime/geometry-capture.js`
