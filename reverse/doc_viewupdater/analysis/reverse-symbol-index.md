@@ -1,0 +1,130 @@
+# Reverse Symbol Index — `doc_viewupdater`
+
+Persistent index of WPS Web viewer internals, reverse-engineered from the `doc_viewupdater` chunk. **Every codex round MUST read this file before touching `src/`.** Use the `file:line` pointers to do targeted `Read(offset, limit)` calls instead of grepping the raw chunks.
+
+**Primary sources** (same bytes, different levels of readability):
+- `reverse/chunks/doc_viewupdater.3441a37e.chunk.en-US.js` — original minified (532 KB)
+- `reverse/beautified/doc_viewupdater.3441a37e.chunk.en-US.js` — beautified (1.1 MB)
+- `reverse/doc_viewupdater/normalized/doc_viewupdater.pretty.js` — normalized & identifier-hinted (692 KB) — **prefer this file for reading**
+- `reverse/doc_viewupdater/normalized/doc_viewupdater.normalized.js` — intermediate (736 KB)
+
+Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc_viewupdater.pretty.js` unless noted.
+
+**Update protocol**:
+1. When you locate a new symbol that may be useful to a future round, append an entry to the relevant section.
+2. Each entry: symbol + file:line + one-line purpose + 1-2 line quoted excerpt.
+3. Do NOT duplicate; prefer updating an existing entry with sharper info.
+4. If an entry's line numbers shift after a re-normalization, update them in a single commit.
+
+---
+
+## Line engine (generic line construction)
+
+- **`Ye.endLine()`** — `pretty.js:2842-2847` and `:2981-2989`
+  > finalizes a `LayoutLine`: runs `dealLineRule(...)`, `_lineEndHideCharFallBack(...)`, then `e.range.reset(t.update_begin, o)`
+  > this is where the final `range` is stamped — placeholder/empty anchors come out of generic logic, not table-specific code
+
+- **`dealLineRule(...)`** — called from `Ye.endLine()` (`pretty.js:~2842`)
+  > applies line-rule semantics (auto/exact/atLeast) before range reset
+  > specific line TBD — locate when next touched
+
+- **`_lineEndHideCharFallBack(...)`** — called from `Ye.endLine()` (`pretty.js:~2842`)
+  > rolls back trailing hidden/spec glyphs before `range.reset`
+  > only acts on trailing chars, not on cell/table-specific anchors
+
+- **`createInnerLine()`** — `pretty.js:4744-4756` and `:5074-5086`
+  > starts an inner (nested) line at `dataStatus.pos`
+  > used by cell-content sub-updaters to begin a new child line
+
+---
+
+## TableLine (row-band host + cell pages)
+
+Full writeup: [`table-line-model.md`](./table-line-model.md).
+
+- **`Ao.makeTableLinePolicy()`** — `pretty.js:13950-13952`
+  > factory for the TableLine policy wrapper
+
+- **`Co.makeLine()`** — `pretty.js:12963-12966`
+  > base line-policy factory (not table-specific)
+
+- **`Co.makeTableLine()`** — `pretty.js:13146-13251`
+  > **creates the row host + per-cell `cell_page`**; does NOT calculate a placeholder range — the child cell lines fall out of generic cell-line layout
+  > empty-cell placeholder "kind" of entries (`len:1` in baseline) are generic cell child lines, not a distinct object
+
+- **`Lo.makeTableLine()`** — `pretty.js:13386-13389`
+  > placement wrapper for the TableLine policy
+
+- **`calcBodyRange()`** — `pretty.js:12756-12765`
+  > reads `outerRowData.cellDatas[t.updatingCellIndex]` and hands cell `begin/end` to the inner updater
+  > this is where cell pack body range enters the line engine
+
+- **`Jn.leaveHost()`** — `pretty.js:7293-7313`
+  > finalization hook when leaving a TableLine host during layout
+
+- **`Jn.calcTableLineHeight()`** — `pretty.js:7387-7598`
+  > computes row-band height across all cell pages (the "shared row band" height)
+
+- **`Jn.adjustTableLineHeight()`** — `pretty.js:7387-7598`
+  > post-adjustment to row-band height (vertical merge, transposed cells, etc.)
+
+- **Cell page sub-objects** — `pretty.js:13184-13247`
+  > per-cell `cell_page` structures created inside `Co.makeTableLine()`
+
+### Known extraction: baseline serialization
+- **`geometry-capture.js:415-478`** — in `reverse/doc_viewupdater/runtime/geometry-capture.js`
+  > how `sample.geometry.wps.json` is produced — flattens TableLine children after localization
+  > `localizeRect(rectAbs, options.pageOrigin)` at `:394-400`; `getPageOrigin(...)` at `:212-258`
+
+---
+
+## Pagination / page break
+
+- **(unmapped)** — look for `keepNext`, `keepLines`, `widowControl`, `pageBreakBefore` during next round
+- No index entries yet; start filling on next pagination-related round
+
+---
+
+## Section break / document end
+
+- **(unmapped)** — no entries yet
+
+---
+
+## Header / footer band
+
+- **(unmapped)** — round 42 (Fix consulate-002 header clipping) determined WPS does not clip/dim header/footer; no opacity or clip references in the chunk
+- Next time a header/footer symbol is located, add it here
+
+---
+
+## Floating shapes / textbox
+
+- **(unmapped)** — known to be relevant to gov-005 textbox-table and earlier floating-table work (`e2ca2ff`, `1e0983d`, `bd87b5b`)
+- Next round touching floating/textbox must add entries here
+
+---
+
+## Punctuation compression / line wrap
+
+- **(unmapped)** — rounds 33 and 36 tried heuristic punctuation-compression rules; both regressed globally
+- WPS reverse code for line wrap / glyph compression has not been located yet
+- Next research round on punctuation should search for `compressRatio`, `compression`, `lineWrap`, `squeeze` in `pretty.js`
+
+---
+
+## Table geometry (row height, grid, borders)
+
+- **`Jn.calcTableLineHeight()`** — see TableLine section
+- Row `hRule` handling committed at `f93b14c`: non-`exact` heights treated as minimums (landed in `table-layouter.ts` based on reverse observation)
+
+---
+
+## Outstanding questions (open research)
+
+1. Where exactly does WPS decide which char of a paragraph becomes the `range.pos` for a `len:1` TableLine inside a populated cell?
+2. How are merged-cell (vMerge FIRST/MIDDLE/LAST) row-band heights finalized across multiple rows?
+3. What is the relationship between `Co.makeTableLine` cell pages and the flat baseline output — what is dropped vs kept in `geometry-capture.js`?
+4. Where is the obfuscated name for `widowControl` / `keepNext` propagation through pagination?
+
+Append answers here as they are discovered.
