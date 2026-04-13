@@ -50,6 +50,10 @@ function isAscii(code: number): boolean {
   return code >= 0x00 && code <= 0x7f;
 }
 
+function isAsciiWhitespace(code: number): boolean {
+  return code === 0x09 || code === 0x20;
+}
+
 function isCJK(code: number): boolean {
   return (
     (code >= 0x2E80 && code <= 0x9FFF) ||
@@ -131,6 +135,7 @@ function chooseSlot(
   if (isCJK(charCode)) return "eastAsia";
   if (isComplexScript(charCode) || complexScript || rightToLeftText) return "complex";
   if (isAsciiLetter(charCode)) return "ascii";
+  if (shareHint === SHARE_HINT_EAST_ASIA && isAsciiWhitespace(charCode)) return "eastAsia";
   if (!isAscii(charCode) && shareHint === SHARE_HINT_EAST_ASIA) return "eastAsia";
   return "hAnsi";
 }

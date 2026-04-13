@@ -228,6 +228,7 @@ class TextStreamBuilder {
     const paraPos = this.length - 1;
     this.parts[lastPartIndex] = `${marker}\r`;
     this.length += marker.length;
+    this.currentParaStart += marker.length;
 
     const lastPapx = this.papxRuns[this.papxRuns.length - 1];
     if (lastPapx && lastPapx.pos + lastPapx.len === paraPos + 1) {
@@ -1789,6 +1790,7 @@ function convertConditionalBorder(
 
 function processTable(table: TableIR, ctx: ProcessContext): void {
   const tblProps = table.properties ? convertTableProperties(table.properties) : {};
+  const isPositionedTable = !!tblProps.positioning;
   tblProps.tableId = ++ctx.nextTableId.value;
   // Attach tblGrid column widths for accurate cell width resolution
   if (table.gridColumnsTwip && table.gridColumnsTwip.length > 0) {
@@ -1920,6 +1922,15 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       if (ci < lastCellIndex) {
         ctx.builder.replacePreviousParaMarkWithCellMark();
       }
+    }
+  }
+
+  // WPS extends floating-table ranges with hidden trailing slots after the
+  // table body. Keeping them outside the cells avoids perturbing paragraph
+  // layout while still shifting downstream ranges.
+  if (isPositionedTable) {
+    for (let ri = 0; ri < table.rows.length; ri++) {
+      ctx.builder.appendHiddenMarker("\b");
     }
   }
 }

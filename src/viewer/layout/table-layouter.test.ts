@@ -371,6 +371,62 @@ test("scanTable uses the available content width for auto-width tables with no e
   expect(table?.totalWidthPx).toBeCloseTo(480, 4);
 });
 
+test("scanTable keeps hidden positioned-table row-end markers inside the table range", () => {
+  const tblPr: WpsTableProperties = {
+    positioning: {
+      tblpY: 0,
+      vertAnchor: "page",
+    },
+  };
+  const doc = {
+    text: "A\rB\r\b\b",
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getFloatingAnchorAt() {
+      return undefined;
+    },
+    getChpxAt(pos: number) {
+      if (pos >= 4) {
+        return { vanish: 1 };
+      }
+      return {};
+    },
+    getPapxAt(pos: number) {
+      if (pos >= 0 && pos < 2) {
+        return {
+          tableRow: {
+            tblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: true,
+          },
+        };
+      }
+      if (pos >= 2 && pos < 4) {
+        return {
+          tableRow: {
+            tblPr,
+            trPr: {},
+            tcPr: {},
+            isCellEnd: true,
+          },
+        };
+      }
+      return {};
+    },
+  } as unknown as LayoutDocument;
+
+  const table = scanTable(doc, 0, doc.text.length, 0);
+
+  expect(table).not.toBeNull();
+  expect(table?.rows).toHaveLength(2);
+  expect(table?.rows[0]?.cells[0]?.endPos).toBe(2);
+  expect(table?.rows[1]?.cells[0]?.endPos).toBe(4);
+  expect(table?.endPos).toBe(6);
+});
+
 test("layoutTableRow keeps exact and atLeast row heights below the old 20px floor", () => {
   const doc = createStubLayoutDocument("A\r");
   const resolver = createStubResolver();

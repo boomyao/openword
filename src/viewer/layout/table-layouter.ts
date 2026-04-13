@@ -447,6 +447,24 @@ function splitCellSegments(
   return segments;
 }
 
+function isHiddenTrailingTableRangeMarker(doc: LayoutDocument, pos: number): boolean {
+  if (doc.text[pos] !== "\b") {
+    return false;
+  }
+
+  const floatingAnchor = typeof (doc as LayoutDocument & {
+    getFloatingAnchorAt?: (pos: number) => unknown;
+  }).getFloatingAnchorAt === "function"
+    ? doc.getFloatingAnchorAt(pos)
+    : undefined;
+  if (floatingAnchor) {
+    return false;
+  }
+
+  const vanish = doc.getChpxAt(pos).vanish;
+  return vanish === true || vanish === 1;
+}
+
 /**
  * Scan forward to find the extent of a table (consecutive paragraphs with tableRow).
  * Returns the table structure with cell boundaries.
@@ -702,7 +720,12 @@ export function scanTable(
   }
 
   const lastCell = cells[cells.length - 1];
-  const tableEndPos = lastCell ? lastCell.end : startPos;
+  let tableEndPos = lastCell ? lastCell.end : startPos;
+  if (tblPr.positioning) {
+    while (tableEndPos < endPos && isHiddenTrailingTableRangeMarker(doc, tableEndPos)) {
+      tableEndPos += 1;
+    }
+  }
 
   // Calculate total width and left offset
   const totalWidthPx = sumNumbers(columnWidthsPx) + cellSpacingPx * (columnWidthsPx.length + 1);

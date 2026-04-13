@@ -11,6 +11,7 @@ import type { LayoutDocument } from "../document/layout-document";
 import { PropertyResolver, type ResolvedPapx, type ResolvedBorder } from "../document/property-resolver";
 import type { FontMeasurer, LayoutBorder, LayoutFloatingImage, LayoutFloatingShape, LayoutFloatingTable, LayoutLine, LayoutPage, LineNumberingDef, SectionGeometry } from "../types";
 import { twipsToPixels } from "../types";
+import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
@@ -345,6 +346,17 @@ export class DocumentLayouter {
     this.numState = createNumberingState();
   }
 
+  private createFloatingTableMeasurer(): FontMeasurer {
+    const metricFallback = new EstimationFontMeasurer();
+    metricFallback.setFontMetricsLookup((name) => this.doc.getFontMetricsByName(name));
+
+    return {
+      measureChar: (char, font) => this.measurer.measureChar(char, font),
+      getFontMetrics: (font) => metricFallback.getFontMetrics(font),
+      getScriptScale: this.measurer.getScriptScale?.bind(this.measurer),
+    };
+  }
+
   private getPageGeo(sectionIndex: number, pageIndex: number): GeoPx {
     return geoToPx(this.doc.getSectionGeometry(sectionIndex, pageIndex + 1));
   }
@@ -405,11 +417,12 @@ export class DocumentLayouter {
 
     const frameLeft = resolved.x - leftOutsetPx;
     const frameTop = resolved.y;
+    const tableMeasurer = this.createFloatingTableMeasurer();
     const laidOut = layoutTable(
       table,
       this.doc,
       this.resolver,
-      this.measurer,
+      tableMeasurer,
       frameLeft,
       frameTop,
       table.totalWidthPx,

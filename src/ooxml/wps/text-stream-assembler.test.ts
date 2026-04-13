@@ -1136,6 +1136,66 @@ test("convertDocumentIRToWps carries positioned table metadata into papx tableRo
   });
 });
 
+test("convertDocumentIRToWps inserts hidden row-end markers for positioned tables", () => {
+  const paragraph = (text: string) => ({
+    kind: "paragraph" as const,
+    text,
+    runs: [{ kind: "run" as const, text }],
+    properties: {},
+    bookmarks: [],
+    bookmarkEndIds: [],
+    commentIds: [],
+    footnoteIds: [],
+    endnoteIds: [],
+  });
+
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              positioning: {
+                tblpYTwip: 0,
+                vertAnchor: "page",
+              },
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [{ properties: {}, blocks: [paragraph("A")] }],
+              },
+              {
+                properties: {},
+                cells: [{ properties: {}, blocks: [paragraph("B")] }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const { text, chpxRuns, papxRuns } = wpsOutput.textContent;
+
+  expect(text.slice(0, 6)).toBe("A\rB\r\b\b");
+  expect(wpsOutput.document.rangeClasses.subdocument.mainText.len).toBe(6);
+  expect(chpxRuns.find((run) => run.pos === 4 && run.len === 2)?.prop).toMatchObject({
+    special: true,
+    vanish: 1,
+  });
+  expect(papxRuns.find((run) => run.pos === 0)?.len).toBe(2);
+  expect(papxRuns.find((run) => run.pos === 2)?.len).toBe(2);
+});
+
 test("convertDocumentIRToWps maps paragraph shading patterns into papx shading fields", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

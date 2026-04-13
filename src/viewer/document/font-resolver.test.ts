@@ -110,6 +110,23 @@ test("resolveFontFamily uses east asia slot for hinted shared non-ascii characte
   ).toBe("华文宋体");
 });
 
+test("resolveFontFamily uses east asia slot for hinted ASCII spaces", () => {
+  expect(
+    resolveFontFamily(
+      " ".charCodeAt(0),
+      undefined,
+      "宋体",
+      undefined,
+      undefined,
+      1,
+      false,
+      false,
+      TEST_THEME as any,
+      undefined,
+    ),
+  ).toBe("华文宋体");
+});
+
 test("resolveFontFamily uses Arial for placeholder EM SPACE runs", () => {
   expect(
     resolveFontFamily(
