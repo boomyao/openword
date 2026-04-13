@@ -147,7 +147,29 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 
 ## Section break / document end
 
-- **(unmapped)** — no entries yet
+- **`DOCViewUpdater.sectionDone()`** — `pretty.js:257-264`
+  > base section-complete gate: a page finishes its section once the main range reaches the section end or the concern-range end
+  > `var n=t.pos+t.len,a=this.document.concernRanges[0].pos+this.document.concernRanges[0].len; if(n>=e.section.end||n>=a)return!0`
+
+- **`PageUpdater.compatWidthNextSection()`** — `pretty.js:10884-10886`
+  > allows continuous-section carry-on only when the next section keeps mark type `w.a` and matches orientation, text flow, and page size
+  > `t.getMarkType()==w.a&&e.getPageOrientation()==t.getPageOrientation()&&e.getTextFlow()==t.getTextFlow()`
+
+- **`PageUpdater.getSectionByPack()`** — `pretty.js:10889-10900`
+  > resolves the effective section for a pack from the previous settled pack end, not just the host page’s current section pointer
+  > `if(i)if(i.packRange)o=i.packRange.end; ... return n.sections.getSection(o)`
+
+- **`PageUpdater.dockPackInHost()`** — `pretty.js:10996-11001`
+  > stamps pack-level section state during docking: refreshes `e.section`, then marks `isSecFirstPack` / `isSecLastPack`
+  > `e.section=this.getSectionByPack(e,t); ... e.isSecFirstPack=!0 ... Math.round(o.right)===Math.round(n.inner_rect.right)&&(e.isSecLastPack=!0)`
+
+- **`DOCViewUpdater.linkPage()`** — `pretty.js:15278-15280`
+  > binds the new page to its absolute Y origin, then copies computed `sectionInfo` (`section`, `isSecFirstPage`, `pageNum`) onto the page
+  > `a&&(o+=a.outer_rect.bottom),n.outer_rect.updateByOrigin(null,o),Object.assign(n,t.sectionInfo)`
+
+- **`DOCViewUpdater.sectionDone()` [note-aware override]** — `pretty.js:15244-15252`
+  > note-aware override of the base section gate: refuses section completion while settled footnotes/endnotes remain on the page
+  > `if(t.footnotes&&t.footnotes.settled&&t.footnotes.settled.length)return!1; if(t.endnotes&&t.endnotes.settled&&t.endnotes.settled.length)return!1`
 
 ---
 
