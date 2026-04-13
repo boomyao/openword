@@ -254,6 +254,37 @@ test("readDocumentPart preserves legacy checkbox form field metadata from fldCha
   });
 });
 
+test("readDocumentPart preserves paragraph-mark run properties from pPr/rPr", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p>
+          <w:pPr>
+            <w:rPr>
+              <w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:cs="宋体"/>
+              <w:sz w:val="52"/>
+            </w:rPr>
+          </w:pPr>
+        </w:p>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const paragraph = part.sections[0]?.blocks[0];
+  expect(paragraph?.kind).toBe("paragraph");
+  expect(paragraph?.kind === "paragraph" ? paragraph.properties.paraMarkRunProperties : undefined).toMatchObject({
+    fontAscii: "宋体",
+    fontHAnsi: "宋体",
+    fontCs: "宋体",
+    fontSizeHalfPoint: 52,
+  });
+});
+
 test("readDocumentPart defaults page borders to measure from text when offsetFrom is omitted", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">

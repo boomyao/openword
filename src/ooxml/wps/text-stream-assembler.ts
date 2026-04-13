@@ -1418,6 +1418,17 @@ function processBlocks(blocks: BlockIR[], ctx: ProcessContext): void {
 function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
   const { builder, fontLookup, ranges } = ctx;
   const papx = irParagraphToPapx(para, ctx.styleIdMap);
+  const paraMarkChpx = para.properties.paraMarkRunProperties
+    ? irRunToChpx(
+        {
+          kind: "run",
+          text: "",
+          properties: para.properties.paraMarkRunProperties,
+        },
+        fontLookup,
+        ctx.styleIdMap,
+      )
+    : undefined;
 
   // Track bookmark starts (cross-paragraph: start is marked here, end may be in a later paragraph)
   for (const bm of para.bookmarks) {
@@ -1619,7 +1630,7 @@ function processParagraph(para: ParagraphIR, ctx: ProcessContext): void {
     }
   }
 
-  builder.appendParaMark(undefined, papx);
+  builder.appendParaMark(paraMarkChpx, papx);
 }
 
 // ---------------------------------------------------------------------------

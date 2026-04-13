@@ -234,6 +234,52 @@ test("convertDocumentIRToWps preserves field instruction text for PAGE switch fo
   expect(field?.len).toBe(instructionText.length + 4);
 });
 
+test("convertDocumentIRToWps applies paragraph-mark run properties to the emitted para mark", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "paragraph",
+            text: "",
+            runs: [],
+            properties: {
+              paraMarkRunProperties: {
+                fontAscii: "宋体",
+                fontHAnsi: "宋体",
+                fontCs: "宋体",
+                fontSizeHalfPoint: 52,
+              },
+            },
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const paraMark = wpsOutput.textContent.chpxRuns.find((run) => run.pos === 0)?.prop;
+  const fonts = wpsOutput.document.fontTable.fonts;
+  const getName = (index: number | undefined) => index === undefined ? undefined : fonts[index]?.name;
+
+  expect(paraMark?.special).toBe(true);
+  expect(paraMark?.fontSizeNormal).toBe(520);
+  expect(getName(paraMark?.fontNameAscii)).toBe("宋体");
+  expect(getName(paraMark?.fontNameComplex)).toBe("宋体");
+  expect(getName(paraMark?.fontNameFtcbi)).toBe("宋体");
+});
+
 test("convertDocumentIRToWps wraps block SDT contents with hidden stream markers", () => {
   const instructionText = "PAGE   \\* MERGEFORMAT";
   const doc = createDocumentIR({

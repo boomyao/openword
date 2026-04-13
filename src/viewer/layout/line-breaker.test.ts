@@ -438,6 +438,53 @@ test("breakLine keeps doc-start empty paragraphs on their own paragraph-mark for
   expect(result.line.rect.height).toBe(15);
 });
 
+test("breakLine uses paragraph-mark metrics as baseHeight for inline-object-only lines", () => {
+  const text = "\x01\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange(begin: number) {
+      if (begin === 0) {
+        return [{
+          shapeData: {
+            transform2D: {
+              extentCx: 1753235,
+              extentCy: 1748155,
+            },
+            imageDataUrl: "data:image/png;base64,AA==",
+          },
+        }];
+      }
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 1) return { special: true, fontSizeNormal: 450 };
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx(pos: number) {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "Arial",
+          sizePx: pos === 1 ? 30 : 10,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createSizeDrivenMeasurer());
+  const result = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.baseHeight).toBe(45);
+});
+
 test("breakLine does not borrow main-text formatting across a subdocument boundary marker", () => {
   const text = "甲\b\r";
   const doc = {

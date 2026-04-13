@@ -558,6 +558,11 @@ export class LineBreaker {
         // \r = paragraph end, \x07 = cell-end mark, \f = section break replacing the
         // previous paragraph mark in the WPS text stream. All three terminate a paragraph.
         // WPS: paragraph mark's chpx determines empty line height
+        if (hasInlineImage && textMaxAscent === 0 && textMaxDescent === 0) {
+          const pmMetrics = this.resolveEmptyLineMetrics(pos);
+          textMaxAscent = pmMetrics.ascent;
+          textMaxDescent = pmMetrics.descent;
+        }
         if (maxAscent === 0 && maxDescent === 0) {
           const pmMetrics = this.resolveEmptyLineMetrics(pos);
           maxAscent = pmMetrics.ascent;

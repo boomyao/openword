@@ -591,7 +591,11 @@ export function readSectionProperties(node: XmlNode, colorScheme?: Record<string
   };
 }
 
-function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>): ParagraphPropertiesIR {
+function readParagraphProperties(
+  node: XmlNode | undefined,
+  colorScheme?: Record<string, string>,
+  themeFonts?: PartReaderContext["themeFonts"],
+): ParagraphPropertiesIR {
   if (!node) {
     return {};
   }
@@ -600,6 +604,7 @@ function readParagraphProperties(node: XmlNode | undefined, colorScheme?: Record
 
   // Style
   result.styleId = readStringAttribute(findChild(node, "pStyle"), "val");
+  result.paraMarkRunProperties = readRunProperties(findChild(node, "rPr"), colorScheme, themeFonts);
 
   // Alignment
   result.alignment = readStringAttribute(findChild(node, "jc"), "val");
@@ -1939,7 +1944,7 @@ export function readParagraph(node: XmlNode, context: PartReaderContext): Paragr
     kind: "paragraph",
     text: runs.map((run) => run.text).join(""),
     runs,
-    properties: readParagraphProperties(findChild(node, "pPr"), context.colorScheme),
+    properties: readParagraphProperties(findChild(node, "pPr"), context.colorScheme, context.themeFonts),
     bookmarks,
     bookmarkEndIds,
     commentIds: [...commentIds],

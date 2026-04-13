@@ -109,6 +109,8 @@ export interface DropCapIR {
 
 export interface ParagraphPropertiesIR {
   styleId?: string;
+  /** Run properties applied to the paragraph mark via pPr/rPr. */
+  paraMarkRunProperties?: RunPropertiesIR;
   numbering?: ParagraphNumberingIR;
   dropCap?: DropCapIR;
   alignment?: string;

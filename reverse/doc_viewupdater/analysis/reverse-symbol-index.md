@@ -219,6 +219,14 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > creates an embedded drawing card, initializes `textbox_page`, and immediately runs textbox layout through the textbox updater
   > `p.initTextbox(),p.has_textbox&&(p.updater=o.getTextboxUpdater(),p.updater.pendingToHost(p.textbox_page,p),p.updater.updateTextBox(n,p))`
 
+- **`Ye.processEmbedDrawing()`** — `pretty.js:2683-2737`
+  > converts an inline/embed drawing into a fixed-width glyph, sets ascent/descent from the embed alignment, then hands it to the embed policy
+  > `s=t.embedPolicy.create(e,t,n.pos); ... i.setMetrics({ ascent:A,descent:E,...height:L }),this.processNormalChar(...),t.embedPolicy.add(s,t,n.pos)`
+
+- **`commitEmbed()`** — `pretty.js:16817-16819`
+  > attaches the embed shape to the page-local embed map used by later page export / rendering passes
+  > `this.insertByPos(e,this.embedShapes),this.viewPage.embed_shape_map||(this.viewPage.embed_shape_map={}),this.viewPage.embed_shape_map[e.id]=e`
+
 - **`ha.makesureTextbox()`** — `pretty.js:8395-8400`
   > ensures a floating shape with text owns a `textbox_page`; reused shapes go through `moveHost(...)`, fresh shapes get `calcTextBoxPackRect(...)`
   > `if(t.has_textbox)... n.moveHost(o,t),n.updateTextBox(o,t) ... t.textbox_page.rect=r,t.updater=n,n.pendingToHost(...),n.updateTextBox(o,t)`
