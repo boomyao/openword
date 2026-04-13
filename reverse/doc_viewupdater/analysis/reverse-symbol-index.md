@@ -92,6 +92,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > stores `packRange` using the previous pack's cached end plus the current pack's `settledPos(...)`, so later host entry can reuse text progress
   > `s=a.settledPos(e,e.bodyRange,r)... l&&l.packRange&&(p=l.packRange.end)... e.packRange=new Mn(p,s,e)`
 
+- **`DOCLanePolicy.acceptUpdatingLine()`** — `pretty.js:5959-5965`
+  > general pack-fit gate adds host `maxBottomBorder` and `maxBottomMargin`, and keeps non-last `TableLine.maxBottomBorder` in the height budget
+  > `c=o+i+r+l+p+(u.maxBottomBorder||0)+(u.maxBottomMargin||0); if(a.layoutType!==S.c.TableLine||a.isTableLast||(c+=a.maxBottomBorder),...)`
+
 ---
 
 ## TableLine (row-band host + cell pages)
@@ -123,6 +127,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > reads `outerRowData.cellDatas[t.updatingCellIndex]` and hands cell `begin/end` to the inner updater
   > this is where cell pack body range enters the line engine
   > see [`table-line-anchors.md`](./table-line-anchors.md)
+
+- **`ko.getUsableHeightOfPack()`** — `pretty.js:12770-12782`
+  > table-cell host-agent split gate: exact rows, header/repeat-header rows, diagonal/transposed cells, and `cantSplit` rows all bypass normal height limits
+  > `if(e.host.rowHeight&&e.host.rowHeight.exactly)return Number.MAX_SAFE_INTEGER; ... if(e.host.cantSplit&&(1!=e.host.layer||...))return Number.MAX_SAFE_INTEGER`
 
 - **`DOCHostAgent.onEnterPack()`** — `pretty.js:3923-3940`
   > seeds `bodyRange` from `calcBodyRange(...)`, then advances `settledPos` from the previous pack's `packRange.end` or `settledPos(...)`
