@@ -26,6 +26,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > finalizes a `LayoutLine`: runs `dealLineRule(...)`, `_lineEndHideCharFallBack(...)`, then `e.range.reset(t.update_begin, o)`
   > this is where the final `range` is stamped — placeholder/empty anchors come out of generic logic, not table-specific code
 
+- **`Ye.initLine()`** — `pretty.js:2375-2393`
+  > seeds line-status spacing/grid inputs before glyph layout: raw `lineSpacing`, `gridHeight`, `gridMode`, and `snapToGrid`
+  > `t.lineSpacing=Se.a.getLineSpacing(l); ... t.gridMode=... p.getSnapMode(), t.snapToGrid=l.getPropVal("snap_to_grid")`
+
 - **`dealLineRule(...)`** — called from `Ye.endLine()` (`pretty.js:~2842`)
   > applies line-rule semantics (auto/exact/atLeast) before range reset
   > specific line TBD — locate when next touched
@@ -41,6 +45,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
 - **`Ne.calcHeightMax()`** — `pretty.js:1990-2027`
   > computes line metrics from glyph categories, keeping separate weak-char, nature-glyph, and normal-text ascent/descent buckets
   > `if(!C.isCharBox()&&this.isWeekChar(w)) { ... l=Math.max(l,L.ascent),p=Math.max(p,L.descent) }`
+
+- **`Ne.calcHeight()`** — `pretty.js:1964-1971`
+  > final line-height gate: feeds `maxCharHeight` + `baseHeight` into `Re.a.adjust(...)`, then applies `calcBaseLinePos(...)`
+  > `var o=Re.a.adjust(t,a.maxCharHeight,a.baseHeight),i=this.calcBaseLinePos(e,t,a,o),r=o.height;`
 
 - **`Ne.calcBaseLinePos()`** — `pretty.js:2031-2047`
   > resolves baseline placement from the chosen line-height band, defaulting to the WPS `0.8 * height` fallback
