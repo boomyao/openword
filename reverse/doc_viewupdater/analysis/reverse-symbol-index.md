@@ -264,19 +264,15 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`DOCViewUpdater.getSectionInfoAt()`** — `pretty.js:252-253`
   > seeds per-page section state before layout: section pointer, `isSecFirstPage`, and WPS `pageNum`
   > `0===e?(a.section=t.getSection(0),a.isSecFirstPage=!0,a.section.getAppendPrevSection()?a.pageNum=1:(a.pageNum=a.section.getPageNumStart(),this.validPageNum(a)))`
-
 - **`DOCViewUpdater.validPageNum()`** — `pretty.js:986-988`
   > parity fixup for section page numbers on odd/even section breaks before header/footer variant selection
   > `(t==w.b&&e.pageNum%2!=0||t==w.e&&e.pageNum%2==0)&&e.pageNum++`
-
 - **`DOCViewUpdater.calcSectionInfo()`** — `pretty.js:15262-15263`
   > carries `pageNum` across section transitions, respecting `appendPrevSection`, first-page state, and `validPageNum(...)`
   > `e.section.getAppendPrevSection()?e.pageNum=a.pageNum+1:(e.pageNum=e.section.getPageNumStart(),e.isSecFirstPage?this.validPageNum(e):e.pageNum+=1)`
-
 - **`co.calcBodyRange()`** — `pretty.js:12374-12379`
   > resolves the active header/footer subdoc range from first-page and odd/even state before laying out the pack
   > `o=so.g(!this.isFooter,n.isSecFirstPage&&a.isFirstDiff(),n.pageNum%2==0&&a.isOddEvenDiff())`
-
 - **`co.getUsableHeightOfPack()`** — `pretty.js:12383-12385`
   > caps header/footer pack growth to half of the page height before `calcPackRect()` anchors the band
   > `return.5*e.viewPage.outer_rect.height`
@@ -284,6 +280,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`co.calcPackRect()`** — `pretty.js:12388-12396`
   > sizes and anchors the header/footer pack from the last line bottom, then pins it to `header2Top` or `pageHeight - footer2Bottom`
   > `a=e.lines[e.lines.length-1].getLineBottom() ... this.isFooter ? e.rect.top=e.rect.bottom-a : e.rect.bottom=r+a`
+
+- **`calcVertPos_RelPage()`** — `pretty.js:8933-8948`
+  > page-relative floating-anchor Y resolver uses half of `header2Top` / `footer2Bottom` for header/footer-relative positioning on normal pages
+  > `case ka.d: ... r=n.section.getPageHeader2Top(); i=n.viewPage.isDecorativePage?Pa:ma(r)/2`
 
 - **`go.pushDecorativePage()`** — `pretty.js:12473-12515`
   > seeds decorative header/footer hosts at the section’s header/footer bands before content-page binding
