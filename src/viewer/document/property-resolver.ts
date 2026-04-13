@@ -438,6 +438,9 @@ export class PropertyResolver {
   resolvePapx(pos: number): ResolvedPapx {
     const direct = this.doc.getPapxAt(pos);
     const stylePapx = this.resolveStylePapx(direct);
+    const normalStylePapx = direct.baseStyle?.id === undefined
+      ? this.doc.getNormalStyle?.()?.props?.papx
+      : undefined;
     const ownStylePapx = direct.baseStyle?.id !== undefined
       ? this.doc.getStyleById(direct.baseStyle.id)?.props?.papx
       : undefined;
@@ -542,7 +545,11 @@ export class PropertyResolver {
       keepNext: this.resolveVal(direct.keepNext, stylePapx.keepNext, PAPX_DEFAULTS.keepNext),
       keepLines: this.resolveVal(direct.keepLines, stylePapx.keepLines, PAPX_DEFAULTS.keepLines),
       pageBreakBefore: this.resolveVal(direct.pageBreakBefore, stylePageBreakBefore, PAPX_DEFAULTS.pageBreakBefore),
-      widowControl: this.resolveVal(direct.windowControl, stylePapx.windowControl, PAPX_DEFAULTS.widowControl),
+      widowControl: this.resolveVal(
+        direct.windowControl,
+        stylePapx.windowControl ?? normalStylePapx?.windowControl,
+        PAPX_DEFAULTS.widowControl,
+      ),
       contextualSpacing: this.resolveVal(direct.contextualSpacing, stylePapx.contextualSpacing, PAPX_DEFAULTS.contextualSpacing),
       baseStyleId: direct.baseStyle?.id ?? stylePapx.baseStyle?.id,
       borderTop: this.resolveBorder(direct.borderTop, stylePapx.borderTop),

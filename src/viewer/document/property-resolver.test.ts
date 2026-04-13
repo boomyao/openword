@@ -146,6 +146,51 @@ test("resolvePapx suppresses inherited after-spacing for keepLines styles withou
   expect(resolver.resolvePapx(0).paraMarginAfter).toBe(0);
 });
 
+test("resolvePapx inherits widowControl from the default Normal style when a paragraph has no explicit base style", () => {
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [
+      {
+        id: 0,
+        family: 1,
+        name: "Normal",
+        props: {
+          papx: {
+            windowControl: false,
+          },
+          chpx: {},
+        },
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return this.styles[0];
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).widowControl).toBe(false);
+});
+
 test("resolvePapx normalizes negative direct auto line spacing without inheriting the style rule", () => {
   const resolver = new PropertyResolver({
     text: "A",
