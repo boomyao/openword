@@ -264,6 +264,10 @@ interface LineVerticalBands {
   textBottom: number;
 }
 
+interface SubdocFlowOptions {
+  renderableHeaderFlow?: boolean;
+}
+
 interface PageFieldValues {
   PAGE?: number;
   NUMPAGES?: number;
@@ -1697,15 +1701,21 @@ export class DocumentLayouter {
         : 0;
     let selectedHeaderHeight = 0;
     if (!useNegativeMarginDecorativeReserve && headerRef && headerRef.len > 0) {
+      const useRenderableHeaderFlow = this.shouldUseRenderableHeaderFlow(headerRef);
+      const headerGeo = useRenderableHeaderFlow ? this.getRenderableHeaderFlowGeo(geo) : geo;
+      const headerFlowOptions = useRenderableHeaderFlow
+        ? { renderableHeaderFlow: true }
+        : undefined;
       const headerFlow = this.layoutSubdocFlow(
         headerRef.pos,
         headerRef.pos + headerRef.len,
-        geo.contentWidth,
+        headerGeo.contentWidth,
         0,
-        geo.marginLeft,
+        headerGeo.marginLeft,
         { PAGE: actualPageNum, NUMPAGES: 1, SECTIONPAGES: 1 },
         pageIndex,
-        geo,
+        headerGeo,
+        headerFlowOptions,
       );
       selectedHeaderHeight = headerFlow.flowHeight;
       nextBands.headerReserve = this.shouldReserveDecorativeSubdocBand(headerRef, headerFlow.lines, false);
@@ -1927,26 +1937,33 @@ export class DocumentLayouter {
 
       // Header: use header2Top as Y offset (twips → px)
       if (headerRef && headerRef.len > 0) {
+        const useRenderableHeaderFlow = this.shouldUseRenderableHeaderFlow(headerRef);
+        const headerGeo = useRenderableHeaderFlow ? this.getRenderableHeaderFlowGeo(geo) : geo;
+        const headerFlowOptions = useRenderableHeaderFlow
+          ? { renderableHeaderFlow: true }
+          : undefined;
         const headerTopPx = twipsToPixels(pageDef.header2Top ?? 720);
         const headerFlow = this.layoutSubdocFlow(
           headerRef.pos,
           headerRef.pos + headerRef.len,
-          geo.contentWidth,
+          headerGeo.contentWidth,
           headerTopPx,
-          geo.marginLeft,
+          headerGeo.marginLeft,
           pageFieldValues,
           page.pageIndex,
-          geo,
+          headerGeo,
+          headerFlowOptions,
         );
         const headerLines = this.layoutDecorativeSubdocLines(
           headerRef.pos,
           headerRef.pos + headerRef.len,
-          geo.contentWidth,
+          headerGeo.contentWidth,
           headerTopPx,
-          geo.marginLeft,
+          headerGeo.marginLeft,
           pageFieldValues,
-          geo,
+          headerGeo,
           page.pageIndex,
+          headerFlowOptions,
         );
         if (headerLines.length > 0) {
           this.alignDecorativeOnlySubdocLines(headerLines, decorativeBands.headerRect?.top ?? headerTopPx);
@@ -2078,6 +2095,7 @@ export class DocumentLayouter {
     pageFieldValues?: PageFieldValues,
     pageIndex: number = 0,
     geo?: GeoPx,
+    options?: SubdocFlowOptions,
   ): SubdocFlowLayout {
     const lines: import("../types").LayoutLine[] = [];
     let pos = startPos;
@@ -2086,6 +2104,7 @@ export class DocumentLayouter {
     let maxDecorativeBottom = 0;
     let isFirstLineInPara = true;
     let prevPapxSub: ResolvedPapx | null = null;
+    const renderableHeaderFlow = options?.renderableHeaderFlow === true;
 
     while (pos < endPos) {
       const char = this.doc.text[pos];
@@ -2101,8 +2120,20 @@ export class DocumentLayouter {
       );
 
       const line = result.line;
+      let nextPapxSub: ResolvedPapx | null = null;
+      if (result.isParaEnd && result.nextPos < endPos) {
+        nextPapxSub = this.resolver.resolvePapx(result.nextPos);
+      }
+      if (renderableHeaderFlow && line.glyphs.length === 0) {
+        this.retargetRenderableHeaderFlowEmptyLine(line);
+      }
+      const sharesPrevBorderGroup = this.sharesParagraphBorderGroup(prevPapxSub, papx);
+      const sharesNextBorderGroup = this.sharesParagraphBorderGroup(papx, nextPapxSub);
+      const lineTopOffset = renderableHeaderFlow && line.glyphs.length === 0 && lines.length > 0
+        ? this.getParagraphTopBorderOutsetPx(line, papx, sharesPrevBorderGroup)
+        : 0;
       const naturalHeight = line.ascent + line.descent;
-      const lineTopAbs = startY + currentY;
+      const lineTopAbs = startY + currentY + lineTopOffset;
       let targetHeight = resolveLineHeight(papx.lineSpacing, naturalHeight,
         undefined, line.baseHeight);
       let baseline = calcBaselinePos(
@@ -2111,7 +2142,13 @@ export class DocumentLayouter {
         line.ascent,
         line.descent,
       );
-      if (geo) {
+      const renderableBands = renderableHeaderFlow
+        ? this.computeRenderableHeaderFlowBands(lineTopAbs, line, papx)
+        : null;
+      if (renderableBands) {
+        targetHeight = renderableBands.targetHeight;
+        baseline = renderableBands.baseline;
+      } else if (geo) {
         const bands = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
         targetHeight = bands.targetHeight;
         baseline = bands.baseline;
@@ -2129,15 +2166,9 @@ export class DocumentLayouter {
       line.baseline = baseline;
 
       applyAlignment(line);
-      let nextPapxSub: ResolvedPapx | null = null;
-      if (result.isParaEnd && result.nextPos < endPos) {
-        nextPapxSub = this.resolver.resolvePapx(result.nextPos);
-      }
-      const sharesPrevBorderGroup = this.sharesParagraphBorderGroup(prevPapxSub, papx);
-      const sharesNextBorderGroup = this.sharesParagraphBorderGroup(papx, nextPapxSub);
       this.applyBorders(line, papx, prevPapxSub, nextPapxSub);
-      const lineTop = currentY;
-      const lineBottom = currentY + targetHeight;
+      const lineTop = currentY + lineTopOffset;
+      const lineBottom = lineTop + targetHeight;
       minDecorativeTop = Math.min(
         minDecorativeTop,
         lineTop - this.getParagraphTopBorderOutsetPx(line, papx, sharesPrevBorderGroup),
@@ -2147,7 +2178,7 @@ export class DocumentLayouter {
         lineBottom + this.getParagraphBottomBorderOutsetPx(line, papx, sharesNextBorderGroup),
       );
       lines.push(line);
-      currentY += targetHeight;
+      currentY += lineTopOffset + targetHeight;
 
       if (result.isParaEnd) {
         currentY += twipsToPixels(papx.paraMarginAfter);
@@ -2180,6 +2211,7 @@ export class DocumentLayouter {
     pageFieldValues?: PageFieldValues,
     pageIndex: number = 0,
     geo?: GeoPx,
+    options?: SubdocFlowOptions,
   ): import("../types").LayoutLine[] {
     return this.layoutSubdocFlow(
       startPos,
@@ -2190,6 +2222,7 @@ export class DocumentLayouter {
       pageFieldValues,
       pageIndex,
       geo,
+      options,
     ).lines;
   }
 
@@ -2205,6 +2238,7 @@ export class DocumentLayouter {
     pageFieldValues: PageFieldValues,
     geo: GeoPx,
     pageIndex: number,
+    options?: SubdocFlowOptions,
   ): import("../types").LayoutLine[] {
     const lines = this.layoutSubdocLines(
       startPos,
@@ -2215,6 +2249,7 @@ export class DocumentLayouter {
       pageFieldValues,
       pageIndex,
       geo,
+      options,
     );
     const textboxLines: import("../types").LayoutLine[] = [];
 
@@ -2540,6 +2575,87 @@ export class DocumentLayouter {
       0,
       geo,
     ).flowHeight;
+  }
+
+  private shouldUseRenderableHeaderFlow(range: { pos: number; len: number } | undefined): boolean {
+    return !!range
+      && range.len > 0
+      && typeof this.doc.text === "string"
+      && this.rangeHasRenderableContent(range.pos, range.pos + range.len, true);
+  }
+
+  private getRenderableHeaderFlowGeo(geo: GeoPx): GeoPx {
+    if (geo.gridHeightTw === 0 && geo.gridSnapMode === 0) {
+      return geo;
+    }
+    return {
+      ...geo,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+    };
+  }
+
+  private resolveMeasuredFontMetrics(font: import("../types").ResolvedFont): {
+    ascent: number;
+    descent: number;
+    measureAscent: number;
+    measureDescent: number;
+  } {
+    const detailed = this.measurer.getDetailedFontMetrics?.(font);
+    if (detailed) {
+      return {
+        ascent: detailed.measureAscent,
+        descent: detailed.measureDescent,
+        measureAscent: detailed.measureAscent,
+        measureDescent: detailed.measureDescent,
+      };
+    }
+    const metrics = this.measurer.getFontMetrics(font);
+    return {
+      ascent: metrics.ascent,
+      descent: metrics.descent,
+      measureAscent: metrics.ascent,
+      measureDescent: metrics.descent,
+    };
+  }
+
+  private retargetRenderableHeaderFlowEmptyLine(line: LayoutLine): void {
+    const paraMarkPos = Math.max(line.range.begin, line.range.end - 1);
+    const metrics = this.resolveMeasuredFontMetrics(this.resolver.resolveChpx(paraMarkPos).font);
+    line.ascent = metrics.ascent;
+    line.descent = metrics.descent;
+    line.measureAscent = metrics.measureAscent;
+    line.measureDescent = metrics.measureDescent;
+  }
+
+  private computeRenderableHeaderFlowBands(
+    lineTop: number,
+    line: LayoutLine,
+    papx: ResolvedPapx,
+  ): LineVerticalBands | null {
+    const spacing = papx.lineSpacing;
+    if (spacing?.rule && spacing.rule !== "auto") {
+      return null;
+    }
+    if ((spacing?.value ?? 240) !== 240) {
+      return null;
+    }
+
+    const measuredHeight =
+      (line.measureAscent ?? line.ascent) +
+      (line.measureDescent ?? line.descent);
+    const targetHeight = measuredHeight * 1.15;
+    const baseline = targetHeight * 0.8;
+    const textTop = Math.max(lineTop, lineTop + baseline - (line.measureAscent ?? line.ascent));
+    const textBottom = Math.max(textTop, textTop + measuredHeight);
+
+    return {
+      naturalHeight: measuredHeight,
+      targetHeight,
+      baseline,
+      textTop,
+      textBottom,
+    };
   }
 
   private getNoteLayoutGeo(geo: GeoPx): GeoPx {
