@@ -247,6 +247,7 @@ Next hypothesis:
 - Investigate the page `0` centered title/logo block first: paragraph alignment,
   inline drawing width/placement, and the range split around the image paragraph
   are better candidates for the early drift than missing `docGrid` parsing.
+
 ## Next Translation Rule
 
 For the next layout tranche, prefer changes that satisfy at least one of:
