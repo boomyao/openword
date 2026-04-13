@@ -1,0 +1,60 @@
+# bid-002 empty-line gap
+
+Round 59 fallback note. Current `src/` does **not** skip the three blank `main|root` paragraphs on page 0; it already emits them. The mismatch is that OpenWord's downstream ranges land **4 chars earlier** than WPS after the 4-row cover table, so the blank lines export as `132/133/134` instead of WPS `136/137/138`.
+
+## Reverse grounding
+
+- `Ne.isWeekChar()` marks paragraph breaks as weak chars, so WPS line metrics do account for para marks: `pretty.js:2054-2056`.
+- `Ye.endLine()` still stamps the final line range from `update_begin .. n.pos` after line-end cleanup: `pretty.js:2842-2847`.
+- `He.onLineEnd()` can roll back a hanging-punctuation break before that range reset, but it does not create a separate empty-line object: `pretty.js:1690-1698`.
+
+## WPS evidence
+
+From `reverse/doc_viewupdater/baselines/geometry/corpus-bid-002-tax-bureau-canteen-procurement/sample.geometry.wps.json` page 0:
+
+- `line:0:main:11:1:TextLine:root`
+- `line:0:main:136:1:TextLine:root`
+- `line:0:main:137:1:TextLine:root`
+- `line:0:main:138:1:TextLine:root`
+- next visible line: `line:0:main:139:16:TextLine:root`
+
+The three consecutive `136/137/138` entries are real blank paragraphs immediately after the cover table.
+
+## OpenWord evidence
+
+`LineBreaker.breakLine()` already emits blank paragraph lines:
+
+- [line-breaker.ts](/Users/boomyao/minipo/openword/src/viewer/layout/line-breaker.ts:557) terminates on `\r` / `\x07` / `\f` and resolves para-mark metrics before leaving the loop.
+- [line-breaker.ts](/Users/boomyao/minipo/openword/src/viewer/layout/line-breaker.ts:1321) applies the empty-line fallback when `maxAscent/maxDescent` stayed zero.
+- [document-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/document-layouter.ts:2701) recognizes a blank paragraph line exactly as `glyphs.length === 0` plus `range.len === 1` and marker `\r` / `\x07`.
+
+Current exported OW geometry for the same page already contains:
+
+- `line:0:main:132:1:TextLine:root:empty`
+- `line:0:main:133:1:TextLine:root:empty`
+- `line:0:main:134:1:TextLine:root:empty`
+- next visible line: `line:0:main:135:16:TextLine:root:2302ce34`
+
+So the empty lines exist; they are not missing from layout.
+
+## Why the ranges drift
+
+The cover table in `bid-002` has 4 rows and 2 cells per row, with `positioning: undefined` in the imported IR. OpenWord's text stream after the table is:
+
+- `132:<CR>`
+- `133:<CR>`
+- `134:<CR>`
+- `135:国...`
+
+That is already the correct blank-paragraph shape, but it starts 4 positions earlier than WPS.
+
+The strongest upstream clue is [text-stream-assembler.ts](/Users/boomyao/minipo/openword/src/ooxml/wps/text-stream-assembler.ts:1816), which only appends hidden trailing `\b` slots for `tblProps.positioning` tables at [text-stream-assembler.ts](/Users/boomyao/minipo/openword/src/ooxml/wps/text-stream-assembler.ts:1959). A 4-row table plus a 4-char downstream drift is too aligned to ignore.
+
+## Conclusion
+
+Do **not** patch `line-breaker.ts` for this round. That would duplicate already-emitted blank lines and likely regress other main-flow samples.
+
+The actual gap to investigate next is:
+
+1. Why WPS advances post-table text positions by 4 slots for this non-`tblpPr` cover table.
+2. Whether `bid-002` needs the same kind of hidden row separators/trailing slots that OpenWord currently reserves only for the `bid-001` inline form-table signature or `positioning` tables.

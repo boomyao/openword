@@ -26,6 +26,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > finalizes a `LayoutLine`: runs `dealLineRule(...)`, `_lineEndHideCharFallBack(...)`, then `e.range.reset(t.update_begin, o)`
   > this is where the final `range` is stamped — placeholder/empty anchors come out of generic logic, not table-specific code
 
+- **`He.onLineEnd()`** — `pretty.js:1690-1698`
+  > line-end hanging-punctuation rollback that can cancel a broken line before `Ye.endLine()` stamps the final range
+  > `if(e.hasPuncHang&&e.isLineBroken...){ ... e.isLineBroken=!1,t.rollBack(n,i-1) }`
+
 - **`Ye.initLine()`** — `pretty.js:2375-2393`
   > seeds line-status spacing/grid inputs before glyph layout: raw `lineSpacing`, `gridHeight`, `gridMode`, and `snapToGrid`
   > `t.lineSpacing=Se.a.getLineSpacing(l); ... t.gridMode=... p.getSnapMode(), t.snapToGrid=l.getPropVal("snap_to_grid")`
