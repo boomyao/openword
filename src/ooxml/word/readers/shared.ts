@@ -26,6 +26,7 @@ import type {
   TableCellPropertiesIR,
   TextboxBodyPropertiesIR,
   TableIR,
+  TablePositioningIR,
   TablePropertiesIR,
   TableRowIR,
   TableRowPropertiesIR,
@@ -2071,6 +2072,27 @@ function buildTblLookFromAttrs(node: XmlNode | undefined): string | undefined {
   return val.toString(16).padStart(4, "0");
 }
 
+function readTablePositioning(node: XmlNode | undefined): TablePositioningIR | undefined {
+  if (!node) {
+    return undefined;
+  }
+
+  const result: TablePositioningIR = {
+    tblpXTwip: readTwipsMeasureAttribute(node, "tblpX"),
+    tblpYTwip: readTwipsMeasureAttribute(node, "tblpY"),
+    tblpXSpec: readStringAttribute(node, "tblpXSpec"),
+    tblpYSpec: readStringAttribute(node, "tblpYSpec"),
+    horzAnchor: readStringAttribute(node, "horzAnchor"),
+    vertAnchor: readStringAttribute(node, "vertAnchor"),
+    leftFromTextTwip: readTwipsMeasureAttribute(node, "leftFromText"),
+    rightFromTextTwip: readTwipsMeasureAttribute(node, "rightFromText"),
+    topFromTextTwip: readTwipsMeasureAttribute(node, "topFromText"),
+    bottomFromTextTwip: readTwipsMeasureAttribute(node, "bottomFromText"),
+  };
+
+  return Object.values(result).some((value) => value !== undefined) ? result : undefined;
+}
+
 function readTableProperties(node: XmlNode | undefined, colorScheme?: Record<string, string>): TablePropertiesIR | undefined {
   if (!node) {
     return undefined;
@@ -2087,6 +2109,7 @@ function readTableProperties(node: XmlNode | undefined, colorScheme?: Record<str
     jc: readStringAttribute(findChild(node, "jc"), "val"),
     indentTwip: readTwipsMeasureAttribute(findChild(node, "tblInd"), "w"),
     cellSpacingTwip: readTwipsMeasureAttribute(findChild(node, "tblCellSpacing"), "w"),
+    positioning: readTablePositioning(findChild(node, "tblpPr")),
   };
 
   // Table borders (tblBorders) with theme color resolution

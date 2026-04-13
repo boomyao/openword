@@ -317,6 +317,53 @@ test("readDocumentPart preserves table cell diagonal borders", async () => {
   });
 });
 
+test("readDocumentPart preserves positioned table metadata from w:tblpPr", async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:tbl>
+          <w:tblPr>
+            <w:tblpPr
+              w:tblpX="-120"
+              w:tblpY="822"
+              w:tblpXSpec="center"
+              w:tblpYSpec="top"
+              w:horzAnchor="margin"
+              w:vertAnchor="page"
+              w:leftFromText="180"
+              w:rightFromText="240"
+              w:topFromText="60"
+              w:bottomFromText="120"/>
+          </w:tblPr>
+          <w:tr>
+            <w:tc><w:p/></w:tc>
+          </w:tr>
+        </w:tbl>
+      </w:body>
+    </w:document>`;
+
+  const xmlParser = await createXmldomXmlParser();
+  const part = readDocumentPart(xml, {
+    sourcePart: "/word/document.xml",
+    xmlParser,
+  });
+
+  const table = part.sections[0]?.blocks[0];
+  expect(table?.kind).toBe("table");
+  expect(table?.kind === "table" ? table.properties?.positioning : undefined).toEqual({
+    tblpXTwip: -120,
+    tblpYTwip: 822,
+    tblpXSpec: "center",
+    tblpYSpec: "top",
+    horzAnchor: "margin",
+    vertAnchor: "page",
+    leftFromTextTwip: 180,
+    rightFromTextTwip: 240,
+    topFromTextTwip: 60,
+    bottomFromTextTwip: 120,
+  });
+});
+
 test("readDocumentPart preserves drawing crop rectangles and textbox auto-fit", async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document

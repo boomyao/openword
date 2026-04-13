@@ -1059,6 +1059,83 @@ test("convertDocumentIRToWps layers table style conditionals onto both cell bord
   });
 });
 
+test("convertDocumentIRToWps carries positioned table metadata into papx tableRow props", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              positioning: {
+                tblpXTwip: -120,
+                tblpYTwip: 822,
+                tblpXSpec: "center",
+                tblpYSpec: "top",
+                horzAnchor: "margin",
+                vertAnchor: "page",
+                leftFromTextTwip: 180,
+                rightFromTextTwip: 240,
+                topFromTextTwip: 60,
+                bottomFromTextTwip: 120,
+              },
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {},
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "A",
+                        runs: [{ kind: "run", text: "A" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const tablePara = wpsOutput.textContent.papxRuns.find((run) => run.pos === 0)?.prop;
+
+  expect(tablePara?.tableRow).toMatchObject({
+    tblPr: {
+      positioning: {
+        tblpX: -120,
+        tblpY: 822,
+        tblpXSpec: "center",
+        tblpYSpec: "top",
+        horzAnchor: "margin",
+        vertAnchor: "page",
+        leftFromText: 180,
+        rightFromText: 240,
+        topFromText: 60,
+        bottomFromText: 120,
+      },
+    },
+  });
+});
+
 test("convertDocumentIRToWps maps paragraph shading patterns into papx shading fields", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",

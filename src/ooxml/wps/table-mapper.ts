@@ -1,4 +1,5 @@
 import type {
+  TablePositioningIR,
   TablePropertiesIR,
   TableRowPropertiesIR,
   TableCellPropertiesIR,
@@ -14,6 +15,19 @@ export interface WpsTableWidth {
   width: number;
 }
 
+export interface WpsTablePositioning {
+  tblpX?: number;
+  tblpY?: number;
+  tblpXSpec?: string;
+  tblpYSpec?: string;
+  horzAnchor?: string;
+  vertAnchor?: string;
+  leftFromText?: number;
+  rightFromText?: number;
+  topFromText?: number;
+  bottomFromText?: number;
+}
+
 export interface WpsTableProperties {
   /** Stable table identity for nested-table detection after cloning. */
   tableId?: number;
@@ -24,6 +38,8 @@ export interface WpsTableProperties {
   jc?: number;               // 0=left, 1=center, 2=right
   indent?: number;           // twips
   cellSpacing?: number;      // twips
+  /** Positioned/floating table metadata from OOXML w:tblpPr. */
+  positioning?: WpsTablePositioning;
   borderTop?: WpsCellBorder;
   borderBottom?: WpsCellBorder;
   borderLeft?: WpsCellBorder;
@@ -180,6 +196,29 @@ function buildTableWidth(
   };
 }
 
+function buildTablePositioning(
+  positioning: TablePositioningIR | undefined,
+): WpsTablePositioning | undefined {
+  if (!positioning) {
+    return undefined;
+  }
+
+  const result: WpsTablePositioning = {
+    tblpX: positioning.tblpXTwip,
+    tblpY: positioning.tblpYTwip,
+    tblpXSpec: positioning.tblpXSpec,
+    tblpYSpec: positioning.tblpYSpec,
+    horzAnchor: positioning.horzAnchor,
+    vertAnchor: positioning.vertAnchor,
+    leftFromText: positioning.leftFromTextTwip,
+    rightFromText: positioning.rightFromTextTwip,
+    topFromText: positioning.topFromTextTwip,
+    bottomFromText: positioning.bottomFromTextTwip,
+  };
+
+  return Object.values(result).some((value) => value !== undefined) ? result : undefined;
+}
+
 export function convertTableProperties(
   props: TablePropertiesIR,
 ): WpsTableProperties {
@@ -218,6 +257,11 @@ export function convertTableProperties(
 
   if (props.cellSpacingTwip !== undefined) {
     result.cellSpacing = props.cellSpacingTwip;
+  }
+
+  const positioning = buildTablePositioning(props.positioning);
+  if (positioning) {
+    result.positioning = positioning;
   }
 
   // Table-level borders

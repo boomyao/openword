@@ -442,6 +442,8 @@ export interface TablePropertiesIR {
   jc?: string;
   indentTwip?: number;
   cellSpacingTwip?: number;
+  /** Positioned/floating table metadata from w:tblpPr. */
+  positioning?: TablePositioningIR;
   borderTop?: BorderDefIR;
   borderBottom?: BorderDefIR;
   borderLeft?: BorderDefIR;
@@ -455,6 +457,19 @@ export interface TablePropertiesIR {
   cellMarginBottom?: number;
   cellMarginLeft?: number;
   cellMarginRight?: number;
+}
+
+export interface TablePositioningIR {
+  tblpXTwip?: number;
+  tblpYTwip?: number;
+  tblpXSpec?: string;
+  tblpYSpec?: string;
+  horzAnchor?: string;
+  vertAnchor?: string;
+  leftFromTextTwip?: number;
+  rightFromTextTwip?: number;
+  topFromTextTwip?: number;
+  bottomFromTextTwip?: number;
 }
 
 export interface TableRowPropertiesIR {

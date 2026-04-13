@@ -37,3 +37,33 @@ test("convertTableCellProperties preserves diagonal borders", () => {
     space: 0,
   });
 });
+
+test("convertTableProperties preserves positioned table metadata", () => {
+  const tableProps = convertTableProperties({
+    positioning: {
+      tblpXTwip: -120,
+      tblpYTwip: 822,
+      tblpXSpec: "center",
+      tblpYSpec: "top",
+      horzAnchor: "margin",
+      vertAnchor: "page",
+      leftFromTextTwip: 180,
+      rightFromTextTwip: 240,
+      topFromTextTwip: 60,
+      bottomFromTextTwip: 120,
+    },
+  });
+
+  expect(tableProps.positioning).toEqual({
+    tblpX: -120,
+    tblpY: 822,
+    tblpXSpec: "center",
+    tblpYSpec: "top",
+    horzAnchor: "margin",
+    vertAnchor: "page",
+    leftFromText: 180,
+    rightFromText: 240,
+    topFromText: 60,
+    bottomFromText: 120,
+  });
+});
