@@ -36,6 +36,14 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > starts an inner (nested) line at `dataStatus.pos`
   > used by cell-content sub-updaters to begin a new child line
 
+- **`Ne.calcHeightMax()`** — `pretty.js:1990-2027`
+  > computes line metrics from glyph categories, keeping separate weak-char, nature-glyph, and normal-text ascent/descent buckets
+  > `if(!C.isCharBox()&&this.isWeekChar(w)) { ... l=Math.max(l,L.ascent),p=Math.max(p,L.descent) }`
+
+- **`Ne.isWeekChar()`** — `pretty.js:2054-2056`
+  > classifies weak glyphs for line-height purposes; paragraph breaks are explicitly weak chars
+  > `return(t.isSpace()||t.isFullWidthSpace()||t.isTab()||t.isParaBreak()||t.isLineBreak())&&(n=!0),n`
+
 ---
 
 ## TableLine (row-band host + cell pages)
@@ -93,8 +101,21 @@ Full writeup: [`table-line-model.md`](./table-line-model.md).
 
 ## Header / footer band
 
-- **(unmapped)** — round 42 (Fix consulate-002 header clipping) determined WPS does not clip/dim header/footer; no opacity or clip references in the chunk
-- Next time a header/footer symbol is located, add it here
+- **`co.calcBodyRange()`** — `pretty.js:12374-12379`
+  > resolves the active header/footer subdoc range from first-page and odd/even state before laying out the pack
+  > `o=so.g(!this.isFooter,n.isSecFirstPage&&a.isFirstDiff(),n.pageNum%2==0&&a.isOddEvenDiff())`
+
+- **`co.calcPackRect()`** — `pretty.js:12388-12396`
+  > sizes and anchors the header/footer pack from the last line bottom, then pins it to `header2Top` or `pageHeight - footer2Bottom`
+  > `a=e.lines[e.lines.length-1].getLineBottom() ... this.isFooter ? e.rect.top=e.rect.bottom-a : e.rect.bottom=r+a`
+
+- **`go.pushDecorativePage()`** — `pretty.js:12473-12515`
+  > seeds decorative header/footer hosts at the section’s header/footer bands before content-page binding
+  > `y.rect=... { left:u,top:g,right:c,bottom:g } ... v.rect=... { left:u,top:h,right:c,bottom:h }`
+
+- **`go.getHeader()` / `go.getFooter()`** — `pretty.js:12533-12541`
+  > chooses first-page vs odd/even header/footer variants for the decorative page updater
+  > `return t&&e.isFirstDiff()? ... : ... (!e.isOddEvenDiff()||n%2 ? odd : even)`
 
 ---
 
