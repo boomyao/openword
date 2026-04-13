@@ -84,6 +84,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > seeds vertical layout for the next pack from the committed last line, carrying `rect.bottom + border.after_width + after_space`
   > `e.lines.length>0&&(t.updatingLineTop=t.lastLine.rect.bottom,... +=t.lastLine.after_space||0)`
 
+- **`PackUpdater.commitUpdatingLine()`** — `pretty.js:5386-5388`
+  > commits the line box and advances `updatingLineTop` from `rect.bottom + border.after_width + after_space`, so downstream drift follows committed line height directly
+  > `n.rect.bottom=n.rect.top+a ... t.updatingLineTop=n.rect.bottom,t.updatingLineTop+=n.border.after_width||0,t.updatingLineTop+=n.after_space||0`
+
 - **`PackUpdater.settledPos()`** — `pretty.js:5454-5463`
   > resolves the next text position from broken lines or the last unbroken line; this is text-stream progress, not a Y coordinate
   > `return n.brokenLines?...range.begin:n.lastUnbrokenLine?...range.end:e.lines.length?t.pos:t.pos+t.len`
