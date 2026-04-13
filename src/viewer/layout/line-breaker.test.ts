@@ -193,7 +193,7 @@ function createResolver(overrides: Partial<ResolvedChpx> = {}): PropertyResolver
   } as unknown as PropertyResolver;
 }
 
-test("breakLine skips an immediately preceding decorative floating anchor when it would inflate empty line metrics", () => {
+test("breakLine uses the paragraph mark font for empty decorative anchor-only lines", () => {
   const text = "\b\r\b\r";
   const lineBreaker = new LineBreaker({
     ...createStubDocument(text),
@@ -210,6 +210,12 @@ test("breakLine skips an immediately preceding decorative floating anchor when i
         return {
           ...DEFAULT_CHPX,
           font: { ...DEFAULT_CHPX.font, family: "Big", sizePx: 18 },
+        };
+      }
+      if (pos === 3) {
+        return {
+          ...DEFAULT_CHPX,
+          font: { ...DEFAULT_CHPX.font, family: "Para", sizePx: 14 },
         };
       }
       return {
@@ -231,12 +237,12 @@ test("breakLine skips an immediately preceding decorative floating anchor when i
 
   const result = lineBreaker.breakLine(3, text.length, 100, 0, 0, true, DEFAULT_PAPX);
 
-  expect(result.line.ascent).toBe(12);
-  expect(result.line.descent).toBe(6);
+  expect(result.line.ascent).toBe(14);
+  expect(result.line.descent).toBe(7);
 });
 
-test("breakLine keeps an immediately preceding decorative floating anchor when it reduces empty line metrics", () => {
-  const text = "\b\r\b\r";
+test("breakLine can still inherit empty-line metrics from non-anchor decorative content", () => {
+  const text = "X\r\b\r";
   const lineBreaker = new LineBreaker({
     ...createStubDocument(text),
     subdocMap: {
@@ -244,7 +250,7 @@ test("breakLine keeps an immediately preceding decorative floating anchor when i
       headerFooter: { pos: 0, len: 4 },
     },
     getFloatingAnchorAt(pos: number) {
-      return pos === 0 || pos === 2 ? ({ pos, len: 1 } as any) : undefined;
+      return pos === 2 ? ({ pos, len: 1 } as any) : undefined;
     },
   } as LayoutDocument, {
     resolveChpx(pos: number) {
@@ -279,8 +285,8 @@ test("breakLine keeps an immediately preceding decorative floating anchor when i
 
   const result = lineBreaker.breakLine(3, text.length, 100, 0, 0, true, DEFAULT_PAPX);
 
-  expect(result.line.ascent).toBe(12);
-  expect(result.line.descent).toBe(6);
+  expect(result.line.ascent).toBe(18);
+  expect(result.line.descent).toBe(9);
 });
 
 test("breakLine does not over-compress punctuation to keep a following CJK char on the same line", () => {

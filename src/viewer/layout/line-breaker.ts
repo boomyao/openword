@@ -362,23 +362,6 @@ export class LineBreaker {
     return pos >= mainText.pos && pos < mainText.pos + mainText.len;
   }
 
-  private shouldSkipImmediateDecorativeFloatingAnchorForEmptyLine(
-    candidate: number,
-    paraMarkPos: number,
-  ): boolean {
-    if (candidate !== paraMarkPos - 1 || this.isInMainTextSubdoc(candidate)) {
-      return false;
-    }
-
-    const anchorMetrics = this.resolveFontMetrics(this.resolver.resolveChpx(candidate).font, {
-      preferFontCjkLeading: true,
-    });
-    const paraMetrics = this.resolveFontMetrics(this.resolver.resolveChpx(paraMarkPos).font, {
-      preferFontCjkLeading: true,
-    });
-    return anchorMetrics.height > paraMetrics.height + LINE_FIT_EPSILON;
-  }
-
   private findEmptyLineFontSourcePos(paraMarkPos: number): number {
     if (this.hasExplicitEmptyLineFontProps(paraMarkPos)) {
       return paraMarkPos;
@@ -389,10 +372,10 @@ export class LineBreaker {
       const char = this.doc.text[candidate]!;
       if (char === "\b") {
         if (this.doc.getFloatingAnchorAt(candidate)) {
-          if (!this.shouldSkipImmediateDecorativeFloatingAnchorForEmptyLine(candidate, paraMarkPos)) {
-            return candidate;
+          if (!this.isInMainTextSubdoc(candidate)) {
+            continue;
           }
-          continue;
+          return candidate;
         }
         break;
       }
