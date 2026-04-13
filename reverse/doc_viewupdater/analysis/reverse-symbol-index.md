@@ -66,6 +66,18 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > resolves baseline placement from the chosen line-height band, defaulting to the WPS `0.8 * height` fallback
   > `case E.b.Typo_caBottom:o=i+.8*(s-r); ... default:o=.8*s`
 
+- **`gt(e)`** — `pretty.js:3447-3449`
+  > raw text-top helper for a committed line: `rect.top + baseline - ascent`
+  > `function gt(e) { return e.rect.top+e.baseline-e.ascent }`
+
+- **`ht(e)`** — `pretty.js:3450-3452`
+  > visible line-top clamp: chooses the lower of the line box top and text top for wrap / band math
+  > `function ht(e) { return Math.max(e.rect.top,gt(e)) }`
+
+- **`dt(e)`** — `pretty.js:3453-3455`
+  > visible text-height below `ht(e)`; paired with `ht(e)` in line-bottom calculations
+  > `function dt(e) { return Math.max(0,gt(e)+e.textHeight-ht(e)) }`
+
 - **`Ne.isWeekChar()`** — `pretty.js:2054-2056`
   > classifies weak glyphs for line-height purposes; paragraph breaks are explicitly weak chars
   > `return(t.isSpace()||t.isFullWidthSpace()||t.isTab()||t.isParaBreak()||t.isLineBreak())&&(n=!0),n`
