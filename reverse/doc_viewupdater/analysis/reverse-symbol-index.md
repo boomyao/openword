@@ -243,9 +243,33 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 
 ## Punctuation compression / line wrap
 
-- **(unmapped)** — rounds 33 and 36 tried heuristic punctuation-compression rules; both regressed globally
-- WPS reverse code for line wrap / glyph compression has not been located yet
-- Next research round on punctuation should search for `compressRatio`, `compression`, `lineWrap`, `squeeze` in `pretty.js`
+- **`_e.execute()`** — `pretty.js:1677-1686`
+  > detects whether the current non-char glyph may hang outside the line when `overflow_punct` is enabled
+  > `if(!t.bHangAnsiPunc&&!t.bHangAsiaPunc)return!1; ... return!!Q.a.isHangPunc(a.charCode,r,!1,s)&&(e.hasPuncHang=!0,t.hangPuncPos=t.ccp+1,!0)`
+
+- **`_e.onLineEnd()`** — `pretty.js:1690-1700`
+  > converts a would-be break back into a hanging-punctuation line end by rolling glyphs back from `hangPuncPos`
+  > `if(e.hasPuncHang&&e.isLineBroken&&t.hangPuncPos>1... ) { ... e.isLineBroken=!1,t.rollBack(n,i-1) }`
+
+- **`He.doFirstCompress()`** — `pretty.js:2071-2085`
+  > first-pass glyph compression when the next glyph would exceed the line, gated by `hasPuncHang`, `bForbidCompress`, and current CCP
+  > `if(t.bForbidCompress||e.hasPuncHang||0===t.ccp)return!1; ... this.doCompress(e,t,l);`
+
+- **`He.reAdjustSpace()`** — `pretty.js:2094-2098`
+  > trims the compression target for non-char glyphs unless kinsoku or line-break-after/head-punct rules force full width retention
+  > `return r==s||t.papx.prop.getPropVal("kinsoku")||Se.a.typoIsLineBreakAfterOrHeadPunc(i.charCode,t)||Q.a.isTailPunc(i.charCode)&&(e.lineCompress.curWidth=s,a-=r-s),a`
+
+- **`He.canDoCompress()`** — `pretty.js:2340-2359`
+  > second-pass compression gate that consumes cached FE punctuation state and consults kinsoku before squeezing the current glyph
+  > `t.lineCompress.bPrevPrevIsCNJudgeNextCom&&(l=...); ... if(Se.a.typoIsLineBreakBefore(o.charCode,n)) { ... return ... ||c }`
+
+- **`Ye.processSpace()`** — `pretty.js:2658-2670`
+  > handles overflowing spaces and records whether leading-end spaces (`bExistLESs` / `bLESsCanCompress`) may be reclaimed by compression
+  > `if(e.isOverLineEndBySpace=!0,!t.lineCompress.bLESsCanCompress&&t.charPos<=t.textEnd&&!t.lineCompress.bForbidCompress) { ... t.lineCompress.bExistLESs=!0 ... }`
+
+- **`Ye._canUseMinWidth()`** — `pretty.js:2994-3001`
+  > decides whether a glyph may use `minWidth` instead of full width, with extra kinsoku checks for tail punctuation against the previous glyph
+  > `var o=Se.a.typoIsLineBreakAfterOrHeadPunc(e,t),i=!o; ... !l||(a?Se.a.typoIsLineBreakBeforeEx(e,t,s):Se.a.typoIsLineBreakBefore(e,t)) ...`
 
 ---
 
