@@ -260,7 +260,6 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 ---
 
 ## Header / footer band
-
 - **`DOCViewUpdater.getSectionInfoAt()`** — `pretty.js:252-253`
   > seeds per-page section state before layout: section pointer, `isSecFirstPage`, and WPS `pageNum`
   > `0===e?(a.section=t.getSection(0),a.isSecFirstPage=!0,a.section.getAppendPrevSection()?a.pageNum=1:(a.pageNum=a.section.getPageNumStart(),this.validPageNum(a)))`
@@ -276,19 +275,21 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`co.getUsableHeightOfPack()`** — `pretty.js:12383-12385`
   > caps header/footer pack growth to half of the page height before `calcPackRect()` anchors the band
   > `return.5*e.viewPage.outer_rect.height`
-
 - **`co.calcPackRect()`** — `pretty.js:12388-12396`
   > sizes and anchors the header/footer pack from the last line bottom, then pins it to `header2Top` or `pageHeight - footer2Bottom`
   > `a=e.lines[e.lines.length-1].getLineBottom() ... this.isFooter ? e.rect.top=e.rect.bottom-a : e.rect.bottom=r+a`
-
 - **`calcVertPos_RelPage()`** — `pretty.js:8933-8948`
   > page-relative floating-anchor Y resolver uses half of `header2Top` / `footer2Bottom` for header/footer-relative positioning on normal pages
   > `case ka.d: ... r=n.section.getPageHeader2Top(); i=n.viewPage.isDecorativePage?Pa:ma(r)/2`
-
+- **`getTop()`** — `pretty.js:8894-8910`
+  > floating-anchor Y dispatcher; paragraph-relative hosts route through `calcVertPos_RelPara(...)`, then clamp to visible page height
+  > `case ua.g:a=this.calcVertPos_RelPara(i,n,e),"B2T"===r&&(a-=n); ... return a=Math.max(Math.min(a,s),0)`
+- **`calcVertPos_RelPara()`** — `pretty.js:8954-8955`
+  > paragraph-relative floating-anchor Y = `paragraphRect.top` plus the decoded vertical offset; no header/footer half-distance enters here
+  > `return n.paragraphRect.top+this.calcVertOffset_RelPara(e)`
 - **`go.pushDecorativePage()`** — `pretty.js:12473-12515`
   > seeds decorative header/footer hosts at the section’s header/footer bands before content-page binding
   > `y.rect=... { left:u,top:g,right:c,bottom:g } ... v.rect=... { left:u,top:h,right:c,bottom:h }`
-
 - **`go.getHeader()` / `go.getFooter()`** — `pretty.js:12533-12541`
   > chooses first-page vs odd/even header/footer variants for the decorative page updater
   > `return t&&e.isFirstDiff()? ... : ... (!e.isOddEvenDiff()||n%2 ? odd : even)`
@@ -300,7 +301,6 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
 - **`oa.makeEmbedCard()`** — `pretty.js:8004-8015`
   > creates an embedded drawing card, initializes `textbox_page`, and immediately runs textbox layout through the textbox updater
   > `p.initTextbox(),p.has_textbox&&(p.updater=o.getTextboxUpdater(),p.updater.pendingToHost(p.textbox_page,p),p.updater.updateTextBox(n,p))`
-
 - **`Ye.processEmbedDrawing()`** — `pretty.js:2683-2737`
   > converts an inline/embed drawing into a fixed-width glyph, sets ascent/descent from the embed alignment, then hands it to the embed policy
   > `s=t.embedPolicy.create(e,t,n.pos); ... i.setMetrics({ ascent:A,descent:E,...height:L }),this.processNormalChar(...),t.embedPolicy.add(s,t,n.pos)`
