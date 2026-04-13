@@ -209,6 +209,14 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > reflows a textbox host from scratch, then restores the caller's document position after the nested update finishes
   > `var n={dataStatus:e,startFromScratch:!0},a=e.pos||0; this.updateHost(t,n),e.locate(a)`
 
+- **`Un.updateHost()`** — `pretty.js:6722-6733`
+  > generic scene-host updater used by textbox scenes too; drains `hostPendings` through the normal `packUpdater.updatePack(...)` loop
+  > `this.bindPackToolkit(i,n),this.pullPrevPack(i,n),n.packUpdater.updatePack(i,n),this.cachePackInfo(i,n),this.pushNextPack(i,n)`
+
+- **`Sn` textbox host status ctor** — `pretty.js:6466-6471`
+  > textbox host-status wrapper marks nested host updates as textbox subdocs and keeps table level at zero
+  > `n.outerStartFromScratch=e.startFromScratch,n.hostSubdocType=c.Textbox,n.tableLevel=0,n.isInTextbox=!0,n`
+
 ---
 
 ## Punctuation compression / line wrap
