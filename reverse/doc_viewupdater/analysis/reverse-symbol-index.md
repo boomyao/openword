@@ -173,6 +173,18 @@ Use that topic file for widow/orphan, keep-with-next, keep-lines, and page-break
 - **`DOCViewUpdater.calcSectionInfo()`** — `pretty.js:15262-15263`
   > carries `pageNum` across section transitions, respecting `appendPrevSection`, first-page state, and `validPageNum(...)`
   > `e.section.getAppendPrevSection()?e.pageNum=a.pageNum+1:(e.pageNum=e.section.getPageNumStart(),e.isSecFirstPage?this.validPageNum(e):e.pageNum+=1)`
+- **`SectionSepx` defaults** — `doc_application_pc.dc05fd15.chunk.en-US.js:2708-2713`
+  > section page defaults fall back to raw `header2Top: 720` / `footer2Bottom: 720` when the server payload omits them
+  > `width: 12240, height: 15840, header2Top: 720, footer2Bottom: 720`
+- **`SectionSepx.initFromServer()`** — `doc_application_pc.dc05fd15.chunk.en-US.js:2923-2929`
+  > section import copies `t.page.header2Top` and `t.page.footer2Bottom` straight onto the section props with no extra transform
+  > `void 0 !== t.page.header2Top && (this.header2Top = t.page.header2Top)`
+- **`SectionInfo.getPageHeader2Top()` / `getPageFooter2Bottom()`** — `doc_application_pc.dc05fd15.chunk.en-US.js:3032-3039`
+  > getter path is a direct `sepx.getPropVal(...)` pass-through used later by `pretty.js:8942`, `12393`, and `12474`
+  > `return this.sepx.getPropVal("header2Top")`
+- **`Editor.setHeaderFooterMargins()`** — `uilManager_pc.96780e5b.chunk.en-US.js:15776-15793`
+  > UI setter path emits the header/footer margin format op; no local `setPageHeader2Top()` method was found in `doc_viewupdater`
+  > `void 0 !== e.header && (i.header = e.header, i.isInHeader = !0)`
 - **`co.calcBodyRange()`** — `pretty.js:12374-12379`
   > resolves the active header/footer subdoc range from first-page and odd/even state before laying out the pack
   > `o=so.g(!this.isFooter,n.isSecFirstPage&&a.isFirstDiff(),n.pageNum%2==0&&a.isOddEvenDiff())`
