@@ -258,6 +258,14 @@ Use that topic file for widow/orphan, keep-with-next, keep-lines, and page-break
 
 ## Punctuation compression / line wrap
 
+- **`Ut.adaptGlyphGroupInfos()`** — `pretty.js:4434-4451`
+  > adjusts glyph-group `widthSum` buckets when fit-text changes zone width, preserving per-group advances before compose/export
+  > `a.forEach((function(e) { o+=e.widthSum })), ... return { totalWidth:e-o+i }`
+
+- **`composeProcess()`** — `pretty.js:6068-6081`
+  > nested zone composition looks up its parent `glyphGroupInfos` entry and reuses `a.x` as the group-local origin for child painting
+  > `var a=this.parent.glyphGroupInfos.find(...); ... i={ x:a.x,y:t.y+o }`
+
 - **`_e.execute()`** — `pretty.js:1677-1686`
   > detects whether the current non-char glyph may hang outside the line when `overflow_punct` is enabled
   > `if(!t.bHangAnsiPunc&&!t.bHangAsiaPunc)return!1; ... return!!Q.a.isHangPunc(a.charCode,r,!1,s)&&(e.hasPuncHang=!0,t.hangPuncPos=t.ccp+1,!0)`
