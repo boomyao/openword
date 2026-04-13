@@ -3036,7 +3036,7 @@ test("computeLineVerticalBands keeps exact spacing fixed even when snapToGrid is
   expect(exactBands.targetHeight).toBeCloseTo(twipsToPixels(400), 5);
 });
 
-test("computeLineVerticalBands keeps exact spacing for empty lines", () => {
+test("computeLineVerticalBands keeps non-single exact spacing for empty lines", () => {
   const layouter = createLayouter() as any;
   const line = {
     ascent: 10,
@@ -3052,11 +3052,11 @@ test("computeLineVerticalBands keeps exact spacing for empty lines", () => {
   const exactBands = layouter.computeLineVerticalBands(
     0,
     line,
-    makePapx({ snapToGrid: true, lineSpacing: { rule: "exact", value: 600 } }),
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "exact", value: 560 } }),
     geo,
   );
 
-  expect(exactBands.targetHeight).toBeCloseTo(twipsToPixels(600), 5);
+  expect(exactBands.targetHeight).toBeCloseTo(twipsToPixels(560), 5);
 });
 
 test("computeLineVerticalBands falls back to single-spacing grid height for empty exact single-spacing lines", () => {

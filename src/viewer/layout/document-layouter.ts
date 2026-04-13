@@ -293,10 +293,11 @@ function shouldPreserveNaturalHeightForEmptyExactLine(
   line: Pick<LayoutLine, "glyphs">,
   papx: Pick<ResolvedPapx, "lineSpacing">,
 ): boolean {
-  // WPS keeps authored height for large fixed blank spacers (e.g. 600 twips),
-  // but smaller exact blank paragraphs still follow the default single-line channel.
+  // WPS only collapses empty exact paragraphs that are authored as a single
+  // default line (240 twips). Larger authored blank spacers keep their fixed
+  // height, which matters for templates that use 560 twip empty paragraphs.
   return papx.lineSpacing?.rule === "exact"
-    && papx.lineSpacing.value < 600
+    && papx.lineSpacing.value === 240
     && !hasVisibleLineContent(line);
 }
 
