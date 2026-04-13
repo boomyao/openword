@@ -248,6 +248,48 @@ Next hypothesis:
   inline drawing width/placement, and the range split around the image paragraph
   are better candidates for the early drift than missing `docGrid` parsing.
 
+## Round 64 Pivot: `gov-003` Auto Line Band
+
+Sample:
+
+- `corpus-gov-003-name-credit-commitment` is a cleaner non-table pivot than the
+  current `bid-002` row-band dead end: only `8 structural / 76 geometry`.
+
+Observed OW vs WPS drift:
+
+- WPS page 0 line boxes stay compact through the body:
+  `17:31` is `180.13 -> 202.22`, `48:33` is `202.22 -> 224.31`,
+  `154:15` is `278.56 -> 299.54`.
+- OW inflates the same body lines immediately:
+  `17:31` is `193.19 -> 231.15`, `48:33` is `231.15 -> 269.11`,
+  `154:15` is `355.09 -> 391.15`.
+- OW also wraps one line earlier in the long underlined paragraph:
+  WPS has `81:48` then `129:25`, while OW has `81:44` then `125:29`.
+
+OOXML context:
+
+- The section has `w:docGrid w:type="lines" w:linePitch="312"`.
+- The mismatching body paragraphs use auto line spacing such as
+  `w:line="219"` / `208` / `264` with non-zero `w:before`.
+
+Reverse pointers to inspect next:
+
+- `Ye.initLine()` reads `lineSpacing`, `gridHeight`, `gridMode`, and
+  `snapToGrid`: `pretty.js:2375-2393`.
+- `Ne.calcHeight()` resolves the final line band through `Re.a.adjust(...)`
+  before the baseline is placed: `pretty.js:1964-1971`.
+- `Ne.calcBaseLinePos()` applies the chosen band to baseline placement:
+  `pretty.js:2031-2047`.
+- `_initParaSpacing()` is the paragraph-start before/after conversion path and
+  should only explain the paragraph-start jumps, not the inflated in-paragraph
+  bands: `pretty.js:3244-3258`.
+
+Conclusion:
+
+- The next `gov-003` work should start in core grid-aware auto line-height
+  translation, not in table layout, footer logic, or another `bid-002` table
+  hypothesis.
+
 ## Next Translation Rule
 
 For the next layout tranche, prefer changes that satisfy at least one of:
