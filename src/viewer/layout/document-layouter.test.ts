@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
 
+import { createDocumentIR } from "../../ooxml/import/doc-factory";
+import { convertDocumentIRToWps } from "../../ooxml/wps/convert";
 import { DocumentLayouter } from "./document-layouter";
 
+import { createLayoutDocument } from "../document/layout-document";
 import type { ResolvedPapx } from "../document/property-resolver";
 import type { LayoutFloatingShape, LayoutLine, FontMeasurer, ResolvedFont } from "../types";
+import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels } from "../types";
 
 function createLayouter(): DocumentLayouter {
@@ -2263,6 +2267,94 @@ test("resolveFloatingImages attaches paragraph-relative anchors to the next visi
   layouter.resolveFloatingImages([page]);
 
   expect(page.floatingShapes?.[0]?.y).toBe(500);
+});
+
+test("layoutAll keeps positioned leading tables in render flow but exports them as floating-table candidates", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          pageWidthTwip: 9600,
+          pageHeightTwip: 14400,
+          marginTopTwip: 720,
+          marginRightTwip: 720,
+          marginBottomTwip: 720,
+          marginLeftTwip: 720,
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              width: 9000,
+              widthType: "dxa",
+              layout: "fixed",
+              positioning: {
+                tblpYTwip: 600,
+                horzAnchor: "margin",
+                leftFromTextTwip: 180,
+                rightFromTextTwip: 180,
+              },
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {
+                      width: 9000,
+                      widthType: "dxa",
+                    },
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "Floating table",
+                        runs: [{ kind: "run", text: "Floating table" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            kind: "paragraph",
+            text: "After table",
+            runs: [{ kind: "run", text: "After table" }],
+            properties: {},
+            bookmarks: [],
+            bookmarkEndIds: [],
+            commentIds: [],
+            footnoteIds: [],
+            endnoteIds: [],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page = pages[0]!;
+  const floatingTable = page.floatingTables?.[0];
+
+  expect(floatingTable).toBeDefined();
+  expect(floatingTable!.y).toBeGreaterThan(page.contentRect.top);
+  expect(floatingTable!.x).toBeLessThan(page.contentRect.left);
+  expect(page.lines.some((line) => line.floatingTableId === floatingTable?.tableId)).toBe(true);
 });
 
 test("applyFloatingAnchorOverlapPolicy shifts disallowed wrap floats to the right of earlier floats", () => {

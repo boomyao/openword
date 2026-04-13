@@ -9,7 +9,7 @@
 
 import type { LayoutDocument } from "../document/layout-document";
 import { PropertyResolver, type ResolvedPapx, type ResolvedBorder } from "../document/property-resolver";
-import type { FontMeasurer, LayoutBorder, LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LineNumberingDef, SectionGeometry } from "../types";
+import type { FontMeasurer, LayoutBorder, LayoutFloatingImage, LayoutFloatingShape, LayoutFloatingTable, LayoutLine, LayoutPage, LineNumberingDef, SectionGeometry } from "../types";
 import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
@@ -21,11 +21,13 @@ import {
   getTableRowAt,
   lookAheadForTable,
   scanTable,
+  layoutTable,
   layoutTableRow,
   renderRowBorders,
   getTableLeft,
   getHeaderRowIndices,
   isRowUnsplittable,
+  type Table,
   type TableRow,
 } from "./table-layouter";
 import { computeRenderGlyphGeometry } from "../line-md";
@@ -35,6 +37,7 @@ import {
   getFloatingAnchorVerticalOffsetPx,
   rectFromBox,
   resolveFloatingAnchorPosition,
+  resolveFloatingTablePosition,
   type FloatingAnchorRect,
 } from "./floating-anchor";
 import { getPageBottomAdjBottom, getPageBottomAdjHeight } from "./page-bottom";
@@ -243,6 +246,15 @@ interface PageRangeEntry {
   geo: GeoPx;
 }
 
+interface PositionedTableLayout {
+  floatingTable: LayoutFloatingTable;
+  lines: LayoutLine[];
+  shadings: string[];
+  borders: string[];
+  wrapFloat: WrapFloat;
+  flowAdvance: number;
+}
+
 interface LineVerticalBands {
   naturalHeight: number;
   targetHeight: number;
@@ -337,6 +349,125 @@ export class DocumentLayouter {
     return geoToPx(this.doc.getSectionGeometry(sectionIndex, pageIndex + 1));
   }
 
+  private shouldFloatPositionedTable(
+    table: Table,
+    pos: number,
+    page: LayoutPage,
+    currentY: number,
+    currentCol: number,
+  ): boolean {
+    if (!table.tblPr.positioning) {
+      return false;
+    }
+    if (pos !== 0 || currentCol !== 0 || currentY !== 0 || page.lines.length !== 0) {
+      return false;
+    }
+
+    const positioning = table.tblPr.positioning;
+    if (positioning.tblpYSpec && positioning.tblpYSpec !== "top") {
+      return false;
+    }
+    if (positioning.vertAnchor && positioning.vertAnchor !== "margin" && positioning.vertAnchor !== "page") {
+      return false;
+    }
+
+    return true;
+  }
+
+  private layoutFloatingTable(
+    table: Table,
+    page: LayoutPage,
+    geo: GeoPx,
+    currentCol: number,
+    sectionFirstPage: Map<number, number>,
+  ): PositionedTableLayout | null {
+    const positioning = table.tblPr.positioning;
+    if (!positioning) {
+      return null;
+    }
+
+    const columnLeft = getColumnLeftPx(geo, currentCol);
+    const columnRight = columnLeft + getColumnWidthPx(geo, currentCol);
+    const leftOutsetPx = twipsToPixels(table.tblPr.cellMarginLeft ?? 0);
+    const resolved = resolveFloatingTablePosition(positioning, table.totalWidthPx, 0, {
+      pageWidth: geo.pageWidth,
+      pageHeight: geo.pageHeight,
+      marginLeft: geo.marginLeft,
+      marginRight: geo.marginRight,
+      marginTop: geo.marginTop,
+      marginBottom: geo.marginBottom,
+      contentTop: page.contentRect.top,
+      contentBottom: page.contentRect.top + page.contentRect.height,
+      columnLeft,
+      columnRight,
+      actualPageNumber: this.getActualPageNumber(page, geo, sectionFirstPage),
+    });
+
+    const frameLeft = resolved.x - leftOutsetPx;
+    const frameTop = resolved.y;
+    const laidOut = layoutTable(
+      table,
+      this.doc,
+      this.resolver,
+      this.measurer,
+      frameLeft,
+      frameTop,
+      table.totalWidthPx,
+    );
+    const tableId = `table:${page.pageIndex}:${table.startPos}:${table.endPos}`;
+
+    for (const line of laidOut.lines) {
+      line.floatingTableId = tableId;
+    }
+
+    const floatingTable: LayoutFloatingTable = {
+      tableId,
+      x: frameLeft,
+      y: frameTop,
+      width: table.totalWidthPx,
+      height: laidOut.totalHeight,
+      range: { pos: table.startPos, len: Math.max(0, table.endPos - table.startPos) },
+      anchorRange: { pos: table.startPos, len: 1 },
+      wrapMode: resolved.wrapMode,
+      zOrder: 0,
+    };
+
+    const wrapFloat: WrapFloat = {
+      anchorPos: table.startPos,
+      x: frameLeft,
+      y: frameTop,
+      width: table.totalWidthPx,
+      height: laidOut.totalHeight,
+      distLeft: twipsToPixels(resolved.distanceLeft),
+      distRight: twipsToPixels(resolved.distanceRight),
+      distTop: twipsToPixels(resolved.distanceTop),
+      distBottom: twipsToPixels(resolved.distanceBottom),
+      wrapMode: resolved.wrapMode,
+      wrapSide: resolved.wrapSide,
+      horzRel: 0,
+      vertRel: 0,
+      vertOffsetPx: 0,
+      sectionIndex: page.sectionIndex,
+      effectLeft: 0,
+      effectRight: 0,
+      effectTop: 0,
+      effectBottom: 0,
+      wrapCoordWidth: 21600,
+      wrapCoordHeight: 21600,
+      allowOverlap: false,
+      pageIndex: page.pageIndex,
+    };
+
+    return {
+      floatingTable,
+      lines: laidOut.lines,
+      shadings: laidOut.shadings,
+      borders: laidOut.borderLines,
+      wrapFloat,
+      flowAdvance: laidOut.totalHeight,
+    };
+  }
+
   /**
    * Layout the entire document, returning all pages.
    * All coordinates in CSS px.
@@ -391,6 +522,42 @@ export class DocumentLayouter {
       if (tableRow) {
         const table = scanTable(this.doc, pos, mainEnd, getColumnWidthPx(geo, currentCol));
         if (table) {
+          if (this.shouldFloatPositionedTable(table, pos, page, currentY, currentCol)) {
+            const floatingTable = this.layoutFloatingTable(
+              table,
+              page,
+              geo,
+              currentCol,
+              this.buildSectionFirstPageMap(pages),
+            );
+            if (floatingTable) {
+              page.lines.push(...floatingTable.lines);
+              if (floatingTable.shadings.length > 0) {
+                if (!page.tableShading) page.tableShading = [];
+                page.tableShading.push(...floatingTable.shadings);
+              }
+              if (floatingTable.borders.length > 0) {
+                if (!page.tableBorders) page.tableBorders = [];
+                page.tableBorders.push(...floatingTable.borders);
+              }
+              if (!page.floatingTables) page.floatingTables = [];
+              page.floatingTables.push(floatingTable.floatingTable);
+              this.applyFloatingAnchorOverlapPolicy(
+                floatingTable.wrapFloat,
+                wrapFloats.filter((candidate) => candidate.pageIndex === page.pageIndex),
+                page.pageWidth,
+              );
+              wrapFloats.push(floatingTable.wrapFloat);
+              currentY += floatingTable.flowAdvance;
+              pos = table.endPos;
+              isFirstLineInPara = true;
+              prevPapx = null;
+              prevAfterSpace = 0;
+              prevRawAfterSpace = 0;
+              continue;
+            }
+          }
+
           const headerIndices = getHeaderRowIndices(table);
 
           const prepareHeaderRows = (tblLeft: number, topY: number): number => {

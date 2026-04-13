@@ -1,4 +1,5 @@
 import type { WpsAnchorData } from "../../ooxml/wps/types";
+import type { WpsTablePositioning } from "../../ooxml/wps/table-mapper";
 import { twipsToPixels } from "../types";
 
 export interface FloatingAnchorRect {
@@ -50,8 +51,48 @@ const VREL_BOTTOM_MARGIN = 5;
 const VREL_INSIDE_MARGIN = 6;
 const VREL_OUTSIDE_MARGIN = 7;
 const WRAP_MODE_NONE = 3;
+const WRAP_MODE_SQUARE = 0;
 const WRAP_MODE_UNCLAMPED = 7;
 const UNSET_PERCENT_RELATIVE_POSITION = -10001;
+const DEFAULT_FLOATING_TABLE_WRAP_SIDE = 0;
+
+const TABLE_HREL: Record<string, number> = {
+  margin: HREL_MARGIN,
+  page: HREL_PAGE,
+  column: HREL_COLUMN,
+  character: HREL_CHARACTER,
+  leftMargin: HREL_LEFT_MARGIN,
+  rightMargin: HREL_RIGHT_MARGIN,
+  insideMargin: HREL_INSIDE_MARGIN,
+  outsideMargin: HREL_OUTSIDE_MARGIN,
+};
+
+const TABLE_VREL: Record<string, number> = {
+  margin: VREL_MARGIN,
+  page: VREL_PAGE,
+  paragraph: VREL_PARAGRAPH,
+  line: VREL_LINE,
+  topMargin: VREL_TOP_MARGIN,
+  bottomMargin: VREL_BOTTOM_MARGIN,
+  insideMargin: VREL_INSIDE_MARGIN,
+  outsideMargin: VREL_OUTSIDE_MARGIN,
+};
+
+const TABLE_HORZ_ALIGN: Record<string, number> = {
+  left: 1,
+  center: 2,
+  right: 3,
+  inside: 4,
+  outside: 5,
+};
+
+const TABLE_VERT_ALIGN: Record<string, number> = {
+  top: 1,
+  center: 2,
+  bottom: 3,
+  inside: 4,
+  outside: 5,
+};
 
 function rectFromEdges(left: number, top: number, right: number, bottom: number): FloatingAnchorRect {
   return {
@@ -290,5 +331,39 @@ export function resolveFloatingAnchorPosition(
   return {
     x: clampToPageBounds(x, context.pageWidth, widthPx),
     y: y === null ? null : clampToPageBounds(y, context.pageHeight, heightPx),
+  };
+}
+
+export function resolveFloatingTablePosition(
+  positioning: WpsTablePositioning | undefined,
+  widthPx: number,
+  heightPx: number,
+  context: FloatingAnchorContext,
+): { x: number; y: number; wrapMode: number; distanceLeft: number; distanceRight: number; distanceTop: number; distanceBottom: number; wrapSide: number } {
+  const anchorData: WpsAnchorData = {
+    horzAlign: positioning?.tblpXSpec ? (TABLE_HORZ_ALIGN[positioning.tblpXSpec] ?? 0) : 0,
+    vertAlign: positioning?.tblpYSpec ? (TABLE_VERT_ALIGN[positioning.tblpYSpec] ?? 0) : 0,
+    horzRel: positioning?.horzAnchor ? (TABLE_HREL[positioning.horzAnchor] ?? HREL_MARGIN) : HREL_MARGIN,
+    vertRel: positioning?.vertAnchor ? (TABLE_VREL[positioning.vertAnchor] ?? VREL_MARGIN) : VREL_MARGIN,
+    relHorzPos: positioning?.tblpX ?? 0,
+    relVertPos: positioning?.tblpY ?? 0,
+    wrapMode: WRAP_MODE_SQUARE,
+    distanceLeft: positioning?.leftFromText ?? 0,
+    distanceRight: positioning?.rightFromText ?? 0,
+    distanceTop: positioning?.topFromText ?? 0,
+    distanceBottom: positioning?.bottomFromText ?? 0,
+    wrapSide: DEFAULT_FLOATING_TABLE_WRAP_SIDE,
+  };
+  const resolved = resolveFloatingAnchorPosition(anchorData, widthPx, heightPx, context);
+
+  return {
+    x: resolved.x ?? context.marginLeft,
+    y: resolved.y ?? (context.contentTop ?? context.marginTop),
+    wrapMode: WRAP_MODE_SQUARE,
+    distanceLeft: anchorData.distanceLeft ?? 0,
+    distanceRight: anchorData.distanceRight ?? 0,
+    distanceTop: anchorData.distanceTop ?? 0,
+    distanceBottom: anchorData.distanceBottom ?? 0,
+    wrapSide: anchorData.wrapSide ?? DEFAULT_FLOATING_TABLE_WRAP_SIDE,
   };
 }

@@ -194,6 +194,8 @@ export interface LayoutLine {
   };
   /** True when this line originated from table cell layout. */
   isTableLine?: boolean;
+  /** Floating positioned-table owner; excluded from top-level geometry line export. */
+  floatingTableId?: string;
   // Auto-numbering (bullets/lists)
   autoNum?: {
     text: string;           // rendered numbering text (e.g. "1.", "•", "a)")
@@ -382,6 +384,18 @@ export interface LayoutFloatingShape {
   };
 }
 
+export interface LayoutFloatingTable {
+  tableId: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  range: { pos: number; len: number };
+  anchorRange: { pos: number; len: number };
+  wrapMode: number;
+  zOrder: number;
+}
+
 export interface LayoutPage {
   pageIndex: number;
   sectionIndex: number;
@@ -401,6 +415,7 @@ export interface LayoutPage {
   footerRect?: { top: number; bottom: number };
   floatingImages?: LayoutFloatingImage[];
   floatingShapes?: LayoutFloatingShape[];
+  floatingTables?: LayoutFloatingTable[];
   tableShading?: string[];   // SVG cell shading elements (behind text, WPS cell-shd layer)
   tableBorders?: string[];   // SVG table border elements (above text, WPS table-border layer)
   /** Footnote lines rendered at the bottom of the page. */
