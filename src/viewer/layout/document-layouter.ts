@@ -16,7 +16,7 @@ import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
 import { formatPageFieldValue, substitutePageFieldGlyphs } from "./page-field";
-import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid } from "./line-spacing";
+import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid, BaselineAlign } from "./line-spacing";
 import { createNumberingState, resolveNumbering, type NumberingState } from "./numbering-resolver";
 import {
   getTableRowAt,
@@ -4397,7 +4397,12 @@ export class DocumentLayouter {
       targetHeight = Math.max(targetHeight, gridSnappedMeasured);
     }
 
-    const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+    let baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+    if (useGrid && papx.lineSpacing?.rule === "atLeast") {
+      // WPS still resolves the baseline through calcBaseLinePos's channel-band switch,
+      // but grid-snapped atLeast body lines in edu-001 match the middle band, not MinBottom.
+      baseAlign = BaselineAlign.Middle;
+    }
     const baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
     const textTop = Math.max(lineTop, lineTop + baseline - line.ascent);
     const textBottom = Math.max(textTop, textTop + naturalHeight);

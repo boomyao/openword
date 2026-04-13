@@ -34,6 +34,10 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > seeds line-status spacing/grid inputs before glyph layout: raw `lineSpacing`, `gridHeight`, `gridMode`, and `snapToGrid`
   > `t.lineSpacing=Se.a.getLineSpacing(l); ... t.gridMode=... p.getSnapMode(), t.snapToGrid=l.getPropVal("snap_to_grid")`
 
+- **`packStatus.vertAlignMode`** — `pretty.js:2377`
+  > caches the paragraph vertical-align mode onto line status before `Re.a.adjust(...)` chooses the height/baseline band
+  > `t.lineFlow=this,t.vertAlignMode=Object(Xe.a)(l,g),t.gridMode=...`
+
 - **`dealLineRule(...)`** — called from `Ye.endLine()` (`pretty.js:~2842`)
   > applies line-rule semantics (auto/exact/atLeast) before range reset
   > specific line TBD — locate when next touched

@@ -3366,6 +3366,33 @@ test("computeLineVerticalBands snaps atLeast spacing up to whole grid rows when 
   expect(bands.targetHeight).toBeCloseTo(twipsToPixels(420), 5);
 });
 
+test("computeLineVerticalBands uses the middle baseline band for grid-snapped atLeast lines", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 20.906666666666666,
+    descent: 6.826666666666666,
+    measureAscent: 17.706666666666667,
+    measureDescent: 3.6266666666666665,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+
+  const bands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "atLeast", value: 560 } }),
+    geo,
+  );
+
+  expect(bands.targetHeight).toBeCloseTo(41.6, 5);
+  expect(bands.baseline).toBeCloseTo(
+    line.ascent + 0.5 * (bands.targetHeight - (line.ascent + line.descent)),
+    5,
+  );
+});
+
 test("computeLineVerticalBands snaps against the measured text box instead of CJK external leading", () => {
   const layouter = createLayouter() as any;
   const line = {
