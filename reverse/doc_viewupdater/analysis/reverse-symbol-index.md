@@ -88,8 +88,29 @@ Full writeup: [`table-line-model.md`](./table-line-model.md).
 
 ## Pagination / page break
 
-- **(unmapped)** — look for `keepNext`, `keepLines`, `widowControl`, `pageBreakBefore` during next round
-- No index entries yet; start filling on next pagination-related round
+- **`La.onParaDone()`** — `pretty.js:9435-9453`
+  > page-break-before gate at paragraph start; breaks the current pack only after checking for visible/non-repeat content
+  > `if(this.initParaBreak(t.dataStatus.pos,t),!t.paraBreak.pageBreakBefore)return U.c.Pass; ... return n?U.c.PackBroken:U.c.Pass`
+
+- **`La.onPackBroken()`** — `pretty.js:9543-9561`
+  > pagination reflow entry for widow-control, keep-with-next, and keep-lines after a pack split
+  > `if(this.initParaBreak(e.lines[e.lines.length-1].range.begin,t),!(t.paraBreak.widowControl||t.paraBreak.keepLines||t.paraBreak.keepNext))return U.c.Pass;`
+
+- **`La.initParaBreak()`** — `pretty.js:9562-9566`
+  > snapshots paragraph pagination flags from PAPX onto `t.paraBreak`
+  > `a.widowControl=n.getPropVal("widow_control"),a.keepNext=n.getPropVal("keep_next"),a.keepLines=n.getPropVal("keep_lines"),a.pageBreakBefore=n.getPropVal("page_break_before")`
+
+- **`La.dealOrphanLine()`** — `pretty.js:9573-9584`
+  > widow/orphan resolver; selects the line to reflow when `widowControl` is active, excluding TableLine/wrap-table/snippet cases
+  > `if(t.paraBreak.widowControl) { ... !o||o.sublines||i||o.isPackBroken||r||o.isWrapTable||o.isSnippetLine ... ||(n=o) }`
+
+- **`La.dealKeepWithNext()`** — `pretty.js:9589-9612`
+  > walks backward across paragraph starts to keep adjacent paragraphs on the same page, with special handling for TableLine and wrap-table hosts
+  > `if(this.initParaBreak(s.range.begin,t),!s||s.isPackBroken||!t.paraBreak.keepNext&&!s.isKeepWithNext||!l&&!p||p&&s.host.isWrapTable)break;`
+
+- **`La.dealKeepTogether()`** — `pretty.js:9616-9625`
+  > `keepLines` handler; backtracks to the paragraph start when a non-table paragraph should stay together
+  > `if(i&&!i.isPackBroken&&!i.isWrapTable&&!s&&t.paraBreak.keepLines&&!r)for(; i; ) { if(i.is_para_first) { a=i ... } }`
 
 ---
 
@@ -100,6 +121,18 @@ Full writeup: [`table-line-model.md`](./table-line-model.md).
 ---
 
 ## Header / footer band
+
+- **`DOCViewUpdater.getSectionInfoAt()`** — `pretty.js:252-253`
+  > seeds per-page section state before layout: section pointer, `isSecFirstPage`, and WPS `pageNum`
+  > `0===e?(a.section=t.getSection(0),a.isSecFirstPage=!0,a.section.getAppendPrevSection()?a.pageNum=1:(a.pageNum=a.section.getPageNumStart(),this.validPageNum(a)))`
+
+- **`DOCViewUpdater.validPageNum()`** — `pretty.js:986-988`
+  > parity fixup for section page numbers on odd/even section breaks before header/footer variant selection
+  > `(t==w.b&&e.pageNum%2!=0||t==w.e&&e.pageNum%2==0)&&e.pageNum++`
+
+- **`DOCViewUpdater.calcSectionInfo()`** — `pretty.js:15262-15263`
+  > carries `pageNum` across section transitions, respecting `appendPrevSection`, first-page state, and `validPageNum(...)`
+  > `e.section.getAppendPrevSection()?e.pageNum=a.pageNum+1:(e.pageNum=e.section.getPageNumStart(),e.isSecFirstPage?this.validPageNum(e):e.pageNum+=1)`
 
 - **`co.calcBodyRange()`** — `pretty.js:12374-12379`
   > resolves the active header/footer subdoc range from first-page and odd/even state before laying out the pack
