@@ -78,6 +78,20 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
   > normal page flow initializes line/paragraph spacing scales to `1`; only mobile reading mode overrides them later
   > `n.paraSpacingScale=1,n.lineSpacingScale=1` / `window.APP.isMobileMode()&&(a.paraSpacingScale=...,a.lineSpacingScale=...)`
 
+## Pack progression / host handoff
+
+- **`PackUpdater.enterPack()`** — `pretty.js:5261-5263`
+  > seeds vertical layout for the next pack from the committed last line, carrying `rect.bottom + border.after_width + after_space`
+  > `e.lines.length>0&&(t.updatingLineTop=t.lastLine.rect.bottom,... +=t.lastLine.after_space||0)`
+
+- **`PackUpdater.settledPos()`** — `pretty.js:5454-5463`
+  > resolves the next text position from broken lines or the last unbroken line; this is text-stream progress, not a Y coordinate
+  > `return n.brokenLines?...range.begin:n.lastUnbrokenLine?...range.end:e.lines.length?t.pos:t.pos+t.len`
+
+- **`DOCHostUpdater.cachePackInfo()`** — `pretty.js:6745-6749`
+  > stores `packRange` using the previous pack's cached end plus the current pack's `settledPos(...)`, so later host entry can reuse text progress
+  > `s=a.settledPos(e,e.bodyRange,r)... l&&l.packRange&&(p=l.packRange.end)... e.packRange=new Mn(p,s,e)`
+
 ---
 
 ## TableLine (row-band host + cell pages)

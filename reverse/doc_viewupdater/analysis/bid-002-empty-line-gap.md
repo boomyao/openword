@@ -105,3 +105,29 @@ Conclusion:
 Next candidate:
 
 - Reinspect candidate 2 at the table/paragraph boundary: `Jn.calcTableLineHeight()` / `Jn.adjustTableLineHeight()` and the last committed TableLine bottom need to be compared against OW’s table exit path before touching line metrics again.
+
+## Round 62: table tail handoff, no isolated offset bug
+
+- Guard rechecked at the required baseline before analysis: `7057 structural / 2946 geometry`.
+- Reverse grounding says WPS splits text-progress state from vertical state at pack entry:
+  - `DOCHostAgent.onEnterPack()` seeds `settledPos` from `prev.packRange.end` or `packUpdater.settledPos(...)`: `pretty.js:3923-3937`.
+  - `PackUpdater.enterPack()` seeds the next pack's Y from the committed last line only: `lastLine.rect.bottom + border.after_width + after_space`: `pretty.js:5261-5263`.
+  - `DOCHostUpdater.cachePackInfo()` confirms `packRange` caches text-stream begin/end, not geometry: `pretty.js:6745-6749`.
+- Table finalization keeps that same split:
+  - `Jn.leaveHost()` finishes the row host, then `Object(En.c)(e)` / `pendingToUpper(...)` hands the finalized TableLine upward: `pretty.js:7293-7313`.
+  - `Jn.adjustTableLineHeight()` extends the final row host's `rect.bottom` when `isTableLast`; only non-final rows explicitly zero `after_space`: `pretty.js:7590-7598`.
+
+- OpenWord's counterpart has no separate post-table spacing channel:
+  - table flow advances only by rendered row height via `currentY += row.heightPx`: [document-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/document-layouter.ts:699) and [document-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/document-layouter.ts:778)
+  - after the table, the layouter resets paragraph-spacing state instead of carrying a synthetic table tail: [document-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/document-layouter.ts:783)
+  - row height itself is currently just `applyRowHeightRule(...)` plus cell spacing: [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:1205) and [table-layouter.ts](/Users/boomyao/minipo/openword/src/viewer/layout/table-layouter.ts:1278)
+
+- Sample evidence rules out a standalone "missing after-table offset" fix for `bid-002` page 0:
+  - WPS last cover-table row ends at `747.28`, and the first blank paragraph starts at `747.28`.
+  - OW last cover-table row ends at `747.68`, and the first blank paragraph starts at `747.68`.
+  - So both engines anchor the post-table paragraph at the table bottom; the visible drift is the blank line box height, not an extra table-to-paragraph gap.
+
+Conclusion:
+
+- No `src/` patch this round. A grounded table-tail offset mismatch was not found.
+- The next concrete candidate is narrower: compare WPS row-band bottom accumulation in `Jn.calcTableLineHeight()` (`maxBottomMargin + Object(En.f)(e)`) and `Jn.adjustTableLineHeight()` (`Object(En.e)(e)` on the last row) against OW's simplified `rowBottomInset + cellSpacingPx * 2` path in `layoutTableRow()`. That keeps the search on the table bottom band without retrying the ruled-out blank-line metric widening.
