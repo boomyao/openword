@@ -110,126 +110,17 @@ Paths in the index below are relative to `reverse/doc_viewupdater/normalized/doc
 
 ## TableLine (row-band host + cell pages)
 
-TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line-runtime-model.md`](./table-line-runtime-model.md). Anchors: [`table-line-anchors.md`](./table-line-anchors.md). OpenWord gap: [`table-line-openword-gap.md`](./table-line-openword-gap.md).
+Moved to [`table-line-model.md`](./table-line-model.md). See `## Symbol pointers`.
 
-- **`Ao.makeTableLinePolicy()`** — `pretty.js:13950-13952`
-  > factory for the TableLine policy wrapper
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`Co.makeLine()`** — `pretty.js:12963-12966`
-  > base line-policy factory (not table-specific)
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`Co.getLastTableLine()`** — `pretty.js:13141-13142`
-  > returns the previous committed line only when it is already a `TableLine`, feeding repeat-header and top-gap decisions
-  > `return e.lastLine&&e.lastLine.layoutType===S.c.TableLine?e.lastLine:null`
-
-- **`Co.makeTableLine()`** — `pretty.js:13146-13251`
-  > **creates the row host + per-cell `cell_page`**; does NOT calculate a placeholder range — the child cell lines fall out of generic cell-line layout
-  > empty-cell placeholder "kind" of entries (`len:1` in baseline) are generic cell child lines, not a distinct object
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md) and [`table-line-anchors.md`](./table-line-anchors.md)
-
-- **`Lo.makeTableLine()`** — `pretty.js:13386-13389`
-  > placement wrapper for the TableLine policy
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`calcBodyRange()`** — `pretty.js:12756-12765`
-  > reads `outerRowData.cellDatas[t.updatingCellIndex]` and hands cell `begin/end` to the inner updater
-  > this is where cell pack body range enters the line engine
-  > see [`table-line-anchors.md`](./table-line-anchors.md)
-
-- **`ko.getUsableHeightOfPack()`** — `pretty.js:12770-12782`
-  > table-cell host-agent split gate: exact rows, header/repeat-header rows, diagonal/transposed cells, and `cantSplit` rows all bypass normal height limits
-  > `if(e.host.rowHeight&&e.host.rowHeight.exactly)return Number.MAX_SAFE_INTEGER; ... if(e.host.cantSplit&&(1!=e.host.layer||...))return Number.MAX_SAFE_INTEGER`
-
-- **`DOCHostAgent.onEnterPack()`** — `pretty.js:3923-3940`
-  > seeds `bodyRange` from `calcBodyRange(...)`, then advances `settledPos` from the previous pack's `packRange.end` or `settledPos(...)`
-  > `var l=this.calcBodyRange(e,t),p=l.pos... if(c.packRange)... p=c.packRange.end ...`
-
-- **`Jn.leaveHost()`** — `pretty.js:7293-7313`
-  > finalization hook when leaving a TableLine host during layout
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`Jn.calcTableLineHeight()`** — `pretty.js:7387-7598`
-  > computes row-band height across all cell pages (the "shared row band" height)
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`Jn.adjustTableLineHeight()`** — `pretty.js:7387-7598`
-  > post-adjustment to row-band height (vertical merge, transposed cells, etc.)
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-- **`TableLine.maxBottomMargin`** — `pretty.js:13177-13182`
-  > row host caches the largest bottom inner margin across cells, then converts it to px before height resolution
-  > `var h=...defCellInnerMarginBottom; void 0!==h&&(r.maxBottomMargin=Math.max(r.maxBottomMargin,h))`
-
-- **`TableLine.maxTopGap`** — `pretty.js:13214-13215`
-  > per-row top band seed for child cell pages; combines current top margin/border or previous-row bottom border, then adds table top spacing
-  > `m=s?Math.max(s.maxBottomBorder,r.maxTopBorder+r.maxTopMargin):... r.maxTopGap=Math.max(m,r.maxTopGap) ... m+=En.b.getTableTopSpacing(r)`
-
-- **`Jn.updateTransposeAndDiagonals()`** — `pretty.js:7491-7556`
-  > transpose/diagonal reflow subtracts `Object(En.e)(e)` from last-row cell heights, showing that helper is an extra bottom trailer outside core cell-page height
-  > `if(e.isTableLast&&(L=Object(En.e)(e)),u) { ... var U=e.rect.bottom-p.parent.rect.top-L; ... }`
-
-- **Cell page sub-objects** — `pretty.js:13184-13247`
-  > per-cell `cell_page` structures created inside `Co.makeTableLine()`
-  > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)
-
-### Known extraction: baseline serialization
-- **`geometry-capture.js:415-478`** — in `reverse/doc_viewupdater/runtime/geometry-capture.js`
-  > how `sample.geometry.wps.json` is produced — flattens TableLine children after localization
-  > `localizeRect(rectAbs, options.pageOrigin)` at `:394-400`; `getPageOrigin(...)` at `:212-258`
+Runtime structure and extraction notes remain in the existing TableLine topic files linked there.
 
 ---
 
 ## Pagination / page break
 
-- **`La.onParaDone()`** — `pretty.js:9435-9453`
-  > page-break-before gate at paragraph start; breaks the current pack only after checking for visible/non-repeat content
-  > `if(this.initParaBreak(t.dataStatus.pos,t),!t.paraBreak.pageBreakBefore)return U.c.Pass; ... return n?U.c.PackBroken:U.c.Pass`
+Moved to [`pagination-model.md`](./pagination-model.md). See `## Symbol pointers`.
 
-- **`La.onPackBroken()`** — `pretty.js:9543-9561`
-  > pagination reflow entry for widow-control, keep-with-next, and keep-lines after a pack split
-  > `if(this.initParaBreak(e.lines[e.lines.length-1].range.begin,t),!(t.paraBreak.widowControl||t.paraBreak.keepLines||t.paraBreak.keepNext))return U.c.Pass;`
-
-- **`La.initParaBreak()`** — `pretty.js:9562-9566`
-  > snapshots paragraph pagination flags from PAPX onto `t.paraBreak`
-  > `a.widowControl=n.getPropVal("widow_control"),a.keepNext=n.getPropVal("keep_next"),a.keepLines=n.getPropVal("keep_lines"),a.pageBreakBefore=n.getPropVal("page_break_before")`
-
-- **`La.onUpdatingLineRejected()`** — `pretty.js:9458-9460`
-  > records whether the rejected overflow line would have ended the paragraph before widow handling runs
-  > `return t.nextToParaLastLine=this.isParaLastLine(t.updatingLine,t),U.c.Pass`
-
-- **`La.dealDrawingSplitRule()`** — `pretty.js:9463-9490`
-  > resolves wrap-card split points and consults `dealKeepTogether(...)` before moving the next line top
-  > `var n=void 0,a=e.lines[e.lines.length-1],o=this.calcSplitPos(e,t),i=o.splitType,r=o.posY;`
-
-- **`La.calcSplitPos()`** — `pretty.js:9493-9515`
-  > maps the current line into parent coordinates and picks the nearest wrap-card edge as the split target
-  > `a&&a.collectWrapCardsByRect(i).forEach((function(e) { r.push(e) }));`
-
-- **`_getMoveDownOffset()`** — `pretty.js:3732-3758`
-  > wrap-card move-down helper with a line-grid exception: when the section snap mode is `De.b`, exact line spacing equal to the current band can clamp the move distance
-  > `e.section&&e.section.getSnapMode()===De.b ... b&&b.rule===E.a.RowHeightRule_Exact&&b.value===m&&(P=Math.min(P,m))`
-
-- **`La.isParaLastLine()`** — `pretty.js:9536-9538`
-  > paragraph-tail predicate shared by rejected-line, widow, and keep-with-next logic
-  > `return t.dataStatus.final.getPapx(e.range.begin).end==e.range.end`
-
-- **`La.dealOrphanLine()`** — `pretty.js:9573-9584`
-  > widow/orphan resolver; selects the line to reflow when `widowControl` is active, excluding TableLine/wrap-table/snippet cases
-  > `if(t.paraBreak.widowControl) { ... !o||o.sublines||i||o.isPackBroken||r||o.isWrapTable||o.isSnippetLine ... ||(n=o) }`
-
-- **`La.dealKeepWithNext()`** — `pretty.js:9589-9612`
-  > walks backward across paragraph starts to keep adjacent paragraphs on the same page, with special handling for TableLine and wrap-table hosts
-  > `if(this.initParaBreak(s.range.begin,t),!s||s.isPackBroken||!t.paraBreak.keepNext&&!s.isKeepWithNext||!l&&!p||p&&s.host.isWrapTable)break;`
-
-- **`La.dealKeepTogether()`** — `pretty.js:9616-9625`
-  > `keepLines` handler; backtracks to the paragraph start when a non-table paragraph should stay together
-  > `if(i&&!i.isPackBroken&&!i.isWrapTable&&!s&&t.paraBreak.keepLines&&!r)for(; i; ) { if(i.is_para_first) { a=i ... } }`
-
-- **`La.reflowToLine()`** — `pretty.js:9566-9568`
-  > commits the chosen keep/widow boundary by reverting layout back to that line
-  > `return n.packUpdater.revertCommitedLine(t,n,e)`
+Use that topic file for widow/orphan, keep-with-next, keep-lines, and page-break symbol pointers.
 
 ---
 
