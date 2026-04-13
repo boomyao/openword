@@ -4112,6 +4112,162 @@ test("layoutAll resets a next-column section break to the section segment top", 
   expect(pages[0]!.lines[1]!.rect.top).toBe(twipsToPixels(600));
 });
 
+test("layoutAll starts a new page for next-column breaks between different multi-column layouts", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+
+  layouter.doc = {
+    text: "A\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: sectionIndex === 0 ? 4 : 2,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        breakType: sectionIndex === 0 ? 0 : 4,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, _width: number, _top: number, left: number) {
+      if (pos === 0) {
+        return {
+          line: {
+            ...makePaginationStubLine(0, 2, "A", true, true),
+            rect: { left, top: 0, width: 120, height: 20 },
+          },
+          nextPos: 2,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: {
+          ...makePaginationStubLine(2, 4, "B", true, true),
+          rect: { left, top: 0, width: 120, height: 20 },
+        },
+        nextPos: 4,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines).toHaveLength(1);
+  expect(pages[1]!.lines[0]!.rect.left).toBe(twipsToPixels(600));
+  expect(pages[1]!.lines[0]!.rect.top).toBe(twipsToPixels(600));
+});
+
+test("layoutAll keeps next-column breaks on the current page when entering a multi-column layout from a single column", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+
+  layouter.doc = {
+    text: "A\rB\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 4;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        pageWidth: 3000,
+        pageHeight: 2400,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 600,
+        contentWidth: 1800,
+        contentHeight: 900,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: sectionIndex === 0 ? 1 : 3,
+        columnSpaceTw: 300,
+        columnSeparator: false,
+        breakType: sectionIndex === 0 ? 0 : 4,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 2 ? 1 : 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number, _end: number, _width: number, _top: number, left: number) {
+      if (pos === 0) {
+        return {
+          line: {
+            ...makePaginationStubLine(0, 2, "A", true, true),
+            rect: { left, top: 0, width: 120, height: 20 },
+          },
+          nextPos: 2,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: {
+          ...makePaginationStubLine(2, 4, "B", true, true),
+          rect: { left, top: 0, width: 120, height: 20 },
+        },
+        nextPos: 4,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+  const secondColumnLeft = twipsToPixels(600 + ((1800 - 600) / 3) + 300);
+
+  expect(pages).toHaveLength(1);
+  expect(pages[0]!.lines).toHaveLength(2);
+  expect(pages[0]!.lines[1]!.rect.left).toBe(secondColumnLeft);
+  expect(pages[0]!.lines[1]!.rect.top).toBe(twipsToPixels(600));
+});
+
 test("layoutColumnSeparators follows the section segment after a continuous section break", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {

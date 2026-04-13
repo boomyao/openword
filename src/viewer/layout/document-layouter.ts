@@ -190,6 +190,12 @@ function getColumnIndexAtX(geo: GeoPx, x: number): number {
   return 0;
 }
 
+function shouldKeepNextColumnSectionOnCurrentPage(currentGeo: SectionGeometry, nextGeo: SectionGeometry): boolean {
+  const currentColumnCount = currentGeo.columnCount ?? 1;
+  const nextColumnCount = nextGeo.columnCount ?? 1;
+  return currentColumnCount <= 1 || nextColumnCount <= 1 || currentColumnCount === nextColumnCount;
+}
+
 /**
  * A pre-resolved floating object for text wrapping calculations.
  * Positions are in CSS px, absolute from page origin.
@@ -1151,7 +1157,7 @@ export class DocumentLayouter {
               && nextGeo.pageWidth === curGeo.pageWidth
               && nextGeo.pageHeight === curGeo.pageHeight
               && (
-                nextGeo.breakType === 4
+                (nextGeo.breakType === 4 && shouldKeepNextColumnSectionOnCurrentPage(curGeo, nextGeo))
                 || (
                   nextGeo.breakType === 1
                   && currentY + nextMinLineHeight <= page.contentRect.height
