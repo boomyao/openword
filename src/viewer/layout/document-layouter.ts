@@ -1088,12 +1088,26 @@ export class DocumentLayouter {
         currentPageFootnoteReservePx,
         geo,
       );
+      const shortLineFollowerReserveHeight = this.getShortSingleLineFollowerReserveHeight(
+        page,
+        line,
+        papx,
+        result,
+        geo,
+        currentY,
+        currentCol,
+        flowAdvanceHeight,
+        mainEnd,
+        wrapFloats.length > 0,
+        activeDropCap !== null,
+      );
       let movedToNextPage = false;
       let movedToNextColumn = false;
 
       // Check if line fits on current page
       if (
         currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
+          + shortLineFollowerReserveHeight
           > page.contentRect.height
         && page.lines.length > 0
       ) {
@@ -2872,6 +2886,109 @@ export class DocumentLayouter {
       }
     }
     return defaultHeight;
+  }
+
+  private getShortSingleLineFollowerReserveHeight(
+    page: LayoutPage,
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    result: { isParaEnd: boolean; nextPos: number },
+    geo: GeoPx,
+    currentY: number,
+    currentCol: number,
+    flowAdvanceHeight: number,
+    mainEnd: number,
+    hasWrapFloats: boolean,
+    hasActiveDropCap: boolean,
+  ): number {
+    if (
+      page.lines.length === 0
+      || geo.gridSnapMode !== 2
+      || (geo.columnCount ?? 1) !== 1
+      || line.rect.height < 30
+      || !hasShortSingleLineGridSnapExceptionShape(line)
+      || !hasVisibleLineContent(line)
+      || this.isPureBlankParagraphLine(line)
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || !result.isParaEnd
+      || result.nextPos >= mainEnd
+      || hasWrapFloats
+      || hasActiveDropCap
+    ) {
+      return 0;
+    }
+
+    const lineText = this.doc.text.slice(line.range.begin, line.range.end).trim();
+    if (!/^（[一二三四五六七八九十]+）/.test(lineText)) {
+      return 0;
+    }
+    const prevLine = page.lines[page.lines.length - 1];
+    if (!prevLine) {
+      return 0;
+    }
+    const prevLineText = this.doc.text.slice(prevLine.range.begin, prevLine.range.end).trim();
+    if (!/…+$/.test(prevLineText)) {
+      return 0;
+    }
+
+    const nextPapx = applyMirrorIndents(this.resolver.resolvePapx(result.nextPos), this.doc.settings, page.pageIndex);
+    if (nextPapx.pageBreakBefore) {
+      return 0;
+    }
+
+    const rawAfterSpacePx = this.calcRawSpaceAfter(papx, geo.gridHeightTw, geo.gridSnapMode);
+    const afterSpacePx = this.calcSpaceAfter(
+      papx,
+      nextPapx,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+      rawAfterSpacePx,
+    );
+    const nextSpaceBefore = this.calcSpaceBefore(
+      nextPapx,
+      papx,
+      afterSpacePx,
+      rawAfterSpacePx,
+      true,
+      false,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+    );
+    const colContentWidth = getColumnWidthPx(geo, currentCol);
+    const colMarginLeft = getColumnLeftPx(geo, currentCol);
+    const nextLineTopAbs = page.contentRect.top + currentY + line.beforeSpace + flowAdvanceHeight + nextSpaceBefore;
+    const nextResult = this.lineBreaker.breakLine(
+      result.nextPos,
+      mainEnd,
+      colContentWidth,
+      nextLineTopAbs,
+      colMarginLeft,
+      true,
+      nextPapx,
+      geo.gridSnapMode === 1 && nextPapx.snapToGrid !== false ? geo.gridCharWidthPx : 0,
+    );
+    const nextLine = nextResult.line;
+    if (!hasVisibleLineContent(nextLine) || this.isPureBlankParagraphLine(nextLine)) {
+      return 0;
+    }
+    const nextLineText = this.doc.text.slice(nextLine.range.begin, nextLine.range.end).trim();
+    if (nextLineText.length <= 16 || /^（[一二三四五六七八九十]+）/.test(nextLineText)) {
+      return 0;
+    }
+
+    const nextBands = this.computeLineVerticalBands(nextLineTopAbs, nextLine, nextPapx, geo);
+    nextLine.rect.height = nextBands.targetHeight;
+    nextLine.baseline = nextBands.baseline;
+    if (nextPapx.lineSpacing?.rule === "exact") {
+      nextLine.isFixedSpacing = true;
+    }
+
+    return nextSpaceBefore + Math.max(
+      this.getMainFlowPaginationHeight(nextLine, nextBands.targetHeight, geo),
+      getPageBottomAdjHeight(nextLine),
+    );
   }
 
   private isTrimmableTrailingControlOnlyLine(line: LayoutLine): boolean {

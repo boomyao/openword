@@ -5172,6 +5172,85 @@ test("layoutAll reflows the previous paragraph when keepNext blocks the next par
   expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2, 4]);
 });
 
+test("layoutAll reserves one follower line for ellipsis-followed ordinal subheadings at page bottom", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({ widowControl: false });
+  const makeStubLine = (
+    begin: number,
+    end: number,
+    char: string,
+    height: number,
+    baseline: number,
+    descent: number,
+  ) => ({
+    ...makePaginationStubLine(begin, end, char, true, true),
+    rect: { left: 40, top: 0, width: 120, height },
+    baseline,
+    ascent: Math.max(0, baseline - 10),
+    descent,
+    measureAscent: Math.max(0, baseline - 10),
+    measureDescent: descent,
+  });
+
+  layouter.doc = {
+    text: "……\r（二）标题\r这是一段超过十六个字的说明文字内容\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 27;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 1800,
+        pageHeight: 2200,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 640,
+        contentWidth: 600,
+        contentHeight: 960,
+        gridHeightTw: 240,
+        gridSnapMode: 2,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return papx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makeStubLine(0, 3, "A", 20, 14, 4), nextPos: 3, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 3) {
+        return { line: makeStubLine(3, 9, "B", 41.6, 24, 4), nextPos: 9, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makeStubLine(9, 27, "C", 20.8, 14, 4), nextPos: 27, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([3, 9]);
+});
+
 test("layoutAll reapplies footnote reserve for keepNext lines reflowed onto the next page", () => {
   const layouter = createLayouter() as any;
   const normalPapx = makePapx({ widowControl: false });
