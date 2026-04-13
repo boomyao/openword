@@ -1069,6 +1069,16 @@ test("breakLine aligns the decimal glyph at an explicit decimal tab stop", () =>
   expect(decimalGlyph?.x).toBeCloseTo(48, 6);
 });
 
+test("breakLine compresses ASCII padding spaces from earlier left-tab segments before dropping the trailing digit", () => {
+  const text = "甲\t  乙\t丙1\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 92, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲\t  乙\t丙1");
+  expect(result.nextPos).toBe(text.length);
+});
+
 test("resolveFontMetrics keeps WPS detailed metrics unchanged instead of reapplying core-measure descent inflation", () => {
   const detailedMetrics = {
     ascent: 26,

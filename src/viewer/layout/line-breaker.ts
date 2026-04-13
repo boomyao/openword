@@ -1106,12 +1106,27 @@ export class LineBreaker {
             break;
           }
         }
+        const hasTabSegments = compressStart > 0;
         for (let gi = compressStart; gi < glyphs.length; gi++) {
           const g = glyphs[gi]!;
-          const compression = getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
+          const compression = hasTabSegments && g.char === SPACE
+            ? { tier: 0 as const, capacity: g.width }
+            : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
           if (compression.tier === 0) spaceMax += compression.capacity;
           else if (compression.tier === 1) puncMax += compression.capacity;
           else if (compression.tier === 2) otherMax += compression.capacity;
+        }
+        if (compressStart > 0) {
+          for (let gi = 0; gi < compressStart; gi++) {
+            const g = glyphs[gi]!;
+            if (g.char !== SPACE && g.char !== FULL_WIDTH_SPACE) continue;
+            const compression = g.char === SPACE
+              ? { tier: 0 as const, capacity: g.width }
+              : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
+            if (compression.tier === 0) {
+              spaceMax += compression.capacity;
+            }
+          }
         }
         const totalAvailable = spaceMax + puncMax + otherMax;
         if (totalAvailable >= overflowAmount) {
@@ -1127,8 +1142,11 @@ export class LineBreaker {
           // from the stable inter-glyph offsets recorded when glyphs were added.
           for (let gi = 0; gi < glyphs.length; gi++) {
             const g = glyphs[gi]!;
-            if (gi < compressStart) continue;
-            const compression = getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
+            if (gi < compressStart && g.char !== SPACE && g.char !== FULL_WIDTH_SPACE) continue;
+            const isCompressibleTabSpace = hasTabSegments && g.char === SPACE;
+            const compression = isCompressibleTabSpace
+              ? { tier: 0 as const, capacity: g.width }
+              : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.capacity <= 0) continue;
 
             let save = 0;
@@ -1144,7 +1162,7 @@ export class LineBreaker {
               if (g.char !== SPACE && g.char !== TAB && g.renderWidth === undefined) {
                 g.renderWidth = g.width;
               }
-              g.width = Math.max(minWidths[gi]!, g.width - save);
+              g.width = Math.max(isCompressibleTabSpace ? 0 : minWidths[gi]!, g.width - save);
             }
           }
           currentX = this.recomputeGlyphXs(glyphs, gapBefore);
