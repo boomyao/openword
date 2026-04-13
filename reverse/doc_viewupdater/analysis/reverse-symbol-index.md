@@ -263,9 +263,21 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > second-pass compression gate that consumes cached FE punctuation state and consults kinsoku before squeezing the current glyph
   > `t.lineCompress.bPrevPrevIsCNJudgeNextCom&&(l=...); ... if(Se.a.typoIsLineBreakBefore(o.charCode,n)) { ... return ... ||c }`
 
+- **`He.doCompressAgain()`** — `pretty.js:2321-2333`
+  > second-pass overflow compression after the line is already compressed; bails immediately when `hasPuncHang` is set
+  > `if(e.hasPuncHang)return!1; ... if(!this.canDoCompress(e,t,n,s))return!1;`
+
 - **`Ye.processSpace()`** — `pretty.js:2658-2670`
   > handles overflowing spaces and records whether leading-end spaces (`bExistLESs` / `bLESsCanCompress`) may be reclaimed by compression
   > `if(e.isOverLineEndBySpace=!0,!t.lineCompress.bLESsCanCompress&&t.charPos<=t.textEnd&&!t.lineCompress.bForbidCompress) { ... t.lineCompress.bExistLESs=!0 ... }`
+
+- **`Ye.dealLineExceed()`** — `pretty.js:2611-2617`
+  > overflow decision order for a normal glyph: try current-glyph adjustment/compression first, then hanging punctuation, then tail-width fit
+  > `if(o||t.lineCompress.bForbidCompress||this.processCharEx(e,t,n,a)&&(o=!0),!o&&_e.execute(e,t,n)&&(o=!0),!o&&...)`
+
+- **`Ye.processCharEx()`** — `pretty.js:2621-2628`
+  > current-glyph overflow handler; uses `minWidth`/`lineTailWidth` before falling back to `He.doFirstCompress()`
+  > `if(s.isCharBox()||this._canUseMinWidth(...)) { ... } return l?this.reProcessCurGlyph(...):!!He.doFirstCompress(e,t,n)`
 
 - **`Ye._canUseMinWidth()`** — `pretty.js:2994-3001`
   > decides whether a glyph may use `minWidth` instead of full width, with extra kinsoku checks for tail punctuation against the previous glyph
