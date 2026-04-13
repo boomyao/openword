@@ -102,6 +102,10 @@ TOC: [`table-line-model.md`](./table-line-model.md). Runtime model: [`table-line
   > this is where cell pack body range enters the line engine
   > see [`table-line-anchors.md`](./table-line-anchors.md)
 
+- **`DOCHostAgent.onEnterPack()`** — `pretty.js:3923-3940`
+  > seeds `bodyRange` from `calcBodyRange(...)`, then advances `settledPos` from the previous pack's `packRange.end` or `settledPos(...)`
+  > `var l=this.calcBodyRange(e,t),p=l.pos... if(c.packRange)... p=c.packRange.end ...`
+
 - **`Jn.leaveHost()`** — `pretty.js:7293-7313`
   > finalization hook when leaving a TableLine host during layout
   > see [`table-line-runtime-model.md`](./table-line-runtime-model.md)

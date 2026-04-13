@@ -58,3 +58,33 @@ The actual gap to investigate next is:
 
 1. Why WPS advances post-table text positions by 4 slots for this non-`tblpPr` cover table.
 2. Whether `bid-002` needs the same kind of hidden row separators/trailing slots that OpenWord currently reserves only for the `bid-001` inline form-table signature or `positioning` tables.
+
+## Round 60 guard result
+
+Reverse grounding still says the row/cell ranges are the only place this drift can originate:
+
+- `Co.makeLine()` pulls the current row from `Object(An.b)(...)`: `pretty.js:12963-12966`.
+- `Co.makeTableLine()` stamps the host range directly from `rowData.begin/end`: `pretty.js:13146-13176`.
+- `calcBodyRange()` hands `outerRowData.cellDatas[*].begin/end` straight to the cell pack updater: `pretty.js:12756-12765`.
+- `DOCHostAgent.onEnterPack()` seeds `bodyRange` from `calcBodyRange(...)` and advances `settledPos` from the previous pack's `packRange.end` / `settledPos(...)`: `pretty.js:3923-3940`.
+
+That makes the row-slot hypothesis directionally plausible, and a narrow `src/` experiment confirmed the text-stream effect on the real sample:
+
+- with one hidden `\b` reserved after each row of the 4x2 bid-002 cover table, OpenWord's page-0 stream moved to `134:<CR> 135:<BS> 136:<CR> 137:<CR> 138:<CR> 139:国...`
+- this matches WPS's downstream blank-paragraph positions (`136/137/138`) instead of OpenWord's old `132/133/134`
+
+But the guard still rejected the patch:
+
+- broad inline-table row slots: `6576 structural / 3544 geometry`
+- narrowed bid-002 signature only: `7043 structural / 2961 geometry`
+- baseline is `7057 structural / 2946 geometry`
+
+So the row-slot patch converts part of the bid-002 drift from **structural** into **geometry** without lowering total guard cost. The remaining error is visible on the now-aligned blank paragraphs: their ids line up, but their vertical geometry is still off (for example page-0 `line|136:1|TextLine|main|root` still lands about `10px` short on `rect.bottom`).
+
+## Next candidate
+
+Treat the missing row slot as **incomplete, not disproved**. The next candidate is the **post-table blank-line geometry path**, not the stream position alone:
+
+1. empty-line metrics after a table tail (`Ne.calcHeight()` / `Ne.calcBaseLinePos()` / `Ne.isWeekChar()`)
+2. table-bottom / paragraph handoff after the last row band (`Jn.calcTableLineHeight()` / `Jn.adjustTableLineHeight()`)
+3. paragraph-before/after spacing conversion right after the table host (`_initParaSpacing()`)
