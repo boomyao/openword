@@ -75,5 +75,10 @@ export function transformNativeToWeb(output: WpsDocumentOutput): WpsDocumentOutp
     }
   }
 
+  // 4. docDefault rPrDefault chpx (w:docDefaults/w:rPrDefault/w:rPr)
+  if (output.document.docDefaultChpx) {
+    transformChpx(output.document.docDefaultChpx);
+  }
+
   return output;
 }
