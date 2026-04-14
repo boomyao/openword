@@ -31,9 +31,18 @@ export function applyAlignment(line: LayoutLine): void {
   }
 
   switch (alignment) {
-    case 1: // Center
-      shiftGlyphs(line, extraSpace / 2);
+    case 1: { // Center
+      // Trailing spaces/tabs are not counted toward the line width used for
+      // centering (matches WPS: the 12 underlined trailing spaces on a "编号
+      // NO.            " line keep sitting after the visible content but the
+      // center offset is computed from "编号NO." alone).
+      const visibleEnd = resolveVisibleEnd(line, lastGlyph);
+      const visibleExtra = availableWidth - visibleEnd;
+      if (visibleExtra > 0) {
+        shiftGlyphs(line, visibleExtra / 2);
+      }
       break;
+    }
 
     case 2: // Right
       shiftGlyphs(line, extraSpace);
@@ -57,6 +66,18 @@ function shiftGlyphs(line: LayoutLine, offset: number): void {
   for (const g of line.glyphs) {
     g.x += offset;
   }
+}
+
+function resolveVisibleEnd(
+  line: LayoutLine,
+  lastGlyph: LayoutLine["glyphs"][number],
+): number {
+  const lastVisibleIdx = findLastVisibleGlyphIndex(line.glyphs);
+  if (lastVisibleIdx < 0) {
+    return lastGlyph.x + lastGlyph.width;
+  }
+  const visible = line.glyphs[lastVisibleIdx]!;
+  return visible.x + visible.width;
 }
 
 function justifyLine(line: LayoutLine, extraSpace: number): void {
