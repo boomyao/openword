@@ -63,9 +63,19 @@ Also 7 × −64 cluster: same mechanism but with longer labels (3 CJK).
 
 ## gov-003 — 34 residual char
 
-Post-R82 gov-003 dropped 144 → 34. Remaining clusters unclassified;
-probably tail of the chpx-run split logic interacting with specific
-spacing values.
+Post-R82 gov-003 dropped 144 → 34. Remaining dominant cluster is
+trailing-Latin-space compression (13 × +4.66 delta). Example
+`line|169:32` terminal " ": WPS widthSum=4.67, OW=9.33 — exactly half.
+Appears on lines where a Latin space is the last glyph of a wrapped
+line. WPS line-breaker halves the trailing space so wrapped content
+packs right; OW emits the full advance. Fix candidate: `line-breaker.ts`
+at the line-commit step where the last glyph of a wrapped line should
+drop half its trailing advance. Not yet cited to `pretty.js:<line>` —
+defer until a clear hook is located.
+
+Other gov-003 residuals: 4 × −28.4, ~11 of −9.5/−9.47 — likely ×2/×3
+multiples of the same half-space mechanism on lines with multiple
+trailing spaces.
 
 ## edu-001 — 152 residual char
 
