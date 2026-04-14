@@ -132,6 +132,22 @@ function isCJKChar(code: number): boolean {
   );
 }
 
+// Matches WPS isTxRealAsia (app-ready-common.js:77760): only real CJK ideographs
+// and syllabaries. Used for auto-space boundary detection — U+3000 and CJK
+// symbols/punctuation must NOT anchor the asiaAnsiGap boundary.
+function isRealAsiaChar(code: number): boolean {
+  return (
+    (code >= 0x4E00 && code <= 0x9FFF) ||
+    (code >= 0x3400 && code <= 0x4DBF) ||
+    (code >= 0xF900 && code <= 0xFAFF) ||
+    (code >= 0x3040 && code <= 0x309F) ||
+    (code >= 0x30A0 && code <= 0x30FF) ||
+    (code >= 0x3100 && code <= 0x312F) ||
+    (code >= 0xAC00 && code <= 0xD7AF) ||
+    (code >= 0x3130 && code <= 0x318F)
+  );
+}
+
 function getAutoSpaceCharType(char: string, code: number): 0 | 1 | 2 | 3 {
   if (
     HEAD_PUNC.has(char)
@@ -144,7 +160,7 @@ function getAutoSpaceCharType(char: string, code: number): 0 | 1 | 2 | 3 {
   }
   if (code >= 0x30 && code <= 0x39) return 3;
   if ((code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A)) return 2;
-  if (isCJKChar(code)) return 1;
+  if (isRealAsiaChar(code)) return 1;
   return 0;
 }
 
