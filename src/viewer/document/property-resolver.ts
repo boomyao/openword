@@ -599,9 +599,9 @@ export class PropertyResolver {
     // fallback; it must still apply when no style is attached. Copy it so
     // callers can mutate the result without poisoning the LayoutDocument.
     const base: Partial<WpsChpxPropBag> = { ...this.doc.docDefaultChpx };
-    // Get style from papx baseStyle (paragraph style often carries chpx too)
-    const styleId = papx.baseStyle?.id ?? direct.baseStyle?.id;
-    if (styleId === undefined) return base;
+    // WPS's getNormalStyle() returns findStyle(0) — runs without an explicit
+    // pStyle inherit from the Normal paragraph style (id=0) by default.
+    const styleId = papx.baseStyle?.id ?? direct.baseStyle?.id ?? 0;
     const style = this.doc.getStyleById(styleId);
     if (!style) return base;
     Object.assign(base, this.collectStyleChpx(style));
