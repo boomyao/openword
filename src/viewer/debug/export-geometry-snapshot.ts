@@ -1,4 +1,5 @@
 import type { Range, Rect } from "../../doc_viewupdater/types";
+import type { LayoutDocument } from "../document/layout-document";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { isCJKChar } from "../render/svg-utils";
 import type {
@@ -70,6 +71,7 @@ export interface ExportGeometrySnapshotOptions {
   sampleId: string;
   sourcePath?: string;
   documentText?: string;
+  layoutDocument?: Pick<LayoutDocument, "getChpxAt">;
 }
 
 interface PageObjectBundle {
@@ -276,7 +278,8 @@ type GeometryGlyphClass =
   | "tab"
   | "space"
   | "punct"
-  | "latin-alpha"
+  | "latin-upper"
+  | "latin-lower"
   | "latin-digit"
   | "cjk-word"
   | "other-word"
@@ -298,8 +301,11 @@ function classifyGlyphGroupChar(char: string): GeometryGlyphClass {
   if (isCJKChar(charCode)) {
     return "cjk-word";
   }
-  if (/^[A-Za-z]+$/.test(char)) {
-    return "latin-alpha";
+  if (/^[A-Z]$/.test(char)) {
+    return "latin-upper";
+  }
+  if (/^[a-z]$/.test(char)) {
+    return "latin-lower";
   }
   if (/^[0-9]+$/.test(char)) {
     return "latin-digit";
@@ -335,10 +341,22 @@ function getGlyphGroupStyleKey(glyph: LayoutLine["glyphs"][number]): string {
   ].join("\u0001");
 }
 
+function getGlyphGroupChpxKey(
+  glyph: LayoutLine["glyphs"][number],
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): string {
+  if (!layoutDocument) {
+    return "";
+  }
+  const chpx = layoutDocument.getChpxAt(glyph.position);
+  return `shareHint:${chpx.shareHint ?? 0}`;
+}
+
 function buildGlyphGroups(
   line: LayoutLine,
   xOriginLeft = 0,
   documentText?: string,
+  layoutDocument?: ExportGeometrySnapshotOptions["layoutDocument"],
 ): GeometryGlyphGroup[] | undefined {
   const renderGlyphs = computeRenderGlyphGeometry(line);
   const glyphGroups: GeometryGlyphGroup[] = [];
@@ -357,7 +375,10 @@ function buildGlyphGroups(
 
     const char = glyph.char;
     const groupClass = classifyGlyphGroupChar(char);
-    const styleKey = getGlyphGroupStyleKey(glyph);
+    const styleKey = [
+      getGlyphGroupStyleKey(glyph),
+      getGlyphGroupChpxKey(glyph, layoutDocument),
+    ].join("\u0001");
     const dispOffsetX = getGlyphDisplayOffsetX(line, glyphIndex);
     const nominalX = renderGlyph.x - xOriginLeft - dispOffsetX;
     const nominalRight = nominalX + getGlyphAdvanceWidth(glyph);
@@ -532,6 +553,7 @@ function toGeometryLine(
   line: LayoutLine,
   source: GeometryLine["source"],
   documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
   hostPath?: string,
   textboxContext?: TextboxLineContext,
   xOriginLeft = 0,
@@ -548,7 +570,7 @@ function toGeometryLine(
     range: toRange(line),
     rect,
     baseline: resolveGeometryLineBaseline(line, rect, source, documentText),
-    glyphGroups: buildGlyphGroups(line, xOriginLeft, documentText),
+    glyphGroups: buildGlyphGroups(line, xOriginLeft, documentText, layoutDocument),
     layoutType: line.isTableLine || line.cellTransform ? "TableLine" : "TextLine",
     hostPath,
     textDigest: resolveDecorativeLineTextDigest(line, source, documentText),
@@ -732,7 +754,11 @@ function shouldExportFloatingObject(
   return true;
 }
 
-function collectPageObjects(page: LayoutPage, documentText: string | undefined): PageObjectBundle {
+function collectPageObjects(
+  page: LayoutPage,
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): PageObjectBundle {
   const refs: GeometryObjectRef[] = [];
   const objects: GeometryObject[] = [];
   const textboxLines: GeometryLine[] = [];
@@ -842,6 +868,7 @@ function collectPageObjects(page: LayoutPage, documentText: string | undefined):
         line,
         "textbox",
         documentText,
+        layoutDocument,
         objectId,
         textboxContext,
         textboxContext?.clipRect?.left ?? 0,
@@ -856,6 +883,7 @@ function collectPageLines(
   page: LayoutPage,
   textboxLines: GeometryLine[],
   documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
 ): GeometryLine[] {
   const lines: GeometryLine[] = [];
   const duplicatedTextboxRanges = new Set(
@@ -867,20 +895,20 @@ function collectPageLines(
 
   for (const line of page.headerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "header", documentText, undefined, undefined, page.contentRect.left));
+    lines.push(toGeometryLine(page.pageIndex, line, "header", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
   }
   for (const line of getExportMainLines(page)) {
-    lines.push(toGeometryLine(page.pageIndex, line, "main", documentText, undefined, undefined, page.contentRect.left));
+    lines.push(toGeometryLine(page.pageIndex, line, "main", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.footnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "footnote", documentText, undefined, undefined, page.contentRect.left));
+    lines.push(toGeometryLine(page.pageIndex, line, "footnote", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.endnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "endnote", documentText, undefined, undefined, page.contentRect.left));
+    lines.push(toGeometryLine(page.pageIndex, line, "endnote", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.footerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "footer", documentText, undefined, undefined, page.contentRect.left));
+    lines.push(toGeometryLine(page.pageIndex, line, "footer", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
   }
 
   lines.push(...textboxLines);
@@ -921,8 +949,13 @@ export function exportGeometrySnapshotFromPages(
   const objects: GeometryObject[] = [];
 
   for (const page of pages) {
-    const pageObjectBundle = collectPageObjects(page, options.documentText);
-    const pageLines = collectPageLines(page, pageObjectBundle.textboxLines, options.documentText);
+    const pageObjectBundle = collectPageObjects(page, options.documentText, options.layoutDocument);
+    const pageLines = collectPageLines(
+      page,
+      pageObjectBundle.textboxLines,
+      options.documentText,
+      options.layoutDocument,
+    );
     geometryPages.push({
       pageIndex: page.pageIndex,
       pageNum: page.pageIndex + 1,

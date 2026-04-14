@@ -262,6 +262,14 @@ Use that topic file for widow/orphan, keep-with-next, keep-lines, and page-break
   > adjusts glyph-group `widthSum` buckets when fit-text changes zone width, preserving per-group advances before compose/export
   > `a.forEach((function(e) { o+=e.widthSum })), ... return { totalWidth:e-o+i }`
 
+- **`Ut.increaseSpacing()`** — `pretty.js:4474-4497`
+  > fit-text expansion path redistributes extra width across `glyphGroupInfos[*].widths`, skipping the terminal char slot
+  > `if(r<e.length-1||s<i.widths.length-1) { ... i.widths[s]+=u,i.widthSum+=u }`
+
+- **`Ut.decreaseScale()`** — `pretty.js:4501-4525`
+  > fit-text shrink path applies `character_scale` and subtracts per-char `realWidth` deltas from each glyph-group width bucket
+  > `e.character_scale=100*o; ... e.widths[a]-=s,e.widthSum-=s`
+
 - **`composeProcess()`** — `pretty.js:6068-6081`
   > nested zone composition looks up its parent `glyphGroupInfos` entry and reuses `a.x` as the group-local origin for child painting
   > `var a=this.parent.glyphGroupInfos.find(...); ... i={ x:a.x,y:t.y+o }`

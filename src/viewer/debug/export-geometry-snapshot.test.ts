@@ -184,6 +184,73 @@ test("exportGeometrySnapshotFromPages merges contiguous script runs into WPS-sty
   ]);
 });
 
+test("exportGeometrySnapshotFromPages splits title-case Latin words into WPS-style glyphGroups", () => {
+  const line = makeLine(0, 15, 24, "Times New Roman");
+  line.rect.left = 10;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 100,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-title-case-glyph-groups",
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
+    { x: 0, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "T" },
+    { x: 8, dispOffsetX: 0, widthSum: 32, charCount: 4, text: "imes" },
+    { x: 40, dispOffsetX: 0, widthSum: 8, charCount: 1, text: " " },
+    { x: 48, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "N" },
+    { x: 56, dispOffsetX: 0, widthSum: 16, charCount: 2, text: "ew" },
+    { x: 72, dispOffsetX: 0, widthSum: 8, charCount: 1, text: " " },
+    { x: 80, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "R" },
+    { x: 88, dispOffsetX: 0, widthSum: 32, charCount: 4, text: "oman" },
+  ]);
+});
+
+test("exportGeometrySnapshotFromPages splits glyph groups when source chpx shareHint changes", () => {
+  const line = makeLine(100, 112, 24, "参照通用文件排版格式要求");
+  line.rect.left = 10;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 100,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-sharehint-glyph-groups",
+    layoutDocument: {
+      getChpxAt(pos) {
+        return pos >= 110 ? { shareHint: 1 } : {};
+      },
+    },
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
+    { x: 0, dispOffsetX: 0, widthSum: 80, charCount: 10, text: "参照通用文件排版格式" },
+    { x: 80, dispOffsetX: 0, widthSum: 16, charCount: 2, text: "要求" },
+  ]);
+});
+
 test("exportGeometrySnapshotFromPages keeps tabs and punctuation as standalone glyphGroups", () => {
   const line = makeLine(0, 8, 24, "AB\t地点：X\r");
   line.rect.left = 10;

@@ -122,6 +122,7 @@ for (const dirName of baselineDirs) {
       sampleId: getCorpusSampleId(relative(REPO_ROOT, corpusPath)),
       sourcePath: relative(REPO_ROOT, corpusPath),
       documentText: layoutDoc.text,
+      layoutDocument: layoutDoc,
     });
 
     // Save OW snapshot
