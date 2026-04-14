@@ -218,7 +218,7 @@ test("exportGeometrySnapshotFromPages splits title-case Latin words into WPS-sty
   ]);
 });
 
-test("exportGeometrySnapshotFromPages splits glyph groups when source chpx shareHint changes", () => {
+test("exportGeometrySnapshotFromPages splits glyph groups at source chpx run boundaries", () => {
   const line = makeLine(100, 112, 24, "参照通用文件排版格式要求");
   line.rect.left = 10;
 
@@ -237,10 +237,13 @@ test("exportGeometrySnapshotFromPages splits glyph groups when source chpx share
   };
 
   const snapshot = exportGeometrySnapshotFromPages([page], {
-    sampleId: "sample-sharehint-glyph-groups",
+    sampleId: "sample-chpx-run-glyph-groups",
     layoutDocument: {
       getChpxAt(pos) {
         return pos >= 110 ? { shareHint: 1 } : {};
+      },
+      getChpxRunIndexAt(pos) {
+        return pos >= 110 ? 1 : 0;
       },
     },
   });

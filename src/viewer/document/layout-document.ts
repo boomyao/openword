@@ -145,6 +145,27 @@ export class LayoutDocument {
     return {};
   }
 
+  /**
+   * Get the index of the chpx run containing `pos`, or -1 if none.
+   * Used for glyph-group splitting: WPS glyphGroupInfos never span chpx runs,
+   * so two glyphs with different chpx-run indices must land in different groups.
+   */
+  getChpxRunIndexAt(pos: number): number {
+    let lo = 0, hi = this.chpxRuns.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const run = this.chpxRuns[mid]!;
+      if (pos < run.pos) {
+        hi = mid - 1;
+      } else if (pos >= run.pos + run.len) {
+        lo = mid + 1;
+      } else {
+        return mid;
+      }
+    }
+    return -1;
+  }
+
   /** Get paragraph properties at a document position. */
   getPapxAt(pos: number): WpsPapxPropBag {
     let lo = 0, hi = this.papxRuns.length - 1;

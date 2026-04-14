@@ -71,7 +71,7 @@ export interface ExportGeometrySnapshotOptions {
   sampleId: string;
   sourcePath?: string;
   documentText?: string;
-  layoutDocument?: Pick<LayoutDocument, "getChpxAt">;
+  layoutDocument?: Pick<LayoutDocument, "getChpxAt" | "getChpxRunIndexAt">;
 }
 
 interface PageObjectBundle {
@@ -348,8 +348,12 @@ function getGlyphGroupChpxKey(
   if (!layoutDocument) {
     return "";
   }
-  const chpx = layoutDocument.getChpxAt(glyph.position);
-  return `shareHint:${chpx.shareHint ?? 0}`;
+  // WPS glyphGroupInfos never span chpx run boundaries: two adjacent glyphs
+  // with different chpx runs (e.g. runs differing only in `w:spacing`) land
+  // in different groups even when their font/script class match. Keying on
+  // the chpx run index captures this independently of which fields differ.
+  const runIndex = layoutDocument.getChpxRunIndexAt?.(glyph.position) ?? -1;
+  return `chpxRun:${runIndex}`;
 }
 
 function buildGlyphGroups(
