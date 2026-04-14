@@ -123,6 +123,7 @@ test("exportGeometrySnapshotFromPages exports page-local lines and floating obje
 
 test("exportGeometrySnapshotFromPages emits line-local glyphGroups for char geometry diffing", () => {
   const line = makeLine(10, 12, 24, "A,");
+  line.rect.left = 10;
   line.lineMdInfo = {
     dxList: [{ idx: 1, dx: -4 }],
     dOffsetList: [{ idx: 0, dOffset: -4 }],
@@ -149,6 +150,76 @@ test("exportGeometrySnapshotFromPages emits line-local glyphGroups for char geom
   expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
     { x: 0, dispOffsetX: -4, widthSum: 8, charCount: 1, text: "A" },
     { x: 8, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "," },
+  ]);
+});
+
+test("exportGeometrySnapshotFromPages merges contiguous script runs into WPS-style glyphGroups", () => {
+  const line = makeLine(0, 11, 24, "在XXX会议上的讲话\r");
+  line.rect.left = 10;
+  line.glyphs.at(-1)!.width = 0;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 80,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-script-glyph-groups",
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
+    { x: 0, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "在" },
+    { x: 8, dispOffsetX: 0, widthSum: 24, charCount: 3, text: "XXX" },
+    { x: 32, dispOffsetX: 0, widthSum: 48, charCount: 6, text: "会议上的讲话" },
+    { x: 80, dispOffsetX: 0, widthSum: 0, charCount: 1, text: "\r" },
+  ]);
+});
+
+test("exportGeometrySnapshotFromPages keeps tabs and punctuation as standalone glyphGroups", () => {
+  const line = makeLine(0, 8, 24, "AB\t地点：X\r");
+  line.rect.left = 10;
+  line.glyphs[2]!.width = 6;
+  line.glyphs[3]!.x = 22;
+  line.glyphs[4]!.x = 30;
+  line.glyphs[5]!.x = 38;
+  line.glyphs[6]!.x = 46;
+  line.glyphs[7]!.x = 54;
+  line.glyphs.at(-1)!.width = 0;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 80,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-control-glyph-groups",
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
+    { x: 0, dispOffsetX: 0, widthSum: 16, charCount: 2, text: "AB" },
+    { x: 16, dispOffsetX: 0, widthSum: 6, charCount: 1, text: "\t" },
+    { x: 22, dispOffsetX: 0, widthSum: 16, charCount: 2, text: "地点" },
+    { x: 38, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "：" },
+    { x: 46, dispOffsetX: 0, widthSum: 8, charCount: 1, text: "X" },
+    { x: 54, dispOffsetX: 0, widthSum: 0, charCount: 1, text: "\r" },
   ]);
 });
 

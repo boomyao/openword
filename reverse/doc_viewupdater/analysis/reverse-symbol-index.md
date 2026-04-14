@@ -266,6 +266,10 @@ Use that topic file for widow/orphan, keep-with-next, keep-lines, and page-break
   > nested zone composition looks up its parent `glyphGroupInfos` entry and reuses `a.x` as the group-local origin for child painting
   > `var a=this.parent.glyphGroupInfos.find(...); ... i={ x:a.x,y:t.y+o }`
 
+- **`ra.getCharRect()`** — `pretty.js:8057-8072`
+  > char hit-testing walks multi-char `glyphGroupInfos` via `beginOffset` / `endOffset` and per-char `widths`
+  > `if(g<m.endOffset+f) { var P=g-m.beginOffset-f ... if(P>0&&m.widths) ... b+=x[S] }`
+
 - **`_e.execute()`** — `pretty.js:1677-1686`
   > detects whether the current non-char glyph may hang outside the line when `overflow_punct` is enabled
   > `if(!t.bHangAnsiPunc&&!t.bHangAsiaPunc)return!1; ... return!!Q.a.isHangPunc(a.charCode,r,!1,s)&&(e.hasPuncHang=!0,t.hangPuncPos=t.ccp+1,!0)`

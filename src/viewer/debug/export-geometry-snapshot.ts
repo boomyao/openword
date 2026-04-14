@@ -1,4 +1,6 @@
 import type { Range, Rect } from "../../doc_viewupdater/types";
+import { computeRenderGlyphGeometry } from "../line-md";
+import { isCJKChar } from "../render/svg-utils";
 import type {
   LayoutFloatingImage,
   LayoutFloatingShape,
@@ -269,17 +271,168 @@ function getGlyphAdvanceWidth(glyph: LayoutLine["glyphs"][number]): number {
   return Number.isFinite(width) ? width : 0;
 }
 
-function buildGlyphGroups(line: LayoutLine): GeometryGlyphGroup[] | undefined {
-  if (line.glyphs.length === 0) {
+type GeometryGlyphClass =
+  | "control"
+  | "tab"
+  | "space"
+  | "punct"
+  | "latin-alpha"
+  | "latin-digit"
+  | "cjk-word"
+  | "other-word"
+  | "symbol";
+
+function classifyGlyphGroupChar(char: string): GeometryGlyphClass {
+  if (char === "\t") return "tab";
+  if (char === "\r" || char === "\n" || char === "\b" || char === "\u0001" || char === "\u00f7") {
+    return "control";
+  }
+  if (char === " " || char === "\u00a0" || char === "\u3000") {
+    return "space";
+  }
+  if (/^\p{P}$/u.test(char)) {
+    return "punct";
+  }
+
+  const charCode = char.charCodeAt(0);
+  if (isCJKChar(charCode)) {
+    return "cjk-word";
+  }
+  if (/^[A-Za-z]+$/.test(char)) {
+    return "latin-alpha";
+  }
+  if (/^[0-9]+$/.test(char)) {
+    return "latin-digit";
+  }
+  if (/^[\p{L}\p{N}]+$/u.test(char)) {
+    return "other-word";
+  }
+  return "symbol";
+}
+
+function isGlyphGroupSingleton(groupClass: GeometryGlyphClass): boolean {
+  return (
+    groupClass === "control" ||
+    groupClass === "tab" ||
+    groupClass === "space" ||
+    groupClass === "punct" ||
+    groupClass === "symbol"
+  );
+}
+
+function getGlyphGroupStyleKey(glyph: LayoutLine["glyphs"][number]): string {
+  return [
+    glyph.font.family,
+    glyph.font.sizePx,
+    glyph.font.bold ? "1" : "0",
+    glyph.font.italic ? "1" : "0",
+    glyph.color,
+    glyph.scriptPos ?? 0,
+    glyph.characterScale ?? 100,
+    glyph.verticalShift ?? 0,
+    glyph.eastAsiaLanguage ?? "",
+    glyph.bidiLevel ?? 0,
+  ].join("\u0001");
+}
+
+function buildGlyphGroups(
+  line: LayoutLine,
+  xOriginLeft = 0,
+  documentText?: string,
+): GeometryGlyphGroup[] | undefined {
+  const renderGlyphs = computeRenderGlyphGeometry(line);
+  const glyphGroups: GeometryGlyphGroup[] = [];
+  let currentGroup:
+    | (GeometryGlyphGroup & {
+      class: GeometryGlyphClass;
+      styleKey: string;
+      right: number;
+    })
+    | undefined;
+
+  for (let glyphIndex = 0; glyphIndex < line.glyphs.length; glyphIndex += 1) {
+    const glyph = line.glyphs[glyphIndex]!;
+    const renderGlyph = renderGlyphs[glyphIndex];
+    if (!renderGlyph) continue;
+
+    const char = glyph.char;
+    const groupClass = classifyGlyphGroupChar(char);
+    const styleKey = getGlyphGroupStyleKey(glyph);
+    const dispOffsetX = getGlyphDisplayOffsetX(line, glyphIndex);
+    const nominalX = renderGlyph.x - xOriginLeft - dispOffsetX;
+    const nominalRight = nominalX + getGlyphAdvanceWidth(glyph);
+
+    const canMerge = currentGroup &&
+      !isGlyphGroupSingleton(groupClass) &&
+      currentGroup.class === groupClass &&
+      currentGroup.styleKey === styleKey;
+
+    if (!canMerge) {
+      currentGroup = {
+        x: nominalX,
+        dispOffsetX,
+        widthSum: nominalRight - nominalX,
+        charCount: 1,
+        text: char || undefined,
+        class: groupClass,
+        styleKey,
+        right: nominalRight,
+      };
+      glyphGroups.push(currentGroup);
+      continue;
+    }
+
+    currentGroup.right = Math.max(currentGroup.right, nominalRight);
+    currentGroup.widthSum = currentGroup.right - currentGroup.x;
+    currentGroup.charCount = (currentGroup.charCount ?? 0) + 1;
+    currentGroup.text = `${currentGroup.text ?? ""}${char}`;
+  }
+
+  const trailingChar = documentText?.slice(line.range.begin, line.range.end).at(-1);
+  const shouldAddTrailingBreak = trailingChar === "\r" || trailingChar === "\n";
+  if (shouldAddTrailingBreak) {
+    const lastGroup = glyphGroups.at(-1);
+    if (!lastGroup) {
+      glyphGroups.push({
+        x: line.rect.left - xOriginLeft,
+        dispOffsetX: 0,
+        widthSum: 0,
+        charCount: 1,
+        text: trailingChar,
+        class: "control",
+        styleKey: "",
+        right: line.rect.left - xOriginLeft,
+      });
+    } else if (lastGroup.class !== "control" || lastGroup.text !== trailingChar) {
+      glyphGroups.push({
+        x: lastGroup.right,
+        dispOffsetX: 0,
+        widthSum: 0,
+        charCount: 1,
+        text: trailingChar,
+        class: "control",
+        styleKey: "",
+        right: lastGroup.right,
+      });
+    }
+  }
+
+  for (let index = 0; index < glyphGroups.length - 1; index += 1) {
+    const group = glyphGroups[index]!;
+    const nextGroup = glyphGroups[index + 1]!;
+    group.widthSum = Math.max(0, nextGroup.x - group.x);
+    group.right = group.x + group.widthSum;
+  }
+
+  if (glyphGroups.length === 0) {
     return undefined;
   }
 
-  return line.glyphs.map((glyph, glyphIndex) => ({
-    x: round2(glyph.x),
-    dispOffsetX: round2(getGlyphDisplayOffsetX(line, glyphIndex)),
-    widthSum: round2(getGlyphAdvanceWidth(glyph)),
-    charCount: 1,
-    text: glyph.char || undefined,
+  return glyphGroups.map(({ class: _class, styleKey: _styleKey, right: _right, ...group }) => ({
+    ...group,
+    x: round2(group.x),
+    dispOffsetX: round2(group.dispOffsetX),
+    widthSum: round2(group.widthSum),
   }));
 }
 
@@ -381,6 +534,7 @@ function toGeometryLine(
   documentText: string | undefined,
   hostPath?: string,
   textboxContext?: TextboxLineContext,
+  xOriginLeft = 0,
 ): GeometryLine {
   const rect = adjustDecorativeFieldRect(
     resolveLineRect(line, textboxContext),
@@ -394,7 +548,7 @@ function toGeometryLine(
     range: toRange(line),
     rect,
     baseline: resolveGeometryLineBaseline(line, rect, source, documentText),
-    glyphGroups: buildGlyphGroups(line),
+    glyphGroups: buildGlyphGroups(line, xOriginLeft, documentText),
     layoutType: line.isTableLine || line.cellTransform ? "TableLine" : "TextLine",
     hostPath,
     textDigest: resolveDecorativeLineTextDigest(line, source, documentText),
@@ -683,7 +837,15 @@ function collectPageObjects(page: LayoutPage, documentText: string | undefined):
       textDigest,
     });
     for (const line of shape.textLines ?? []) {
-      textboxLines.push(toGeometryLine(page.pageIndex, line, "textbox", documentText, objectId, textboxContext));
+      textboxLines.push(toGeometryLine(
+        page.pageIndex,
+        line,
+        "textbox",
+        documentText,
+        objectId,
+        textboxContext,
+        textboxContext?.clipRect?.left ?? 0,
+      ));
     }
   });
 
@@ -705,20 +867,20 @@ function collectPageLines(
 
   for (const line of page.headerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "header", documentText));
+    lines.push(toGeometryLine(page.pageIndex, line, "header", documentText, undefined, undefined, page.contentRect.left));
   }
   for (const line of getExportMainLines(page)) {
-    lines.push(toGeometryLine(page.pageIndex, line, "main", documentText));
+    lines.push(toGeometryLine(page.pageIndex, line, "main", documentText, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.footnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "footnote", documentText));
+    lines.push(toGeometryLine(page.pageIndex, line, "footnote", documentText, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.endnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "endnote", documentText));
+    lines.push(toGeometryLine(page.pageIndex, line, "endnote", documentText, undefined, undefined, page.contentRect.left));
   }
   for (const line of page.footerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "footer", documentText));
+    lines.push(toGeometryLine(page.pageIndex, line, "footer", documentText, undefined, undefined, page.contentRect.left));
   }
 
   lines.push(...textboxLines);
