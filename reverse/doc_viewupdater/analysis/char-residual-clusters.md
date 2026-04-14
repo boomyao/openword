@@ -1,6 +1,6 @@
 # charGeometry residual clusters (post-R82)
 
-Round: R83 doc-only triage. Snapshot state: 6713 / 2791 / 3011.
+Round: R83 doc-only triage, R85 gov-003 reframe. Snapshot state: 6713 / 2791 / 3011.
 Sorted by residual char count (reachable samples only; bid-002 / gov-001 deferred as walls).
 
 ## edu-006 — 99 scattered char deltas
@@ -63,19 +63,49 @@ Also 7 × −64 cluster: same mechanism but with longer labels (3 CJK).
 
 ## gov-003 — 34 residual char
 
-Post-R82 gov-003 dropped 144 → 34. Remaining dominant cluster is
-trailing-Latin-space compression (13 × +4.66 delta). Example
-`line|169:32` terminal " ": WPS widthSum=4.67, OW=9.33 — exactly half.
-Appears on lines where a Latin space is the last glyph of a wrapped
-line. WPS line-breaker halves the trailing space so wrapped content
-packs right; OW emits the full advance. Fix candidate: `line-breaker.ts`
-at the line-commit step where the last glyph of a wrapped line should
-drop half its trailing advance. Not yet cited to `pretty.js:<line>` —
-defer until a clear hook is located.
+Post-R82 gov-003 dropped 144 → 34. R85 reframe: the dominant cluster
+is **all Latin spaces**, not just trailing ones — uniform `+4.66` wider
+in OW vs WPS, regardless of line-end position. Histogram of `text==" "`
+widthSums across the whole baseline:
 
-Other gov-003 residuals: 4 × −28.4, ~11 of −9.5/−9.47 — likely ×2/×3
-multiples of the same half-space mechanism on lines with multiple
-trailing spaces.
+| WPS   | OW   | n  |
+|-------|------|----|
+| 3.67  | 8.33 | 21 |
+| 4.67  | 9.33 | 10 |
+| 4.93  | 9.60 | 22 |
+| 5.27  | 9.93 |  4 |
+| —     | 9.67 |  1 |
+
+Every Latin space in OW is exactly `~sizePx*0.25` (≈4.67 at 14 pt body)
+wider than the matching WPS group. The delta is a constant per-glyph
+offset, not a halving, not a trailing-only wrap rule — R84's
+"trailing-space halving" hypothesis was wrong; only 13 of the 57 cases
+landed in `diff.json` because most same-width groups fell inside
+unchanged line buckets and the diff tool doesn't flag equal-totals.
+
+Two viable hypotheses, both consistent with the constant +4.66 offset:
+
+1. **Font pick for Latin space in CJK runs**: WPS selects the eastAsia
+   font's narrow space glyph (~0.25em base) when the space is adjacent
+   to CJK; OW's `WpsWebFontMetricsMeasurer` resolves the Latin face
+   (`src/viewer/font/wps-web-font-metrics-measurer.ts:610`) and returns
+   that face's wider space advance. `EstimationFontMeasurer.measureChar`
+   already encodes `0x20 → sizePx*0.25` as a fallback
+   (`src/viewer/measurement/canvas-measurer.ts:129`), which matches WPS;
+   the real-face path does not.
+2. **Unconditional +0.25em pad on Latin space**: OW adds a constant
+   shim that WPS does not. Looks less likely given the four distinct
+   WPS tiers (3.67/4.67/4.93/5.27) each translate to a distinct OW tier
+   differing by ~4.67, i.e. the underlying face advances differ and OW
+   adds exactly `sizePx*0.25` on top.
+
+Fix direction: in the measurer, treat `0x20` in a CJK-context glyph run
+as measured by the eastAsia font, not the Latin face. Or: always cap
+Latin space to the fallback `sizePx*0.25` when the resolved Latin-face
+advance exceeds that. Needs a measurement sandbox round; deferred.
+
+Residual `−28.4` / `−9.5` clusters are unrelated — inspected after R85
+reframe and they cluster on different lines than the space deltas.
 
 ## edu-001 — 152 residual char
 
