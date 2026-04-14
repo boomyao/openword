@@ -491,11 +491,20 @@ export class PropertyResolver {
       stylePapx.rightIndentChars ?? numberingPapx.rightIndentChars,
       0,
     );
-    const resolvedFirstLineIndentAbs = this.resolveVal(
-      direct.firstLineIndentAbs,
-      stylePapx.firstLineIndentAbs ?? numberingPapx.firstLineIndentAbs,
-      PAPX_DEFAULTS.firstLineIndentAbs,
-    );
+    // An explicit `w:firstLineChars` on the direct pPr is an authoritative
+    // override in OOXML: it replaces any inherited `w:firstLine` twips from
+    // the style / numbering chain, even when the direct pPr omits its own
+    // `w:firstLine`. Matches WPS: edu-001 content paragraphs with style
+    // List Paragraph (firstLineChars=200 firstLine=420) and a direct
+    // `<w:ind w:firstLineChars="0"/>` render at 0 first-line indent, not 420.
+    const directHasFirstLineChars = direct.firstLineIndentChars !== undefined;
+    const resolvedFirstLineIndentAbs = directHasFirstLineChars
+      ? (direct.firstLineIndentAbs ?? 0)
+      : this.resolveVal(
+          direct.firstLineIndentAbs,
+          stylePapx.firstLineIndentAbs ?? numberingPapx.firstLineIndentAbs,
+          PAPX_DEFAULTS.firstLineIndentAbs,
+        );
     const resolvedFirstLineIndentChars = this.resolveVal(
       direct.firstLineIndentChars,
       stylePapx.firstLineIndentChars ?? numberingPapx.firstLineIndentChars,
