@@ -42,7 +42,19 @@ x should follow the paragraph `jc` value: centered → `(rect.right -
 rect.left) / 2`, right → `rect.right - rect.left`. Only fires twice, so
 worth only if the fix is one-liner.
 
-## consulate-001 — 83 char (numbered-list label reservation)
+## consulate-001 — 39 char (post-R88; was 83)
+
+R88 landed the label-width reservation in `document-layouter.ts` plus the
+font-size inheritance fix in `numbering-resolver.ts` (fallback to first
+content glyph's `sizePx` when `numChpx.fontSizeNormal` is absent, mirroring
+WPS's chpx union at pretty.js:1428). Also gated PUA-bullet labels
+(Wingdings F000-F8FF range) to return null — WPS Web drops them when the
+symbol face isn't preloaded, so OW should not reserve space either.
+
+Residual 39 are small char-advance tier drifts (5.33 / 6.53 / 10.20 / 0.77)
+on lines post-label; unrelated to label reservation. Separate round.
+
+## consulate-001 — 83 char (historical R83 note)
 
 All 83 mismatches are `glyphGroups[N].x` / `glyphGroups[N].widthSum`.
 Dominant: 32 × −42.67 on title lines for numbered list paragraphs. The

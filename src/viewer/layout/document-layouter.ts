@@ -1227,7 +1227,8 @@ export class DocumentLayouter {
       // Auto-numbering (first line of paragraph only)
       if (isFirstLineInPara) {
         const rawPapx = this.doc.getPapxAt(pos === result.nextPos ? pos : result.line.range.begin);
-        const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer, papx);
+        const fallbackFontSizePx = line.glyphs[0]?.font.sizePx;
+        const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer, papx, fallbackFontSizePx);
         if (numInfo) {
           const numXOffset = line.rect.left + Math.min(0, line.firstLineIndentPx ?? 0);
           line.autoNum = {
@@ -1240,6 +1241,16 @@ export class DocumentLayouter {
             color: numInfo.color,
             isBullet: numInfo.isBullet,
           };
+          // WPS reserves the auto-num label width as leading space for content
+          // glyphs (calcAutoNumInfo pretty.js:1473 → width stored on auto_num, and
+          // content runs placed after hangIndent in updateRectByIndent line 1047).
+          // Without this shift, OW's first content glyph sits under the label.
+          if (numInfo.width > 0 && line.glyphs.length > 0) {
+            for (const g of line.glyphs) {
+              g.x += numInfo.width;
+            }
+            line.rect.width = Math.max(0, line.rect.width - numInfo.width);
+          }
         }
       }
 

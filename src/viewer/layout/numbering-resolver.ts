@@ -302,6 +302,7 @@ export function resolveNumbering(
   state: NumberingState,
   measurer: FontMeasurer,
   effectivePapx?: Pick<ResolvedPapx, "leftIndent" | "firstLineIndent" | "tabStops">,
+  fallbackFontSizePx?: number,
 ): {
   text: string;
   xPositions: number[];
@@ -325,6 +326,19 @@ export function resolveNumbering(
   if (!level) return null;
 
   const isBullet = level.nfc === 23;
+
+  // WPS Web drops bullet labels whose single-glyph xst is empty or falls in
+  // the Unicode Private Use Area (Wingdings/Symbol font without the face
+  // preloaded). Returning early avoids reserving space for a glyph that
+  // pretty.js measures as width 0.
+  if (isBullet) {
+    const xst = level.xst ?? "";
+    if (!xst) return null;
+    if (xst.length === 1) {
+      const code = xst.charCodeAt(0);
+      if (code >= 0xE000 && code <= 0xF8FF) return null;
+    }
+  }
 
   // Update counter for this list/level
   if (!state.counters.has(listId)) {
@@ -379,7 +393,11 @@ export function resolveNumbering(
 
   // Resolve font properties for numbering
   const numChpx = level.chpx ?? {};
-  const fontSize = (numChpx.fontSizeNormal ?? 200) / 15;  // CSS px
+  // WPS unions paragraph chpx into numbering chpx at pretty.js:1428-1429 so the
+  // label inherits the paragraph's font size when the numbering def omits one.
+  const fontSize = numChpx.fontSizeNormal != null
+    ? numChpx.fontSizeNormal / 15
+    : (fallbackFontSizePx ?? 200 / 15);  // CSS px
   const bold = !!(numChpx.bold);
   const italic = !!(numChpx.italic);
   const color = numChpx.fontColor ?? "#000000";
