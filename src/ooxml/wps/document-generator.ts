@@ -679,6 +679,12 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
   const styles = doc.styles.map((s) => convertStyle(s, fontBuilder, doc.theme, styleIdMap));
   const autoNums = doc.numbering.map((n) => convertNumbering(n, fontBuilder, doc.theme));
 
+  // Convert docDefaults run properties (w:docDefaults/w:rPrDefault/w:rPr) — this
+  // sits below every style chain as the lowest-priority fallback for run props.
+  const docDefaultChpx = doc.docDefaultRunProperties
+    ? convertStyleChpx(doc.docDefaultRunProperties, fontBuilder, doc.theme)
+    : undefined;
+
   // Assemble text stream with full range tracking
   const { textContent, subdocMap, ranges } = assembleTextStream(doc, fontBuilder, styleIdMap);
 
@@ -778,6 +784,7 @@ export function generateWpsDocument(doc: DocumentIR): WpsDocumentOutput {
     },
     rangeClasses,
     backgroundColor: doc.backgroundColor,
+    docDefaultChpx,
   };
 
   return { document: documentData, textContent };

@@ -595,12 +595,17 @@ export class PropertyResolver {
   }
 
   private resolveStyleChpx(direct: WpsChpxPropBag, papx: WpsPapxPropBag): Partial<WpsChpxPropBag> {
+    // docDefault rPrDefault sits beneath every style chain as the lowest
+    // fallback; it must still apply when no style is attached. Copy it so
+    // callers can mutate the result without poisoning the LayoutDocument.
+    const base: Partial<WpsChpxPropBag> = { ...this.doc.docDefaultChpx };
     // Get style from papx baseStyle (paragraph style often carries chpx too)
     const styleId = papx.baseStyle?.id ?? direct.baseStyle?.id;
-    if (styleId === undefined) return {};
+    if (styleId === undefined) return base;
     const style = this.doc.getStyleById(styleId);
-    if (!style) return {};
-    return this.collectStyleChpx(style);
+    if (!style) return base;
+    Object.assign(base, this.collectStyleChpx(style));
+    return base;
   }
 
   private resolveStylePapx(direct: WpsPapxPropBag): Partial<WpsPapxPropBag> {

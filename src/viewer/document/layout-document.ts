@@ -45,6 +45,7 @@ export class LayoutDocument {
   readonly rangeClasses: WpsRangeClasses;
   readonly subdocMap: WpsSubdocMap;
   readonly backgroundColor?: string;
+  readonly docDefaultChpx: Partial<WpsChpxPropBag>;
 
   constructor(output: WpsDocumentOutput) {
     this.text = output.textContent.text;
@@ -60,6 +61,7 @@ export class LayoutDocument {
     this.rangeClasses = output.document.rangeClasses;
     this.subdocMap = output.document.rangeClasses.subdocument;
     this.backgroundColor = output.document.backgroundColor;
+    this.docDefaultChpx = output.document.docDefaultChpx ?? {};
   }
 
   /** Get section geometry for the given section index. */

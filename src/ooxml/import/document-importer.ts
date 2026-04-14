@@ -14,7 +14,7 @@ import { readNotesPart } from "../word/readers/notes-reader";
 import { collectFields } from "../word/readers/field-collector";
 import { readNumberingPart } from "../word/readers/numbering-reader";
 import { readSettingsPart } from "../word/readers/settings-reader";
-import { readStylesPart } from "../word/readers/styles-reader";
+import { readDocDefaultsPart, readStylesPart } from "../word/readers/styles-reader";
 import { readThemePart } from "../word/readers/theme-reader";
 
 export interface ImportedDocxDocument {
@@ -214,6 +214,9 @@ export async function importDocxPackage(
     sections: mainDocument.document.sections,
     fields: collectFields(mainDocument.document.sections),
     styles: stylesXml ? readStylesPart(stylesXml, resolvedOptions) : [],
+    docDefaultRunProperties: stylesXml
+      ? readDocDefaultsPart(stylesXml, resolvedOptions)?.runProperties
+      : undefined,
     numbering: numberingXml ? readNumberingPart(numberingXml, resolvedOptions) : [],
     fontTable: fontTableXml
       ? readFontTablePart(fontTableXml, {

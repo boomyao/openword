@@ -766,6 +766,8 @@ export interface WpsDocumentData {
   rangeClasses: WpsRangeClasses;
   /** Document background color from w:background. */
   backgroundColor?: string;
+  /** Default chpx from w:docDefaults/w:rPrDefault (applies as the lowest run fallback). */
+  docDefaultChpx?: Partial<WpsChpxPropBag>;
 }
 
 // ---------------------------------------------------------------------------

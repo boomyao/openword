@@ -277,6 +277,24 @@ function readTableStyleDefaults(styleNode: ReturnType<typeof findChild>): TableS
   return hasAny ? result : undefined;
 }
 
+export interface DocDefaultsIR {
+  runProperties?: Record<string, string>;
+}
+
+export function readDocDefaultsPart(
+  xml: string,
+  options: StylesReaderOptions = {},
+): DocDefaultsIR | undefined {
+  const root = parseXmlDocument(xml, options.xmlParser);
+  const docDefaults = findChild(root, "docDefaults");
+  if (!docDefaults) return undefined;
+  const rPrDefault = findChild(docDefaults, "rPrDefault");
+  if (!rPrDefault) return undefined;
+  const runProperties = readPropertyMap(findChild(rPrDefault, "rPr"));
+  if (!runProperties) return undefined;
+  return { runProperties };
+}
+
 export function readStylesPart(
   xml: string,
   options: StylesReaderOptions = {},

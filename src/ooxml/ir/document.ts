@@ -754,4 +754,6 @@ export interface DocumentIR {
   unsupportedNodes: UnsupportedNodeIR[];
   /** Document background color from w:background. */
   backgroundColor?: string;
+  /** Default run properties from w:docDefaults/w:rPrDefault/w:rPr. */
+  docDefaultRunProperties?: Record<string, string>;
 }
