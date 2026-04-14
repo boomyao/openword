@@ -1019,22 +1019,22 @@ export class LineBreaker {
           charLineTailWidth = Math.min(charLineTailWidth ?? charWidth, charWidth * 0.5);
           charMinWidth = Math.min(charMinWidth, charLineTailWidth);
         }
-        // Adjacent punctuation kerning (WPS adjPuncMeasurer kerning path):
-        // When two CJK punctuation chars are adjacent (e.g., ）（ or 。「), the second
-        // one is compressed to half-width only when punctuation kerning is enabled.
-        if (allowKerningPunc && glyphs.length > 0) {
-          const prevChar = glyphs[glyphs.length - 1]!.char;
-          const isPrevPunc = isCompressiblePunctuation(prevChar);
-          if (isPrevPunc && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
-            // Head punc preceded by punc → compress current to half-width
-            charRenderWidth = charRenderWidth ?? charWidth;
-            charWidth = charWidth * 0.5;
-            charMinWidth = charWidth;
-          } else if (isPrevPunc && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
-            // Tail punc preceded by punc → compress current to half-width
-            charRenderWidth = charRenderWidth ?? charWidth;
-            charWidth = charWidth * 0.5;
-            charMinWidth = charWidth;
+        // Adjacent punctuation kerning (WPS adjPuncMeasurer, app-ready-common line 28896):
+        // Tail branch: if current tail-compress punc is followed by a head or
+        // tail compressible punc, halve the CURRENT width. The head-compress
+        // branch (line 28864+) only fires when the previous char is itself a
+        // head/JPN-spec punc; for typical Chinese text prev=CJK word and WPS
+        // line 28869 early-returns, so we do not halve on the head side.
+        if (allowKerningPunc && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
+          const nextPos = pos + 1;
+          if (nextPos < endPos) {
+            const nextChar = text[nextPos]!;
+            if (isCompressiblePunctuation(nextChar)) {
+              charRenderWidth = charRenderWidth ?? charWidth;
+              charWidth = charWidth * 0.5;
+              charMinWidth = charWidth;
+              charLineTailWidth = charWidth;
+            }
           }
         }
       }
