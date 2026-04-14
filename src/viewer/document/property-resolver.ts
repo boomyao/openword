@@ -18,7 +18,7 @@ const CHPX_DEFAULTS: Required<Pick<WpsChpxPropBag,
   "fontSizeNormal" | "bold" | "italic" | "underline" | "strike" |
   "doubleStrike" | "fontColor" | "caps" | "smallCaps" | "vanish" |
   "scriptPos" | "spacing" | "characterScale" | "position" | "emphasisType" |
-  "shadow" | "outLine" | "emboss" | "imprint"
+  "shadow" | "outLine" | "emboss" | "imprint" | "kerning"
 >> = {
   fontSizeNormal: 200,    // 10pt in twips (after native-to-web conversion: half-points * 10)
   bold: 0,
@@ -32,6 +32,7 @@ const CHPX_DEFAULTS: Required<Pick<WpsChpxPropBag,
   vanish: 0,
   scriptPos: 0,
   spacing: 0,
+  kerning: 0,
   characterScale: 100,
   position: 0,
   emphasisType: 0,
@@ -149,6 +150,8 @@ export interface ResolvedChpx {
   smallCaps: boolean;
   scriptPos: number;      // 0=normal, 1=superscript, 2=subscript
   spacing: number;        // twips
+  /** w:kern threshold in half-points. >0 enables kerning when fontSize ≥ threshold. */
+  kerning: number;
   characterScale: number; // percent
   position: number;       // twips vertical shift
   emphasisType: number;   // 0=none, 1=dot, 2=circle, 3=underDot, 4=underDotAlt
@@ -389,6 +392,7 @@ export class PropertyResolver {
       smallCaps: !!(this.resolveVal(direct.smallCaps, styleChpx.smallCaps, CHPX_DEFAULTS.smallCaps)),
       scriptPos: this.resolveVal(direct.scriptPos, styleChpx.scriptPos, CHPX_DEFAULTS.scriptPos),
       spacing: this.resolveVal(direct.spacing, styleChpx.spacing, CHPX_DEFAULTS.spacing),
+      kerning: this.resolveVal(direct.kerning, styleChpx.kerning, CHPX_DEFAULTS.kerning),
       characterScale: this.resolveVal(direct.characterScale, styleChpx.characterScale, CHPX_DEFAULTS.characterScale),
       position: this.resolveVal(direct.position, styleChpx.position, CHPX_DEFAULTS.position),
       emphasisType: this.resolveVal(direct.emphasisType, styleChpx.emphasisType, CHPX_DEFAULTS.emphasisType),

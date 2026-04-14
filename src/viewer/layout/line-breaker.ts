@@ -1019,13 +1019,21 @@ export class LineBreaker {
           charLineTailWidth = Math.min(charLineTailWidth ?? charWidth, charWidth * 0.5);
           charMinWidth = Math.min(charMinWidth, charLineTailWidth);
         }
-        // Adjacent punctuation kerning (WPS adjPuncMeasurer, app-ready-common line 28896):
+        // Adjacent punctuation kerning (WPS adjPuncMeasurer, app-ready-common line 28851-28918):
         // Tail branch: if current tail-compress punc is followed by a head or
-        // tail compressible punc, halve the CURRENT width. The head-compress
-        // branch (line 28864+) only fires when the previous char is itself a
-        // head/JPN-spec punc; for typical Chinese text prev=CJK word and WPS
-        // line 28869 early-returns, so we do not halve on the head side.
-        if (allowKerningPunc && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
+        // tail compressible punc, halve the CURRENT width. WPS gates the entire
+        // kerning block (line 28852) on a per-chpx w:kern threshold being set
+        // and ≤ fontSize — without w:kern, punctuation kerning is disabled.
+        // The head-compress branch (line 28864+) only fires when the previous
+        // char is itself a head/JPN-spec punc; for typical Chinese text prev=
+        // CJK word and WPS line 28869 early-returns, so we do not halve on the
+        // head side.
+        if (
+          allowKerningPunc
+          && resolved.kerning > 0
+          && resolved.kerning <= resolved.font.sizePx * 2  // kerning is half-pt, fontSize in px ≈ pt; compare half-pts
+          && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)
+        ) {
           const nextPos = pos + 1;
           if (nextPos < endPos) {
             const nextChar = text[nextPos]!;
