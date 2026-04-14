@@ -104,6 +104,23 @@ as measured by the eastAsia font, not the Latin face. Or: always cap
 Latin space to the fallback `sizePx*0.25` when the resolved Latin-face
 advance exceeds that. Needs a measurement sandbox round; deferred.
 
+**R86 probe (rejected)**: The real source is `line-breaker.ts:957-962`
+which hardcodes `char === SPACE → charWidth = font.sizePx * 0.5` after
+the measurer call. Changing the constant to `* 0.25` globally:
+- gov-003 charGeometry: 34 → 15 (−19, confirms the hypothesis locally)
+- Total charGeometry: 3011 → 10873 (+7862 regressions)
+- Biggest regressions: gov-001 544→4868, bid-002 1801→4654, edu-006
+  99→239, consulate-002 0→235, edu-001 152→267, gov-002 73→123
+- Structural: 6713 → 6851 (+138, cascading wrap deltas)
+
+So WPS's Latin space width is **context-dependent** — sometimes 0.5em,
+sometimes 0.25em. Likely axes: whether the surrounding glyphs are CJK
+or Latin (CJK context → 0.25em narrow space, Latin context → 0.5em
+normal space), or whether the resolved ASCII font has a native half-em
+space advance. A blanket change won't work. Fix needs per-run context
+routing, likely via `isCJKChar` neighbor check at line 957. Deferred —
+requires examining several of the regressions to find the discriminator.
+
 Residual `−28.4` / `−9.5` clusters are unrelated — inspected after R85
 reframe and they cluster on different lines than the space deltas.
 
