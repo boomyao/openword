@@ -121,6 +121,43 @@ space advance. A blanket change won't work. Fix needs per-run context
 routing, likely via `isCJKChar` neighbor check at line 957. Deferred —
 requires examining several of the regressions to find the discriminator.
 
+**R87 probe — remove the override entirely** (let measurer control
+width, i.e. trust `EstimationFontMeasurer.measureChar(" ", …)` which
+returns `sizePx*0.25` via `canvas-measurer.ts:129`):
+
+- gov-003 spaces become `{3.67:21, 4.67:11, 4.93:22, 5.27:4}` which
+  **exactly matches** WPS (same counts, same widths). Per-sample
+  charGeometry drops 34→15.
+- gov-001 regresses 544→4868. WPS expects `{10.67:2252, 9.33:156, …}`
+  — 0.5em tier. OW's measurer returns `{5.25:2036, 5.33:262, 4.59:162,
+  7.33:111, …}` — 0.25em tier. Neither matches.
+- Total charGeometry: 3011→10852.
+
+**Conclusion**: the override is not simply wrong. In the server/bun
+guard environment, `WpsWebFontMetricsMeasurer` falls through to
+`EstimationFontMeasurer` for ASCII space (no loaded face metadata for
+0x20), so the measurer uniformly returns `0x25em` for every sample.
+The `*0.5` override papers over this by adding back half an em. For
+gov-003 that's wrong (WPS really does use 0.25em there). For gov-001
+etc. the override happens to match WPS's value because WPS itself
+picks 0.5em there.
+
+The real discriminator is in the **loaded font face** path —
+`preloadWpsWebFontMetricsForRequestedNames` should populate a face
+whose `space` glyph advance is what WPS would emit. Right now no face
+is loaded for ASCII space in either sample, so the probe can't
+discriminate. Fix plan:
+1. Confirm the face lookup for space: which font family resolves for
+   `char === " "` in gov-001 vs gov-003? If the same face in both,
+   then WPS is using something other than face advance — likely the
+   character_scale or per-run charSpacing.
+2. If faces differ: audit `preloadWpsWebFontMetrics` to include the
+   missing face's space glyph, then remove the override.
+3. If faces are the same: look for a wider halving/expansion rule —
+   maybe WPS compresses Latin space to 0.25em only when adjacent to
+   a CJK `\r`-terminated line end (R84 was partially right about
+   wrap-sensitive rule, just for the wrong reason).
+
 Residual `−28.4` / `−9.5` clusters are unrelated — inspected after R85
 reframe and they cluster on different lines than the space deltas.
 
