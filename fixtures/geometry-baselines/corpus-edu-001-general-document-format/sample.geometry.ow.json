@@ -1,0 +1,4164 @@
+{
+  "sampleId": "corpus-edu-001",
+  "sourcePath": "raw/docx/phase1/corpus-edu-001-general-document-format.docx",
+  "producer": "openword",
+  "version": 1,
+  "pageCount": 3,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "pageNum": 1,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 364
+      },
+      "lines": [
+        {
+          "lineId": "line:0:main:0:6:TextLine:root:02bab4be",
+          "pageIndex": 0,
+          "range": {
+            "pos": 0,
+            "len": 6
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 128.53,
+            "right": 699.2,
+            "bottom": 171.2
+          },
+          "baseline": 162.67,
+          "glyphGroups": [
+            {
+              "x": 241.8,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 271.13,
+              "dispOffsetX": 0,
+              "widthSum": 58.67,
+              "charCount": 2,
+              "text": "模板"
+            },
+            {
+              "x": 329.8,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 359.13,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 373.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "02bab4be",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:6:16:TextLine:root:5ff329bf",
+          "pageIndex": 0,
+          "range": {
+            "pos": 6,
+            "len": 16
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 171.2,
+            "right": 699.2,
+            "bottom": 213.87
+          },
+          "baseline": 205.33,
+          "glyphGroups": [
+            {
+              "x": 80.47,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 109.8,
+              "dispOffsetX": 0,
+              "widthSum": 88,
+              "charCount": 3,
+              "text": "十四五"
+            },
+            {
+              "x": 197.8,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 227.13,
+              "dispOffsetX": 0,
+              "widthSum": 176,
+              "charCount": 6,
+              "text": "发展规划纲要"
+            },
+            {
+              "x": 403.13,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 432.47,
+              "dispOffsetX": 0,
+              "widthSum": 58.67,
+              "charCount": 2,
+              "text": "标题"
+            },
+            {
+              "x": 491.13,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 520.47,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5ff329bf",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:22:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 22,
+            "len": 1
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 213.87,
+            "right": 699.2,
+            "bottom": 256.53
+          },
+          "baseline": 248,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:23:28:TextLine:root:ec2c02ca",
+          "pageIndex": 0,
+          "range": {
+            "pos": 23,
+            "len": 28
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 256.53,
+            "right": 699.2,
+            "bottom": 298.13
+          },
+          "baseline": 284.37,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 277.33,
+              "charCount": 13,
+              "text": "为全面贯彻落实国家和浙江省"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 328.79,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "十四五"
+            },
+            {
+              "x": 392.79,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 401.58,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "发展规划的战略部署"
+            },
+            {
+              "x": 593.58,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "ec2c02ca",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:51:28:TextLine:root:c37834a2",
+          "pageIndex": 0,
+          "range": {
+            "pos": 51,
+            "len": 28
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 298.13,
+            "right": 699.2,
+            "bottom": 339.73
+          },
+          "baseline": 325.97,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 320,
+              "charCount": 15,
+              "text": "扎实推进一流应用型本科高校建设"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 341.33,
+              "dispOffsetX": 0,
+              "widthSum": 256,
+              "charCount": 12,
+              "text": "大力巩固和提升学院育人水"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "c37834a2",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:79:29:TextLine:root:8f4fd7c8",
+          "pageIndex": 0,
+          "range": {
+            "pos": 79,
+            "len": 29
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 339.73,
+            "right": 699.2,
+            "bottom": 381.33
+          },
+          "baseline": 367.57,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "平和成果"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "结合学院实际"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 234.67,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "特制定"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "浙江师范大学行知学院"
+            },
+            {
+              "x": 533.33,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 542.12,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "十四"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "8f4fd7c8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:108:11:TextLine:root:e81c4b5a",
+          "pageIndex": 0,
+          "range": {
+            "pos": 108,
+            "len": 11
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 381.33,
+            "right": 699.2,
+            "bottom": 422.93
+          },
+          "baseline": 409.17,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "五"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 30.12,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "发展规划纲要"
+            },
+            {
+              "x": 158.12,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 168.79,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 190.12,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "e81c4b5a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:119:3:TextLine:root:fadbebed",
+          "pageIndex": 0,
+          "range": {
+            "pos": 119,
+            "len": 3
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 422.93,
+            "right": 699.2,
+            "bottom": 464.53
+          },
+          "baseline": 450.77,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "fadbebed",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:122:13:TextLine:root:170cc15a",
+          "pageIndex": 0,
+          "range": {
+            "pos": 122,
+            "len": 13
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 464.53,
+            "right": 699.2,
+            "bottom": 506.13
+          },
+          "baseline": 491.73,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "一"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "总体战略"
+            },
+            {
+              "x": 170.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "一级标题"
+            },
+            {
+              "x": 277.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "170cc15a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:135:26:TextLine:root:f5447bd3",
+          "pageIndex": 0,
+          "range": {
+            "pos": 135,
+            "len": 26
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 506.13,
+            "right": 699.2,
+            "bottom": 547.73
+          },
+          "baseline": 533.97,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 426.67,
+              "charCount": 20,
+              "text": "以建设特色鲜明的一流应用型本科高校为统领"
+            },
+            {
+              "x": 469.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 490.67,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "深入实施学"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "f5447bd3",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:161:21:TextLine:root:b20affe1",
+          "pageIndex": 0,
+          "range": {
+            "pos": 161,
+            "len": 21
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 547.73,
+            "right": 699.2,
+            "bottom": 589.33
+          },
+          "baseline": 575.57,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "院党代会提出的"
+            },
+            {
+              "x": 149.33,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 158.12,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "五五发展战略"
+            },
+            {
+              "x": 286.12,
+              "dispOffsetX": 0,
+              "widthSum": 4.39,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 290.52,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 311.85,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "围绕"
+            },
+            {
+              "x": 354.52,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 375.85,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 397.18,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b20affe1",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:182:14:TextLine:root:5b2a8bbe",
+          "pageIndex": 0,
+          "range": {
+            "pos": 182,
+            "len": 14
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 589.33,
+            "right": 699.2,
+            "bottom": 630.93
+          },
+          "baseline": 617.24,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "一"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "指导思想"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 213.33,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "二级标题"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5b2a8bbe",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:196:26:TextLine:root:9646ec14",
+          "pageIndex": 0,
+          "range": {
+            "pos": 196,
+            "len": 26
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 630.93,
+            "right": 699.2,
+            "bottom": 672.53
+          },
+          "baseline": 658.77,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 426.67,
+              "charCount": 20,
+              "text": "以习近平新时代中国特色社会主义思想为指导"
+            },
+            {
+              "x": 469.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 490.67,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "贯彻落实习"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "9646ec14",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:222:28:TextLine:root:c0a0837d",
+          "pageIndex": 0,
+          "range": {
+            "pos": 222,
+            "len": 28
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 672.53,
+            "right": 699.2,
+            "bottom": 714.13
+          },
+          "baseline": 700.37,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 597.33,
+              "charCount": 28,
+              "text": "近平总书记关于教育系列重要讲话精神和省委第十四次代表大会"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "c0a0837d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:250:30:TextLine:root:9312d16f",
+          "pageIndex": 0,
+          "range": {
+            "pos": 250,
+            "len": 30
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 714.13,
+            "right": 699.2,
+            "bottom": 755.73
+          },
+          "baseline": 741.97,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "精神"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "坚定社会主义办学方向"
+            },
+            {
+              "x": 266.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 277.33,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "把握新发展阶段"
+            },
+            {
+              "x": 426.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 437.33,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持新发展理念"
+            },
+            {
+              "x": 586.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "9312d16f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:280:26:TextLine:root:296d1c51",
+          "pageIndex": 0,
+          "range": {
+            "pos": 280,
+            "len": 26
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 755.73,
+            "right": 699.2,
+            "bottom": 797.33
+          },
+          "baseline": 783.57,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "构建新发展格局"
+            },
+            {
+              "x": 149.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 160,
+              "dispOffsetX": 0,
+              "widthSum": 170.67,
+              "charCount": 8,
+              "text": "遵循高等教育规律"
+            },
+            {
+              "x": 330.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 341.33,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "抢抓独立学院发展机"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "296d1c51",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:306:6:TextLine:root:05c97118",
+          "pageIndex": 0,
+          "range": {
+            "pos": 306,
+            "len": 6
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 797.33,
+            "right": 699.2,
+            "bottom": 838.93
+          },
+          "baseline": 825.17,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "遇"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "05c97118",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:312:9:TextLine:root:e539039a",
+          "pageIndex": 0,
+          "range": {
+            "pos": 312,
+            "len": 9
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 838.93,
+            "right": 699.2,
+            "bottom": 880.53
+          },
+          "baseline": 866.84,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "二"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "基本原则"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 202.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "e539039a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:321:16:TextLine:root:6366d000",
+          "pageIndex": 0,
+          "range": {
+            "pos": 321,
+            "len": 16
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 880.53,
+            "right": 699.2,
+            "bottom": 922.13
+          },
+          "baseline": 909.04,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "．"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持高质量发展"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 245.33,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "三级标题"
+            },
+            {
+              "x": 330.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 352,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "6366d000",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:337:27:TextLine:root:8b6c1750",
+          "pageIndex": 0,
+          "range": {
+            "pos": 337,
+            "len": 27
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 922.13,
+            "right": 699.2,
+            "bottom": 963.73
+          },
+          "baseline": 949.97,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持新发展理念"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 12.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 204.47,
+              "dispOffsetX": 0,
+              "widthSum": 298.67,
+              "charCount": 14,
+              "text": "科学分析学院发展面临的新形势"
+            },
+            {
+              "x": 503.13,
+              "dispOffsetX": 0,
+              "widthSum": 12.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 515.6,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "准确把握"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "8b6c1750",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    },
+    {
+      "pageIndex": 1,
+      "pageNum": 2,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 364,
+        "len": 197
+      },
+      "lines": [
+        {
+          "lineId": "line:1:main:364:29:TextLine:root:a603b26c",
+          "pageIndex": 1,
+          "range": {
+            "pos": 364,
+            "len": 29
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 128.53,
+            "right": 699.2,
+            "bottom": 170.13
+          },
+          "baseline": 156.37,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "转设契机"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "找准目标定位"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 234.67,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "明确发展思路"
+            },
+            {
+              "x": 362.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 384,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "发展措施"
+            },
+            {
+              "x": 469.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 480,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "坚持定性与"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "a603b26c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:393:17:TextLine:root:d1920dcc",
+          "pageIndex": 1,
+          "range": {
+            "pos": 393,
+            "len": 17
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 170.13,
+            "right": 699.2,
+            "bottom": 211.73
+          },
+          "baseline": 197.97,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "定量相结合"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "推动学院高质量发展"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 341.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "d1920dcc",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:410:20:TextLine:root:697de76f",
+          "pageIndex": 1,
+          "range": {
+            "pos": 410,
+            "len": 20
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 211.73,
+            "right": 699.2,
+            "bottom": 253.33
+          },
+          "baseline": 239.57,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 48,
+              "charCount": 2,
+              "text": "坚持"
+            },
+            {
+              "x": 144,
+              "dispOffsetX": 0,
+              "widthSum": 15.41,
+              "charCount": 1,
+              "text": "X"
+            },
+            {
+              "x": 159.41,
+              "dispOffsetX": 0,
+              "widthSum": 36.15,
+              "charCount": 2,
+              "text": "XX"
+            },
+            {
+              "x": 195.55,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "高质量发展"
+            },
+            {
+              "x": 302.22,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 323.55,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "四级标题"
+            },
+            {
+              "x": 408.89,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 430.22,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "697de76f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:430:6:TextLine:root:0fd4c41e",
+          "pageIndex": 1,
+          "range": {
+            "pos": 430,
+            "len": 6
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 253.33,
+            "right": 699.2,
+            "bottom": 294.93
+          },
+          "baseline": 281.17,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 117.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 138.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "0fd4c41e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:436:6:TextLine:root:eccd8027",
+          "pageIndex": 1,
+          "range": {
+            "pos": 436,
+            "len": 6
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 294.93,
+            "right": 699.2,
+            "bottom": 336.53
+          },
+          "baseline": 322.77,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 117.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 138.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "eccd8027",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:442:10:TextLine:root:528d11fa",
+          "pageIndex": 1,
+          "range": {
+            "pos": 442,
+            "len": 10
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 336.53,
+            "right": 699.2,
+            "bottom": 378.13
+          },
+          "baseline": 365.04,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "．"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持创新型发展"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "528d11fa",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:452:27:TextLine:root:5565b581",
+          "pageIndex": 1,
+          "range": {
+            "pos": 452,
+            "len": 27
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 378.13,
+            "right": 699.2,
+            "bottom": 419.73
+          },
+          "baseline": 405.97,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "发展是第一要务"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 213.33,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "人才是第一资源"
+            },
+            {
+              "x": 362.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 384,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "创新是第一动力"
+            },
+            {
+              "x": 533.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 554.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 576,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 597.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5565b581",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:479:10:TextLine:root:09f6afdc",
+          "pageIndex": 1,
+          "range": {
+            "pos": 479,
+            "len": 10
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 419.73,
+            "right": 699.2,
+            "bottom": 461.33
+          },
+          "baseline": 448.24,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "．"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持应用型发展"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "09f6afdc",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:489:26:TextLine:root:18d1282a",
+          "pageIndex": 1,
+          "range": {
+            "pos": 489,
+            "len": 26
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 461.33,
+            "right": 699.2,
+            "bottom": 502.93
+          },
+          "baseline": 489.17,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 320,
+              "charCount": 15,
+              "text": "及时总结学院办学经验和发展优势"
+            },
+            {
+              "x": 362.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 384,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "继续凸显学院应用型办"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "18d1282a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:515:8:TextLine:root:5738ca88",
+          "pageIndex": 1,
+          "range": {
+            "pos": 515,
+            "len": 8
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 502.93,
+            "right": 699.2,
+            "bottom": 544.53
+          },
+          "baseline": 530.77,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "学特色"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 149.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5738ca88",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:523:10:TextLine:root:5b24f757",
+          "pageIndex": 1,
+          "range": {
+            "pos": 523,
+            "len": 10
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 544.53,
+            "right": 699.2,
+            "bottom": 586.13
+          },
+          "baseline": 573.04,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "．"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "坚持开放型发展"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5b24f757",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:533:28:TextLine:root:4ccf9066",
+          "pageIndex": 1,
+          "range": {
+            "pos": 533,
+            "len": 28
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 586.13,
+            "right": 699.2,
+            "bottom": 627.73
+          },
+          "baseline": 613.97,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 256,
+              "charCount": 12,
+              "text": "坚持以国家战略为发展契机"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
+              "widthSum": 12.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 311.13,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "积极拓展国际引智平台"
+            },
+            {
+              "x": 524.47,
+              "dispOffsetX": 0,
+              "widthSum": 12.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 536.93,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 558.27,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 579.6,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 600.93,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "4ccf9066",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    },
+    {
+      "pageIndex": 2,
+      "pageNum": 3,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 562,
+        "len": 394
+      },
+      "lines": [
+        {
+          "lineId": "line:2:main:562:11:TextLine:root:3d43a336",
+          "pageIndex": 2,
+          "range": {
+            "pos": 562,
+            "len": 11
+          },
+          "rect": {
+            "left": 98.27,
+            "top": 128.53,
+            "right": 699.2,
+            "bottom": 171.2
+          },
+          "baseline": 162.67,
+          "glyphGroups": [
+            {
+              "x": 153.8,
+              "dispOffsetX": 0,
+              "widthSum": 293.33,
+              "charCount": 10,
+              "text": "通用文件排版格式要求"
+            },
+            {
+              "x": 447.13,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "3d43a336",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:573:5:TextLine:root:d655564d",
+          "pageIndex": 2,
+          "range": {
+            "pos": 573,
+            "len": 5
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 171.2,
+            "right": 699.2,
+            "bottom": 213.87
+          },
+          "baseline": 205.33,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "一"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "标题"
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "d655564d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:578:23:TextLine:root:37ae110e",
+          "pageIndex": 2,
+          "range": {
+            "pos": 578,
+            "len": 23
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 213.87,
+            "right": 699.2,
+            "bottom": 256.53
+          },
+          "baseline": 248,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "方正小标宋简体"
+            },
+            {
+              "x": 177.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 198.67,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "二号"
+            },
+            {
+              "x": 241.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 262.67,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "居中"
+            },
+            {
+              "x": 305.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 326.67,
+              "dispOffsetX": 0,
+              "widthSum": 112,
+              "charCount": 5,
+              "text": "行距固定值"
+            },
+            {
+              "x": 438.67,
+              "dispOffsetX": 0,
+              "widthSum": 26.67,
+              "charCount": 2,
+              "text": "32"
+            },
+            {
+              "x": 465.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "磅"
+            },
+            {
+              "x": 486.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "37ae110e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:601:5:TextLine:root:efd5aa80",
+          "pageIndex": 2,
+          "range": {
+            "pos": 601,
+            "len": 5
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 256.53,
+            "right": 699.2,
+            "bottom": 299.2
+          },
+          "baseline": 290.67,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "二"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "正文"
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "efd5aa80",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:606:29:TextLine:root:1248780f",
+          "pageIndex": 2,
+          "range": {
+            "pos": 606,
+            "len": 29
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 299.2,
+            "right": 699.2,
+            "bottom": 341.87
+          },
+          "baseline": 333.33,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "正"
+            },
+            {
+              "x": 49.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 60,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 70.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 81.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 92,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "文"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 134.67,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "仿宋"
+            },
+            {
+              "x": 177.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "_"
+            },
+            {
+              "x": 188,
+              "dispOffsetX": 0,
+              "widthSum": 29.64,
+              "charCount": 2,
+              "text": "GB"
+            },
+            {
+              "x": 217.64,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 4,
+              "text": "2312"
+            },
+            {
+              "x": 260.3,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 281.64,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "三号"
+            },
+            {
+              "x": 324.3,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 345.64,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "行距"
+            },
+            {
+              "x": 388.3,
+              "dispOffsetX": 0,
+              "widthSum": 69.33,
+              "charCount": 3,
+              "text": "固定值"
+            },
+            {
+              "x": 457.64,
+              "dispOffsetX": 0,
+              "widthSum": 26.67,
+              "charCount": 2,
+              "text": "28"
+            },
+            {
+              "x": 484.3,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "磅"
+            },
+            {
+              "x": 505.64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "1248780f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:635:14:TextLine:root:e5004701",
+          "pageIndex": 2,
+          "range": {
+            "pos": 635,
+            "len": 14
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 341.87,
+            "right": 699.2,
+            "bottom": 384.53
+          },
+          "baseline": 376,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "一级标题"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 124,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 132.79,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "一"
+            },
+            {
+              "x": 154.12,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 162.91,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "黑体"
+            },
+            {
+              "x": 205.58,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 226.91,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "三号"
+            },
+            {
+              "x": 269.58,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "e5004701",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:649:23:TextLine:root:39bb29c6",
+          "pageIndex": 2,
+          "range": {
+            "pos": 649,
+            "len": 23
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 384.53,
+            "right": 699.2,
+            "bottom": 427.2
+          },
+          "baseline": 418.67,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "二级标题"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 124,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 132.79,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 154.12,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "一"
+            },
+            {
+              "x": 175.46,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 186.12,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 194.91,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "楷体"
+            },
+            {
+              "x": 237.58,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "_"
+            },
+            {
+              "x": 248.25,
+              "dispOffsetX": 0,
+              "widthSum": 29.64,
+              "charCount": 2,
+              "text": "GB"
+            },
+            {
+              "x": 277.88,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 4,
+              "text": "2312"
+            },
+            {
+              "x": 320.55,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 341.88,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "三号"
+            },
+            {
+              "x": 384.55,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "39bb29c6",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:672:25:TextLine:root:130e5643",
+          "pageIndex": 2,
+          "range": {
+            "pos": 672,
+            "len": 25
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 427.2,
+            "right": 699.2,
+            "bottom": 469.87
+          },
+          "baseline": 461.33,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "三级标题"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 124,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 132.79,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 143.46,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "．"
+            },
+            {
+              "x": 154.12,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 162.91,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "仿宋"
+            },
+            {
+              "x": 205.58,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "_"
+            },
+            {
+              "x": 216.25,
+              "dispOffsetX": 0,
+              "widthSum": 29.64,
+              "charCount": 2,
+              "text": "GB"
+            },
+            {
+              "x": 245.88,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 4,
+              "text": "2312"
+            },
+            {
+              "x": 288.55,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 309.88,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "三号"
+            },
+            {
+              "x": 352.55,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 373.88,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "加粗"
+            },
+            {
+              "x": 416.55,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "130e5643",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:697:23:TextLine:root:3c77fa22",
+          "pageIndex": 2,
+          "range": {
+            "pos": 697,
+            "len": 23
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 469.87,
+            "right": 699.2,
+            "bottom": 512.53
+          },
+          "baseline": 504,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "四级标题"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 124,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 132.79,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 154.12,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 164.79,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 175.46,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 184.25,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "仿宋"
+            },
+            {
+              "x": 226.91,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "_"
+            },
+            {
+              "x": 237.58,
+              "dispOffsetX": 0,
+              "widthSum": 29.64,
+              "charCount": 2,
+              "text": "GB"
+            },
+            {
+              "x": 267.21,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 4,
+              "text": "2312"
+            },
+            {
+              "x": 309.88,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 331.21,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "三号"
+            },
+            {
+              "x": 373.88,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "3c77fa22",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:720:4:TextLine:root:08c1d695",
+          "pageIndex": 2,
+          "range": {
+            "pos": 720,
+            "len": 4
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 512.53,
+            "right": 699.2,
+            "bottom": 555.2
+          },
+          "baseline": 546.67,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "注"
+            },
+            {
+              "x": 49.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.93,
+              "charCount": 1,
+              "text": ":"
+            },
+            {
+              "x": 55.26,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 65.93,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "08c1d695",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:724:35:TextLine:root:053e4021",
+          "pageIndex": 2,
+          "range": {
+            "pos": 724,
+            "len": 35
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 555.2,
+            "right": 699.2,
+            "bottom": 597.87
+          },
+          "baseline": 589.33,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 38.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 44,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 56,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "数字"
+            },
+            {
+              "x": 98.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 120,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "字母字体用新罗马字体"
+            },
+            {
+              "x": 333.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 354.67,
+              "dispOffsetX": 0,
+              "widthSum": 13.03,
+              "charCount": 1,
+              "text": "T"
+            },
+            {
+              "x": 367.7,
+              "dispOffsetX": 0,
+              "widthSum": 40.29,
+              "charCount": 4,
+              "text": "imes"
+            },
+            {
+              "x": 407.99,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 418.66,
+              "dispOffsetX": 0,
+              "widthSum": 15.41,
+              "charCount": 1,
+              "text": "N"
+            },
+            {
+              "x": 434.06,
+              "dispOffsetX": 0,
+              "widthSum": 24.88,
+              "charCount": 2,
+              "text": "ew"
+            },
+            {
+              "x": 458.94,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 469.6,
+              "dispOffsetX": 0,
+              "widthSum": 14.23,
+              "charCount": 1,
+              "text": "R"
+            },
+            {
+              "x": 483.83,
+              "dispOffsetX": 0,
+              "widthSum": 47.4,
+              "charCount": 4,
+              "text": "oman"
+            },
+            {
+              "x": 531.23,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 541.9,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "；"
+            },
+            {
+              "x": 563.23,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "053e4021",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:759:31:TextLine:root:af15f0cb",
+          "pageIndex": 2,
+          "range": {
+            "pos": 759,
+            "len": 31
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 597.87,
+            "right": 699.2,
+            "bottom": 640.53
+          },
+          "baseline": 632,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 38.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 44,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 56,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "半角双引号"
+            },
+            {
+              "x": 162.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 184,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "英文格式"
+            },
+            {
+              "x": 269.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 289.47,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 310.8,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 332.14,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 341.6,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "要替换成全角双引号"
+            },
+            {
+              "x": 533.6,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 554.94,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "中文"
+            },
+            {
+              "x": 597.6,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "af15f0cb",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:790:9:TextLine:root:6ed5c3bd",
+          "pageIndex": 2,
+          "range": {
+            "pos": 790,
+            "len": 9
+          },
+          "rect": {
+            "left": 154.85,
+            "top": 640.53,
+            "right": 699.2,
+            "bottom": 683.2
+          },
+          "baseline": 674.67,
+          "glyphGroups": [
+            {
+              "x": 56.59,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "格式"
+            },
+            {
+              "x": 99.25,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 109.92,
+              "dispOffsetX": 0,
+              "widthSum": 8.79,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 118.71,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 140.04,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 161.38,
+              "dispOffsetX": 0,
+              "widthSum": 4.39,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 165.77,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "；"
+            },
+            {
+              "x": 187.1,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "6ed5c3bd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:799:13:TextLine:root:abe86cfd",
+          "pageIndex": 2,
+          "range": {
+            "pos": 799,
+            "len": 13
+          },
+          "rect": {
+            "left": 126.21,
+            "top": 683.2,
+            "right": 699.2,
+            "bottom": 725.87
+          },
+          "baseline": 717.33,
+          "glyphGroups": [
+            {
+              "x": 27.95,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 38.61,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 43.95,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 54.61,
+              "dispOffsetX": 0,
+              "widthSum": 170.67,
+              "charCount": 8,
+              "text": "文字颜色选为黑色"
+            },
+            {
+              "x": 225.28,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "；"
+            },
+            {
+              "x": 246.61,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "abe86cfd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:812:16:TextLine:root:b22dac7e",
+          "pageIndex": 2,
+          "range": {
+            "pos": 812,
+            "len": 16
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 725.87,
+            "right": 699.2,
+            "bottom": 768.53
+          },
+          "baseline": 760,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 38.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 44,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 56,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "间距"
+            },
+            {
+              "x": 98.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 120,
+              "dispOffsetX": 0,
+              "widthSum": 48,
+              "charCount": 2,
+              "text": "段前"
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "0"
+            },
+            {
+              "x": 184,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "行"
+            },
+            {
+              "x": 205.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 226.67,
+              "dispOffsetX": 0,
+              "widthSum": 48,
+              "charCount": 2,
+              "text": "段后"
+            },
+            {
+              "x": 274.67,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "0"
+            },
+            {
+              "x": 290.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "行"
+            },
+            {
+              "x": 312,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b22dac7e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:828:14:TextLine:root:5c5efcfd",
+          "pageIndex": 2,
+          "range": {
+            "pos": 828,
+            "len": 14
+          },
+          "rect": {
+            "left": 140.93,
+            "top": 768.53,
+            "right": 699.2,
+            "bottom": 811.2
+          },
+          "baseline": 802.67,
+          "glyphGroups": [
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "三"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "页面设置"
+            },
+            {
+              "x": 170.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "纸型"
+            },
+            {
+              "x": 234.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 245.33,
+              "dispOffsetX": 0,
+              "widthSum": 15.41,
+              "charCount": 1,
+              "text": "A"
+            },
+            {
+              "x": 260.74,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 271.41,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 292.74,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5c5efcfd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:842:7:TextLine:root:1c608abc",
+          "pageIndex": 2,
+          "range": {
+            "pos": 842,
+            "len": 7
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 811.2,
+            "right": 699.2,
+            "bottom": 853.87
+          },
+          "baseline": 845.33,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "页边距设置"
+            },
+            {
+              "x": 134.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 156,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "1c608abc",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:849:37:TextLine:root:634d820c",
+          "pageIndex": 2,
+          "range": {
+            "pos": 849,
+            "len": 37
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 853.87,
+            "right": 699.2,
+            "bottom": 896.53
+          },
+          "baseline": 888,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "纵向"
+            },
+            {
+              "x": 70.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.93,
+              "charCount": 1,
+              "text": ":"
+            },
+            {
+              "x": 76.59,
+              "dispOffsetX": 0,
+              "widthSum": 48,
+              "charCount": 2,
+              "text": "上空"
+            },
+            {
+              "x": 124.59,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 135.26,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 140.59,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 151.26,
+              "dispOffsetX": 0,
+              "widthSum": 16.74,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 178.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 189.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "下空"
+            },
+            {
+              "x": 232,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 242.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 253.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 258.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 269.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 290.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 301.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 312,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "左空"
+            },
+            {
+              "x": 354.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 365.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 376,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 381.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "6"
+            },
+            {
+              "x": 392,
+              "dispOffsetX": 0,
+              "widthSum": 28,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 420,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 430.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 441.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "右空"
+            },
+            {
+              "x": 484,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 494.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 505.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 510.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 521.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "634d820c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:886:37:TextLine:root:b162de67",
+          "pageIndex": 2,
+          "range": {
+            "pos": 886,
+            "len": 37
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 896.53,
+            "right": 699.2,
+            "bottom": 939.2
+          },
+          "baseline": 930.67,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "横向"
+            },
+            {
+              "x": 70.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.93,
+              "charCount": 1,
+              "text": ":"
+            },
+            {
+              "x": 76.59,
+              "dispOffsetX": 0,
+              "widthSum": 48,
+              "charCount": 2,
+              "text": "右空"
+            },
+            {
+              "x": 124.59,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 135.26,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 140.59,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 151.26,
+              "dispOffsetX": 0,
+              "widthSum": 16.74,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 178.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 189.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "左空"
+            },
+            {
+              "x": 232,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 242.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 253.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 258.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 269.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 290.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 301.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 312,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "上空"
+            },
+            {
+              "x": 354.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 365.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 376,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 381.33,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "6"
+            },
+            {
+              "x": 392,
+              "dispOffsetX": 0,
+              "widthSum": 28,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 420,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 430.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 441.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "下空"
+            },
+            {
+              "x": 484,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 494.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 505.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 510.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 521.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b162de67",
+          "source": "main"
+        },
+        {
+          "lineId": "line:2:main:923:33:TextLine:root:f3cb40c9",
+          "pageIndex": 2,
+          "range": {
+            "pos": 923,
+            "len": 33
+          },
+          "rect": {
+            "left": 126.27,
+            "top": 939.2,
+            "right": 699.2,
+            "bottom": 981.87
+          },
+          "baseline": 973.33,
+          "glyphGroups": [
+            {
+              "x": 28,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "页眉页脚"
+            },
+            {
+              "x": 113.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 134.67,
+              "dispOffsetX": 0,
+              "widthSum": 69.33,
+              "charCount": 3,
+              "text": "装订线"
+            },
+            {
+              "x": 204,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "0"
+            },
+            {
+              "x": 214.67,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 234.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 245.33,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "页眉"
+            },
+            {
+              "x": 288,
+              "dispOffsetX": 0,
+              "widthSum": 90.67,
+              "charCount": 4,
+              "text": "顶端距离"
+            },
+            {
+              "x": 378.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 389.33,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 394.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 405.33,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "\t"
+            },
+            {
+              "x": 420,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 430.67,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "页脚"
+            },
+            {
+              "x": 473.33,
+              "dispOffsetX": 0,
+              "widthSum": 90.67,
+              "charCount": 4,
+              "text": "底端距离"
+            },
+            {
+              "x": 564,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 574.67,
+              "dispOffsetX": 0,
+              "widthSum": 5.33,
+              "charCount": 1,
+              "text": "."
+            },
+            {
+              "x": 580,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "7"
+            },
+            {
+              "x": 590.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "f3cb40c9",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    }
+  ],
+  "objects": [],
+  "metadata": {
+    "coordinateSpace": "page-local",
+    "pageOuterRectSpace": "page-local",
+    "pageLineSourceOrder": [
+      "header",
+      "main",
+      "footnote",
+      "endnote",
+      "footer",
+      "textbox"
+    ]
+  }
+}

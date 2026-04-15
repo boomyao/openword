@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: processNormalChar#1
-// range: 74141..75101
-
-key:"processNormalChar",value:function(t,n,a,o){var i=o,r=!0;t.hasHangPunc&&(r=!1);var s=n.thisGlyphIterator;"."===s.char&&qe.setDecimalTabContext(n);var l=!1;if(n.bLineCompressed)return(r=!!He.doCompressAgain(t,n,a)||_e.execute(t,n,a))&&(this.forward(n,n.curCharRealWidth),n.lineCompress.bForbidCompress||n.lineCompress.lastNotSpaceGlyph.seekIt(n.thisGlyphIterator)),r;if(E.d.Typo_GridMode_SnapText==n.gridMode||n.ccp>1||s.width==s.lineHeaderWidth)i=s.width;else{var p=s.glyphGroup.papx;"R2L"!=n.pack.textflow.corX&&p.topline_punct&&!s.glyphGroup.chpx.getPropVal("fit_text_id")&&(l=Q.a.isHeadCompressPunc(s.charCode),i=s.lineHeaderWidth,n.bSpecAdjed=!0)}return o&&(i=o),i||(i=s.width),n.curCharRealWidth=i,Object(N.e)(n.charPos+i,n.textEnd)&&(r=!!n.bForceRenderChar||this.dealLineExceed(t,n,a,i)),r&&(this.forward(n,n.curCharRealWidth),l&&e.compLineHeadPunc(n,s),n.lineCompress.bForbidCompress||n.lineCompress.lastNotSpaceGlyph.seekIt(n.thisGlyphIterator)),r}

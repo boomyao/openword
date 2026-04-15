@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: balanceUpdate#2
-// range: 309634..310641
-
-key:"balanceUpdate",value:function(e,t){var n=this,a=e.host,o=Number.MAX_SAFE_INTEGER,i=Number.MIN_SAFE_INTEGER,r=e.textflow,s=r.corX,l=r.isReverseLine,p=void 0;switch(s){case"T2B":p=l?e.rect.left:e.rect.right;break;case"B2T":p=e.rect.left;break;default:p=e.rect.top}var u=this.collectPacksInSection(e);u.forEach((function(e){var t=e.getTextRect().height;o=o>t?t:o,i=i<t?t:i})),this.initBalanceStatus(t,u,o,i),u.forEach((function(e){switch(s){case"T2B":l?(e.rect.left=p,e.rect.right=p+t.balanceStatus.testHeight):(e.rect.right=p,e.rect.left=p-t.balanceStatus.testHeight);var o=e.rect.width,i=e.rect.height;e.rect.updateBySize(i,o);break;case"B2T":e.rect.left=p,e.rect.right=p+t.balanceStatus.testHeight;var r=e.rect.width,u=e.rect.height;e.rect.updateBySize(u,r);break;default:e.rect.top=p,e.rect.bottom=p+t.balanceStatus.testHeight}n.balanceUpdater.pendingAt(e,0),e._calculateTransposedCoordination(),e.isBalanced=!0,n.checkPendingForBalance(a,e)})),a.conflicting=!0,this.balanceUpdater.balanceUpdate(a,t)}

@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: updateRectByIndent#1
-// range: 25961..26871
-
-key:"updateRectByIndent",value:function(e,t,n){if(!t.isExclusive){var a=window.APP.isMobileMode(),o=n.papx.prop.getPropVal("bidi"),i=o?!e.isRightSplit:!e.isLeftSplit,r=o?!e.isLeftSplit:!e.isRightSplit;if(e.beforeIndent=0,e.afterIndent=0,i){var s=a?Math.max(e.before_indent,0):e.before_indent;o?e.rect.right-=s:e.rect.left+=s,e.beforeIndent=s}if(r){var l=a?Math.max(e.after_indent,0):e.after_indent;o?e.rect.left+=l:e.rect.right-=l,e.afterIndent=l}var p=(o?!e.isRightSplit:!e.isLeftSplit)||e.first_line_indent>0?e.first_line_indent:0;if(e.hangIndent=0,t.isFirstLineInPara?p>0?(t.isOMathPara||(o?e.rect.right-=p:e.rect.left+=p),e.hangIndent=p):p<0&&t.isOMathPara&&(o?e.rect.right+=p:e.rect.left-=p,e.hangIndent=p):p<0&&(o?e.rect.right+=p:e.rect.left-=p,e.hangIndent=p),e.auto_num){var u=n.getProps().papx;if(u.min_text_width){var c=u.min_text_width,g=e.textEnd()-e.textStart();c>g&&(e.auto_num.jcOffset-=c-g)}}}}

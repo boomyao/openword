@@ -1,0 +1,3192 @@
+{
+  "sampleId": "corpus-court-001",
+  "ok": false,
+  "summary": {
+    "pageCountExpected": 4,
+    "pageCountActual": 4,
+    "structuralMismatchCount": 343,
+    "pageAnchorMismatchCount": 0,
+    "geometryMismatchCount": 6,
+    "charGeometryMismatchCount": 1,
+    "weakMatchCount": 2
+  },
+  "mismatches": [
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|17:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "glyphGroups[0].x",
+      "expected": 276.87,
+      "actual": 0,
+      "delta": -276.87
+    },
+    {
+      "bucket": "weak-match",
+      "entity": "line",
+      "id": "line|main|TextLine|text|2d51575d",
+      "pageIndex": 3,
+      "field": "match-strategy",
+      "expected": "line|2578:36|TextLine|main|root|2d51575d",
+      "actual": "line|2548:36|TextLine|main|root|2d51575d",
+      "detail": "matched by text digest after range mismatch"
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|2d51575d",
+      "pageIndex": 3,
+      "field": "rect.top",
+      "expected": 608.4,
+      "actual": 412.76,
+      "delta": -195.64
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|2d51575d",
+      "pageIndex": 3,
+      "field": "rect.bottom",
+      "expected": 637.73,
+      "actual": 442.09,
+      "delta": -195.64
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|2d51575d",
+      "pageIndex": 3,
+      "field": "baseline",
+      "expected": 631.87,
+      "actual": 436.23,
+      "delta": -195.64
+    },
+    {
+      "bucket": "weak-match",
+      "entity": "line",
+      "id": "line|main|TextLine|text|b9e61ad3",
+      "pageIndex": 3,
+      "field": "match-strategy",
+      "expected": "line|2614:15|TextLine|main|root|b9e61ad3",
+      "actual": "line|2584:15|TextLine|main|root|b9e61ad3",
+      "detail": "matched by text digest after range mismatch"
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|b9e61ad3",
+      "pageIndex": 3,
+      "field": "rect.top",
+      "expected": 637.73,
+      "actual": 442.09,
+      "delta": -195.64
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|b9e61ad3",
+      "pageIndex": 3,
+      "field": "rect.bottom",
+      "expected": 667.07,
+      "actual": 471.43,
+      "delta": -195.64
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|main|TextLine|text|b9e61ad3",
+      "pageIndex": 3,
+      "field": "baseline",
+      "expected": 661.2,
+      "actual": 465.56,
+      "delta": -195.64
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1021:13|TableLine|main|root|fa962cd8",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1034:31|TableLine|main|root|3f3ca543",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1065:17|TableLine|main|root|56a277e7",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1083:1|TableLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1084:8|TableLine|main|root|aaa15025",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1092:4|TableLine|main|root|045a9c25",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1096:9|TableLine|main|root|a2a840eb",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1105:34|TableLine|main|root|915cb92b",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1139:39|TableLine|main|root|d72052b4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1178:12|TableLine|main|root|f0153a49",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1190:7|TableLine|main|root|c04dc3e0",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1198:1|TableLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1199:1|TableLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1200:14|TableLine|main|root|5661c971",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1214:4|TableLine|main|root|fe93fac6",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1218:16|TableLine|main|root|f4b1f9f2",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1234:9|TableLine|main|root|20d55d1d",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1243:38|TableLine|main|root|0aac9d0a",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1281:10|TableLine|main|root|83e5923b",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1291:34|TableLine|main|root|74295ac7",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|129:41|TableLine|main|root|4eb59baf",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1325:26|TableLine|main|root|1532db6a",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1351:35|TableLine|main|root|f9a33c05",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1386:13|TableLine|main|root|fa962cd8",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1399:31|TableLine|main|root|3f3ca543",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1430:17|TableLine|main|root|1f53bcd3",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1448:1|TableLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1449:9|TableLine|main|root|704434a9",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1458:4|TableLine|main|root|045a9c25",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1462:9|TableLine|main|root|a2a840eb",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1471:36|TableLine|main|root|2fd1c373",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1507:39|TableLine|main|root|d72052b4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1546:12|TableLine|main|root|f0153a49",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1558:7|TableLine|main|root|c04dc3e0",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1566:8|TableLine|main|root|05959f5c",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1575:6|TableLine|main|root|14859fb6",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1581:33|TableLine|main|root|fdb36948",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1614:1|TableLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1616:11|TableLine|main|root|8f8eb8a4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1627:37|TableLine|main|root|8bcd5533",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1664:37|TableLine|main|root|c8aa84f8",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1701:11|TableLine|main|root|6a9261f7",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|170:42|TableLine|main|root|9e91e982",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1712:4|TableLine|main|root|32fe7f3d",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1717:14|TableLine|main|root|e5bdf798",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1731:10|TableLine|main|root|1bf43ba3",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1741:3|TableLine|main|root|0acb21e3",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1745:7|TableLine|main|root|687cc74e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1752:1|TableLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1754:7|TableLine|main|root|a5baa541",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1761:1|TableLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1763:7|TableLine|main|root|c8275367",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1770:6|TableLine|main|root|dc309f35",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1776:6|TableLine|main|root|fe7b4b3f",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1783:10|TableLine|main|root|735fbbe2",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1794:14|TableLine|main|root|ef7dd729",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1808:13|TableLine|main|root|bce0fd2d",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1821:3|TableLine|main|root|096d2a35",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1825:13|TableLine|main|root|1b971455",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1838:1|TableLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1839:31|TableLine|main|root|0cf475c1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1870:3|TableLine|main|root|0acb21e3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1873:11|TableLine|main|root|72074d90",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1884:7|TableLine|main|root|231903f3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1892:6|TableLine|main|root|c68233f3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1899:15|TableLine|main|root|4dad06e4",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|18:4|TableLine|main|root|b8b24cb7",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1914:14|TableLine|main|root|23e69774",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1928:4|TableLine|main|root|7bde74dd",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1932:1|TableLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1934:1|TableLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1935:14|TableLine|main|root|f9580a73",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1949:8|TableLine|main|root|ec860c27",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1957:6|TableLine|main|root|210e95b1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1963:6|TableLine|main|root|deddd9fe",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1969:9|TableLine|main|root|e6a4741f",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1978:6|TableLine|main|root|db75c272",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1984:14|TableLine|main|root|21260651",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1998:11|TableLine|main|root|3780a5fd",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2009:6|TableLine|main|root|382b50b1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2015:4|TableLine|main|root|8c6e0475",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2020:15|TableLine|main|root|5d8817dd",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2035:13|TableLine|main|root|d697cda8",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2048:25|TableLine|main|root|d37403a0",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2073:3|TableLine|main|root|0acb21e3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2077:15|TableLine|main|root|7cf389c4",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2092:15|TableLine|main|root|8c0d0a95",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2107:14|TableLine|main|root|0bbc2682",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2121:10|TableLine|main|root|9ccd1943",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|212:26|TableLine|main|root|fdb55047",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2131:5|TableLine|main|root|5496ed55",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2137:1|TableLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2138:12|TableLine|main|root|38852142",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2150:44|TableLine|main|root|4a5d33a1",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2194:34|TableLine|main|root|883ac8e7",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2228:43|TableLine|main|root|6dda017a",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2271:43|TableLine|main|root|b1bd5dfe",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|22:29|TableLine|main|root|66301990",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2314:16|TableLine|main|root|660d549a",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2330:4|TableLine|main|root|32fe7f3d",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2335:14|TableLine|main|root|33c97e28",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2349:42|TableLine|main|root|17acd40b",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|238:7|TableLine|main|root|735418f1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2391:17|TableLine|main|root|670b852b",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2409:7|TableLine|main|root|0fd78eb9",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2416:23|TableLine|main|root|b0d9f57d",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2439:40|TableLine|main|root|ff9437c1",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|245:40|TableLine|main|root|f7d1b446",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2479:47|TableLine|main|root|13c18211",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2526:10|TableLine|main|root|55adcdd1",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2536:4|TableLine|main|root|32fe7f3d",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2541:15|TableLine|main|root|e7bda37f",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2556:3|TableLine|main|root|8225785b",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2559:1|TableLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2561:13|TableLine|main|root|063a1082",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2574:1|TableLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2575:1|TableLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2577:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2629:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2630:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|285:40|TableLine|main|root|85ca0748",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|325:4|TableLine|main|root|cf652a6b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|330:6|TableLine|main|root|f3448dab",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|337:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|338:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|339:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|340:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|341:13|TableLine|main|root|d32566b9",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|354:4|TableLine|main|root|fe93fac6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|358:16|TableLine|main|root|f4b1f9f2",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|374:9|TableLine|main|root|20d55d1d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|383:40|TableLine|main|root|4610dfb6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|423:10|TableLine|main|root|83e5923b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|433:33|TableLine|main|root|9db4508d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|466:26|TableLine|main|root|1532db6a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|492:32|TableLine|main|root|4b50c03d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|51:40|TableLine|main|root|9e9a036f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|524:16|TableLine|main|root|f9db3a10",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|540:31|TableLine|main|root|3f3ca543",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|571:17|TableLine|main|root|1f53bcd3",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|589:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|590:8|TableLine|main|root|101e5ae1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|598:8|TableLine|main|root|3c5dca4c",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|606:4|TableLine|main|root|045a9c25",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|610:40|TableLine|main|root|824d64a1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|650:20|TableLine|main|root|6d518d69",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|670:3|TableLine|main|root|096d2a35",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|674:14|TableLine|main|root|45442d3d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|688:14|TableLine|main|root|ccf3711a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|702:14|TableLine|main|root|329b658a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|716:8|TableLine|main|root|9ce17e2f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|724:4|TableLine|main|root|36ac5a65",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|728:5|TableLine|main|root|4a3a743d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|733:4|TableLine|main|root|4d8ad297",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|738:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|739:9|TableLine|main|root|3fd845ae",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|748:59|TableLine|main|root|7c5471c9",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|807:22|TableLine|main|root|e653256f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|829:3|TableLine|main|root|0acb21e3",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|833:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|834:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|835:1|TableLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|836:13|TableLine|main|root|63090c05",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|849:4|TableLine|main|root|fe93fac6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|853:16|TableLine|main|root|f4b1f9f2",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|869:9|TableLine|main|root|20d55d1d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|878:38|TableLine|main|root|0aac9d0a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|916:10|TableLine|main|root|83e5923b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|91:38|TableLine|main|root|e179347b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|926:34|TableLine|main|root|74295ac7",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|960:26|TableLine|main|root|1532db6a",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|986:35|TableLine|main|root|f9a33c05",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": true,
+      "actual": false
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1016:12|TextLine|main|root|972870cb",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1028:31|TextLine|main|root|51c6f934",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1059:17|TextLine|main|root|ec01414d",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1076:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1077:8|TextLine|main|root|aaa15025",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1085:4|TextLine|main|root|045a9c25",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1089:9|TextLine|main|root|39441061",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1098:34|TextLine|main|root|915cb92b",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1132:39|TextLine|main|root|d72052b4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1171:12|TextLine|main|root|f0153a49",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1183:7|TextLine|main|root|c04dc3e0",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1190:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1191:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1192:14|TextLine|main|root|5661c971",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1206:4|TextLine|main|root|fe93fac6",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1210:16|TextLine|main|root|f4b1f9f2",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1226:9|TextLine|main|root|20d55d1d",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1235:38|TextLine|main|root|0aac9d0a",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1273:10|TextLine|main|root|83e5923b",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1283:34|TextLine|main|root|7e5987cb",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|129:41|TextLine|main|root|4eb59baf",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1317:26|TextLine|main|root|e64a382e",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1343:36|TextLine|main|root|fb07d24a",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1379:12|TextLine|main|root|972870cb",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1391:31|TextLine|main|root|51c6f934",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1422:17|TextLine|main|root|e324f005",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1439:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1440:9|TextLine|main|root|704434a9",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1449:4|TextLine|main|root|045a9c25",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1453:9|TextLine|main|root|39441061",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1462:36|TextLine|main|root|2fd1c373",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1498:39|TextLine|main|root|d72052b4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1537:12|TextLine|main|root|f0153a49",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1549:7|TextLine|main|root|c04dc3e0",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1556:8|TextLine|main|root|05959f5c",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1564:6|TextLine|main|root|14859fb6",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1570:33|TextLine|main|root|fdb36948",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1603:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1604:11|TextLine|main|root|8f8eb8a4",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1615:37|TextLine|main|root|8bcd5533",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1652:37|TextLine|main|root|c8aa84f8",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1689:11|TextLine|main|root|6a9261f7",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1700:4|TextLine|main|root|32fe7f3d",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1704:14|TextLine|main|root|e5bdf798",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|170:43|TextLine|main|root|ee00645d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1718:10|TextLine|main|root|d1064ab8",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1728:3|TextLine|main|root|93cbf98e",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1731:7|TextLine|main|root|687cc74e",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1738:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1739:7|TextLine|main|root|a5baa541",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1746:1|TextLine|main|root",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1747:7|TextLine|main|root|c8275367",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1754:6|TextLine|main|root|dc309f35",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1760:6|TextLine|main|root|fe7b4b3f",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1766:10|TextLine|main|root|735fbbe2",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1776:14|TextLine|main|root|ef7dd729",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1790:13|TextLine|main|root|65b50c30",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1803:3|TextLine|main|root|8e6dfb94",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1806:13|TextLine|main|root|1b971455",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1820:31|TextLine|main|root|315deb06",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1851:3|TextLine|main|root|93cbf98e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1854:11|TextLine|main|root|d2e4f6d3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1865:7|TextLine|main|root|ac19db9e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1872:6|TextLine|main|root|c68233f3",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1878:15|TextLine|main|root|4dad06e4",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1893:13|TextLine|main|root|4b88f385",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|18:4|TextLine|main|root|b8b24cb7",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1906:5|TextLine|main|root|80e2950e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1911:1|TextLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1912:1|TextLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1913:14|TextLine|main|root|f9580a73",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1927:8|TextLine|main|root|ec860c27",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1935:6|TextLine|main|root|210e95b1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1941:6|TextLine|main|root|deddd9fe",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1947:9|TextLine|main|root|e6a4741f",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1956:6|TextLine|main|root|db75c272",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1962:14|TextLine|main|root|21260651",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1976:11|TextLine|main|root|3780a5fd",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1987:6|TextLine|main|root|382b50b1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1993:4|TextLine|main|root|8c6e0475",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|1997:15|TextLine|main|root|5d8817dd",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2012:13|TextLine|main|root|d697cda8",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2025:25|TextLine|main|root|03728145",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2050:3|TextLine|main|root|93cbf98e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2053:15|TextLine|main|root|7cf389c4",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2068:13|TextLine|main|root|1d21ad74",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2081:13|TextLine|main|root|324cb8fa",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2094:13|TextLine|main|root|e8cf2c16",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2107:5|TextLine|main|root|5496ed55",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2112:1|TextLine|main|root",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2113:12|TextLine|main|root|38852142",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2125:44|TextLine|main|root|4a5d33a1",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|213:25|TextLine|main|root|eca1ca96",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2169:34|TextLine|main|root|883ac8e7",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2203:44|TextLine|main|root|32d5490c",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2247:43|TextLine|main|root|c651148c",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2290:15|TextLine|main|root|303eec6e",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|22:29|TextLine|main|root|66301990",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2305:4|TextLine|main|root|32fe7f3d",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2309:14|TextLine|main|root|33c97e28",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2323:42|TextLine|main|root|17acd40b",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2365:17|TextLine|main|root|670b852b",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2382:7|TextLine|main|root|0fd78eb9",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2389:23|TextLine|main|root|b0d9f57d",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|238:7|TextLine|main|root|735418f1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2412:44|TextLine|main|root|5b570e30",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2456:43|TextLine|main|root|80b1df82",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|245:40|TextLine|main|root|f7d1b446",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2499:10|TextLine|main|root|55adcdd1",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2509:4|TextLine|main|root|32fe7f3d",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2513:15|TextLine|main|root|e7bda37f",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2528:3|TextLine|main|root|8225785b",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2531:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2532:13|TextLine|main|root|063a1082",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2545:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2546:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2547:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2599:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|2600:1|TextLine|main|root",
+      "pageIndex": 3,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|285:40|TextLine|main|root|85ca0748",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|325:4|TextLine|main|root|cf652a6b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|329:6|TextLine|main|root|f3448dab",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|335:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|336:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|337:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|338:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|339:13|TextLine|main|root|d32566b9",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|352:4|TextLine|main|root|fe93fac6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|356:16|TextLine|main|root|f4b1f9f2",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|372:9|TextLine|main|root|20d55d1d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|381:40|TextLine|main|root|4610dfb6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|421:10|TextLine|main|root|83e5923b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|431:33|TextLine|main|root|512026e1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|464:26|TextLine|main|root|e64a382e",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|490:34|TextLine|main|root|e3e7513e",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|51:40|TextLine|main|root|9e9a036f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|524:14|TextLine|main|root|c4c7a203",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|538:31|TextLine|main|root|51c6f934",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|569:17|TextLine|main|root|e324f005",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|586:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|587:8|TextLine|main|root|101e5ae1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|595:8|TextLine|main|root|d90d1a6f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|603:4|TextLine|main|root|045a9c25",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|607:40|TextLine|main|root|824d64a1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|647:20|TextLine|main|root|6404c5d1",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|667:3|TextLine|main|root|8e6dfb94",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|670:13|TextLine|main|root|3e77c5c4",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|683:15|TextLine|main|root|454df879",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|698:14|TextLine|main|root|329b658a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|712:8|TextLine|main|root|9ce17e2f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|720:4|TextLine|main|root|36ac5a65",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|724:5|TextLine|main|root|4a3a743d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|729:4|TextLine|main|root|4d8ad297",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|733:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|734:9|TextLine|main|root|3fd845ae",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|743:59|TextLine|main|root|84dc5ac0",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|802:22|TextLine|main|root|e653256f",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|824:3|TextLine|main|root|93cbf98e",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|827:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|828:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|829:1|TextLine|main|root",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|830:13|TextLine|main|root|63090c05",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|843:4|TextLine|main|root|fe93fac6",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|847:16|TextLine|main|root|f4b1f9f2",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|863:9|TextLine|main|root|20d55d1d",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|872:38|TextLine|main|root|0aac9d0a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|910:10|TextLine|main|root|83e5923b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|91:38|TextLine|main|root|e179347b",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|920:34|TextLine|main|root|7e5987cb",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|954:26|TextLine|main|root|e64a382e",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    },
+    {
+      "bucket": "structural",
+      "entity": "line",
+      "id": "line|980:36|TextLine|main|root|fb07d24a",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": false,
+      "actual": true
+    }
+  ]
+}

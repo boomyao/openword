@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: collectResumeInfo#1
-// range: 2304..3195
-
-key:"collectResumeInfo",value:function(e,t){var n=this,a=e.mate,o=null,i=null,r=null,s=[];Object.assign(t,{breakingPacks:[],breakingLines:[],rollbacks:[]});var l=function(e,t,n){var a=e.find((function(e){return e.host==t}));a?(a.range.begin=Math.min(a.range.begin,n.begin),a.range.end=Math.max(a.range.end,n.end)):e.push({host:t,range:{begin:n.begin,end:n.end}})};return t.implicitLines.forEach((function(e){l(s,e.host,e.range)})),this.forEachHintInRange(e.begin,e.end,(function(e){return o=e._node,i=o.host,o.breakingPack?(t.breakingPacks.push(o),void l(s,i,e)):o.breakingLine?(t.breakingLines.push(o),void l(s,i,e)):void(a(i.getWholePath(),i)&&l(t.rollbacks,i,e))}),d.b.strictIntersectTest),s.forEach((function(e){(r=n.closureRollback(e.host,e.range,a))&&l(t.rollbacks,e.host,r)})),t.rollbacks.forEach((function(e){(r=n.closureRollback(e.host,e.range,a,!0))&&Object.assign(e.range,r)})),t}

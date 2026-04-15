@@ -1,0 +1,1540 @@
+{
+  "sampleId": "corpus-consulate-001-notarial-common-forms",
+  "producer": "wps",
+  "version": 1,
+  "pageCount": 2,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "pageNum": 1,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 451
+      },
+      "lines": [
+        {
+          "lineId": "line:0:main:0:14:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 0,
+            "len": 14
+          },
+          "rect": {
+            "left": 120,
+            "top": 96,
+            "right": 397.33,
+            "bottom": 137.6
+          },
+          "baseline": 124.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 277.33,
+              "charCount": 13,
+              "text": "公证文书常用表格及参考格式"
+            },
+            {
+              "x": 277.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "54690601",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:14:1:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 14,
+            "len": 1
+          },
+          "rect": {
+            "left": 120,
+            "top": 137.6,
+            "right": 673.73,
+            "bottom": 179.2
+          },
+          "baseline": 165.69,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:15:4:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 15,
+            "len": 4
+          },
+          "rect": {
+            "left": 120,
+            "top": 179.2,
+            "right": 184,
+            "bottom": 220.8
+          },
+          "baseline": 207.67,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "说明"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b8b24cb7",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:19:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 19,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 220.8,
+            "right": 673.73,
+            "bottom": 262.4
+          },
+          "baseline": 249.27,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 11.09,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 53.76,
+              "dispOffsetX": 0,
+              "widthSum": 21.76,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 75.51,
+              "dispOffsetX": 0,
+              "widthSum": 108.78,
+              "charCount": 5,
+              "text": "下列模板中"
+            },
+            {
+              "x": 184.3,
+              "dispOffsetX": 0,
+              "widthSum": 21.76,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 206.05,
+              "dispOffsetX": 0,
+              "widthSum": 21.76,
+              "charCount": 1,
+              "text": "除"
+            },
+            {
+              "x": 227.81,
+              "dispOffsetX": 0,
+              "widthSum": 21.76,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 249.57,
+              "dispOffsetX": 0,
+              "widthSum": 304.17,
+              "charCount": 14,
+              "text": "中华人民共和国驻外使领馆公证"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "3e85a4f5",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:45:27:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 45,
+            "len": 27
+          },
+          "rect": {
+            "left": 120,
+            "top": 262.4,
+            "right": 673.73,
+            "bottom": 304
+          },
+          "baseline": 290.87,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "申请表"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 95.53,
+              "dispOffsetX": 0,
+              "widthSum": 362.67,
+              "charCount": 17,
+              "text": "在境外居住人员领取养老金资格审核表"
+            },
+            {
+              "x": 458.2,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 468.87,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 489.73,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "声明书"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "bfec7600",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:72:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 72,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 304,
+            "right": 673.73,
+            "bottom": 345.6
+          },
+          "baseline": 332.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "公证告知书"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.02,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 127.69,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "和"
+            },
+            {
+              "x": 149.02,
+              "dispOffsetX": 0,
+              "widthSum": 21.02,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 170.04,
+              "dispOffsetX": 0,
+              "widthSum": 170.67,
+              "charCount": 8,
+              "text": "委托书公证告知书"
+            },
+            {
+              "x": 340.71,
+              "dispOffsetX": 0,
+              "widthSum": 21.02,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 361.73,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "是统一模板可直接使"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "4f0dbd9a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:98:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 98,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 345.6,
+            "right": 673.73,
+            "bottom": 387.2
+          },
+          "baseline": 374.07,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "用外"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 20.4,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 63.07,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "其他所有表格均为驻"
+            },
+            {
+              "x": 255.07,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "荷兰"
+            },
+            {
+              "x": 297.73,
+              "dispOffsetX": 0,
+              "widthSum": 256,
+              "charCount": 12,
+              "text": "使馆为方便申请人而设计的"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "278a9527",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:124:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 124,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 387.2,
+            "right": 673.73,
+            "bottom": 428.8
+          },
+          "baseline": 415.67,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "参考式样"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 106.2,
+              "dispOffsetX": 0,
+              "widthSum": 234.67,
+              "charCount": 11,
+              "text": "文书格式和内容能否使用"
+            },
+            {
+              "x": 340.87,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 361.73,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "最终由国内文书使用"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "9dd72085",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:150:6:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 150,
+            "len": 6
+          },
+          "rect": {
+            "left": 120,
+            "top": 428.8,
+            "right": 226.67,
+            "bottom": 470.4
+          },
+          "baseline": 457.27,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "单位决定"
+            },
+            {
+              "x": 85.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "0123e0d0",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:156:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 156,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 470.4,
+            "right": 673.73,
+            "bottom": 512
+          },
+          "baseline": 498.87,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 11.09,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 53.76,
+              "dispOffsetX": 0,
+              "widthSum": 21.76,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 75.51,
+              "dispOffsetX": 0,
+              "widthSum": 478.22,
+              "charCount": 22,
+              "text": "申请人资料栏证件信息只能使用护照等国际旅行证"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "8f08496b",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:182:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 182,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 512,
+            "right": 673.73,
+            "bottom": 553.6
+          },
+          "baseline": 540.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "件"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 42.2,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "委托书"
+            },
+            {
+              "x": 106.2,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 127.07,
+              "dispOffsetX": 0,
+              "widthSum": 426.67,
+              "charCount": 20,
+              "text": "声明书等文书正文中可体现申请人的中国公民"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "50fd0c80",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:208:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 208,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 553.6,
+            "right": 673.73,
+            "bottom": 595.2
+          },
+          "baseline": 582.07,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "身份证信息"
+            },
+            {
+              "x": 106.67,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 127.53,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "若申请人需要在委托书"
+            },
+            {
+              "x": 340.87,
+              "dispOffsetX": 0,
+              "widthSum": 20.87,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 361.73,
+              "dispOffsetX": 0,
+              "widthSum": 192,
+              "charCount": 9,
+              "text": "声明书等文书正文中"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "a99478d0",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:234:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 234,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 595.2,
+            "right": 673.73,
+            "bottom": 636.8
+          },
+          "baseline": 623.67,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 234.67,
+              "charCount": 11,
+              "text": "体现中国公民身份证信息"
+            },
+            {
+              "x": 234.67,
+              "dispOffsetX": 0,
+              "widthSum": 20.4,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 255.07,
+              "dispOffsetX": 0,
+              "widthSum": 298.67,
+              "charCount": 14,
+              "text": "须提供对应的身份证复印件以便"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "c86cd0bd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:260:4:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 260,
+            "len": 4
+          },
+          "rect": {
+            "left": 120,
+            "top": 636.8,
+            "right": 184,
+            "bottom": 678.4
+          },
+          "baseline": 665.27,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "核对"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "69401cc8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:264:26:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 264,
+            "len": 26
+          },
+          "rect": {
+            "left": 120,
+            "top": 678.4,
+            "right": 642.67,
+            "bottom": 720
+          },
+          "baseline": 706.87,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 21.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "　"
+            },
+            {
+              "x": 42.67,
+              "dispOffsetX": 0,
+              "widthSum": 10.67,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 53.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 74.67,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "为便于使用"
+            },
+            {
+              "x": 181.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 202.67,
+              "dispOffsetX": 0,
+              "widthSum": 85.33,
+              "charCount": 4,
+              "text": "公证文书"
+            },
+            {
+              "x": 288,
+              "dispOffsetX": 0,
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "内容在填写时不得涂改"
+            },
+            {
+              "x": 501.33,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 522.67,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "4745e560",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:290:24:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 290,
+            "len": 24
+          },
+          "rect": {
+            "left": 163.4,
+            "top": 720,
+            "right": 673.73,
+            "bottom": 761.6
+          },
+          "baseline": 748.47,
+          "glyphGroups": [
+            {
+              "x": 43.4,
+              "dispOffsetX": 0,
+              "widthSum": 11.06,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 54.46,
+              "dispOffsetX": 0,
+              "widthSum": 21.72,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 76.18,
+              "dispOffsetX": 0,
+              "widthSum": 238.97,
+              "charCount": 11,
+              "text": "请勿事先签名或填写日期"
+            },
+            {
+              "x": 315.15,
+              "dispOffsetX": 0,
+              "widthSum": 21.72,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 336.88,
+              "dispOffsetX": 0,
+              "widthSum": 216.86,
+              "charCount": 10,
+              "text": "待领事官员审核通过后"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "ab14e734",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:314:16:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 314,
+            "len": 16
+          },
+          "rect": {
+            "left": 120,
+            "top": 761.6,
+            "right": 440,
+            "bottom": 803.2
+          },
+          "baseline": 790.07,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 298.67,
+              "charCount": 14,
+              "text": "在领事官员面前签名并填写日期"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 320,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "18292858",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:330:1:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 330,
+            "len": 1
+          },
+          "rect": {
+            "left": 163.4,
+            "top": 803.2,
+            "right": 673.73,
+            "bottom": 844.8
+          },
+          "baseline": 831.29,
+          "glyphGroups": [
+            {
+              "x": 43.4,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:331:18:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 331,
+            "len": 18
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 844.8,
+            "right": 568.73,
+            "bottom": 886.4
+          },
+          "baseline": 873.27,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 362.67,
+              "charCount": 17,
+              "text": "中华人民共和国驻外使领馆公证申请表"
+            },
+            {
+              "x": 448.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "0a7c7870",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:349:17:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 349,
+            "len": 17
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 886.4,
+            "right": 547.4,
+            "bottom": 928
+          },
+          "baseline": 914.87,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 341.33,
+              "charCount": 16,
+              "text": "境外居住人员领取养老金资格审核表"
+            },
+            {
+              "x": 427.4,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "9112ccb4",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:366:9:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 366,
+            "len": 9
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 928,
+            "right": 376.73,
+            "bottom": 969.6
+          },
+          "baseline": 956.47,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 170.67,
+              "charCount": 8,
+              "text": "委托书公证告知书"
+            },
+            {
+              "x": 256.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "c42e7247",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:375:7:TextLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 375,
+            "len": 7
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 969.6,
+            "right": 334.07,
+            "bottom": 1011.2
+          },
+          "baseline": 998.07,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 128,
+              "charCount": 6,
+              "text": "声明书告知书"
+            },
+            {
+              "x": 214.07,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b99ebaf8",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    },
+    {
+      "pageIndex": 1,
+      "pageNum": 2,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 451
+      },
+      "lines": [
+        {
+          "lineId": "line:1:main:382:9:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 382,
+            "len": 9
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 96,
+            "right": 376.73,
+            "bottom": 137.6
+          },
+          "baseline": 124.47,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "委托书"
+            },
+            {
+              "x": 150.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "单人版"
+            },
+            {
+              "x": 235.4,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 256.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "73d6f4e7",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:391:9:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 391,
+            "len": 9
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 137.6,
+            "right": 376.73,
+            "bottom": 179.2
+          },
+          "baseline": 166.07,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "委托书"
+            },
+            {
+              "x": 150.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "双人版"
+            },
+            {
+              "x": 235.4,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 256.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "722b8426",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:400:8:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 400,
+            "len": 8
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 179.2,
+            "right": 355.4,
+            "bottom": 220.8
+          },
+          "baseline": 207.67,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "委托书"
+            },
+            {
+              "x": 150.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "诉讼"
+            },
+            {
+              "x": 214.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 235.4,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "af0a1221",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:408:6:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 408,
+            "len": 6
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 220.8,
+            "right": 312.73,
+            "bottom": 262.4
+          },
+          "baseline": 249.27,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "寄养委托书"
+            },
+            {
+              "x": 192.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "f27265b6",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:414:8:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 414,
+            "len": 8
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 262.4,
+            "right": 355.4,
+            "bottom": 304
+          },
+          "baseline": 290.87,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "声明书"
+            },
+            {
+              "x": 150.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "普通"
+            },
+            {
+              "x": 214.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 235.4,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "1b609fa8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:422:14:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 422,
+            "len": 14
+          },
+          "rect": {
+            "left": 206.07,
+            "top": 304,
+            "right": 483.4,
+            "bottom": 345.6
+          },
+          "baseline": 332.47,
+          "glyphGroups": [
+            {
+              "x": 86.07,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "声明书"
+            },
+            {
+              "x": 150.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "无血缘关系"
+            },
+            {
+              "x": 278.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 299.4,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "未婚"
+            },
+            {
+              "x": 342.07,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 363.4,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "103f601e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:436:14:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 436,
+            "len": 14
+          },
+          "rect": {
+            "left": 227.4,
+            "top": 345.6,
+            "right": 504.73,
+            "bottom": 387.2
+          },
+          "baseline": 374.07,
+          "glyphGroups": [
+            {
+              "x": 107.4,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 3,
+              "text": "声明书"
+            },
+            {
+              "x": 171.4,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 192.73,
+              "dispOffsetX": 0,
+              "widthSum": 106.67,
+              "charCount": 5,
+              "text": "无血缘关系"
+            },
+            {
+              "x": 299.4,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 320.73,
+              "dispOffsetX": 0,
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "离婚"
+            },
+            {
+              "x": 363.4,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 384.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "df54e54d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:450:1:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 450,
+            "len": 1
+          },
+          "rect": {
+            "left": 120,
+            "top": 387.2,
+            "right": 673.73,
+            "bottom": 428.8
+          },
+          "baseline": 415.29,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    }
+  ],
+  "objects": [],
+  "metadata": {
+    "coordinateSpace": "page-local",
+    "pageOuterRectSpace": "page-local",
+    "pageLineSourceOrder": [
+      "header",
+      "main",
+      "footer",
+      "textbox"
+    ],
+    "docTitle": "corpus-consulate-001-notarial-common-forms"
+  }
+}

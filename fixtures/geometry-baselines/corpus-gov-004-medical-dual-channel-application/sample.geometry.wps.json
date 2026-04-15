@@ -1,0 +1,4398 @@
+{
+  "sampleId": "corpus-gov-004-medical-dual-channel-application",
+  "producer": "wps",
+  "version": 1,
+  "pageCount": 2,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "pageNum": 1,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 730
+      },
+      "lines": [
+        {
+          "lineId": "line:0:main:0:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 0,
+            "len": 5
+          },
+          "rect": {
+            "left": 120,
+            "top": 96,
+            "right": 179.5,
+            "bottom": 116.8
+          },
+          "baseline": 106.4,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 36,
+              "charCount": 2,
+              "text": "附件"
+            },
+            {
+              "x": 36,
+              "dispOffsetX": 0,
+              "widthSum": 7.5,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 43.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 59.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "c56af870",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:5:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 5,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 96,
+            "right": 320.33,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:6:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 6,
+            "len": 1
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 96,
+            "right": 401.66,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:7:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 7,
+            "len": 1
+          },
+          "rect": {
+            "left": 416.07,
+            "top": 96,
+            "right": 455,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:8:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 8,
+            "len": 1
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 96,
+            "right": 515.67,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:9:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 9,
+            "len": 1
+          },
+          "rect": {
+            "left": 530.07,
+            "top": 96,
+            "right": 657.74,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:10:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 10,
+            "len": 1
+          },
+          "rect": {
+            "left": 672.13,
+            "top": 96,
+            "right": 673.73,
+            "bottom": 116.8
+          },
+          "baseline": 112.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:12:20:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 12,
+            "len": 20
+          },
+          "rect": {
+            "left": 168.64,
+            "top": 123,
+            "right": 625.09,
+            "bottom": 164.6
+          },
+          "baseline": 143.8,
+          "glyphGroups": [
+            {
+              "x": 48.64,
+              "dispOffsetX": 0,
+              "widthSum": 216.22,
+              "charCount": 9,
+              "text": "武汉市基本医疗保险"
+            },
+            {
+              "x": 264.85,
+              "dispOffsetX": 0,
+              "widthSum": 24.02,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 288.88,
+              "dispOffsetX": 0,
+              "widthSum": 72.07,
+              "charCount": 3,
+              "text": "双通道"
+            },
+            {
+              "x": 360.95,
+              "dispOffsetX": 0,
+              "widthSum": 24.02,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 384.97,
+              "dispOffsetX": 0,
+              "widthSum": 120.12,
+              "charCount": 5,
+              "text": "用药申请表"
+            },
+            {
+              "x": 505.09,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "dcbf747f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:33:7:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 33,
+            "len": 7
+          },
+          "rect": {
+            "left": 120,
+            "top": 171,
+            "right": 216,
+            "bottom": 191.8
+          },
+          "baseline": 181.4,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "登记流水号"
+            },
+            {
+              "x": 80,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "9a594f1a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:40:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 40,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 171,
+            "right": 320.33,
+            "bottom": 191.8
+          },
+          "baseline": 187.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:41:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 41,
+            "len": 1
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 171,
+            "right": 401.66,
+            "bottom": 191.8
+          },
+          "baseline": 187.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:42:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 42,
+            "len": 1
+          },
+          "rect": {
+            "left": 416.07,
+            "top": 171,
+            "right": 455,
+            "bottom": 191.8
+          },
+          "baseline": 187.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:43:19:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 43,
+            "len": 19
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 171,
+            "right": 673.73,
+            "bottom": 191.8
+          },
+          "baseline": 187.15,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "申请时间"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 12.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 76.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 84.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 92.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 100.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 108.33,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "年"
+            },
+            {
+              "x": 124.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 132.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 140.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 148.33,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "月"
+            },
+            {
+              "x": 164.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 172.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 180.33,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 188.33,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "日"
+            },
+            {
+              "x": 204.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "ef3b3124",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:63:7:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 63,
+            "len": 7
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 207.67,
+            "right": 201.17,
+            "bottom": 228.47
+          },
+          "baseline": 218.07,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "姓"
+            },
+            {
+              "x": 33.17,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 41.17,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 49.17,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 57.17,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 65.17,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "名"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "2fd3ed1d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:70:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 70,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 207.67,
+            "right": 320.33,
+            "bottom": 228.47
+          },
+          "baseline": 223.82,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:71:7:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 71,
+            "len": 7
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 207.67,
+            "right": 398.73,
+            "bottom": 228.47
+          },
+          "baseline": 218.07,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "性"
+            },
+            {
+              "x": 16,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 24,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 40,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 48,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "别"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "76023177",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:78:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 78,
+            "len": 1
+          },
+          "rect": {
+            "left": 416.07,
+            "top": 207.67,
+            "right": 455,
+            "bottom": 228.47
+          },
+          "baseline": 223.82,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:79:3:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 79,
+            "len": 3
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 207.67,
+            "right": 501.4,
+            "bottom": 228.47
+          },
+          "baseline": 218.07,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "年龄"
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "fc3aed65",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:82:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 82,
+            "len": 1
+          },
+          "rect": {
+            "left": 530.07,
+            "top": 207.67,
+            "right": 673.74,
+            "bottom": 228.47
+          },
+          "baseline": 223.82,
+          "glyphGroups": [
+            {
+              "x": 71.83,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:84:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 84,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 239.14,
+            "right": 201.17,
+            "bottom": 259.94
+          },
+          "baseline": 249.54,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "社保卡号"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "50e106a8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:89:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 89,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 239.14,
+            "right": 320.33,
+            "bottom": 259.94
+          },
+          "baseline": 255.29,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:90:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 90,
+            "len": 5
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 239.14,
+            "right": 398.73,
+            "bottom": 259.94
+          },
+          "baseline": 249.54,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "身份证号"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "ff7b4431",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:95:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 95,
+            "len": 1
+          },
+          "rect": {
+            "left": 416.07,
+            "top": 239.14,
+            "right": 673.74,
+            "bottom": 259.94
+          },
+          "baseline": 255.29,
+          "glyphGroups": [
+            {
+              "x": 128.83,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:97:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 97,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 270.6,
+            "right": 201.17,
+            "bottom": 291.4
+          },
+          "baseline": 281,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "人员类别"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "9b5e7475",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:102:32:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 102,
+            "len": 32
+          },
+          "rect": {
+            "left": 280.73,
+            "top": 270.6,
+            "right": 656.73,
+            "bottom": 291.4
+          },
+          "baseline": 281,
+          "glyphGroups": [
+            {
+              "x": 48,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "职工医保"
+            },
+            {
+              "x": 112,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 120,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 136,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "□"
+            },
+            {
+              "x": 152,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 160,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "居民医保"
+            },
+            {
+              "x": 232,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 240,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 248,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 256,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "□"
+            },
+            {
+              "x": 272,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 288,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "大学生医保"
+            },
+            {
+              "x": 368,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 376,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 384,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 392,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "□"
+            },
+            {
+              "x": 408,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 416,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 424,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "804f3c31",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:135:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 135,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 302.07,
+            "right": 201.17,
+            "bottom": 322.87
+          },
+          "baseline": 312.47,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "工作单位"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "1446391a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:140:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 140,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 302.07,
+            "right": 320.33,
+            "bottom": 322.87
+          },
+          "baseline": 318.22,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:141:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 141,
+            "len": 5
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 302.07,
+            "right": 398.73,
+            "bottom": 322.87
+          },
+          "baseline": 312.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "家庭住址"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "c32da2db",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:146:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 146,
+            "len": 1
+          },
+          "rect": {
+            "left": 416.07,
+            "top": 302.07,
+            "right": 455,
+            "bottom": 322.87
+          },
+          "baseline": 318.22,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:147:2:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 147,
+            "len": 2
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 302.07,
+            "right": 501.4,
+            "bottom": 322.87
+          },
+          "baseline": 312.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "联系"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "916bf6a8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:152:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 152,
+            "len": 1
+          },
+          "rect": {
+            "left": 530.07,
+            "top": 302.07,
+            "right": 673.74,
+            "bottom": 322.87
+          },
+          "baseline": 318.22,
+          "glyphGroups": [
+            {
+              "x": 71.83,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:149:3:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 149,
+            "len": 3
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 322.87,
+            "right": 501.4,
+            "bottom": 343.67
+          },
+          "baseline": 333.27,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "电话"
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "6a016277",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:154:6:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 154,
+            "len": 6
+          },
+          "rect": {
+            "left": 121.17,
+            "top": 344.34,
+            "right": 217.17,
+            "bottom": 365.14
+          },
+          "baseline": 354.74,
+          "glyphGroups": [
+            {
+              "x": 1.17,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "申请使用药品"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "fe080f2c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:163:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 163,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 344.34,
+            "right": 673.73,
+            "bottom": 365.14
+          },
+          "baseline": 360.49,
+          "glyphGroups": [
+            {
+              "x": 220.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:160:3:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 160,
+            "len": 3
+          },
+          "rect": {
+            "left": 153.17,
+            "top": 365.14,
+            "right": 185.17,
+            "bottom": 385.94
+          },
+          "baseline": 375.54,
+          "glyphGroups": [
+            {
+              "x": 33.17,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "名称"
+            },
+            {
+              "x": 65.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "40dd92f8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:165:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 165,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 386.6,
+            "right": 201.17,
+            "bottom": 407.4
+          },
+          "baseline": 397,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "定点医院"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "72065d45",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:170:40:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 170,
+            "len": 40
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 386.6,
+            "right": 592.73,
+            "bottom": 407.4
+          },
+          "baseline": 397,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 8,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 16,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 24,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "名称"
+            },
+            {
+              "x": 56,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 72,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 80,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 88,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 104,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 112,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 120,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 136,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 144,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 152,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 160,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 176,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 184,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 200,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 208,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 216,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 232,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 240,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 248,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 256,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 264,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 272,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 288,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 296,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 304,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 312,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "编号"
+            },
+            {
+              "x": 344,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 360,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "0a4fa12f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:211:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 211,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 418.07,
+            "right": 201.17,
+            "bottom": 438.87
+          },
+          "baseline": 428.47,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "责任医师"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "a49af208",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:216:40:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 216,
+            "len": 40
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 418.07,
+            "right": 592.73,
+            "bottom": 438.87
+          },
+          "baseline": 428.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 8,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 16,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 24,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "姓名"
+            },
+            {
+              "x": 56,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 72,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 80,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 88,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 96,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 104,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 112,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 120,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 128,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 136,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 144,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 152,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 160,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 176,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 184,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 200,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 208,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 216,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 224,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 232,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 240,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 248,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 256,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 264,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 272,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 280,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 288,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 296,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 304,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 312,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "工号"
+            },
+            {
+              "x": 344,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 360,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "c57f3e8f",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:257:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 257,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 449.54,
+            "right": 201.17,
+            "bottom": 470.34
+          },
+          "baseline": 459.94,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "定点药店"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "65d8c5fa",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:262:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 262,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 449.54,
+            "right": 673.73,
+            "bottom": 470.34
+          },
+          "baseline": 465.69,
+          "glyphGroups": [
+            {
+              "x": 220.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:264:12:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 264,
+            "len": 12
+          },
+          "rect": {
+            "left": 132.17,
+            "top": 481,
+            "right": 308.17,
+            "bottom": 501.8
+          },
+          "baseline": 491.4,
+          "glyphGroups": [
+            {
+              "x": 12.17,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "申请人签字"
+            },
+            {
+              "x": 92.17,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 108.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "患者本人"
+            },
+            {
+              "x": 172.17,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 188.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "057e0381",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:276:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 276,
+            "len": 1
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 481,
+            "right": 673.73,
+            "bottom": 501.8
+          },
+          "baseline": 497.15,
+          "glyphGroups": [
+            {
+              "x": 169.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:278:16:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 278,
+            "len": 16
+          },
+          "rect": {
+            "left": 276.87,
+            "top": 512.47,
+            "right": 516.87,
+            "bottom": 533.27
+          },
+          "baseline": 522.87,
+          "glyphGroups": [
+            {
+              "x": 156.87,
+              "dispOffsetX": 0,
+              "widthSum": 240,
+              "charCount": 15,
+              "text": "以上内容由患者本人或监护人填写"
+            },
+            {
+              "x": 396.87,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "bee101ca",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:295:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 295,
+            "len": 5
+          },
+          "rect": {
+            "left": 137.17,
+            "top": 543.94,
+            "right": 201.17,
+            "bottom": 564.74
+          },
+          "baseline": 554.34,
+          "glyphGroups": [
+            {
+              "x": 17.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "疾病诊断"
+            },
+            {
+              "x": 81.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "7adb636d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:300:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 300,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 543.94,
+            "right": 455,
+            "bottom": 564.74
+          },
+          "baseline": 560.09,
+          "glyphGroups": [
+            {
+              "x": 111.13,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:301:2:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 301,
+            "len": 2
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 543.94,
+            "right": 501.4,
+            "bottom": 564.74
+          },
+          "baseline": 554.34,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "确诊"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "b0d39021",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:306:9:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 306,
+            "len": 9
+          },
+          "rect": {
+            "left": 557.9,
+            "top": 543.94,
+            "right": 645.9,
+            "bottom": 564.74
+          },
+          "baseline": 554.34,
+          "glyphGroups": [
+            {
+              "x": 27.83,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 35.83,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "年"
+            },
+            {
+              "x": 51.83,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 59.83,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 67.83,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "月"
+            },
+            {
+              "x": 83.83,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 91.83,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 99.83,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "日"
+            },
+            {
+              "x": 115.83,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "831bc2da",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:303:3:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 303,
+            "len": 3
+          },
+          "rect": {
+            "left": 469.4,
+            "top": 564.74,
+            "right": 501.4,
+            "bottom": 585.54
+          },
+          "baseline": 575.14,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "时间"
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "b8b60087",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:316:6:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 316,
+            "len": 6
+          },
+          "rect": {
+            "left": 121.17,
+            "top": 586.2,
+            "right": 217.17,
+            "bottom": 607
+          },
+          "baseline": 596.6,
+          "glyphGroups": [
+            {
+              "x": 1.17,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "申请使用药品"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "fe080f2c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:325:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 325,
+            "len": 1
+          },
+          "rect": {
+            "left": 232.73,
+            "top": 586.2,
+            "right": 673.73,
+            "bottom": 607
+          },
+          "baseline": 602.35,
+          "glyphGroups": [
+            {
+              "x": 220.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:322:3:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 322,
+            "len": 3
+          },
+          "rect": {
+            "left": 153.17,
+            "top": 607,
+            "right": 185.17,
+            "bottom": 627.8
+          },
+          "baseline": 617.4,
+          "glyphGroups": [
+            {
+              "x": 33.17,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "名称"
+            },
+            {
+              "x": 65.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "40dd92f8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:327:7:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 327,
+            "len": 7
+          },
+          "rect": {
+            "left": 121.17,
+            "top": 628.47,
+            "right": 217.17,
+            "bottom": 649.27
+          },
+          "baseline": 638.87,
+          "glyphGroups": [
+            {
+              "x": 1.17,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "定点医院意见"
+            },
+            {
+              "x": 97.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "7209dfad",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:334:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 334,
+            "len": 5
+          },
+          "rect": {
+            "left": 244.53,
+            "top": 628.47,
+            "right": 308.53,
+            "bottom": 649.27
+          },
+          "baseline": 638.87,
+          "glyphGroups": [
+            {
+              "x": 11.8,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "用药依据"
+            },
+            {
+              "x": 75.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "d0f08653",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:339:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 339,
+            "len": 1
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 628.47,
+            "right": 673.73,
+            "bottom": 649.27
+          },
+          "baseline": 644.62,
+          "glyphGroups": [
+            {
+              "x": 169.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:342:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 342,
+            "len": 5
+          },
+          "rect": {
+            "left": 244.53,
+            "top": 685.14,
+            "right": 308.53,
+            "bottom": 705.94
+          },
+          "baseline": 695.54,
+          "glyphGroups": [
+            {
+              "x": 11.8,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "用法用量"
+            },
+            {
+              "x": 75.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "8ca62bdf",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:347:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 347,
+            "len": 1
+          },
+          "rect": {
+            "left": 334.73,
+            "top": 685.14,
+            "right": 673.73,
+            "bottom": 705.94
+          },
+          "baseline": 701.29,
+          "glyphGroups": [
+            {
+              "x": 169.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:350:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 350,
+            "len": 5
+          },
+          "rect": {
+            "left": 244.53,
+            "top": 741.8,
+            "right": 308.53,
+            "bottom": 762.6
+          },
+          "baseline": 752.2,
+          "glyphGroups": [
+            {
+              "x": 11.8,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "复查建议"
+            },
+            {
+              "x": 75.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "064c78cb",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:355:30:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 355,
+            "len": 30
+          },
+          "rect": {
+            "left": 336.23,
+            "top": 741.8,
+            "right": 672.23,
+            "bottom": 762.6
+          },
+          "baseline": 752.2,
+          "glyphGroups": [
+            {
+              "x": 1.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "请于"
+            },
+            {
+              "x": 33.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 41.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 49.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 57.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 65.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 73.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 81.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 89.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "年"
+            },
+            {
+              "x": 105.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 113.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 121.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 129.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 137.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 145.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 153.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "月"
+            },
+            {
+              "x": 169.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 177.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 185.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 193.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 201.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 209.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "日前"
+            },
+            {
+              "x": 241.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 257.5,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "进行病情复"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "9f2936fe",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:385:8:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 385,
+            "len": 8
+          },
+          "rect": {
+            "left": 448.23,
+            "top": 762.6,
+            "right": 560.23,
+            "bottom": 783.4
+          },
+          "baseline": 773,
+          "glyphGroups": [
+            {
+              "x": 113.5,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "查和用药评估"
+            },
+            {
+              "x": 209.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 225.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "9daf7d5d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:395:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 395,
+            "len": 5
+          },
+          "rect": {
+            "left": 236.53,
+            "top": 798.47,
+            "right": 316.53,
+            "bottom": 819.27
+          },
+          "baseline": 808.87,
+          "glyphGroups": [
+            {
+              "x": 3.8,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "责任医师意"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "26557405",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:402:18:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 402,
+            "len": 18
+          },
+          "rect": {
+            "left": 412.23,
+            "top": 798.47,
+            "right": 596.23,
+            "bottom": 819.27
+          },
+          "baseline": 816.31,
+          "glyphGroups": [
+            {
+              "x": 77.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "签名"
+            },
+            {
+              "x": 109.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 125.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 133.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 141.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 149.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 157.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 165.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 173.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 181.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 189.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 197.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 205.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 213.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "签章"
+            },
+            {
+              "x": 245.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 261.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "1705af2e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:400:2:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 400,
+            "len": 2
+          },
+          "rect": {
+            "left": 268.53,
+            "top": 819.27,
+            "right": 284.53,
+            "bottom": 840.07
+          },
+          "baseline": 829.67,
+          "glyphGroups": [
+            {
+              "x": 35.8,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "见"
+            },
+            {
+              "x": 51.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "4333824c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:422:6:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 422,
+            "len": 6
+          },
+          "rect": {
+            "left": 236.53,
+            "top": 855.14,
+            "right": 316.53,
+            "bottom": 875.94
+          },
+          "baseline": 865.54,
+          "glyphGroups": [
+            {
+              "x": 3.8,
+              "dispOffsetX": 0,
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "医保办意见"
+            },
+            {
+              "x": 83.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "a7b20c91",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:428:21:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 428,
+            "len": 21
+          },
+          "rect": {
+            "left": 408.23,
+            "top": 855.14,
+            "right": 600.23,
+            "bottom": 875.94
+          },
+          "baseline": 872.98,
+          "glyphGroups": [
+            {
+              "x": 73.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 81.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 89.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 97.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 105.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 113.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 121.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 129.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 137.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 145.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 153.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 161.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 169.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 177.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 185.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 193.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 201.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 217.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "盖章"
+            },
+            {
+              "x": 249.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 265.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "06f48020",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    },
+    {
+      "pageIndex": 1,
+      "pageNum": 2,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 730
+      },
+      "lines": [
+        {
+          "lineId": "line:1:main:450:5:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 450,
+            "len": 5
+          },
+          "rect": {
+            "left": 188.17,
+            "top": 96.67,
+            "right": 252.17,
+            "bottom": 117.47
+          },
+          "baseline": 107.07,
+          "glyphGroups": [
+            {
+              "x": 68.17,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "定点药店"
+            },
+            {
+              "x": 132.17,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "65d8c5fa",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:455:36:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 455,
+            "len": 36
+          },
+          "rect": {
+            "left": 348.23,
+            "top": 96.67,
+            "right": 660.23,
+            "bottom": 117.47
+          },
+          "baseline": 114.51,
+          "glyphGroups": [
+            {
+              "x": 13.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 21.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 37.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 45.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 53.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 61.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 69.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 77.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 85.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 93.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 101.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 109.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 117.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 125.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 133.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 141.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 149.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 157.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 165.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 173.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 181.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 189.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 197.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 205.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 213.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 221.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 229.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 237.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 245.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 253.5,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 261.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "（"
+            },
+            {
+              "x": 277.5,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "盖章"
+            },
+            {
+              "x": 309.5,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "）"
+            },
+            {
+              "x": 325.5,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "021795fe",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:492:6:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 492,
+            "len": 6
+          },
+          "rect": {
+            "left": 120,
+            "top": 230.34,
+            "right": 200,
+            "bottom": 251.14
+          },
+          "baseline": 240.74,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "填表说明"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 80,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "c57eb096",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:499:35:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 499,
+            "len": 35
+          },
+          "rect": {
+            "left": 120,
+            "top": 255.6,
+            "right": 581.55,
+            "bottom": 276.4
+          },
+          "baseline": 266,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 7.33,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 22,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 6.88,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 36.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 50.88,
+              "dispOffsetX": 0,
+              "widthSum": 190.67,
+              "charCount": 13,
+              "text": "本表格用于参保人员首次使用"
+            },
+            {
+              "x": 241.55,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 256.21,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "双通道"
+            },
+            {
+              "x": 300.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 314.88,
+              "dispOffsetX": 0,
+              "widthSum": 132,
+              "charCount": 9,
+              "text": "药品进行备案时填报"
+            },
+            {
+              "x": 446.88,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 461.55,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "06541ff4",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:535:40:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 535,
+            "len": 40
+          },
+          "rect": {
+            "left": 120,
+            "top": 286.4,
+            "right": 669.55,
+            "bottom": 307.2
+          },
+          "baseline": 296.8,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 7.33,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 22,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 6.88,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 36.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 50.88,
+              "dispOffsetX": 0,
+              "widthSum": 102.67,
+              "charCount": 7,
+              "text": "定点医院是设有"
+            },
+            {
+              "x": 153.55,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 168.21,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "双通道"
+            },
+            {
+              "x": 212.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 226.88,
+              "dispOffsetX": 0,
+              "widthSum": 322.67,
+              "charCount": 22,
+              "text": "药品适用专业学科的三级医疗机构以及部分二级眼"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "242dadbc",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:575:38:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 575,
+            "len": 38
+          },
+          "rect": {
+            "left": 120,
+            "top": 307.2,
+            "right": 673.73,
+            "bottom": 328
+          },
+          "baseline": 317.6,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 102.67,
+              "charCount": 7,
+              "text": "科专科医疗机构"
+            },
+            {
+              "x": 102.67,
+              "dispOffsetX": 0,
+              "widthSum": 13.77,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 116.43,
+              "dispOffsetX": 0,
+              "widthSum": 102.67,
+              "charCount": 7,
+              "text": "为参保人员提供"
+            },
+            {
+              "x": 219.1,
+              "dispOffsetX": 0,
+              "widthSum": 13.77,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 232.87,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "双通道"
+            },
+            {
+              "x": 276.87,
+              "dispOffsetX": 0,
+              "widthSum": 13.77,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 290.63,
+              "dispOffsetX": 0,
+              "widthSum": 88,
+              "charCount": 6,
+              "text": "用药资格认定"
+            },
+            {
+              "x": 378.63,
+              "dispOffsetX": 0,
+              "widthSum": 13.77,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 392.4,
+              "dispOffsetX": 0,
+              "widthSum": 161.33,
+              "charCount": 11,
+              "text": "用药和病情复查评估等服"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "83d771f5",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:613:3:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 613,
+            "len": 3
+          },
+          "rect": {
+            "left": 120,
+            "top": 328,
+            "right": 149.33,
+            "bottom": 348.8
+          },
+          "baseline": 338.4,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "务"
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "28232b2a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:617:33:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 617,
+            "len": 33
+          },
+          "rect": {
+            "left": 120,
+            "top": 348.8,
+            "right": 552.21,
+            "bottom": 369.6
+          },
+          "baseline": 359.2,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 7.33,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 22,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 6.88,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 36.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 50.88,
+              "dispOffsetX": 0,
+              "widthSum": 102.67,
+              "charCount": 7,
+              "text": "定点药店是具有"
+            },
+            {
+              "x": 153.55,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "“"
+            },
+            {
+              "x": 168.21,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "双通道"
+            },
+            {
+              "x": 212.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "”"
+            },
+            {
+              "x": 226.88,
+              "dispOffsetX": 0,
+              "widthSum": 190.67,
+              "charCount": 13,
+              "text": "药品服务资格的定点零售药店"
+            },
+            {
+              "x": 417.55,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 432.21,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "d94fc92e",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:651:42:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 651,
+            "len": 42
+          },
+          "rect": {
+            "left": 120,
+            "top": 379.6,
+            "right": 673.73,
+            "bottom": 400.4
+          },
+          "baseline": 390,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 7.33,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 22,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 6.88,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 36.21,
+              "dispOffsetX": 0,
+              "widthSum": 13.88,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 50.09,
+              "dispOffsetX": 0,
+              "widthSum": 29.33,
+              "charCount": 2,
+              "text": "附报"
+            },
+            {
+              "x": 79.43,
+              "dispOffsetX": 0,
+              "widthSum": 13.88,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 93.31,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "社保卡"
+            },
+            {
+              "x": 137.31,
+              "dispOffsetX": 0,
+              "widthSum": 13.88,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 151.19,
+              "dispOffsetX": 0,
+              "widthSum": 44,
+              "charCount": 3,
+              "text": "身份证"
+            },
+            {
+              "x": 195.19,
+              "dispOffsetX": 0,
+              "widthSum": 13.88,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 209.07,
+              "dispOffsetX": 0,
+              "widthSum": 337.33,
+              "charCount": 23,
+              "text": "相关疾病的病理检查报告和基因检测报告等病历资料"
+            },
+            {
+              "x": 546.4,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 553.73,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "1d2a43d6",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:694:34:TableLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 694,
+            "len": 34
+          },
+          "rect": {
+            "left": 120,
+            "top": 410.4,
+            "right": 566.88,
+            "bottom": 431.2
+          },
+          "baseline": 420.8,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 7.33,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 14.67,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 22,
+              "dispOffsetX": 0,
+              "widthSum": 7.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 29.33,
+              "dispOffsetX": 0,
+              "widthSum": 6.88,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 36.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 50.88,
+              "dispOffsetX": 0,
+              "widthSum": 88,
+              "charCount": 6,
+              "text": "本表一式三份"
+            },
+            {
+              "x": 138.88,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 153.55,
+              "dispOffsetX": 0,
+              "widthSum": 58.67,
+              "charCount": 4,
+              "text": "定点医院"
+            },
+            {
+              "x": 212.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 226.88,
+              "dispOffsetX": 0,
+              "widthSum": 205.33,
+              "charCount": 14,
+              "text": "定点药店和参保人员各留存一份"
+            },
+            {
+              "x": 432.21,
+              "dispOffsetX": 0,
+              "widthSum": 14.67,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 446.88,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "5a8ed4bf",
+          "source": "main"
+        },
+        {
+          "lineId": "line:1:main:729:1:TextLine:root",
+          "pageIndex": 1,
+          "range": {
+            "pos": 729,
+            "len": 1
+          },
+          "rect": {
+            "left": 120,
+            "top": 441.2,
+            "right": 673.73,
+            "bottom": 462
+          },
+          "baseline": 456.39,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        }
+      ],
+      "objects": []
+    }
+  ],
+  "objects": [],
+  "metadata": {
+    "coordinateSpace": "page-local",
+    "pageOuterRectSpace": "page-local",
+    "pageLineSourceOrder": [
+      "header",
+      "main",
+      "footer",
+      "textbox"
+    ],
+    "docTitle": "corpus-gov-004-medical-dual-channel-application"
+  }
+}

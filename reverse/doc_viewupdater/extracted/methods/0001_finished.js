@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: finished#1
-// range: 303924..304814
-
-key:"finished",value:function(){var e=arguments.length>0&&void 0!==arguments[0]?arguments[0]:this.viewUpdater.view.pageCount,t=!(arguments.length>1&&void 0!==arguments[1])||arguments[1],n=this.viewUpdater.view;if(n.pageCount){var a=n.getLayoutPageCache(e-1,2);if(!a)return!1;var o=this.primeHostAgent().packToolkit,i=o.lanePolicy,r=o.notesPolicy,s=i.getFinalPackInHost(a),l=a.range,p=this.viewUpdater.document,u=t?p.concernRanges[0]:p.getSubDocRange(c.MainText);if(!s)return!1;if(s.footnotes&&s.footnotes.settled&&s.footnotes.settled.length)return!1;if(s.endnotes&&s.endnotes.settled&&s.endnotes.settled.length)return!1;var g=s.calcBrokenInfo();if(g.brokenLines||!Object.keys(g).length)return!1;if((l?l.pos+l.len:g.lastUnbrokenLine.range.end)===u.pos+u.len)return!(u.len===p.getMainTextLength()&&!s.endnotes&&!p.endnotes.rangeClass.tree.empty()&&r.collectEndnotes(u.len-1).length)}return!1}

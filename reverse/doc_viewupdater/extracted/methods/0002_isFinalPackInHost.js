@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: isFinalPackInHost#2
-// range: 275531..276539
-
-key:"isFinalPackInHost",value:function(e){if(!e.range)return!0;var t=e.host,n=this.hostUpdater.pageUpdater.viewUpdater.document,a=e.section,o=a.getColumnsCount(),i=n.sections.getSection(a.end),r=this.getPacksInSection(t,a),s=r.indexOf(e),l=e.range&&e.range.pos+e.range.len>=a.begin;if(e.lines.length>0&&e.lines[e.lines.length-1].isPageBroken)return!0;var p=e.lines[e.lines.length-1];if(p.isSnippetLine&&p.isBrokenAfter)return!0;if(e.range){var u=n.getDataLogic("final").getPapx(e.range.pos);if(u.prop.getPropVal("page_break_before")&&l&&u.pos===e.range.pos)return!0}if(e.range){var c=e.range.pos+e.range.len,g=n.getDataLogic("final").getPapx(c),h=c==g.pos,d=g.prop.getPropVal("page_break_before");if(h&&d)return!0}if(l){var y=e.rect.top+e.lines[e.lines.length-1].rect.bottom-e.lines[0].rect.top;if(Math.floor(y)===Math.floor(t.inner_rect.bottom)&&s===o-1)return!0;var f=e.section.getFootnotePr(),v=f&&f.location||Ia.g;return!(!this.hasFootnotes(r)||v!==Ia.g)||!this.compatWidthNextSection(a,i)}return s==o-1}

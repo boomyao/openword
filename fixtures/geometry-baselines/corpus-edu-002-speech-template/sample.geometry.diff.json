@@ -1,0 +1,225 @@
+{
+  "sampleId": "corpus-edu-002",
+  "ok": false,
+  "summary": {
+    "pageCountExpected": 1,
+    "pageCountActual": 1,
+    "structuralMismatchCount": 0,
+    "pageAnchorMismatchCount": 0,
+    "geometryMismatchCount": 0,
+    "charGeometryMismatchCount": 21,
+    "weakMatchCount": 0
+  },
+  "mismatches": [
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[0].x",
+      "expected": 95.23,
+      "actual": 89.52,
+      "delta": -5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[1].x",
+      "expected": 116.56,
+      "actual": 110.85,
+      "delta": -5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[2].x",
+      "expected": 159.23,
+      "actual": 153.52,
+      "delta": -5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[3].x",
+      "expected": 180.56,
+      "actual": 174.85,
+      "delta": -5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[3].widthSum",
+      "expected": 12.28,
+      "actual": 13.03,
+      "delta": 0.75
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[4].x",
+      "expected": 192.84,
+      "actual": 187.88,
+      "delta": -4.96
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[5].x",
+      "expected": 233.13,
+      "actual": 228.18,
+      "delta": -4.95
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[5].widthSum",
+      "expected": 5.33,
+      "actual": 10.67,
+      "delta": 5.34
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[8].widthSum",
+      "expected": 5.33,
+      "actual": 10.67,
+      "delta": 5.34
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[9].x",
+      "expected": 284.08,
+      "actual": 289.79,
+      "delta": 5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[10].x",
+      "expected": 298.31,
+      "actual": 304.02,
+      "delta": 5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[11].x",
+      "expected": 345.71,
+      "actual": 351.41,
+      "delta": 5.7
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[12].x",
+      "expected": 356.37,
+      "actual": 362.08,
+      "delta": 5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[13].x",
+      "expected": 420.37,
+      "actual": 426.08,
+      "delta": 5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[14].x",
+      "expected": 441.71,
+      "actual": 447.41,
+      "delta": 5.7
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[15].x",
+      "expected": 484.37,
+      "actual": 490.08,
+      "delta": 5.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|338:28|TextLine|main|root|9370d5ef",
+      "pageIndex": 0,
+      "field": "glyphGroups[16].x",
+      "expected": 505.71,
+      "actual": 511.41,
+      "delta": 5.7
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|368:28|TextLine|footer|root|page:0|a92e8b37",
+      "pageIndex": 0,
+      "field": "glyphGroups.length",
+      "expected": 4,
+      "actual": 2,
+      "detail": "glyph group count differs"
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|368:28|TextLine|footer|root|page:0|a92e8b37",
+      "pageIndex": 0,
+      "field": "glyphGroups[0].widthSum",
+      "expected": 0,
+      "actual": 6,
+      "delta": 6
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|368:28|TextLine|footer|root|page:0|a92e8b37",
+      "pageIndex": 0,
+      "field": "glyphGroups[1].x",
+      "expected": 297.47,
+      "actual": 303.47,
+      "delta": 6
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|368:28|TextLine|footer|root|page:0|a92e8b37",
+      "pageIndex": 0,
+      "field": "glyphGroups[1].widthSum",
+      "expected": 6,
+      "actual": 0,
+      "delta": -6
+    }
+  ]
+}

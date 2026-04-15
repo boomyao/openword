@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: goodPosition#1
-// range: 22452..23363
-
-key:"goodPosition",value:function(e,t){var n=t.updatePages,a=window.APP.data.doc.getSubDocRange(c.MainText),o=e===a.pos+a.len?e-1:e,i=this.view.textLineRanges.findNodeContainPos(o);i||this.view.tableLineRanges.forEachHintInRange(o,o,(function(e){if(!e._node.line.isBrokenAfter)return i=e._node,!0}),(function(e,t){return t.begin<=o&&o<t.end}));var r=i&&i.line,s=void 0;if(r&&!r.isMoc){var l=r.viewPage.layout_index,p=r.viewPage;if(!this.checkUpdatePage(p))return!0;s=l}else{var u=this._findPendAfterIndex(0);if(void 0!==u){var g=n.to,h=window.APP.data.typoinfo.layout_pages[g];if(h&&h.range&&e>=h.range.pos+h.range.len)s=this._findPendAfterIndex(g);void 0===s&&(s=u)}else{if("number"==typeof n.updatingPage&&n.updatingPage>0&&this.finished(n.updatingPage))return!0;s=this.view.pageCount}}return void 0===s||(!!(s>0&&this.finished(s))||(n.from=s,n.to=s,n.updatingPage=s,n.updatedPages=[],this.reCalSafePage(n)))}

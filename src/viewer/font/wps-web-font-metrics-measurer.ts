@@ -17,7 +17,7 @@ import { decodeWpsBinVar } from "./wps-binvar";
 
 const LOCAL_CACHE_DIR =
   typeof window === "undefined" && typeof import.meta.dir === "string"
-    ? resolve(import.meta.dir, "wps-font-metrics-cache")
+    ? resolve(import.meta.dir, "../../../fixtures/font-metrics-cache")
     : undefined;
 
 interface WpsWebFontCmap {

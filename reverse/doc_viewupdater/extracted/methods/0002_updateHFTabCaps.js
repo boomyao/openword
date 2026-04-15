@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: updateHFTabCaps#2
-// range: 34912..35805
-
-key:"updateHFTabCaps",value:function(e,t,n,a,o,i,r,s){var l=0,p=s,u=t.rect.width,c=t.after_indent,g=t.before_indent,h=t.first_line_indent,d=t.is_para_first;switch(a){case 2:if(d)l=1===i?(u+c+Math.abs(h))/2+g:(u+g+Math.max(0,h)+c)/2;else{var y=h>0?0:h;l=1===i?(u+c)/2+g+Math.abs(y):(u+g+Math.abs(y)+c)/2}break;case 3:if(d)l=u+g+Math.max(0,h)+Math.min(0,c);else{var f=h>0?0:h;l=u+g+Math.abs(f)+Math.min(0,c)}l=Math.min(l,e.textEnd);break;case 1:l=0}if(n<l){r.tabEndPos=l;var v=Object(le.a)(o);switch(v&&(r.leadingChar=v),a){case 1:r.code=se.c;break;case 2:r.code=se.a;break;case 3:r.code=se.d}return r.isCustom=!1,{bRet:!0,multiCenter:p}}if(p&&2===a&&(255&e.lastGlyphIterator.charCode)===z.F&&e.lastTabCaps.code===se.a){var k=e.lastTapCaps.tabEndPos-e.lastTabPos,m=Math.max(0,e.textEnd-e.charPos),P=e.charPos-e.lastTabPos;p=n-(k=Math.min(m,Math.max(0,k-(P>>1))))<l}return{bRet:!1,multiCenter:p}}

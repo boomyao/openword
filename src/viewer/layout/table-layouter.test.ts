@@ -22,7 +22,7 @@ import type {
   ResolvedPapx,
 } from "../document/property-resolver";
 
-const SAMPLE_DOCX = "corpus/phase1/corpus-edu-003-sysu-document-processing-form.docx";
+const SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-003-sysu-document-processing-form.docx";
 
 let samplePromise: Promise<{ doc: LayoutDocument; table: Table; tableLeft: number; startY: number }> | null = null;
 

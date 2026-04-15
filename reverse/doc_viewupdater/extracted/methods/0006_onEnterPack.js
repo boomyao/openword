@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: onEnterPack#6
-// range: 324729..325730
-
-key:"onEnterPack",value:function(e,t){var n=t.hostStatus.host,a=e.parent;if(t.updatingCellIndex=n.tablecells.indexOf(a),a.diagCell?t.diagIndex=a.diagCell.pages.indexOf(e):delete t.diagIndex,this.mixin_DOCHostAgent_onEnterPack(e,t),t.hostStatus.outerStartFromScratch||this.hostUpdater.mementoForTableCell(e,t),void 0===t.diagIndex)a.isTranspose||(e.rect.bottom=Number.MAX_SAFE_INTEGER,a.rect.bottom=Number.MAX_SAFE_INTEGER);else{var o=a.rect;if(t.hostStatus.lastTableLine)o=O.a.initByOriginAndSize(o.origin,{width:o.width,height:t.hostStatus.lastTableLine.rect.bottom-t.hostStatus.host.rect.top});else if(a.nextMergedCell){for(var i=a.nextMergedCell;i.nextMergedCell;)i=i.nextMergedCell;o=O.a.initByOriginAndSize(o.origin,{width:o.width,height:i.parent.rect.bottom-t.hostStatus.host.rect.top})}var r=t.hostStatus.outerRowData.cells[t.updatingCellIndex].diagonals;a.diagShapes=zn(t.diagIndex,r,o),a.layers||(a.layers=n.createLayersByPack(e)),a.diagShapes.forEach((function(e){a.layers.commitCard(e)}))}}

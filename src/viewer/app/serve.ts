@@ -18,13 +18,13 @@ for (const def of DEFAULT_FONTS) {
 }
 
 const sampleDocRoutes: Record<string, Response> = {};
-for (const entry of readdirSync("corpus/phase1", { withFileTypes: true })) {
+for (const entry of readdirSync("raw/docx/phase1", { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith(".docx")) {
     continue;
   }
 
-  const route = `/corpus/phase1/${entry.name}`;
-  sampleDocRoutes[route] = new Response(Bun.file(`corpus/phase1/${entry.name}`), {
+  const route = `/raw/docx/phase1/${entry.name}`;
+  sampleDocRoutes[route] = new Response(Bun.file(`raw/docx/phase1/${entry.name}`), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "Cache-Control": "public, max-age=3600",

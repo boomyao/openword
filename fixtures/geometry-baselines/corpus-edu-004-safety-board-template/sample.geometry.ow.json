@@ -1,0 +1,659 @@
+{
+  "sampleId": "corpus-edu-004",
+  "sourcePath": "raw/docx/phase1/corpus-edu-004-safety-board-template.docx",
+  "producer": "openword",
+  "version": 1,
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "pageNum": 1,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.73,
+        "bottom": 1122.53
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 47
+      },
+      "lines": [
+        {
+          "lineId": "line:0:textbox:54:12:TextLine:obj:0:textbox-shape:range:54:12:75ed7a7c",
+          "pageIndex": 0,
+          "range": {
+            "pos": 54,
+            "len": 12
+          },
+          "rect": {
+            "left": 149.53,
+            "top": 38.34,
+            "right": 553.67,
+            "bottom": 100.74
+          },
+          "baseline": 84.47,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 26.95,
+              "charCount": 1,
+              "text": "C"
+            },
+            {
+              "x": 26.95,
+              "dispOffsetX": 0,
+              "widthSum": 23.3,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 50.25,
+              "dispOffsetX": 0,
+              "widthSum": 56.52,
+              "charCount": 2,
+              "text": "XX"
+            },
+            {
+              "x": 106.77,
+              "dispOffsetX": 0,
+              "widthSum": 224,
+              "charCount": 6,
+              "text": "实验室安全员"
+            },
+            {
+              "x": 330.77,
+              "dispOffsetX": 0,
+              "widthSum": 17.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 348.11,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "hostPath": "obj:0:textbox-shape:range:54:12",
+          "textDigest": "75ed7a7c",
+          "source": "textbox"
+        },
+        {
+          "lineId": "line:0:header:49:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 49,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 58.4,
+            "right": 745.73,
+            "bottom": 71.81
+          },
+          "baseline": 69.26,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "header"
+        },
+        {
+          "lineId": "line:0:main:2:7:TextLine:root:b7faf49d",
+          "pageIndex": 0,
+          "range": {
+            "pos": 2,
+            "len": 7
+          },
+          "rect": {
+            "left": 192,
+            "top": 73.48,
+            "right": 745.73,
+            "bottom": 115.08
+          },
+          "baseline": 102.95,
+          "glyphGroups": [
+            {
+              "x": 144,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 156,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 168,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 180,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 192,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 204,
+              "dispOffsetX": 0,
+              "widthSum": 12,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 216,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b7faf49d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:9:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 9,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 115.08,
+            "right": 745.73,
+            "bottom": 156.68
+          },
+          "baseline": 144.55,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:11:3:TextLine:root:dca2575b",
+          "pageIndex": 0,
+          "range": {
+            "pos": 11,
+            "len": 3
+          },
+          "rect": {
+            "left": 48,
+            "top": 156.68,
+            "right": 745.73,
+            "bottom": 281.48
+          },
+          "baseline": 253.77,
+          "glyphGroups": [
+            {
+              "x": 204.87,
+              "dispOffsetX": 0,
+              "widthSum": 288,
+              "charCount": 3,
+              "text": "材小料"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "dca2575b",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:14:12:TextLine:root:14cfef45",
+          "pageIndex": 0,
+          "range": {
+            "pos": 14,
+            "len": 12
+          },
+          "rect": {
+            "left": 48,
+            "top": 281.48,
+            "right": 745.73,
+            "bottom": 406.28
+          },
+          "baseline": 378.57,
+          "glyphGroups": [
+            {
+              "x": 63.07,
+              "dispOffsetX": 0,
+              "widthSum": 466.75,
+              "charCount": 9,
+              "text": "132468468"
+            },
+            {
+              "x": 529.83,
+              "dispOffsetX": 0,
+              "widthSum": 52.42,
+              "charCount": 1,
+              "text": "0"
+            },
+            {
+              "x": 582.24,
+              "dispOffsetX": 0,
+              "widthSum": 52.42,
+              "charCount": 1,
+              "text": "0"
+            },
+            {
+              "x": 634.66,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "14cfef45",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:26:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 26,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 406.28,
+            "right": 745.73,
+            "bottom": 531.08
+          },
+          "baseline": 503.37,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:28:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 28,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 531.08,
+            "right": 745.73,
+            "bottom": 593.48
+          },
+          "baseline": 570.6,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:30:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 30,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 593.48,
+            "right": 745.73,
+            "bottom": 655.88
+          },
+          "baseline": 633,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:textbox:66:12:TextLine:obj:0:textbox-shape:range:66:12:75ed7a7c",
+          "pageIndex": 0,
+          "range": {
+            "pos": 66,
+            "len": 12
+          },
+          "rect": {
+            "left": 123.67,
+            "top": 600.74,
+            "right": 545,
+            "bottom": 663.14
+          },
+          "baseline": 646.87,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 26.95,
+              "charCount": 1,
+              "text": "C"
+            },
+            {
+              "x": 26.95,
+              "dispOffsetX": 0,
+              "widthSum": 23.3,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 50.25,
+              "dispOffsetX": 0,
+              "widthSum": 56.52,
+              "charCount": 2,
+              "text": "XX"
+            },
+            {
+              "x": 106.77,
+              "dispOffsetX": 0,
+              "widthSum": 224,
+              "charCount": 6,
+              "text": "实验室安全员"
+            },
+            {
+              "x": 330.77,
+              "dispOffsetX": 0,
+              "widthSum": 17.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 348.11,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "hostPath": "obj:0:textbox-shape:range:66:12",
+          "textDigest": "75ed7a7c",
+          "source": "textbox"
+        },
+        {
+          "lineId": "line:0:main:31:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 31,
+            "len": 1
+          },
+          "rect": {
+            "left": 48,
+            "top": 655.88,
+            "right": 745.73,
+            "bottom": 718.28
+          },
+          "baseline": 695.4,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:32:3:TextLine:root:959a11bd",
+          "pageIndex": 0,
+          "range": {
+            "pos": 32,
+            "len": 3
+          },
+          "rect": {
+            "left": 48,
+            "top": 718.28,
+            "right": 745.73,
+            "bottom": 843.08
+          },
+          "baseline": 815.37,
+          "glyphGroups": [
+            {
+              "x": 204.87,
+              "dispOffsetX": 0,
+              "widthSum": 288,
+              "charCount": 3,
+              "text": "科小学"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "959a11bd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:35:12:TextLine:root:fe3b7ede",
+          "pageIndex": 0,
+          "range": {
+            "pos": 35,
+            "len": 12
+          },
+          "rect": {
+            "left": 48,
+            "top": 843.08,
+            "right": 745.73,
+            "bottom": 967.88
+          },
+          "baseline": 940.17,
+          "glyphGroups": [
+            {
+              "x": 63.27,
+              "dispOffsetX": 0,
+              "widthSum": 480.58,
+              "charCount": 9,
+              "text": "132468400"
+            },
+            {
+              "x": 543.84,
+              "dispOffsetX": 0,
+              "widthSum": 45.31,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 589.15,
+              "dispOffsetX": 0,
+              "widthSum": 45.31,
+              "charCount": 1,
+              "text": "8"
+            },
+            {
+              "x": 634.47,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "fe3b7ede",
+          "source": "main"
+        }
+      ],
+      "objects": [
+        {
+          "objectId": "obj:0:floating-image:range:0:9"
+        },
+        {
+          "objectId": "obj:0:floating-image:range:27:2"
+        },
+        {
+          "objectId": "obj:0:textbox-shape:range:54:12"
+        },
+        {
+          "objectId": "obj:0:floating-shape:range:10:4"
+        },
+        {
+          "objectId": "obj:0:textbox-shape:range:66:12"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "objectId": "obj:0:floating-image:range:0:9",
+      "pageIndex": 0,
+      "kind": "floating-image",
+      "rect": {
+        "left": 43.27,
+        "top": 33.48,
+        "right": 140.67,
+        "bottom": 130.88
+      },
+      "range": {
+        "pos": 0,
+        "len": 9
+      },
+      "anchorRange": {
+        "pos": 1,
+        "len": 1
+      },
+      "wrapMode": "3"
+    },
+    {
+      "objectId": "obj:0:floating-image:range:27:2",
+      "pageIndex": 0,
+      "kind": "floating-image",
+      "rect": {
+        "left": 22.13,
+        "top": 594.54,
+        "right": 119.53,
+        "bottom": 691.94
+      },
+      "range": {
+        "pos": 27,
+        "len": 2
+      },
+      "anchorRange": {
+        "pos": 27,
+        "len": 1
+      },
+      "wrapMode": "3"
+    },
+    {
+      "objectId": "obj:0:textbox-shape:range:54:12",
+      "pageIndex": 0,
+      "kind": "textbox-shape",
+      "rect": {
+        "left": 139.93,
+        "top": 33.54,
+        "right": 563.27,
+        "bottom": 129.54
+      },
+      "range": {
+        "pos": 54,
+        "len": 12
+      },
+      "anchorRange": {
+        "pos": 0,
+        "len": 1
+      },
+      "wrapMode": "3",
+      "textDigest": "75ed7a7c"
+    },
+    {
+      "objectId": "obj:0:floating-shape:range:10:4",
+      "pageIndex": 0,
+      "kind": "floating-shape",
+      "rect": {
+        "left": 0.07,
+        "top": 559.61,
+        "right": 799.4,
+        "bottom": 561.74
+      },
+      "range": {
+        "pos": 10,
+        "len": 4
+      },
+      "anchorRange": {
+        "pos": 10,
+        "len": 1
+      },
+      "wrapMode": "3"
+    },
+    {
+      "objectId": "obj:0:textbox-shape:range:66:12",
+      "pageIndex": 0,
+      "kind": "textbox-shape",
+      "rect": {
+        "left": 114.07,
+        "top": 595.94,
+        "right": 554.6,
+        "bottom": 691.94
+      },
+      "range": {
+        "pos": 66,
+        "len": 12
+      },
+      "anchorRange": {
+        "pos": 29,
+        "len": 1
+      },
+      "wrapMode": "3",
+      "textDigest": "75ed7a7c"
+    }
+  ],
+  "metadata": {
+    "coordinateSpace": "page-local",
+    "pageOuterRectSpace": "page-local",
+    "pageLineSourceOrder": [
+      "header",
+      "main",
+      "footnote",
+      "endnote",
+      "footer",
+      "textbox"
+    ]
+  }
+}

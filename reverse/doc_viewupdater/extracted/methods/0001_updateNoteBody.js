@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: updateNoteBody#1
-// range: 372608..373543
-
-key:"updateNoteBody",value:function(e,t,n,a,o){var i=!1,r=t.notes.find((function(t){return t.ref===e}));if(!r&&t.pendingNotes){var s=t.pendingNotes.findIndex((function(t){return t.ref===e}));s>=0&&(r=t.pendingNotes[s],t.pendingNotes.splice(s,1),this._insertNotes(e.pos,r,t))}var l=["T2B","B2T"].includes(o.corX);if(!r)if(i=!0,(r=new Eo.a({parent:t,coorSystem:t.coorSystem,viewPage:t.viewPage},{compose:t.compose})).ref=e,r.note_page.textflow=o,this._insertNotes(e.pos,r,t),l){var p=t.rect.height;r.rect.updateBySize(null,p),r.note_page.rect.updateBySize(null,p)}else{var u=t.rect.width;r.rect.updateBySize(u),r.note_page.rect.updateBySize(u)}r.conflicting=!0,this.noteBodyUpdater.pendingAt(r.note_page,0);var c=t.notes;if(r.maxNodeHeight=this.calcNoteHeight(c.indexOf(r),t,a,l),this.noteBodyUpdater.updateNote(n.dataStatus,r),!r.note_page.range)return r;if(i&&t.settled){var g=t.settled.indexOf(e);g>-1&&t.settled.splice(g,1)}return r}

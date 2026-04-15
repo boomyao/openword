@@ -34,4 +34,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .DS_Store
 
 # Real-world corpus (downloaded from COS, contains private content)
-corpus/realworld/
+raw/docx/realworld/
+
+# Generated font metric cache (regenerate via tools/fonts/*)
+fixtures/font-metrics-cache/
+
+# One-off experiments (not tracked)
+scratch/

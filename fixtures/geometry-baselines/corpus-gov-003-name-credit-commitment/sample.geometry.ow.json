@@ -1,0 +1,2117 @@
+{
+  "sampleId": "corpus-gov-003",
+  "sourcePath": "raw/docx/phase1/corpus-gov-003-name-credit-commitment.docx",
+  "producer": "openword",
+  "version": 1,
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "pageNum": 1,
+      "outerRect": {
+        "left": 0,
+        "top": 0,
+        "right": 793.33,
+        "bottom": 1122.67
+      },
+      "mainRange": {
+        "pos": 0,
+        "len": 592
+      },
+      "lines": [
+        {
+          "lineId": "line:0:main:0:16:TextLine:root:14cd5941",
+          "pageIndex": 0,
+          "range": {
+            "pos": 0,
+            "len": 16
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 105.13,
+            "right": 700.07,
+            "bottom": 137.02
+          },
+          "baseline": 129.7,
+          "glyphGroups": [
+            {
+              "x": 147.2,
+              "dispOffsetX": 0,
+              "widthSum": 370,
+              "charCount": 15,
+              "text": "市场主体自主申报名称信用承诺书"
+            },
+            {
+              "x": 517.2,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "14cd5941",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:16:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 16,
+            "len": 1
+          },
+          "rect": {
+            "left": 128.8,
+            "top": 143.09,
+            "right": 700.07,
+            "bottom": 174.97
+          },
+          "baseline": 167.66,
+          "glyphGroups": [
+            {
+              "x": 93.13,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:17:31:TextLine:root:8cf58642",
+          "pageIndex": 0,
+          "range": {
+            "pos": 17,
+            "len": 31
+          },
+          "rect": {
+            "left": 128.8,
+            "top": 181.04,
+            "right": 700.07,
+            "bottom": 205.84
+          },
+          "baseline": 200.15,
+          "glyphGroups": [
+            {
+              "x": 93.13,
+              "dispOffsetX": 0,
+              "widthSum": 58,
+              "charCount": 3,
+              "text": "我们已"
+            },
+            {
+              "x": 151.13,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "认"
+            },
+            {
+              "x": 170.2,
+              "dispOffsetX": 0,
+              "widthSum": 76,
+              "charCount": 4,
+              "text": "真阅读了"
+            },
+            {
+              "x": 246.2,
+              "dispOffsetX": 0,
+              "widthSum": 19,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 265.2,
+              "dispOffsetX": 0,
+              "widthSum": 190,
+              "charCount": 10,
+              "text": "企业名称登记管理规定"
+            },
+            {
+              "x": 455.2,
+              "dispOffsetX": 0,
+              "widthSum": 19,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 474.2,
+              "dispOffsetX": 0,
+              "widthSum": 19,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 493.2,
+              "dispOffsetX": 0,
+              "widthSum": 171,
+              "charCount": 9,
+              "text": "企业名称登记管理实"
+            },
+            {
+              "x": 664.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "8cf58642",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:48:33:TextLine:root:becd3568",
+          "pageIndex": 0,
+          "range": {
+            "pos": 48,
+            "len": 33
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 205.84,
+            "right": 700.07,
+            "bottom": 230.64
+          },
+          "baseline": 224.95,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "施"
+            },
+            {
+              "x": 77.33,
+              "dispOffsetX": 0,
+              "widthSum": 37.87,
+              "charCount": 2,
+              "text": "办法"
+            },
+            {
+              "x": 115.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 124.67,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "和"
+            },
+            {
+              "x": 143.6,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 162.53,
+              "dispOffsetX": 0,
+              "widthSum": 227.2,
+              "charCount": 12,
+              "text": "市场主体名称自主申报须知"
+            },
+            {
+              "x": 389.73,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 399.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 408.67,
+              "dispOffsetX": 0,
+              "widthSum": 56.8,
+              "charCount": 3,
+              "text": "并对照"
+            },
+            {
+              "x": 465.47,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 484.4,
+              "dispOffsetX": 0,
+              "widthSum": 151.47,
+              "charCount": 8,
+              "text": "企业名称禁限用规"
+            },
+            {
+              "x": 635.87,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "becd3568",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:81:44:TextLine:root:545127dd",
+          "pageIndex": 0,
+          "range": {
+            "pos": 81,
+            "len": 44
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 230.64,
+            "right": 700.07,
+            "bottom": 255.44
+          },
+          "baseline": 249.75,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "则"
+            },
+            {
+              "x": 77.33,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 86.8,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "《"
+            },
+            {
+              "x": 105.73,
+              "dispOffsetX": 0,
+              "widthSum": 227.2,
+              "charCount": 12,
+              "text": "企业名称相同相近比对规则"
+            },
+            {
+              "x": 332.93,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "》"
+            },
+            {
+              "x": 342.4,
+              "dispOffsetX": 0,
+              "widthSum": 9.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 351.87,
+              "dispOffsetX": 0,
+              "widthSum": 75.73,
+              "charCount": 4,
+              "text": "确定选择"
+            },
+            {
+              "x": 427.6,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 437.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 446.8,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 456.4,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 466,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 475.6,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 485.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 494.8,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 504.4,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 514,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 523.6,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 533.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 542.8,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 552.4,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 562,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 571.6,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 581.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 590.8,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 600.4,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 610,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 619.6,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 629.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.6,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 638.8,
+              "dispOffsetX": 0,
+              "widthSum": 17.67,
+              "charCount": 1,
+              "text": "自"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "545127dd",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:125:29:TextLine:root:6f181fd0",
+          "pageIndex": 0,
+          "range": {
+            "pos": 125,
+            "len": 29
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 255.44,
+            "right": 700.07,
+            "bottom": 280.24
+          },
+          "baseline": 274.55,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 106,
+              "charCount": 6,
+              "text": "主申报预选号"
+            },
+            {
+              "x": 164.27,
+              "dispOffsetX": 0,
+              "widthSum": 17.67,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 181.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 190.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 198.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 206.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 215.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 223.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 231.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 240.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 248.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 256.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 265.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 273.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 281.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 290.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 298.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 306.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 315.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 323.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 331.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 340.27,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 348.6,
+              "dispOffsetX": 0,
+              "widthSum": 8.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 356.93,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "6f181fd0",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:154:15:TextLine:root:a757c493",
+          "pageIndex": 0,
+          "range": {
+            "pos": 154,
+            "len": 15
+          },
+          "rect": {
+            "left": 94.13,
+            "top": 290.31,
+            "right": 720.73,
+            "bottom": 313.86
+          },
+          "baseline": 308.8,
+          "glyphGroups": [
+            {
+              "x": 58.47,
+              "dispOffsetX": 0,
+              "widthSum": 18.27,
+              "charCount": 1,
+              "text": "作"
+            },
+            {
+              "x": 76.73,
+              "dispOffsetX": 0,
+              "widthSum": 110,
+              "charCount": 6,
+              "text": "为本企业名称"
+            },
+            {
+              "x": 186.73,
+              "dispOffsetX": 0,
+              "widthSum": 18.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 205.07,
+              "dispOffsetX": 0,
+              "widthSum": 91.67,
+              "charCount": 5,
+              "text": "并承诺如下"
+            },
+            {
+              "x": 296.73,
+              "dispOffsetX": 0,
+              "widthSum": 18.33,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 315.07,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "a757c493",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:169:32:TextLine:root:2aafdb5b",
+          "pageIndex": 0,
+          "range": {
+            "pos": 169,
+            "len": 32
+          },
+          "rect": {
+            "left": 130,
+            "top": 326.13,
+            "right": 700.07,
+            "bottom": 349.01
+          },
+          "baseline": 344.28,
+          "glyphGroups": [
+            {
+              "x": 94.33,
+              "dispOffsetX": 0,
+              "widthSum": 9.29,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 103.62,
+              "dispOffsetX": 0,
+              "widthSum": 19.2,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 122.82,
+              "dispOffsetX": 0,
+              "widthSum": 76.8,
+              "charCount": 4,
+              "text": "已知晓企"
+            },
+            {
+              "x": 199.62,
+              "dispOffsetX": 0,
+              "widthSum": 435.47,
+              "charCount": 23,
+              "text": "业名称自主申报系统查询出的可能近似企业名称信息"
+            },
+            {
+              "x": 635.09,
+              "dispOffsetX": 0,
+              "widthSum": 5.72,
+              "charCount": 1,
+              "text": "("
+            },
+            {
+              "x": 640.81,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "名"
+            },
+            {
+              "x": 659.74,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "2aafdb5b",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:201:25:TextLine:root:97c28032",
+          "pageIndex": 0,
+          "range": {
+            "pos": 201,
+            "len": 25
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 349.01,
+            "right": 700.07,
+            "bottom": 371.89
+          },
+          "baseline": 367.16,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 95.33,
+              "charCount": 5,
+              "text": "称查询清单"
+            },
+            {
+              "x": 153.6,
+              "dispOffsetX": 0,
+              "widthSum": 19,
+              "charCount": 1,
+              "text": "附"
+            },
+            {
+              "x": 172.6,
+              "dispOffsetX": 0,
+              "widthSum": 18.87,
+              "charCount": 1,
+              "text": "后"
+            },
+            {
+              "x": 191.47,
+              "dispOffsetX": 0,
+              "widthSum": 5.65,
+              "charCount": 1,
+              "text": ")"
+            },
+            {
+              "x": 197.12,
+              "dispOffsetX": 0,
+              "widthSum": 18.87,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 215.98,
+              "dispOffsetX": 0,
+              "widthSum": 113.2,
+              "charCount": 6,
+              "text": "经过慎重考虑"
+            },
+            {
+              "x": 329.18,
+              "dispOffsetX": 0,
+              "widthSum": 18.87,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 348.05,
+              "dispOffsetX": 0,
+              "widthSum": 132.07,
+              "charCount": 7,
+              "text": "选择申请该名称"
+            },
+            {
+              "x": 480.12,
+              "dispOffsetX": 0,
+              "widthSum": 18.87,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 498.98,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "97c28032",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:226:32:TextLine:root:2c0d1323",
+          "pageIndex": 0,
+          "range": {
+            "pos": 226,
+            "len": 32
+          },
+          "rect": {
+            "left": 128.87,
+            "top": 372.09,
+            "right": 700.07,
+            "bottom": 394.88
+          },
+          "baseline": 390.2,
+          "glyphGroups": [
+            {
+              "x": 93.2,
+              "dispOffsetX": 0,
+              "widthSum": 8.82,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 102.02,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 120.75,
+              "dispOffsetX": 0,
+              "widthSum": 224.8,
+              "charCount": 12,
+              "text": "自觉服从登记机关规范指导"
+            },
+            {
+              "x": 345.55,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 364.29,
+              "dispOffsetX": 0,
+              "widthSum": 149.87,
+              "charCount": 8,
+              "text": "在办理企业登记时"
+            },
+            {
+              "x": 514.15,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 532.89,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "如"
+            },
+            {
+              "x": 551.62,
+              "dispOffsetX": 0,
+              "widthSum": 112,
+              "charCount": 6,
+              "text": "登记机关发现"
+            },
+            {
+              "x": 663.62,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "2c0d1323",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:258:33:TextLine:root:5e3678d9",
+          "pageIndex": 0,
+          "range": {
+            "pos": 258,
+            "len": 33
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 394.88,
+            "right": 700.07,
+            "bottom": 417.68
+          },
+          "baseline": 412.99,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "企"
+            },
+            {
+              "x": 77.33,
+              "dispOffsetX": 0,
+              "widthSum": 454.4,
+              "charCount": 24,
+              "text": "业名称违反名称登记规定或提交的材料与实际不相符的"
+            },
+            {
+              "x": 531.73,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 550.67,
+              "dispOffsetX": 0,
+              "widthSum": 113.6,
+              "charCount": 6,
+              "text": "不予登记的责"
+            },
+            {
+              "x": 664.27,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "5e3678d9",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:291:11:TextLine:root:d9df97c5",
+          "pageIndex": 0,
+          "range": {
+            "pos": 291,
+            "len": 11
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 417.68,
+            "right": 700.07,
+            "bottom": 440.47
+          },
+          "baseline": 435.78,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 18.13,
+              "charCount": 1,
+              "text": "任"
+            },
+            {
+              "x": 76.4,
+              "dispOffsetX": 0,
+              "widthSum": 18.27,
+              "charCount": 1,
+              "text": "由"
+            },
+            {
+              "x": 94.67,
+              "dispOffsetX": 0,
+              "widthSum": 128.8,
+              "charCount": 7,
+              "text": "全体投资人承担"
+            },
+            {
+              "x": 223.47,
+              "dispOffsetX": 0,
+              "widthSum": 18.4,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 241.87,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "d9df97c5",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:302:32:TextLine:root:0787b78a",
+          "pageIndex": 0,
+          "range": {
+            "pos": 302,
+            "len": 32
+          },
+          "rect": {
+            "left": 129,
+            "top": 440.74,
+            "right": 700.07,
+            "bottom": 463.53
+          },
+          "baseline": 458.84,
+          "glyphGroups": [
+            {
+              "x": 93.33,
+              "dispOffsetX": 0,
+              "widthSum": 8.82,
+              "charCount": 1,
+              "text": "3"
+            },
+            {
+              "x": 102.15,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 120.89,
+              "dispOffsetX": 0,
+              "widthSum": 168.6,
+              "charCount": 9,
+              "text": "在今后的经营活动中"
+            },
+            {
+              "x": 289.49,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 308.22,
+              "dispOffsetX": 0,
+              "widthSum": 206.07,
+              "charCount": 11,
+              "text": "企业将规范使用企业名称"
+            },
+            {
+              "x": 514.29,
+              "dispOffsetX": 0,
+              "widthSum": 18.67,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 532.95,
+              "dispOffsetX": 0,
+              "widthSum": 130.67,
+              "charCount": 7,
+              "text": "不侵犯他人企业"
+            },
+            {
+              "x": 663.62,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "0787b78a",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:334:33:TextLine:root:b4a625d7",
+          "pageIndex": 0,
+          "range": {
+            "pos": 334,
+            "len": 33
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 463.53,
+            "right": 700.07,
+            "bottom": 486.32
+          },
+          "baseline": 481.64,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "名"
+            },
+            {
+              "x": 77.33,
+              "dispOffsetX": 0,
+              "widthSum": 37.87,
+              "charCount": 2,
+              "text": "称权"
+            },
+            {
+              "x": 115.2,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 134.13,
+              "dispOffsetX": 0,
+              "widthSum": 189.33,
+              "charCount": 10,
+              "text": "商标权或其他知识产权"
+            },
+            {
+              "x": 323.47,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 342.4,
+              "dispOffsetX": 0,
+              "widthSum": 189.33,
+              "charCount": 10,
+              "text": "不损害他人的合法权益"
+            },
+            {
+              "x": 531.73,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 550.67,
+              "dispOffsetX": 0,
+              "widthSum": 113.6,
+              "charCount": 6,
+              "text": "如果与在先企"
+            },
+            {
+              "x": 664.27,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "b4a625d7",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:367:33:TextLine:root:34545398",
+          "pageIndex": 0,
+          "range": {
+            "pos": 367,
+            "len": 33
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 486.32,
+            "right": 700.07,
+            "bottom": 509.12
+          },
+          "baseline": 504.43,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.07,
+              "charCount": 1,
+              "text": "业"
+            },
+            {
+              "x": 77.33,
+              "dispOffsetX": 0,
+              "widthSum": 208.27,
+              "charCount": 11,
+              "text": "名称相近产生了名称争议"
+            },
+            {
+              "x": 285.6,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 304.53,
+              "dispOffsetX": 0,
+              "widthSum": 151.47,
+              "charCount": 8,
+              "text": "或造成了公众误认"
+            },
+            {
+              "x": 456,
+              "dispOffsetX": 0,
+              "widthSum": 18.93,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 474.93,
+              "dispOffsetX": 0,
+              "widthSum": 189.33,
+              "charCount": 10,
+              "text": "本企业愿意服从登记机"
+            },
+            {
+              "x": 664.27,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "34545398",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:400:33:TextLine:root:14e76274",
+          "pageIndex": 0,
+          "range": {
+            "pos": 400,
+            "len": 33
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 509.12,
+            "right": 700.07,
+            "bottom": 531.91
+          },
+          "baseline": 527.22,
+          "glyphGroups": [
+            {
+              "x": 58.27,
+              "dispOffsetX": 0,
+              "widthSum": 148.27,
+              "charCount": 8,
+              "text": "关裁决和法院判决"
+            },
+            {
+              "x": 206.53,
+              "dispOffsetX": 0,
+              "widthSum": 18.53,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 225.07,
+              "dispOffsetX": 0,
+              "widthSum": 148.27,
+              "charCount": 8,
+              "text": "被要求更改企业名"
+            },
+            {
+              "x": 373.33,
+              "dispOffsetX": 0,
+              "widthSum": 37.2,
+              "charCount": 2,
+              "text": "称时"
+            },
+            {
+              "x": 410.53,
+              "dispOffsetX": 0,
+              "widthSum": 18.6,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 429.13,
+              "dispOffsetX": 0,
+              "widthSum": 204.6,
+              "charCount": 11,
+              "text": "将主动申请名称变更登记"
+            },
+            {
+              "x": 633.73,
+              "dispOffsetX": 0,
+              "widthSum": 18.6,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 652.33,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "14e76274",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:433:31:TextLine:root:92bfff86",
+          "pageIndex": 0,
+          "range": {
+            "pos": 433,
+            "len": 31
+          },
+          "rect": {
+            "left": 128.6,
+            "top": 531.98,
+            "right": 720.73,
+            "bottom": 555.42
+          },
+          "baseline": 550.41,
+          "glyphGroups": [
+            {
+              "x": 92.93,
+              "dispOffsetX": 0,
+              "widthSum": 8.62,
+              "charCount": 1,
+              "text": "4"
+            },
+            {
+              "x": 101.55,
+              "dispOffsetX": 0,
+              "widthSum": 18.53,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 120.09,
+              "dispOffsetX": 0,
+              "widthSum": 500.4,
+              "charCount": 27,
+              "text": "本企业愿意承担因名称争议所产生的一切后果和民事法律责任"
+            },
+            {
+              "x": 620.49,
+              "dispOffsetX": 0,
+              "widthSum": 18.6,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 639.09,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "92bfff86",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:464:32:TextLine:root:1a8ec601",
+          "pageIndex": 0,
+          "range": {
+            "pos": 464,
+            "len": 32
+          },
+          "rect": {
+            "left": 129.07,
+            "top": 561.15,
+            "right": 700.07,
+            "bottom": 585.07
+          },
+          "baseline": 579.82,
+          "glyphGroups": [
+            {
+              "x": 93.4,
+              "dispOffsetX": 0,
+              "widthSum": 8.82,
+              "charCount": 1,
+              "text": "5"
+            },
+            {
+              "x": 102.22,
+              "dispOffsetX": 0,
+              "widthSum": 18.73,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 120.95,
+              "dispOffsetX": 0,
+              "widthSum": 393.4,
+              "charCount": 21,
+              "text": "同意登记机关将本承诺信息通过企业信用信息公"
+            },
+            {
+              "x": 514.35,
+              "dispOffsetX": 0,
+              "widthSum": 149.33,
+              "charCount": 8,
+              "text": "示系统和主流媒体"
+            },
+            {
+              "x": 663.69,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "1a8ec601",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:496:7:TextLine:root:cd0a879c",
+          "pageIndex": 0,
+          "range": {
+            "pos": 496,
+            "len": 7
+          },
+          "rect": {
+            "left": 95.93,
+            "top": 585.07,
+            "right": 700.07,
+            "bottom": 608.99
+          },
+          "baseline": 603.74,
+          "glyphGroups": [
+            {
+              "x": 60.27,
+              "dispOffsetX": 0,
+              "widthSum": 17.87,
+              "charCount": 1,
+              "text": "向"
+            },
+            {
+              "x": 78.13,
+              "dispOffsetX": 0,
+              "widthSum": 71.73,
+              "charCount": 4,
+              "text": "社会公示"
+            },
+            {
+              "x": 149.87,
+              "dispOffsetX": 0,
+              "widthSum": 17.93,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 167.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "cd0a879c",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:503:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 503,
+            "len": 1
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 608.99,
+            "right": 720.73,
+            "bottom": 649.46
+          },
+          "baseline": 635.94,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:504:10:TextLine:root:efb793e7",
+          "pageIndex": 0,
+          "range": {
+            "pos": 504,
+            "len": 10
+          },
+          "rect": {
+            "left": 112.93,
+            "top": 655.53,
+            "right": 720.73,
+            "bottom": 679.09
+          },
+          "baseline": 674.02,
+          "glyphGroups": [
+            {
+              "x": 77.27,
+              "dispOffsetX": 0,
+              "widthSum": 17.73,
+              "charCount": 1,
+              "text": "投"
+            },
+            {
+              "x": 95,
+              "dispOffsetX": 0,
+              "widthSum": 127.4,
+              "charCount": 7,
+              "text": "资人签字及盖章"
+            },
+            {
+              "x": 222.4,
+              "dispOffsetX": 0,
+              "widthSum": 18.2,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 240.6,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "efb793e7",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:514:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 514,
+            "len": 1
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 679.09,
+            "right": 720.73,
+            "bottom": 704.57
+          },
+          "baseline": 698.54,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:515:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 515,
+            "len": 1
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 704.57,
+            "right": 720.73,
+            "bottom": 730.13
+          },
+          "baseline": 724.06,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:516:11:TextLine:root:05e0e88b",
+          "pageIndex": 0,
+          "range": {
+            "pos": 516,
+            "len": 11
+          },
+          "rect": {
+            "left": 94.33,
+            "top": 736.27,
+            "right": 720.73,
+            "bottom": 759.82
+          },
+          "baseline": 754.75,
+          "glyphGroups": [
+            {
+              "x": 58.67,
+              "dispOffsetX": 0,
+              "widthSum": 40,
+              "charCount": 2,
+              "text": "企业"
+            },
+            {
+              "x": 98.67,
+              "dispOffsetX": 0,
+              "widthSum": 6.78,
+              "charCount": 1,
+              "text": "("
+            },
+            {
+              "x": 105.45,
+              "dispOffsetX": 0,
+              "widthSum": 40,
+              "charCount": 2,
+              "text": "盖章"
+            },
+            {
+              "x": 145.45,
+              "dispOffsetX": 0,
+              "widthSum": 20,
+              "charCount": 1,
+              "text": "、"
+            },
+            {
+              "x": 165.45,
+              "dispOffsetX": 0,
+              "widthSum": 40,
+              "charCount": 2,
+              "text": "签字"
+            },
+            {
+              "x": 205.45,
+              "dispOffsetX": 0,
+              "widthSum": 6.78,
+              "charCount": 1,
+              "text": ")"
+            },
+            {
+              "x": 212.23,
+              "dispOffsetX": 0,
+              "widthSum": 20,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 232.23,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "05e0e88b",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:527:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 527,
+            "len": 1
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 759.82,
+            "right": 720.73,
+            "bottom": 786.25
+          },
+          "baseline": 779.75,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:528:1:TextLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 528,
+            "len": 1
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 786.25,
+            "right": 720.73,
+            "bottom": 812.69
+          },
+          "baseline": 806.18,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:529:8:TextLine:root:8d449adc",
+          "pageIndex": 0,
+          "range": {
+            "pos": 529,
+            "len": 8
+          },
+          "rect": {
+            "left": 35.67,
+            "top": 818.75,
+            "right": 700.13,
+            "bottom": 842.31
+          },
+          "baseline": 837.24,
+          "glyphGroups": [
+            {
+              "x": 566.73,
+              "dispOffsetX": 0,
+              "widthSum": 19.47,
+              "charCount": 1,
+              "text": "年"
+            },
+            {
+              "x": 586.2,
+              "dispOffsetX": 0,
+              "widthSum": 9.93,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 596.13,
+              "dispOffsetX": 0,
+              "widthSum": 9.93,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 606.07,
+              "dispOffsetX": 0,
+              "widthSum": 19.27,
+              "charCount": 1,
+              "text": "月"
+            },
+            {
+              "x": 625.33,
+              "dispOffsetX": 0,
+              "widthSum": 9.93,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 635.27,
+              "dispOffsetX": 0,
+              "widthSum": 9.93,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 645.2,
+              "dispOffsetX": 0,
+              "widthSum": 19.27,
+              "charCount": 1,
+              "text": "日"
+            },
+            {
+              "x": 664.47,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "8d449adc",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:537:36:TextLine:root:4761fed8",
+          "pageIndex": 0,
+          "range": {
+            "pos": 537,
+            "len": 36
+          },
+          "rect": {
+            "left": 94.33,
+            "top": 861.51,
+            "right": 694.73,
+            "bottom": 888.69
+          },
+          "baseline": 882.29,
+          "glyphGroups": [
+            {
+              "x": 58.67,
+              "dispOffsetX": 0,
+              "widthSum": 19.6,
+              "charCount": 1,
+              "text": "备"
+            },
+            {
+              "x": 78.27,
+              "dispOffsetX": 0,
+              "widthSum": 19.67,
+              "charCount": 1,
+              "text": "注"
+            },
+            {
+              "x": 97.93,
+              "dispOffsetX": 0,
+              "widthSum": 9.83,
+              "charCount": 1,
+              "text": "："
+            },
+            {
+              "x": 107.77,
+              "dispOffsetX": 0,
+              "widthSum": 9.67,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 117.43,
+              "dispOffsetX": 0,
+              "widthSum": 165,
+              "charCount": 9,
+              "text": "企业申请设立登记时"
+            },
+            {
+              "x": 282.43,
+              "dispOffsetX": 0,
+              "widthSum": 9.17,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 291.6,
+              "dispOffsetX": 0,
+              "widthSum": 146.67,
+              "charCount": 8,
+              "text": "由全体投资人签署"
+            },
+            {
+              "x": 438.27,
+              "dispOffsetX": 0,
+              "widthSum": 9.17,
+              "charCount": 1,
+              "text": "；"
+            },
+            {
+              "x": 447.43,
+              "dispOffsetX": 0,
+              "widthSum": 183.33,
+              "charCount": 10,
+              "text": "企业申请名称变更登记"
+            },
+            {
+              "x": 630.77,
+              "dispOffsetX": 0,
+              "widthSum": 9.33,
+              "charCount": 1,
+              "text": " "
+            },
+            {
+              "x": 640.1,
+              "dispOffsetX": 0,
+              "widthSum": 18.33,
+              "charCount": 1,
+              "text": "时"
+            },
+            {
+              "x": 658.43,
+              "dispOffsetX": 0,
+              "widthSum": 18.47,
+              "charCount": 1,
+              "text": "，"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "4761fed8",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:573:19:TextLine:root:f28a5645",
+          "pageIndex": 0,
+          "range": {
+            "pos": 573,
+            "len": 19
+          },
+          "rect": {
+            "left": 93.8,
+            "top": 888.69,
+            "right": 694.73,
+            "bottom": 914.05
+          },
+          "baseline": 908.08,
+          "glyphGroups": [
+            {
+              "x": 58.13,
+              "dispOffsetX": 0,
+              "widthSum": 184.67,
+              "charCount": 10,
+              "text": "由企业法定代表人签字"
+            },
+            {
+              "x": 242.8,
+              "dispOffsetX": 0,
+              "widthSum": 18.47,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 261.27,
+              "dispOffsetX": 0,
+              "widthSum": 110.8,
+              "charCount": 6,
+              "text": "加盖企业公章"
+            },
+            {
+              "x": 372.07,
+              "dispOffsetX": 0,
+              "widthSum": 18.47,
+              "charCount": 1,
+              "text": "。"
+            },
+            {
+              "x": 390.53,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "f28a5645",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:footer:594:4:TextLine:root:734530a1",
+          "pageIndex": 0,
+          "range": {
+            "pos": 594,
+            "len": 4
+          },
+          "rect": {
+            "left": 412.4,
+            "top": 1068.02,
+            "right": 720.73,
+            "bottom": 1087.33
+          },
+          "baseline": 1083.43,
+          "glyphGroups": [
+            {
+              "x": 376.73,
+              "dispOffsetX": 0,
+              "widthSum": 6.17,
+              "charCount": 1,
+              "text": "1"
+            },
+            {
+              "x": 382.9,
+              "dispOffsetX": 0,
+              "widthSum": 6.63,
+              "charCount": 1,
+              "text": "/"
+            },
+            {
+              "x": 389.53,
+              "dispOffsetX": 0,
+              "widthSum": 6.17,
+              "charCount": 1,
+              "text": "2"
+            },
+            {
+              "x": 395.7,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "734530a1",
+          "source": "footer"
+        }
+      ],
+      "objects": []
+    }
+  ],
+  "objects": [],
+  "metadata": {
+    "coordinateSpace": "page-local",
+    "pageOuterRectSpace": "page-local",
+    "pageLineSourceOrder": [
+      "header",
+      "main",
+      "footnote",
+      "endnote",
+      "footer",
+      "textbox"
+    ]
+  }
+}

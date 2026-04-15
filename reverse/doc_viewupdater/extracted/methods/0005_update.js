@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: update#5
-// range: 368753..369755
-
-key:"update",value:function(e,t,n,a,o){var i=this,r=!1,s=-1,l=!1;if(e.some((function(e,p){if(e.isRevisionHidden)return!1;var u=i.updateNoteBody(e,t,n,a,o).note_page.range;return u||0!==p||(l=!0),(!u||u.pos+u.len<e.body.pos+e.body.len)&&(r=!0),r?(s=p,!0):void 0})),r){var p=t.notes.findIndex((function(t){return t.ref===e[s]}));if(t.notes[p].note_page.lines.length&&++p,p<t.notes.length){var u=this.hostAgent.packToolkit.packUpdater,c=void 0;t.renderInfo&&(t.renderInfo.removed||(t.renderInfo.removed=[]),c=t.renderInfo.removed),t.notes.splice(p,t.notes.length-p).forEach((function(e){c&&e.renderInfo&&c.push(e.renderInfo),u.killPack(e.note_page)}))}t.settled||(t.settled=[]);var g=t.settled;e.slice(s).forEach((function(e){if(g.length){var t=g[g.length-1];if(e.pos>t.pos)g.push(e);else{var n=g.findIndex((function(t){return t.pos>=e.pos}));g[n].pos!==e.pos&&g.splice(n,0,e)}}else g.push(e)}))}return this.updateNotesHeight(t,o),t.renderInfo&&(t.renderInfo.expired=!0),{hasBrokenNote:r,hasNotFlowAny:l}}

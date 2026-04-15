@@ -80,7 +80,7 @@ test("exportGeometrySnapshotFromPages exports page-local lines and floating obje
 
   const snapshot = exportGeometrySnapshotFromPages([page], {
     sampleId: "sample-001",
-    sourcePath: "corpus/phase1/sample-001.docx",
+    sourcePath: "raw/docx/phase1/sample-001.docx",
   });
 
   expect(snapshot.pageCount).toBe(1);

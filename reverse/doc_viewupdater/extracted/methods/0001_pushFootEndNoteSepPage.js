@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: pushFootEndNoteSepPage#1
-// range: 452377..453406
-
-key:"pushFootEndNoteSepPage",value:function(e,t,n,a){var o=this.view.heightAt(a.updatingPage);if(t.updatingPage){if(t.updatingPage.isFootnoteSep&&n)return++t.updatingIndex,this.increaseUpdatePages(a),t.updatingPage.outer_rect.updateByOrigin(null,o),t.updatingPage.onOffsetYTo(o),t.lastPage=t.updatingPage,void(t.updatingPage=e.layout_pages[t.updatingIndex]);if(t.updatingPage.isEndnoteSep&&!n)return++t.updatingIndex,this.increaseUpdatePages(a),t.updatingPage.outer_rect.updateByOrigin(null,o),t.updatingPage.onOffsetYTo(o),t.lastPage=t.updatingPage,void(t.updatingPage=e.layout_pages[t.updatingIndex])}var i=this.pageFactory.makePage(t),r=Ba.b;n?(i.isFootnoteSep=!0,this.isAllFootnoteRefIsRevisionHiddle()&&(r=0)):(i.isEndnoteSep=!0,this.isAllEndnoteRefIsRevisionHiddle()&&(r=0)),i.outer_rect.updateByHeight(r),i.outer_rect.updateByOrigin(null,o),e.layout_pages.splice(a.updatingPage,0,i),this.view.updateLayoutIndex(a.updatingPage),t.updatingIndex++,a.updatingPage++,t.lastPage=i,t.updatingPage=e.layout_pages[t.updatingIndex]}

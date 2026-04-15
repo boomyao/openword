@@ -1,5 +1,0 @@
-// extracted from /tmp/wpschunks/doc_viewupdater.3441a37e.chunk.en-US.js
-// method: doFirstCompress#1
-// range: 55580..56538
-
-key:"doFirstCompress",value:function(e,t,n){if(t.bForbidCompress||e.hasPuncHang||0===t.ccp)return!1;var a=t.lastGlyphIter;if(1===t.ccp&&a&&!a.glyphGroup.isCharBox()&&Se.a.typoIsPureHeadPunc(a.charCode,n))return!1;var o=t.thisGlyphIterator,i=0,r=o.width,s=o.minWidth;if(i=o.glyphGroup.isCharBox()||t.lineFlow._canUseMinWidth(o.charCode,n,a,!1)?s:r,t.lineCompress.curWidth=i,0==t.lineCompress.curWidth)return!0;var l=this.getNeedSpace(t);if(0==l)return t.bLineCompressed=!0,t.curCharRealWidth=t.textEnd-t.charPos,this.addCompSpace(t),!0;if(!this.canDoFirstCompress(e,t,n,l))return!1;if(!this.calcInitSpacing(e,t,n))return!1;if(!this.hasEnoughSpace(t,l))return!1;if((l=this.reAdjustSpace(t,n,l))<=0)return t.bLineCompressed=!0,t.curCharRealWidth=t.textEnd-t.charPos,this.addCompSpace(t),!0;this.doCompress(e,t,l);var p=i-o.width;return 0!=p&&this.updateLineMdInfo(t,p,o,t.ccp),t.bLineCompressed=!0,t.curCharRealWidth=t.textEnd-t.charPos,this.addCompSpace(t),!0}

@@ -8,7 +8,7 @@ import { createXmldomXmlParser } from "../xml/xmldom-parser";
 test("convertDocumentIRToWps preserves VML picture watermark gain and blacklevel adjustments", async () => {
   const xmlParser = await createXmldomXmlParser();
   const imported = await importDocxFromZip(
-    createNodeZipReader("corpus/phase5/corpus-openxmlsdk-022-watermark-picture-auto-washout.docx"),
+    createNodeZipReader("raw/docx/phase5/corpus-openxmlsdk-022-watermark-picture-auto-washout.docx"),
     { xmlParser },
   );
 
