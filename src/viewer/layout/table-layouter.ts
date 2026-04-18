@@ -368,6 +368,10 @@ export function buildTableRowHost(
       const rawCells = logicalCell.rawCellIndices
         .map((rawCellIndex) => row.cells[rawCellIndex])
         .filter((cell): cell is TableCell => cell !== undefined);
+      const cellHeight = rawCells.reduce(
+        (maxHeight, rawCell) => Math.max(maxHeight, getTableHostCellHeight(table, row, rawCell)),
+        row.heightPx,
+      );
 
       cells.push({
         cellIndex: logicalCellIndex,
@@ -375,13 +379,13 @@ export function buildTableRowHost(
           left: currentLeft,
           top: row.topPx,
           width: logicalCell.widthPx,
-          height: row.heightPx,
+          height: cellHeight,
         },
         clipRect: {
           left: currentLeft,
           top: row.topPx,
           width: logicalCell.widthPx,
-          height: row.heightPx,
+          height: cellHeight,
         },
         shadings: rawCells.flatMap((cell) => cell.nestedShadings ?? []),
         borders: rawCells.flatMap((cell) => cell.nestedBorders ?? []),
@@ -394,19 +398,20 @@ export function buildTableRowHost(
 
     for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
       const cell = row.cells[cellIndex]!;
+      const cellHeight = getTableHostCellHeight(table, row, cell);
       cells.push({
         cellIndex,
         rect: {
           left: currentLeft,
           top: row.topPx,
           width: cell.widthPx,
-          height: row.heightPx,
+          height: cellHeight,
         },
         clipRect: {
           left: currentLeft,
           top: row.topPx,
           width: cell.widthPx,
-          height: row.heightPx,
+          height: cellHeight,
         },
         shadings: cell.nestedShadings,
         borders: cell.nestedBorders,
@@ -693,7 +698,7 @@ function shouldApplyMergeContinueHeaderCarryCorrection(
     if (visibleLines.length !== 1) {
       return false;
     }
-    const vertAlign = cell.tcPr.vertAlign === 1 ? 0 : (cell.tcPr.vertAlign ?? 0);
+    const vertAlign = resolveEffectiveTableCellVertAlign(cell.tcPr);
     if (vertAlign >= 2 || (visibleLines[0]!.beforeSpace ?? 0) <= 0) {
       return false;
     }
@@ -3985,7 +3990,7 @@ export function layoutTableRow(
     if (isTransposedCell(cell.tcPr)) continue;
     // WPS runtime enum: TOP=0, Center=2, Bottom=3. Imported value 1 is
     // normalized back to TOP when the cell_page host is built.
-    const vertAlign = cell.tcPr.vertAlign === 1 ? 0 : (cell.tcPr.vertAlign ?? 0);
+    const vertAlign = resolveEffectiveTableCellVertAlign(cell.tcPr);
     const availableHeight = cell.rowSpan > 1
       ? getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2
       : rowHeight;
@@ -4256,7 +4261,13 @@ export function layoutTable(
       gridMetrics,
       nestedPositionedHeightCache,
     );
+    currentY += row.heightPx;
+  }
 
+  finalizeMergedCellVerticalAlignment(table);
+
+  for (let ri = 0; ri < table.rows.length; ri++) {
+    const row = table.rows[ri]!;
     const isLastRow = ri === table.rows.length - 1;
     const rowResult = renderRowBorders(row, ri, table, tableLeft, ri === 0, isLastRow);
     for (const cell of row.cells) {
@@ -4269,8 +4280,6 @@ export function layoutTable(
     nestedPositionedHostSidecars.push(...(row.nestedPositionedHostSidecars ?? []));
     allShadings.push(...rowResult.shadings);
     borderLines.push(...rowResult.borders);
-
-    currentY += row.heightPx;
   }
 
   return {
@@ -4293,6 +4302,65 @@ function getMergedHeight(rows: TableRow[], startRow: TableRow, span: number): nu
     h += rows[i]!.heightPx;
   }
   return h;
+}
+
+function getTableHostCellHeight(table: Table, row: TableRow, cell: TableCell): number {
+  if (cell.isMergeContinue) {
+    return row.heightPx;
+  }
+  if (cell.rowSpan > 1) {
+    return getMergedHeight(table.rows, row, cell.rowSpan);
+  }
+  return row.heightPx;
+}
+
+function resolveEffectiveTableCellVertAlign(tcPr: WpsTableCellProperties): number {
+  switch (tcPr.rawVerticalAlign) {
+    case "top":
+      return 0;
+    case "center":
+      return 2;
+    case "bottom":
+      return 3;
+    default:
+      return tcPr.vertAlign === 1 ? 0 : (tcPr.vertAlign ?? 0);
+  }
+}
+
+function finalizeMergedCellVerticalAlignment(table: Table): void {
+  const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
+
+  for (const row of table.rows) {
+    const ownHeight = Math.max(0, row.heightPx - cellSpacingPx * 2);
+    for (const cell of row.cells) {
+      if (cell.isMergeContinue || isTransposedCell(cell.tcPr) || cell.rowSpan <= 1) {
+        continue;
+      }
+
+      const vertAlign = resolveEffectiveTableCellVertAlign(cell.tcPr);
+      if (vertAlign < 2) {
+        continue;
+      }
+
+      const finalAvailableHeight = getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2;
+      if (cell.contentHeight >= finalAvailableHeight) {
+        continue;
+      }
+
+      const initialGap = Math.max(0, ownHeight - cell.contentHeight);
+      const initialOffset = vertAlign === 2 ? initialGap / 2 : initialGap;
+      const finalGap = finalAvailableHeight - cell.contentHeight;
+      const finalOffset = vertAlign === 2 ? finalGap / 2 : finalGap;
+      const delta = finalOffset - initialOffset;
+      if (Math.abs(delta) <= 0.01) {
+        continue;
+      }
+
+      for (const line of cell.lines) {
+        line.rect.top += delta;
+      }
+    }
+  }
 }
 
 /** Default border when no cell or table border is specified. */

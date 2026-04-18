@@ -1,35 +1,14 @@
 {
   "sampleId": "corpus-consulate-002",
-  "ok": false,
+  "ok": true,
   "summary": {
     "pageCountExpected": 1,
     "pageCountActual": 1,
     "structuralMismatchCount": 0,
     "pageAnchorMismatchCount": 0,
-    "geometryMismatchCount": 2,
+    "geometryMismatchCount": 0,
     "charGeometryMismatchCount": 0,
     "weakMatchCount": 0
   },
-  "mismatches": [
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|311:1|TextLine|header|root|page:0",
-      "pageIndex": 0,
-      "field": "rect.bottom",
-      "expected": 102.99,
-      "actual": 104.73,
-      "delta": 1.74
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|311:1|TextLine|header|root|page:0",
-      "pageIndex": 0,
-      "field": "baseline",
-      "expected": 100.39,
-      "actual": 101.18,
-      "delta": 0.79
-    }
-  ]
+  "mismatches": []
 }

@@ -880,6 +880,36 @@ test("layoutTable exposes row hosts with per-cell pages and tags child lines", (
   expect(laidOut.tableHosts[0]!.cells[1]!.lines[0]!.tableHostId).toBe(laidOut.tableHosts[0]!.id);
 });
 
+test("layoutTable expands vertically merged host cells to the merged row height", () => {
+  const exactRow = { val: 600, hRule: "exact" as const };
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "委", tcPr: { vertMerge: 1 }, trPr: exactRow },
+        { text: "甲", trPr: exactRow },
+      ],
+      [
+        { text: "", tcPr: { vertMerge: 2 }, trPr: exactRow },
+        { text: "乙", trPr: exactRow },
+      ],
+    ],
+    {
+      tableId: 1,
+      gridColumnsTwip: [1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  const laidOut = layoutTable(table, doc, resolver, measurer, 10, 20, 200);
+  const mergedCell = laidOut.tableHosts[0]!.cells[0]!;
+
+  expect(table.rows[0]!.cells[0]!.rowSpan).toBe(2);
+  expect(mergedCell.rect.height).toBeCloseTo(table.rows[0]!.heightPx + table.rows[1]!.heightPx, 4);
+  expect(mergedCell.clipRect?.height).toBeCloseTo(table.rows[0]!.heightPx + table.rows[1]!.heightPx, 4);
+});
+
 test("buildTableRowHost projects the gov-005 host row into logical cells without changing flow height", async () => {
   const { doc, table } = await loadGov005Table();
   const resolver = new PropertyResolver(doc);
@@ -3258,6 +3288,33 @@ test("layoutTableRow uses WPS table-cell vertical alignment enum semantics", () 
   expect(topCell.contentHeight).toBeCloseTo(centerCell.contentHeight, 4);
   expect(centerCell.contentHeight).toBeCloseTo(bottomCell.contentHeight, 4);
   expect(topCell.lines[0]!.rect.top).toBeCloseTo(1 / 3, 4);
+  expect(centerCell.lines[0]!.rect.top - topCell.lines[0]!.rect.top).toBeCloseTo(remainingGap / 2, 4);
+  expect(bottomCell.lines[0]!.rect.top - topCell.lines[0]!.rect.top).toBeCloseTo(remainingGap, 4);
+});
+
+test("layoutTableRow honors OOXML raw vertical alignment when WPS import code is ambiguous", () => {
+  const doc = createStubTableDocument(
+    [[
+      { text: "A", tcPr: { vertAlign: 1 } },
+      { text: "B", tcPr: { rawVerticalAlign: "center", vertAlign: 1 } },
+      { text: "C", tcPr: { rawVerticalAlign: "bottom", vertAlign: 1 } },
+    ]],
+    {
+      gridColumnsTwip: [1200, 1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  table.rows[0]!.trPr.height = { val: 600, hRule: "exact" };
+
+  layoutTableRow(table.rows[0]!, table, doc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+
+  const topCell = table.rows[0]!.cells[0]!;
+  const centerCell = table.rows[0]!.cells[1]!;
+  const bottomCell = table.rows[0]!.cells[2]!;
+  const remainingGap = table.rows[0]!.heightPx - centerCell.contentHeight;
+
+  expect(topCell.contentHeight).toBeCloseTo(centerCell.contentHeight, 4);
+  expect(centerCell.contentHeight).toBeCloseTo(bottomCell.contentHeight, 4);
   expect(centerCell.lines[0]!.rect.top - topCell.lines[0]!.rect.top).toBeCloseTo(remainingGap / 2, 4);
   expect(bottomCell.lines[0]!.rect.top - topCell.lines[0]!.rect.top).toBeCloseTo(remainingGap, 4);
 });

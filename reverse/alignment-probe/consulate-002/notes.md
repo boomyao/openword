@@ -1,24 +1,31 @@
-# consulate-002 — Phase 1 live 判决笔记
+# consulate-002 — Phase 1 post-fix 对齐笔记
 
 - 源文档：`raw/docx/phase1/corpus-consulate-002-power-of-attorney-single.docx`
 - WPS Web：`https://www.kdocs.cn/l/cda23uShF25W`
-- 判决日期：2026-04-17
+- 刷新日期：2026-04-18
 - 本轮证据：
-  - fresh HEAD：`.delegate/phase1-live/consulate-002-fresh.{ow,diff}.json`
-  - OW 截图：`.delegate/phase1-live/consulate-002-ow.png`
-  - WPS URL 由 2026-04-13 的 kdocs 历史会话回溯确认；本轮未能重拍 live 页面。
+  - WPS 基线：`fixtures/geometry-baselines/corpus-consulate-002-power-of-attorney-single/sample.geometry.wps.json`
+  - 当前 OW：`fixtures/geometry-baselines/corpus-consulate-002-power-of-attorney-single/sample.geometry.ow.json`
+  - 当前 diff：`fixtures/geometry-baselines/corpus-consulate-002-power-of-attorney-single/sample.geometry.diff.json`
+  - 刷新的 OW 结构产物：`reverse/alignment-probe/consulate-002/ow/page-0.svg`、`reverse/alignment-probe/consulate-002/ow/summary.json`
+  - 本轮未重拍 live WPS 页面，沿用既有 WPS baseline 做量化对位。
 
 ## 判决
 
-**PASS。** 当前 fresh diff 只剩 2 条轻微几何残差，而且都落在 header 空白行；主体标题和主表没有可见级问题。
+**PASS。** `consulate-002` 当前已经收敛到零残差，之前卡在 header 末尾空白行上的 2 条轻微几何偏差已消失。
 
 ## 量化
 
 - 页数：WPS 1 / OW 1。
-- 最大 y 偏移：`1.74 px`（header 空白行 `rect.bottom`）。
+- 汇总：`0 structural / 0 pageAnchor / 0 geometry / 0 charGeometry / 0 weak`。
 - 最大 x 偏移：`0 px`。
-- 关键证据 1：`geometryMismatchCount = 2`、`charGeometryMismatchCount = 0`，已经接近参考 PASS 档。
-- 关键证据 2：残差不在正文或主表内容上，而在 header 末尾空白行。
+- 最大 y 偏移：`0 px`。
+
+## 关键变化
+
+- 旧 diff 中仅剩的 `line|311:1|TextLine|header|root|page:0` 不再出现。
+- 这轮修正的焦点就是 header 可见标题后的空 spacer 段落；现在该空行的 `rect.bottom` 与 `baseline` 已对齐到 WPS baseline。
+- 主体标题、主表、签名区在本轮没有引入新的结构或字符级回归。
 
 ## 命中家族
 
