@@ -1,14 +1,147 @@
 import type { Range, Rect } from "../../doc_viewupdater/types";
 import type { LayoutDocument } from "../document/layout-document";
+import { PropertyResolver, type ResolvedPapx } from "../document/property-resolver";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { isCJKChar } from "../render/svg-utils";
+import { calcBaselinePos, getBaselineAlign } from "../layout/line-spacing";
 import type {
   LayoutFloatingImage,
   LayoutFloatingShape,
   LayoutFloatingTable,
   LayoutLine,
   LayoutPage,
+  LayoutTableRowHost,
 } from "../types";
+import { twipsToPixels } from "../types";
+
+type NestedPositionedHostExportLine = LayoutLine & {
+  isNestedPositionedHost?: boolean;
+  nestedPositionedHostSidecarRef?: unknown;
+};
+
+type NestedPositionedHostSidecarRef = {
+  startPos?: number;
+  endPos?: number;
+  sliceRef?: {
+    startPos: number;
+    endPos: number;
+  };
+  hostInnerRowGeometry?: unknown;
+  innerTableHeight?: number;
+  innerTableWidth?: number;
+};
+
+type NestedPositionedHostCarrierEntry = {
+  sidecar: NestedPositionedHostSidecarRef;
+  tableId?: number;
+  rowIndex: number;
+  cellIndex: number;
+  innerTableId?: number;
+  pageIndex: number;
+  innerTableHeight?: number;
+  innerTableWidth?: number;
+};
+
+type LayoutPageWithNestedPositionedHosts = LayoutPage & {
+  nestedPositionedHosts?: NestedPositionedHostCarrierEntry[];
+};
+
+export type HostLineParent =
+  | { kind: "floating-shape"; objectRange: [number, number] }
+  | { kind: "main-root" };
+
+export type FloatingAnchorNormalizationKind =
+  | "passthrough"
+  | "page-relative-empty-standalone"
+  | "paragraph-relative-inline-text"
+  | "paragraph-relative-empty-standalone"
+  | "paragraph-relative-empty-section-closing";
+
+function isNestedPositionedHostLine(line: LayoutLine): boolean {
+  return (line as NestedPositionedHostExportLine).isNestedPositionedHost === true;
+}
+
+function getNestedPositionedHostSidecarRef(line: LayoutLine): unknown {
+  return (line as NestedPositionedHostExportLine).nestedPositionedHostSidecarRef;
+}
+
+export function resolveHostLineParent(line: LayoutLine): HostLineParent {
+  if (!isNestedPositionedHostLine(line)) {
+    return { kind: "main-root" };
+  }
+  const sidecarRef = getNestedPositionedHostSidecarRef(line) as NestedPositionedHostSidecarRef | undefined;
+  const startPos = sidecarRef?.sliceRef?.startPos;
+  const endPos = sidecarRef?.sliceRef?.endPos;
+  if (
+    typeof startPos === "number"
+    && typeof endPos === "number"
+    && Array.isArray(sidecarRef?.hostInnerRowGeometry)
+  ) {
+    return { kind: "floating-shape", objectRange: [startPos, endPos] };
+  }
+  return { kind: "main-root" };
+}
+
+function collectNestedPositionedHostObjects(
+  page: LayoutPage,
+  usedObjectIds: Set<string>,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): PageObjectBundle {
+  const refs: GeometryObjectRef[] = [];
+  const objects: GeometryObject[] = [];
+  const entries = (page as LayoutPageWithNestedPositionedHosts).nestedPositionedHosts ?? [];
+  const seen = new Set<string>();
+
+  for (const entry of entries) {
+    const sidecar = entry.sidecar;
+    const startPos = sidecar.sliceRef?.startPos ?? sidecar.startPos;
+    const endPos = sidecar.sliceRef?.endPos ?? sidecar.endPos;
+    const width = entry.innerTableWidth ?? sidecar.innerTableWidth;
+    const height = entry.innerTableHeight ?? sidecar.innerTableHeight;
+    if (
+      typeof startPos !== "number"
+      || typeof endPos !== "number"
+      || typeof width !== "number"
+      || typeof height !== "number"
+      || width <= 0
+      || height <= 0
+    ) {
+      continue;
+    }
+    const key = `${startPos}:${endPos}:${entry.innerTableId ?? ""}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    const rawRange = { pos: startPos, len: Math.max(0, endPos - startPos) };
+    const rawAnchorRange = { pos: startPos, len: 1 };
+    const range = mapRangeByEndpoints(rawRange, layoutDocument);
+    const anchorRange = mapRangeByEndpoints(rawAnchorRange, layoutDocument);
+    const objectId = buildObjectId(
+      usedObjectIds,
+      page.pageIndex,
+      "floating-shape",
+      buildObjectIdentityToken("floating-shape", range, anchorRange, undefined, objects.length),
+    );
+    refs.push({ objectId });
+    objects.push({
+      objectId,
+      pageIndex: page.pageIndex,
+      kind: "floating-shape",
+      rect: {
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: Math.ceil(height),
+      },
+      range,
+      anchorRange,
+      wrapMode: "0",
+    });
+  }
+
+  return { refs, objects, textboxLines: [] };
+}
 
 export interface GeometrySnapshot {
   sampleId: string;
@@ -71,7 +204,10 @@ export interface ExportGeometrySnapshotOptions {
   sampleId: string;
   sourcePath?: string;
   documentText?: string;
-  layoutDocument?: Pick<LayoutDocument, "getChpxAt" | "getChpxRunIndexAt">;
+  layoutDocument?: (
+    Pick<LayoutDocument, "getChpxAt" | "getChpxRunIndexAt" | "getPapxAt" | "getFontMetricsByName">
+    & { mapTextPositionToPureText?: (pos: number) => number }
+  );
 }
 
 interface PageObjectBundle {
@@ -90,11 +226,14 @@ interface RectBounds {
 interface TextboxLineContext {
   clipRect?: RectBounds;
   pageWidth: number;
+  rawHostRange?: Range;
+  lineCount?: number;
 }
 
 const SUSPICIOUS_TEXTBOX_WIDTH_MULTIPLIER = 4;
 const DECORATIVE_FIELD_LINE_HEIGHT_EM = 1.3541666667;
 const DECORATIVE_FIELD_LINE_DESCENT_EM = 0.3658333333;
+const TRANSPOSE_GROUP_BASELINE_DESCENT_BIAS = 0.8;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -118,10 +257,114 @@ function normalizeVisibleText(text: string): string {
   return text.replace(/[\b\r\n\u0001\u00f7]/g, "");
 }
 
-function toRange(line: LayoutLine): Range {
+function isTextboxTableBoundaryChar(char: string | undefined): boolean {
+  return char === "\r" || char === "\x07";
+}
+
+function isTextboxSingleLineHostTextLine(
+  line: LayoutLine,
+  source: GeometryLine["source"] | undefined,
+  documentText: string | undefined,
+  textboxContext?: TextboxLineContext,
+): boolean {
+  const hostRange = textboxContext?.rawHostRange;
+  return source === "textbox"
+    && !!documentText
+    && !line.isTableLine
+    && !line.cellTransform
+    && textboxContext?.lineCount === 1
+    && !!hostRange
+    && line.range.begin === hostRange.pos
+    && line.range.end === hostRange.pos + hostRange.len
+    && line.range.begin > 0
+    && documentText[line.range.begin - 1] === "\r";
+}
+
+function isTextboxContinuationTableLine(
+  line: LayoutLine,
+  previousLine: LayoutLine | undefined,
+  source: GeometryLine["source"] | undefined,
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): boolean {
+  if (
+    source !== "textbox"
+    || !documentText
+    || !layoutDocument?.getPapxAt
+    || !line.isTableLine
+    || !!line.cellTransform
+    || line.beforeSpace !== 0
+    || line.range.begin <= 0
+    || isTextboxTableBoundaryChar(documentText[line.range.begin - 1])
+  ) {
+    return false;
+  }
+
+  if (!previousLine || !previousLine.isTableLine || !!previousLine.cellTransform) {
+    return false;
+  }
+
+  if (previousLine.range.end !== line.range.begin) {
+    return false;
+  }
+
+  const previousPapx = layoutDocument.getPapxAt(previousLine.range.begin);
+  const currentPapx = layoutDocument.getPapxAt(line.range.begin);
+  return previousPapx.paraId !== undefined && previousPapx.paraId === currentPapx.paraId;
+}
+
+function getRawLineRange(
+  line: LayoutLine,
+  source?: GeometryLine["source"],
+  documentText?: string,
+  layoutDocument?: ExportGeometrySnapshotOptions["layoutDocument"],
+  textboxContext?: TextboxLineContext,
+  previousLine?: LayoutLine,
+): Range {
+  let pos = line.range.begin;
+  if (
+    source === "textbox"
+    && line.isTableLine
+    && documentText
+    && pos > 0
+    && isTextboxTableBoundaryChar(documentText[pos - 1])
+  ) {
+    pos -= 1;
+  } else if (isTextboxSingleLineHostTextLine(line, source, documentText, textboxContext)) {
+    pos -= 1;
+  } else if (isTextboxContinuationTableLine(line, previousLine, source, documentText, layoutDocument)) {
+    pos -= 1;
+  }
   return {
-    pos: line.range.begin,
+    pos,
     len: Math.max(0, line.range.end - line.range.begin),
+  };
+}
+
+function mapRangeByStartPos(
+  range: Range,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): Range {
+  const mappedPos = layoutDocument?.mapTextPositionToPureText?.(range.pos) ?? range.pos;
+  return {
+    pos: mappedPos,
+    len: range.len,
+  };
+}
+
+function mapRangeByEndpoints(
+  range: Range | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): Range | undefined {
+  if (!range) {
+    return undefined;
+  }
+  const mappedPos = layoutDocument?.mapTextPositionToPureText?.(range.pos) ?? range.pos;
+  const rawEnd = range.pos + range.len;
+  const mappedEnd = layoutDocument?.mapTextPositionToPureText?.(rawEnd) ?? rawEnd;
+  return {
+    pos: mappedPos,
+    len: Math.max(0, mappedEnd - mappedPos),
   };
 }
 
@@ -149,7 +392,7 @@ function extractLineText(line: LayoutLine): string {
 
 function extractRawLineText(line: LayoutLine, documentText: string | undefined): string | undefined {
   if (!documentText) return undefined;
-  const range = toRange(line);
+  const range = getRawLineRange(line);
   if (range.len <= 0) return "";
   return documentText.slice(range.pos, range.pos + range.len);
 }
@@ -222,11 +465,194 @@ function adjustDecorativeFieldRect(
   };
 }
 
+function getRawLineText(
+  line: LayoutLine,
+  documentText: string | undefined,
+): string | undefined {
+  if (!documentText) {
+    return undefined;
+  }
+  return documentText.slice(line.range.begin, line.range.end);
+}
+
+function isBoundaryOnlyLine(
+  line: LayoutLine,
+  documentText: string | undefined,
+): boolean {
+  const rawText = getRawLineText(line, documentText);
+  return line.glyphs.length === 0 && (rawText === "\r" || rawText === "\x07");
+}
+
+function canResolvePropertyBag(
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): layoutDocument is LayoutDocument {
+  return typeof layoutDocument?.getPapxAt === "function"
+    && typeof layoutDocument?.getChpxAt === "function"
+    && typeof layoutDocument?.getNormalStyle === "function"
+    && typeof layoutDocument?.getStyleById === "function"
+    && typeof layoutDocument?.getFontName === "function"
+    && typeof layoutDocument?.isInHyperlinkResult === "function";
+}
+
+function resolveLinePapx(
+  line: LayoutLine,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): Pick<
+  ResolvedPapx,
+  "alignMode" | "textAlign" | "lineSpacing" | "baseStyleId" | "keepNext" | "keepLines" | "pageBreakBefore"
+> | undefined {
+  if (canResolvePropertyBag(layoutDocument)) {
+    return new PropertyResolver(layoutDocument).resolvePapx(line.range.begin);
+  }
+  const rawPapx = layoutDocument?.getPapxAt?.(line.range.begin);
+  if (!rawPapx) {
+    return undefined;
+  }
+  return {
+    alignMode: rawPapx.alignMode ?? 0,
+    textAlign: rawPapx.textAlign ?? 0,
+    lineSpacing: rawPapx.lineSpacing,
+    baseStyleId: rawPapx.baseStyleId,
+    keepNext: rawPapx.keepNext ?? false,
+    keepLines: rawPapx.keepLines ?? false,
+    pageBreakBefore: rawPapx.pageBreakBefore ?? false,
+  };
+}
+
+function resolveLineFontSizePx(
+  pos: number,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): number | undefined {
+  if (canResolvePropertyBag(layoutDocument)) {
+    const fontSizePx = new PropertyResolver(layoutDocument).resolveChpx(pos).font.sizePx;
+    return fontSizePx > 0 ? fontSizePx : undefined;
+  }
+  const rawChpx = layoutDocument?.getChpxAt?.(pos);
+  const rawFontSize = rawChpx?.fontSizeNormal ?? rawChpx?.fontSizeCs;
+  if (typeof rawFontSize !== "number" || rawFontSize <= 0) {
+    return undefined;
+  }
+  return rawFontSize / 15;
+}
+
+function hasVisibleLineGlyphContent(line: LayoutLine): boolean {
+  return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
+}
+
+function isCenteredSingleLineCoverHeading(
+  line: LayoutLine,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): boolean {
+  const papx = resolveLinePapx(line, layoutDocument);
+  return !!papx
+    && line.alignment === 1
+    && line.isParaFirst
+    && line.isParaLast
+    && hasVisibleLineGlyphContent(line)
+    && !line.glyphs.some((glyph) => glyph.isInlineObject)
+    && papx.baseStyleId === undefined
+    && !papx.keepNext
+    && !papx.keepLines
+    && !papx.pageBreakBefore
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value >= 480;
+}
+
+function resolveBoundaryOnlyLineRect(
+  line: LayoutLine,
+  source: GeometryLine["source"] | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  documentText: string | undefined,
+  previousLine?: LayoutLine,
+): Rect | undefined {
+  if (!isBoundaryOnlyLine(line, documentText)) {
+    return undefined;
+  }
+  const papx = resolveLinePapx(line, layoutDocument);
+  if (papx?.lineSpacing?.rule === "exact") {
+    const height = twipsToPixels(papx.lineSpacing.value);
+    if (line.rect.height <= height + 1) {
+      return undefined;
+    }
+    return {
+      left: round2(line.rect.left),
+      top: round2(line.rect.top),
+      right: round2(line.rect.left + line.rect.width),
+      bottom: round2(line.rect.top + height),
+    };
+  }
+
+  if (
+    (source !== "header" && source !== "footer")
+    || !previousLine
+    || !hasVisibleLineGlyphContent(previousLine)
+    || papx?.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 240
+    || (papx.textAlign ?? 0) !== 0
+    || line.isTableLine
+  ) {
+    return undefined;
+  }
+
+  const paraMarkPos = Math.max(line.range.begin, line.range.end - 1);
+  const fontSizePx = resolveLineFontSizePx(paraMarkPos, layoutDocument);
+  if (!(fontSizePx && fontSizePx > 0)) {
+    return undefined;
+  }
+  const height = fontSizePx * 1.15;
+  if (Math.abs(line.rect.height - height) <= 0.5) {
+    return undefined;
+  }
+  return {
+    left: round2(line.rect.left),
+    top: round2(line.rect.top),
+    right: round2(line.rect.left + line.rect.width),
+    bottom: round2(line.rect.top + height),
+  };
+}
+
+function resolveBoundaryOnlyLineHeightDelta(
+  line: LayoutLine,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  documentText: string | undefined,
+): number {
+  const normalizedRect = resolveBoundaryOnlyLineRect(line, undefined, layoutDocument, documentText);
+  if (!normalizedRect) {
+    return 0;
+  }
+  return line.rect.height - (normalizedRect.bottom - normalizedRect.top);
+}
+
+function resolvePrecedingBoundaryOnlyShift(
+  line: LayoutLine,
+  previousLine: LayoutLine | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  documentText: string | undefined,
+): number {
+  if (!line.isTableLine || !previousLine?.isTableLine) {
+    return 0;
+  }
+  if (previousLine.range.end !== line.range.begin) {
+    return 0;
+  }
+  const delta = resolveBoundaryOnlyLineHeightDelta(previousLine, layoutDocument, documentText);
+  if (delta <= 1) {
+    return 0;
+  }
+  const expectedTop = previousLine.rect.top + previousLine.rect.height;
+  if (Math.abs(line.rect.top - expectedTop) > 1) {
+    return 0;
+  }
+  return delta;
+}
+
 function resolveGeometryLineBaseline(
   line: LayoutLine,
   rect: Rect,
   source: GeometryLine["source"],
   documentText: string | undefined,
+  layoutDocument?: ExportGeometrySnapshotOptions["layoutDocument"],
+  previousLine?: LayoutLine,
 ): number {
   if (isDecorativeFieldBackedLine(line, source, documentText)) {
     const fontSize = getMaxGlyphFontSize(line);
@@ -234,7 +660,29 @@ function resolveGeometryLineBaseline(
       return round2(rect.bottom - fontSize * DECORATIVE_FIELD_LINE_DESCENT_EM);
     }
   }
-  return round2(line.rect.top + line.baseline);
+  if (isBoundaryOnlyLine(line, documentText)) {
+    const papx = resolveLinePapx(line, layoutDocument);
+    const shouldUseSpacingBaseline = papx?.lineSpacing?.rule === "exact"
+      ? Math.abs((rect.bottom - rect.top) - line.rect.height) > 1
+      : papx?.lineSpacing?.rule === "auto" && (papx.textAlign ?? 0) === 0;
+    if (shouldUseSpacingBaseline) {
+      const lineHeight = rect.bottom - rect.top;
+      const baselineOffset = calcBaselinePos(
+        getBaselineAlign(papx.lineSpacing, papx.textAlign),
+        lineHeight,
+        line.ascent,
+        line.descent,
+      );
+      return round2(rect.top + baselineOffset);
+    }
+  }
+  if (isCenteredSingleLineCoverHeading(line, layoutDocument)) {
+    const trimmedHeight = rect.bottom - rect.top;
+    const removedHeight = Math.max(0, line.rect.height - trimmedHeight);
+    return round2(line.rect.top + line.baseline - removedHeight / 2);
+  }
+  const shift = resolvePrecedingBoundaryOnlyShift(line, previousLine, layoutDocument, documentText);
+  return round2(line.rect.top + line.baseline - shift);
 }
 
 function getGlyphRight(line: LayoutLine): number | undefined {
@@ -258,6 +706,29 @@ function getGlyphBounds(line: LayoutLine): RectBounds | undefined {
   };
 }
 
+function getCenteredSingleLineCoverHeadingRect(
+  line: LayoutLine,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): RectBounds | undefined {
+  if (!isCenteredSingleLineCoverHeading(line, layoutDocument)) {
+    return undefined;
+  }
+  const glyphBounds = getGlyphBounds(line);
+  if (!glyphBounds) {
+    return undefined;
+  }
+  const naturalHeight = line.ascent + line.descent;
+  if (!(naturalHeight > 0) || naturalHeight >= line.rect.height - 1) {
+    return undefined;
+  }
+  return {
+    left: glyphBounds.left,
+    top: line.rect.top,
+    right: glyphBounds.right,
+    bottom: line.rect.top + naturalHeight,
+  };
+}
+
 function getGlyphDisplayOffsetX(line: LayoutLine, glyphIndex: number): number {
   let offset = 0;
   for (const entry of line.lineMdInfo?.dOffsetList ?? []) {
@@ -270,6 +741,14 @@ function getGlyphDisplayOffsetX(line: LayoutLine, glyphIndex: number): number {
 
 function getGlyphAdvanceWidth(glyph: LayoutLine["glyphs"][number]): number {
   const width = glyph.width ?? glyph.objectWidth ?? 0;
+  return Number.isFinite(width) ? width : 0;
+}
+
+function getRenderGlyphAdvanceWidth(
+  glyph: LayoutLine["glyphs"][number],
+  renderGlyph: { width: number },
+): number {
+  const width = renderGlyph.width ?? glyph.renderWidth ?? getGlyphAdvanceWidth(glyph);
   return Number.isFinite(width) ? width : 0;
 }
 
@@ -364,6 +843,29 @@ function buildGlyphGroups(
 ): GeometryGlyphGroup[] | undefined {
   const renderGlyphs = computeRenderGlyphGeometry(line);
   const glyphGroups: GeometryGlyphGroup[] = [];
+  let glyphOriginLeft = xOriginLeft;
+  if (line.isTableLine || line.cellTransform) {
+    const shouldPreferOuterOrigin = line.alignment === 1
+      && (line.glyphs[0]?.x ?? 0) > 0
+      && line.rect.left < xOriginLeft;
+    glyphOriginLeft = shouldPreferOuterOrigin ? xOriginLeft : line.rect.left;
+    const papx = layoutDocument?.getPapxAt?.(line.range.begin);
+    const isRTL = papx?.bidi === true;
+    const resolvedLeftIndentTw = isRTL
+      ? (papx?.rightIndent ?? papx?.rightIndentAbs ?? 0)
+      : (papx?.leftIndent ?? papx?.leftIndentAbs ?? 0);
+    const leftIndentPx = twipsToPixels(resolvedLeftIndentTw);
+    const resolvedFirstLineIndentTw = papx?.firstLineIndent ?? papx?.firstLineIndentAbs;
+    const firstLineIndentPx = resolvedFirstLineIndentTw !== undefined
+      ? twipsToPixels(resolvedFirstLineIndentTw)
+      : (line.firstLineIndentPx ?? 0);
+    glyphOriginLeft -= leftIndentPx;
+    if (line.isParaFirst && firstLineIndentPx > 0) {
+      glyphOriginLeft -= firstLineIndentPx;
+    } else if (!line.isParaFirst && firstLineIndentPx < 0) {
+      glyphOriginLeft -= firstLineIndentPx;
+    }
+  }
   let currentGroup:
     | (GeometryGlyphGroup & {
       class: GeometryGlyphClass;
@@ -384,8 +886,8 @@ function buildGlyphGroups(
       getGlyphGroupChpxKey(glyph, layoutDocument),
     ].join("\u0001");
     const dispOffsetX = getGlyphDisplayOffsetX(line, glyphIndex);
-    const nominalX = renderGlyph.x - xOriginLeft - dispOffsetX;
-    const nominalRight = nominalX + getGlyphAdvanceWidth(glyph);
+    const nominalX = renderGlyph.x - glyphOriginLeft - dispOffsetX;
+    const nominalRight = nominalX + getRenderGlyphAdvanceWidth(glyph, renderGlyph);
 
     const canMerge = currentGroup &&
       !isGlyphGroupSingleton(groupClass) &&
@@ -414,27 +916,36 @@ function buildGlyphGroups(
   }
 
   const trailingChar = documentText?.slice(line.range.begin, line.range.end).at(-1);
-  const shouldAddTrailingBreak = trailingChar === "\r" || trailingChar === "\n";
+  const normalizedTrailingBreak = trailingChar === "\x07" ? "\r" : trailingChar;
+  const shouldAddTrailingBreak = normalizedTrailingBreak === "\r" || normalizedTrailingBreak === "\n";
   if (shouldAddTrailingBreak) {
     const lastGroup = glyphGroups.at(-1);
+    const papx = resolveLinePapx(line, layoutDocument);
+    const emptyLineControlX = !line.cellTransform
+      ? papx?.alignMode === 1
+        ? line.rect.width / 2
+        : papx?.alignMode === 2
+          ? line.rect.width
+          : 0
+      : 0;
     if (!lastGroup) {
       glyphGroups.push({
-        x: line.rect.left - xOriginLeft,
+        x: emptyLineControlX,
         dispOffsetX: 0,
         widthSum: 0,
         charCount: 1,
-        text: trailingChar,
+        text: normalizedTrailingBreak,
         class: "control",
         styleKey: "",
-        right: line.rect.left - xOriginLeft,
+        right: emptyLineControlX,
       });
-    } else if (lastGroup.class !== "control" || lastGroup.text !== trailingChar) {
+    } else if (lastGroup.class !== "control" || lastGroup.text !== normalizedTrailingBreak) {
       glyphGroups.push({
         x: lastGroup.right,
         dispOffsetX: 0,
         widthSum: 0,
         charCount: 1,
-        text: trailingChar,
+        text: normalizedTrailingBreak,
         class: "control",
         styleKey: "",
         right: lastGroup.right,
@@ -507,27 +1018,57 @@ function unionRects(rects: RectBounds[]): RectBounds | undefined {
 
 function resolveLineRect(
   line: LayoutLine,
+  source: GeometryLine["source"] | undefined,
+  layoutDocument?: ExportGeometrySnapshotOptions["layoutDocument"],
+  documentText?: string,
   context?: TextboxLineContext,
+  previousLine?: LayoutLine,
 ): Rect {
+  const boundaryOnlyRect = resolveBoundaryOnlyLineRect(
+    line,
+    source,
+    layoutDocument,
+    documentText,
+    previousLine,
+  );
+  if (boundaryOnlyRect) {
+    return boundaryOnlyRect;
+  }
+  const shift = resolvePrecedingBoundaryOnlyShift(line, previousLine, layoutDocument, documentText);
   const baseRect = toRectBounds(line.rect.left, line.rect.top, line.rect.width, line.rect.height);
+  const shiftedRect = (rect: RectBounds): Rect => ({
+    left: round2(rect.left),
+    top: round2(rect.top - shift),
+    right: round2(rect.right),
+    bottom: round2(rect.bottom - shift),
+  });
+  if (line.isTableLine && line.glyphs.length > 0) {
+    const glyphBounds = getGlyphBounds(line);
+    if (glyphBounds) {
+      return shift > 0 ? shiftedRect(glyphBounds) : rectBoundsToRect(glyphBounds);
+    }
+  }
+  const centeredCoverHeadingRect = getCenteredSingleLineCoverHeadingRect(line, layoutDocument);
+  if (centeredCoverHeadingRect) {
+    return shift > 0 ? shiftedRect(centeredCoverHeadingRect) : rectBoundsToRect(centeredCoverHeadingRect);
+  }
   if (!context || !isSuspiciousTextboxWidth(rectWidth(baseRect), context.pageWidth)) {
-    return rectBoundsToRect(baseRect);
+    return shift > 0 ? shiftedRect(baseRect) : rectBoundsToRect(baseRect);
   }
 
   const glyphBounds = getGlyphBounds(line);
   if (glyphBounds) {
     const clampedGlyphBounds = context.clipRect ? clampRect(glyphBounds, context.clipRect) : glyphBounds;
     if (clampedGlyphBounds) {
-      return rectBoundsToRect(clampedGlyphBounds);
+      return shift > 0 ? shiftedRect(clampedGlyphBounds) : rectBoundsToRect(clampedGlyphBounds);
     }
   }
 
   const clampedBaseRect = context.clipRect ? clampRect(baseRect, context.clipRect) : undefined;
   if (clampedBaseRect) {
-    return rectBoundsToRect(clampedBaseRect);
+    return shift > 0 ? shiftedRect(clampedBaseRect) : rectBoundsToRect(clampedBaseRect);
   }
-
-  return rectBoundsToRect(baseRect);
+  return shift > 0 ? shiftedRect(baseRect) : rectBoundsToRect(baseRect);
 }
 
 function buildLineId(
@@ -535,11 +1076,28 @@ function buildLineId(
   line: LayoutLine,
   source: GeometryLine["source"],
   documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
   hostPath?: string,
+  textboxContext?: TextboxLineContext,
+  previousLine?: LayoutLine,
 ): string {
-  const range = toRange(line);
+  const range = mapRangeByStartPos(
+    getRawLineRange(line, source, documentText, layoutDocument, textboxContext, previousLine),
+    layoutDocument,
+  );
   const layoutType = line.isTableLine || line.cellTransform ? "TableLine" : "TextLine";
   const textDigest = resolveDecorativeLineTextDigest(line, source, documentText) ?? "empty";
+  return buildLineIdFromRange(pageIndex, range, layoutType, source, textDigest, hostPath);
+}
+
+function buildLineIdFromRange(
+  pageIndex: number,
+  range: Range,
+  layoutType: string,
+  source: GeometryLine["source"],
+  textDigest: string | undefined,
+  hostPath?: string,
+): string {
   return [
     "line",
     pageIndex,
@@ -548,8 +1106,443 @@ function buildLineId(
     range.len,
     layoutType,
     hostPath ?? "root",
-    textDigest,
+    textDigest ?? "empty",
   ].join(":");
+}
+
+function createEmptyTextboxHostLine(
+  pageIndex: number,
+  range: Range,
+  rect: Rect,
+  baseline: number,
+  hostPath: string,
+): GeometryLine {
+  return {
+    lineId: buildLineIdFromRange(pageIndex, range, "TextLine", "textbox", undefined, hostPath),
+    pageIndex,
+    range,
+    rect,
+    baseline: round2(baseline),
+    layoutType: "TextLine",
+    hostPath,
+    source: "textbox",
+  };
+}
+
+function resolveSyntheticTextboxLeadingBoundaryLine(
+  pageIndex: number,
+  mappedHostRange: Range | undefined,
+  geometryLines: GeometryLine[],
+  hostPath: string,
+  objectRect: Rect,
+  shape: LayoutFloatingShape,
+): GeometryLine | undefined {
+  if (!mappedHostRange || !shape.textLines || shape.textLines.length === 0) {
+    return undefined;
+  }
+
+  if (!shape.textLines.every((line) => line.isTableLine) || geometryLines.length < 2) {
+    return undefined;
+  }
+
+  const firstLine = geometryLines[0];
+  if (!firstLine || firstLine.range.pos <= mappedHostRange.pos) {
+    return undefined;
+  }
+
+  const height = round2(shape.textLines[0]?.rect.height ?? 1.33);
+  if (!(height > 0)) {
+    return undefined;
+  }
+
+  const rect = {
+    left: objectRect.left,
+    top: objectRect.top,
+    right: objectRect.right,
+    bottom: round2(objectRect.top + height),
+  };
+  return createEmptyTextboxHostLine(
+    pageIndex,
+    { pos: mappedHostRange.pos, len: 1 },
+    rect,
+    objectRect.top + height * 0.8,
+    hostPath,
+  );
+}
+
+function resolveSyntheticTextboxTrailingMetrics(
+  rawTailPos: number,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): { height: number; baselineOffset: number } | undefined {
+  if (!layoutDocument) {
+    return undefined;
+  }
+
+  if (
+    typeof (layoutDocument as Partial<LayoutDocument>).getNormalStyle !== "function"
+    || typeof (layoutDocument as Partial<LayoutDocument>).getStyleById !== "function"
+    || typeof (layoutDocument as Partial<LayoutDocument>).getFontName !== "function"
+    || typeof (layoutDocument as Partial<LayoutDocument>).isInHyperlinkResult !== "function"
+  ) {
+    return undefined;
+  }
+
+  const resolver = new PropertyResolver(layoutDocument as LayoutDocument);
+  const font = resolver.resolveChpx(rawTailPos).font;
+  const fontMetrics = layoutDocument.getFontMetricsByName(font.family);
+  if (!fontMetrics || fontMetrics.emsize <= 0) {
+    return undefined;
+  }
+
+  const emSizePx = fontMetrics.emsize / 15;
+  const scale = font.sizePx / emSizePx;
+  const ascent = fontMetrics.ascent / 15 * scale;
+  const descent = fontMetrics.descent / 15 * scale;
+  return {
+    height: ascent + descent,
+    baselineOffset: ascent,
+  };
+}
+
+function resolveSyntheticTextboxTrailingBoundaryLine(
+  pageIndex: number,
+  rawHostRange: Range | undefined,
+  mappedHostRange: Range | undefined,
+  geometryLines: GeometryLine[],
+  hostPath: string,
+  objectRect: Rect,
+  shape: LayoutFloatingShape,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): GeometryLine | undefined {
+  if (!rawHostRange || !mappedHostRange || !shape.textLines || shape.textLines.length === 0) {
+    return undefined;
+  }
+
+  if (!shape.textLines.every((line) => line.isTableLine) || geometryLines.length < 2) {
+    return undefined;
+  }
+
+  const tailPos = mappedHostRange.pos + mappedHostRange.len - 1;
+  if (geometryLines.some((line) => line.range.pos === tailPos && line.range.len === 1)) {
+    return undefined;
+  }
+
+  const bottomBorderAnchor = getTextboxTableBottomBorderAnchor(shape);
+  const lastPlainLineTop = shape.textLines
+    .filter((line) => !line.cellTransform)
+    .reduce((maxTop, line) => Math.max(maxTop, line.rect.top), Number.NEGATIVE_INFINITY);
+  const lastTransposeCellTop = shape.textLines
+    .filter((line) => !!line.cellTransform)
+    .reduce((maxTop, line) => Math.max(maxTop, line.cellTransform?.cellY ?? Number.NEGATIVE_INFINITY), Number.NEGATIVE_INFINITY);
+  const tailTop = Math.max(
+    bottomBorderAnchor ?? Number.NEGATIVE_INFINITY,
+    lastPlainLineTop,
+    lastTransposeCellTop,
+  );
+  if (!Number.isFinite(tailTop)) {
+    return undefined;
+  }
+
+  const metrics = resolveSyntheticTextboxTrailingMetrics(rawHostRange.pos + rawHostRange.len, layoutDocument);
+  if (!metrics) {
+    return undefined;
+  }
+
+  const rect = {
+    left: objectRect.left,
+    top: round2(tailTop),
+    right: objectRect.right,
+    bottom: round2(tailTop + metrics.height),
+  };
+  return createEmptyTextboxHostLine(
+    pageIndex,
+    { pos: tailPos, len: 1 },
+    rect,
+    tailTop + metrics.baselineOffset,
+    hostPath,
+  );
+}
+
+function appendSyntheticTextboxBoundaryLines(
+  pageIndex: number,
+  geometryLines: GeometryLine[],
+  shape: LayoutFloatingShape,
+  rawHostRange: Range | undefined,
+  mappedHostRange: Range | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  objectRect: Rect,
+  hostPath: string,
+): GeometryLine[] {
+  const syntheticLines: GeometryLine[] = [];
+  const leading = resolveSyntheticTextboxLeadingBoundaryLine(
+    pageIndex,
+    mappedHostRange,
+    geometryLines,
+    hostPath,
+    objectRect,
+    shape,
+  );
+  if (leading) {
+    syntheticLines.push(leading);
+  }
+  const trailing = resolveSyntheticTextboxTrailingBoundaryLine(
+    pageIndex,
+    rawHostRange,
+    mappedHostRange,
+    geometryLines,
+    hostPath,
+    objectRect,
+    shape,
+    layoutDocument,
+  );
+  if (trailing) {
+    syntheticLines.push(trailing);
+  }
+  return [...syntheticLines, ...geometryLines].sort(compareLines);
+}
+
+function getTextboxTableBottomBorderAnchor(shape: LayoutFloatingShape): number | undefined {
+  const borders = shape.tableBorders;
+  if (!borders || borders.length === 0) {
+    return undefined;
+  }
+
+  let maxY = Number.NEGATIVE_INFINITY;
+  let maxStrokeWidth = 0;
+  for (const border of borders) {
+    for (const match of border.matchAll(/\by(?:1|2)=\"([0-9.\-]+)\"/g)) {
+      maxY = Math.max(maxY, Number(match[1]));
+    }
+    const strokeWidthMatch = border.match(/\bstroke-width=\"([0-9.\-]+)\"/);
+    if (strokeWidthMatch) {
+      maxStrokeWidth = Math.max(maxStrokeWidth, Number(strokeWidthMatch[1]));
+    }
+  }
+
+  if (!Number.isFinite(maxY)) {
+    return undefined;
+  }
+
+  return maxY + maxStrokeWidth;
+}
+
+function isTransposeCharCellLine(line: LayoutLine): boolean {
+  return line.cellTransform?.mode === "transpose";
+}
+
+function isSameTransposeCharCellGroup(left: LayoutLine, right: LayoutLine): boolean {
+  const leftTransform = left.cellTransform;
+  const rightTransform = right.cellTransform;
+  if (!leftTransform || !rightTransform) {
+    return false;
+  }
+  return leftTransform.mode === "transpose"
+    && rightTransform.mode === "transpose"
+    && leftTransform.type === rightTransform.type
+    && leftTransform.cellX === rightTransform.cellX
+    && leftTransform.cellY === rightTransform.cellY
+    && leftTransform.cellW === rightTransform.cellW
+    && leftTransform.cellH === rightTransform.cellH;
+}
+
+function getLineVisibleRect(line: LayoutLine): RectBounds {
+  return getGlyphBounds(line) ?? toRectBounds(line.rect.left, line.rect.top, line.rect.width, line.rect.height);
+}
+
+function getTransposeGroupVisibleWidth(group: LayoutLine[]): number {
+  return group.reduce((total, line) => {
+    const rect = getLineVisibleRect(line);
+    return total + Math.max(0, rect.right - rect.left);
+  }, 0);
+}
+
+function getTransposeGroupTextDigest(group: LayoutLine[]): string | undefined {
+  return buildTextDigest(group.map((line) => extractLineText(line)).join(""));
+}
+
+function getTransposeGroupGeometryLines(group: LayoutLine[]): LayoutLine[] {
+  const visibleLines = group.filter((line) => line.glyphs.length > 0);
+  return visibleLines.length > 0 ? visibleLines : group;
+}
+
+function resolveTransposedGroupRange(
+  group: LayoutLine[],
+  source: GeometryLine["source"],
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): Range {
+  const first = group[0]!;
+  const last = group[group.length - 1]!;
+  const rawStart = first.range.begin;
+  let rawEnd = last.range.end;
+
+  while (
+    source === "textbox"
+    && documentText
+    && rawEnd > rawStart
+    && isTextboxTableBoundaryChar(documentText[rawEnd - 1])
+  ) {
+    rawEnd -= 1;
+  }
+
+  let mappedPos = layoutDocument?.mapTextPositionToPureText?.(rawStart) ?? rawStart;
+  if (
+    source === "textbox"
+    && documentText
+    && rawStart > 0
+    && !isTextboxTableBoundaryChar(documentText[rawStart])
+    && isTextboxTableBoundaryChar(documentText[rawStart - 1])
+  ) {
+    mappedPos = Math.max(0, mappedPos - 1);
+  }
+
+  const mappedEnd = layoutDocument?.mapTextPositionToPureText?.(rawEnd) ?? rawEnd;
+  return {
+    pos: mappedPos,
+    len: Math.max(0, mappedEnd - mappedPos),
+  };
+}
+
+function toGeometryTransposedLineGroup(
+  pageIndex: number,
+  group: LayoutLine[],
+  source: GeometryLine["source"],
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  hostPath?: string,
+): GeometryLine {
+  const first = group[0]!;
+  const cellTransform = first.cellTransform!;
+  const range = resolveTransposedGroupRange(group, source, documentText, layoutDocument);
+  const geometryLines = getTransposeGroupGeometryLines(group);
+  const firstGeometryLine = geometryLines[0]!;
+  const visibleRects = geometryLines.map((line) => getLineVisibleRect(line));
+  const visibleLeft = Math.min(...visibleRects.map((rect) => rect.left));
+  const maxHeight = Math.max(...visibleRects.map((rect) => rect.bottom - rect.top));
+  const visibleWidth = getTransposeGroupVisibleWidth(geometryLines);
+  const stackTop = Math.min(...geometryLines.map((line) => line.rect.top));
+  const stackBottom = Math.max(...geometryLines.map((line) => line.rect.top + line.rect.height));
+  const stackHeight = Math.max(0, stackBottom - stackTop);
+
+  let left = cellTransform.cellX + visibleLeft;
+  let top = cellTransform.cellY + first.rect.left;
+  if (group.length > 1) {
+    left += Math.max(0, (cellTransform.cellH - stackHeight) / 2);
+    top = cellTransform.cellY + stackTop;
+  } else if ((firstGeometryLine.beforeSpace ?? 0) > 0) {
+    top = cellTransform.cellY + stackTop;
+  }
+
+  const rect: Rect = {
+    left: round2(left),
+    top: round2(top),
+    right: round2(left + visibleWidth),
+    bottom: round2(top + maxHeight),
+  };
+  const maxDescent = Math.max(...geometryLines.map((line) => line.descent));
+  const baseline = round2(rect.bottom - Math.max(0, maxDescent - TRANSPOSE_GROUP_BASELINE_DESCENT_BIAS));
+  const textDigest = getTransposeGroupTextDigest(group);
+
+  return {
+    lineId: buildLineIdFromRange(pageIndex, range, "TableLine", source, textDigest, hostPath),
+    pageIndex,
+    range,
+    rect,
+    baseline,
+    layoutType: "TableLine",
+    hostPath,
+    textDigest,
+    source,
+  };
+}
+
+function collectGeometryLinesFromLayoutLines(
+  pageIndex: number,
+  layoutLines: LayoutLine[],
+  source: GeometryLine["source"],
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  hostPath?: string,
+  textboxContext?: TextboxLineContext,
+  xOriginLeft = 0,
+): GeometryLine[] {
+  const geometryLines: GeometryLine[] = [];
+
+  for (let index = 0; index < layoutLines.length; index += 1) {
+    const line = layoutLines[index]!;
+    const previousLine = index > 0 ? layoutLines[index - 1] : undefined;
+    if (isNestedPositionedHostLine(line)) {
+      void resolveHostLineParent(line);
+    }
+    if (isTransposeCharCellLine(line)) {
+      const group = [line];
+      let nextIndex = index + 1;
+      while (nextIndex < layoutLines.length && isSameTransposeCharCellGroup(line, layoutLines[nextIndex]!)) {
+        group.push(layoutLines[nextIndex]!);
+        nextIndex += 1;
+      }
+      geometryLines.push(toGeometryTransposedLineGroup(
+        pageIndex,
+        group,
+        source,
+        documentText,
+        layoutDocument,
+        hostPath,
+      ));
+      index = nextIndex - 1;
+      continue;
+    }
+
+    geometryLines.push(toGeometryLine(
+      pageIndex,
+      line,
+      source,
+      documentText,
+      layoutDocument,
+      hostPath,
+      textboxContext,
+      xOriginLeft,
+      previousLine,
+    ));
+  }
+
+  return geometryLines;
+}
+
+function collectGeometryLinesFromTableHosts(
+  pageIndex: number,
+  tableHosts: LayoutTableRowHost[] | undefined,
+  source: GeometryLine["source"],
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  hostPath?: string,
+): GeometryLine[] {
+  if (!tableHosts || tableHosts.length === 0) {
+    return [];
+  }
+
+  const sortedHosts = [...tableHosts].sort((left, right) => {
+    if (left.rect.top !== right.rect.top) return left.rect.top - right.rect.top;
+    if (left.rowIndex !== right.rowIndex) return left.rowIndex - right.rowIndex;
+    return left.id.localeCompare(right.id, "en");
+  });
+
+  const geometryLines: GeometryLine[] = [];
+  for (const host of sortedHosts) {
+    const sortedCells = [...host.cells].sort((left, right) => left.cellIndex - right.cellIndex);
+    for (const cell of sortedCells) {
+      geometryLines.push(...collectGeometryLinesFromLayoutLines(
+        pageIndex,
+        cell.lines,
+        source,
+        documentText,
+        layoutDocument,
+        hostPath,
+      ));
+    }
+  }
+
+  return geometryLines;
 }
 
 function toGeometryLine(
@@ -561,19 +1554,27 @@ function toGeometryLine(
   hostPath?: string,
   textboxContext?: TextboxLineContext,
   xOriginLeft = 0,
+  previousLine?: LayoutLine,
 ): GeometryLine {
+  if (isNestedPositionedHostLine(line)) {
+    void resolveHostLineParent(line);
+  }
   const rect = adjustDecorativeFieldRect(
-    resolveLineRect(line, textboxContext),
+    resolveLineRect(line, source, layoutDocument, documentText, textboxContext, previousLine),
     line,
     source,
     documentText,
   );
+  const range = mapRangeByStartPos(
+    getRawLineRange(line, source, documentText, layoutDocument, textboxContext, previousLine),
+    layoutDocument,
+  );
   return {
-    lineId: buildLineId(pageIndex, line, source, documentText, hostPath),
+    lineId: buildLineId(pageIndex, line, source, documentText, layoutDocument, hostPath, textboxContext, previousLine),
     pageIndex,
-    range: toRange(line),
+    range,
     rect,
-    baseline: resolveGeometryLineBaseline(line, rect, source, documentText),
+    baseline: resolveGeometryLineBaseline(line, rect, source, documentText, layoutDocument, previousLine),
     glyphGroups: buildGlyphGroups(line, xOriginLeft, documentText, layoutDocument),
     layoutType: line.isTableLine || line.cellTransform ? "TableLine" : "TextLine",
     hostPath,
@@ -618,6 +1619,147 @@ function extractShapeTextDigest(
   return buildTextDigest(text);
 }
 
+function normalizeTextboxHostRange(
+  range: Range | undefined,
+  documentText: string | undefined,
+): Range | undefined {
+  if (!range || !documentText || range.pos <= 0) {
+    return range;
+  }
+  if (documentText[range.pos - 1] !== "\r") {
+    return range;
+  }
+  return {
+    pos: range.pos - 1,
+    len: range.len,
+  };
+}
+
+function shouldNormalizeTextboxHostRange(shape: LayoutFloatingShape): boolean {
+  if (!shape.textLines || shape.textLines.length === 0) {
+    return false;
+  }
+  if (shape.tableBorders && shape.tableBorders.length > 0) {
+    return true;
+  }
+  return shape.textLines.every((line) => line.isTableLine === true);
+}
+
+function findPreviousVisibleMainLine(page: LayoutPage, anchorPos: number): LayoutLine | undefined {
+  const mainLines = [...getExportMainLines(page)].sort((left, right) => left.range.begin - right.range.begin);
+  let previousLine: LayoutLine | undefined;
+  for (const line of mainLines) {
+    if (line.range.begin >= anchorPos) {
+      break;
+    }
+    previousLine = line;
+  }
+  return previousLine;
+}
+
+function findFirstMainLine(page: LayoutPage): LayoutLine | undefined {
+  return [...getExportMainLines(page)].sort((left, right) => left.range.begin - right.range.begin)[0];
+}
+
+function findChecklistTokenBeforeDoubleSpace(line: LayoutLine, documentText: string | undefined): number | undefined {
+  if (!documentText) {
+    return undefined;
+  }
+  const lineText = documentText.slice(line.range.begin, line.range.end);
+  let candidate: number | undefined;
+  for (let index = 0; index < lineText.length; index += 1) {
+    if (lineText[index] !== "□") {
+      continue;
+    }
+    const nextCheckbox = lineText.indexOf("□", index + 1);
+    const segmentEnd = nextCheckbox >= 0 ? nextCheckbox : lineText.length;
+    const segment = lineText.slice(index + 1, segmentEnd);
+    if (segment.endsWith("  ")) {
+      candidate = line.range.begin + index;
+    }
+  }
+  return candidate;
+}
+
+type FloatingAnchorContextCarrier = {
+  anchorContext?: LayoutFloatingImage["anchorContext"] | LayoutFloatingShape["anchorContext"];
+};
+
+export function classifyFloatingAnchorNormalizationKind(
+  object: FloatingAnchorContextCarrier,
+): FloatingAnchorNormalizationKind {
+  const context = object.anchorContext;
+  if (
+    context?.vertRel === 0
+    && context.paragraphHasTextContent === false
+    && context.paragraphHasVisibleText === false
+  ) {
+    return "page-relative-empty-standalone";
+  }
+  if (context?.vertRel !== 2) {
+    return "passthrough";
+  }
+  if (context.paragraphHasVisibleText) {
+    return "paragraph-relative-inline-text";
+  }
+  if (context.paragraphEndsWithSectionBreak) {
+    return "paragraph-relative-empty-section-closing";
+  }
+  if (context.paragraphHasTextContent === false) {
+    return "paragraph-relative-empty-standalone";
+  }
+  return "passthrough";
+}
+
+export function resolveFloatingAnchorNormalizationCandidate(
+  page: LayoutPage,
+  object: FloatingAnchorContextCarrier & { anchorRange?: Range },
+  documentText: string | undefined,
+): Range | undefined {
+  const kind = classifyFloatingAnchorNormalizationKind(object);
+  if (kind === "passthrough" || !object.anchorRange) {
+    return undefined;
+  }
+  const previousLine = findPreviousVisibleMainLine(page, object.anchorRange.pos);
+  if (!previousLine) {
+    return undefined;
+  }
+  if (kind === "paragraph-relative-empty-section-closing") {
+    const checklistAnchorPos = findChecklistTokenBeforeDoubleSpace(previousLine, documentText);
+    if (typeof checklistAnchorPos === "number") {
+      return { pos: checklistAnchorPos, len: 1 };
+    }
+  }
+  if (kind === "page-relative-empty-standalone") {
+    return { pos: previousLine.range.begin, len: 1 };
+  }
+  if (
+    kind === "paragraph-relative-empty-standalone"
+    && object.anchorContext?.previousParagraphHasVisibleText === false
+    && object.anchorContext?.nextParagraphHasVisibleText === false
+  ) {
+    const firstMainLine = findFirstMainLine(page);
+    if (firstMainLine) {
+      return { pos: firstMainLine.range.begin, len: 1 };
+    }
+  }
+  return { pos: previousLine.range.begin, len: 1 };
+}
+
+function resolveFloatingObjectAnchorRange(
+  rawAnchorRange: Range | undefined,
+  page: LayoutPage,
+  object: FloatingAnchorContextCarrier,
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+): Range | undefined {
+  const normalizedRawAnchorRange = resolveFloatingAnchorNormalizationCandidate(page, {
+    ...object,
+    anchorRange: rawAnchorRange,
+  }, documentText) ?? rawAnchorRange;
+  return mapRangeByEndpoints(normalizedRawAnchorRange, layoutDocument);
+}
+
 function buildObjectIdentityToken(
   kind: string,
   range: Range | undefined,
@@ -660,7 +1802,13 @@ function resolveTextboxShapeRect(page: LayoutPage, shape: LayoutFloatingShape): 
   }
 
   const visibleLineRects = shape.textLines
-    .map((line) => resolveLineRect(line, { clipRect, pageWidth: page.pageWidth }))
+    .map((line) => resolveLineRect(
+      line,
+      undefined,
+      undefined,
+      undefined,
+      { clipRect, pageWidth: page.pageWidth },
+    ))
     .map((rect) => ({
       left: rect.left,
       top: rect.top,
@@ -679,7 +1827,15 @@ function compareLines(left: GeometryLine, right: GeometryLine): number {
 }
 
 function getExportMainLines(page: LayoutPage): LayoutLine[] {
-  return page.lines.filter((line) => !line.floatingTableId);
+  return page.lines.filter((line) => {
+    if (line.floatingTableId) {
+      return false;
+    }
+    if (isNestedPositionedHostLine(line)) {
+      return resolveHostLineParent(line).kind !== "floating-shape";
+    }
+    return true;
+  });
 }
 
 function collectFloatingAnchorPositions(page: LayoutPage): number[] {
@@ -748,7 +1904,14 @@ function shouldExportFloatingObject(
   }
 
   if (anchorRange) {
-    return rangeIntersects(anchorRange, mainRange);
+    if (rangeIntersects(anchorRange, mainRange)) {
+      return true;
+    }
+    const mainEnd = mainRange.pos + mainRange.len;
+    if (anchorRange.pos === mainEnd) {
+      return true;
+    }
+    return false;
   }
 
   if (range) {
@@ -769,6 +1932,10 @@ function collectPageObjects(
   const usedObjectIds = new Set<string>();
   const floatingAnchorPositions = collectFloatingAnchorPositions(page);
 
+  const nestedPositionedHostObjects = collectNestedPositionedHostObjects(page, usedObjectIds, layoutDocument);
+  refs.push(...nestedPositionedHostObjects.refs);
+  objects.push(...nestedPositionedHostObjects.objects);
+
   const tableEntries = (page.floatingTables ?? [])
     .map((table, index) => ({ table, index }))
     .sort((left, right) => {
@@ -779,11 +1946,13 @@ function collectPageObjects(
     if (!shouldExportFloatingObject(page, table.anchorRange, table.range)) {
       return;
     }
+    const range = mapRangeByEndpoints(table.range, layoutDocument);
+    const anchorRange = mapRangeByEndpoints(table.anchorRange, layoutDocument);
     const objectId = buildObjectId(
       usedObjectIds,
       page.pageIndex,
       "floating-shape",
-      buildObjectIdentityToken("floating-shape", table.range, table.anchorRange, undefined, ordinal),
+      buildObjectIdentityToken("floating-shape", range, anchorRange, undefined, ordinal),
     );
     refs.push({ objectId });
     objects.push({
@@ -791,8 +1960,8 @@ function collectPageObjects(
       pageIndex: page.pageIndex,
       kind: "floating-shape",
       rect: toRect(table.x, table.y, table.width, table.height),
-      range: table.range,
-      anchorRange: table.anchorRange,
+      range,
+      anchorRange,
       wrapMode: table.wrapMode.toString(),
     });
   });
@@ -804,11 +1973,13 @@ function collectPageObjects(
       return left.index - right.index;
   });
   imageEntries.forEach(({ image }, ordinal) => {
-    const anchorRange = image.anchorRange;
-    const range = resolveSyntheticFloatingArtRange(page, anchorRange, floatingAnchorPositions);
-    if (!shouldExportFloatingObject(page, anchorRange, range)) {
+    const rawAnchorRange = image.anchorRange;
+    const rawRange = resolveSyntheticFloatingArtRange(page, rawAnchorRange, floatingAnchorPositions);
+    if (!shouldExportFloatingObject(page, rawAnchorRange, rawRange)) {
       return;
     }
+    const anchorRange = resolveFloatingObjectAnchorRange(rawAnchorRange, page, image, documentText, layoutDocument);
+    const range = mapRangeByEndpoints(rawRange, layoutDocument);
     const objectId = buildObjectId(
       usedObjectIds,
       page.pageIndex,
@@ -827,30 +1998,85 @@ function collectPageObjects(
     });
   });
 
+  const explicitFloatingImageAnchors = new Set(
+    (page.floatingImages ?? []).flatMap((image) => image.anchorRange ? [`${image.anchorRange.pos}:${image.anchorRange.len}`] : []),
+  );
+  const syntheticInlineImageLines = getExportMainLines(page).filter((line) => {
+    const inlineGlyphs = line.glyphs.filter((glyph) => glyph.isInlineObject && glyph.objectWidth && glyph.objectHeight);
+    if (inlineGlyphs.length !== 1) {
+      return false;
+    }
+    const visibleGlyphs = line.glyphs.filter((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0);
+    if (visibleGlyphs.length > 0) {
+      return false;
+    }
+    const anchorKey = `${inlineGlyphs[0]!.position}:1`;
+    return !explicitFloatingImageAnchors.has(anchorKey);
+  });
+  syntheticInlineImageLines.forEach((line, ordinal) => {
+    const glyph = line.glyphs.find((candidate) => candidate.isInlineObject && candidate.objectWidth && candidate.objectHeight);
+    if (!glyph || !glyph.objectWidth || !glyph.objectHeight) {
+      return;
+    }
+    const rawAnchorRange = { pos: glyph.position, len: 1 };
+    const rawRange = { pos: glyph.position, len: Math.max(0, line.range.end - glyph.position) };
+    if (!shouldExportFloatingObject(page, rawAnchorRange, rawRange)) {
+      return;
+    }
+    const anchorRange = mapRangeByEndpoints(rawAnchorRange, layoutDocument);
+    const range = mapRangeByEndpoints(rawRange, layoutDocument);
+    const objectId = buildObjectId(
+      usedObjectIds,
+      page.pageIndex,
+      "floating-image",
+      buildObjectIdentityToken("floating-image", range, anchorRange, undefined, imageEntries.length + ordinal),
+    );
+    refs.push({ objectId });
+    objects.push({
+      objectId,
+      pageIndex: page.pageIndex,
+      kind: "floating-image",
+      rect: toRect(line.rect.left + glyph.x, line.rect.top, glyph.objectWidth, glyph.objectHeight),
+      range,
+      anchorRange,
+      wrapMode: "7",
+    });
+  });
+
   const shapeEntries = (page.floatingShapes ?? [])
     .map((shape, index) => ({ shape, index }))
     .sort((left, right) => {
       if (left.shape.zOrder !== right.shape.zOrder) return left.shape.zOrder - right.shape.zOrder;
       return left.index - right.index;
-    });
+  });
   shapeEntries.forEach(({ shape }, ordinal) => {
     const kind = shape.textLines && shape.textLines.length > 0 ? "textbox-shape" : "floating-shape";
-    const range = shape.range ?? resolveSyntheticFloatingArtRange(page, shape.anchorRange, floatingAnchorPositions);
-    const anchorRange = shape.anchorRange;
+    const baseRawRange = shape.range ?? resolveSyntheticFloatingArtRange(page, shape.anchorRange, floatingAnchorPositions);
+    const rawRange = kind === "textbox-shape" && shouldNormalizeTextboxHostRange(shape)
+      ? normalizeTextboxHostRange(baseRawRange, documentText)
+      : baseRawRange;
+    const rawAnchorRange = shape.anchorRange;
     const textDigest = extractShapeTextDigest(shape, documentText);
-    if (!shouldExportFloatingObject(page, anchorRange, range)) {
+    if (!shouldExportFloatingObject(page, rawAnchorRange, rawRange)) {
       return;
     }
+    const range = mapRangeByEndpoints(rawRange, layoutDocument);
+    const anchorRange = resolveFloatingObjectAnchorRange(rawAnchorRange, page, shape, documentText, layoutDocument);
     const objectId = buildObjectId(
       usedObjectIds,
       page.pageIndex,
       kind,
       buildObjectIdentityToken(kind, range, anchorRange, textDigest, ordinal),
     );
+    const objectRect = kind === "textbox-shape"
+      ? resolveTextboxShapeRect(page, shape)
+      : toRect(shape.x, shape.y, shape.width, shape.height);
     const textboxContext = shape.textLines && shape.textLines.length > 0
       ? {
           clipRect: getTextboxClipRect(shape),
           pageWidth: page.pageWidth,
+          rawHostRange: baseRawRange,
+          lineCount: shape.textLines.length,
         }
       : undefined;
     refs.push({ objectId });
@@ -858,24 +2084,41 @@ function collectPageObjects(
       objectId,
       pageIndex: page.pageIndex,
       kind,
-      rect: kind === "textbox-shape"
-        ? resolveTextboxShapeRect(page, shape)
-        : toRect(shape.x, shape.y, shape.width, shape.height),
+      rect: objectRect,
       range,
       anchorRange,
       wrapMode: shape.wrapMode?.toString(),
       textDigest,
     });
-    for (const line of shape.textLines ?? []) {
-      textboxLines.push(toGeometryLine(
+    if (shape.textLines && shape.textLines.length > 0) {
+      const collected = shape.tableHosts && shape.tableHosts.length > 0
+        ? collectGeometryLinesFromTableHosts(
+            page.pageIndex,
+            shape.tableHosts,
+            "textbox",
+            documentText,
+            layoutDocument,
+            objectId,
+          )
+        : collectGeometryLinesFromLayoutLines(
+            page.pageIndex,
+            shape.textLines,
+            "textbox",
+            documentText,
+            layoutDocument,
+            objectId,
+            textboxContext,
+            textboxContext?.clipRect?.left ?? 0,
+          );
+      textboxLines.push(...appendSyntheticTextboxBoundaryLines(
         page.pageIndex,
-        line,
-        "textbox",
-        documentText,
+        collected,
+        shape,
+        rawRange,
+        range,
         layoutDocument,
+        objectRect,
         objectId,
-        textboxContext,
-        textboxContext?.clipRect?.left ?? 0,
       ));
     }
   });
@@ -890,29 +2133,86 @@ function collectPageLines(
   layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
 ): GeometryLine[] {
   const lines: GeometryLine[] = [];
+  const headerLines: LayoutLine[] = [];
   const duplicatedTextboxRanges = new Set(
     textboxLines.map((line) => `${line.range.pos}:${line.range.len}`),
   );
   const isDuplicatedDecorativeTextboxLine = (line: LayoutLine): boolean =>
-    duplicatedTextboxRanges.has(`${line.range.begin}:${Math.max(0, line.range.end - line.range.begin)}`)
+    duplicatedTextboxRanges.has(
+      `${(layoutDocument?.mapTextPositionToPureText?.(line.range.begin) ?? line.range.begin)}:${Math.max(0, line.range.end - line.range.begin)}`,
+    )
     || isSuspiciousTextboxWidth(line.rect.width, page.pageWidth);
 
   for (const line of page.headerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "header", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
+    headerLines.push(line);
   }
-  for (const line of getExportMainLines(page)) {
-    lines.push(toGeometryLine(page.pageIndex, line, "main", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
+  if (headerLines.length > 0) {
+    lines.push(...collectGeometryLinesFromLayoutLines(
+      page.pageIndex,
+      headerLines,
+      "header",
+      documentText,
+      layoutDocument,
+      undefined,
+      undefined,
+      page.contentRect.left,
+    ));
   }
-  for (const line of page.footnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "footnote", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
-  }
-  for (const line of page.endnoteLines ?? []) {
-    lines.push(toGeometryLine(page.pageIndex, line, "endnote", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
-  }
+  const mainStructuredTableLines = collectGeometryLinesFromTableHosts(
+    page.pageIndex,
+    page.tableHosts,
+    "main",
+    documentText,
+    layoutDocument,
+  );
+  lines.push(...collectGeometryLinesFromLayoutLines(
+    page.pageIndex,
+    getExportMainLines(page).filter((line) => !line.tableHostId),
+    "main",
+    documentText,
+    layoutDocument,
+    undefined,
+    undefined,
+    page.contentRect.left,
+  ));
+  lines.push(...mainStructuredTableLines);
+  lines.push(...collectGeometryLinesFromLayoutLines(
+    page.pageIndex,
+    page.footnoteLines ?? [],
+    "footnote",
+    documentText,
+    layoutDocument,
+    undefined,
+    undefined,
+    page.contentRect.left,
+  ));
+  lines.push(...collectGeometryLinesFromLayoutLines(
+    page.pageIndex,
+    page.endnoteLines ?? [],
+    "endnote",
+    documentText,
+    layoutDocument,
+    undefined,
+    undefined,
+    page.contentRect.left,
+  ));
+  const footerLines: LayoutLine[] = [];
   for (const line of page.footerLines ?? []) {
     if (isDuplicatedDecorativeTextboxLine(line)) continue;
-    lines.push(toGeometryLine(page.pageIndex, line, "footer", documentText, layoutDocument, undefined, undefined, page.contentRect.left));
+    footerLines.push(line);
+  }
+  if (footerLines.length > 0) {
+    lines.push(...collectGeometryLinesFromLayoutLines(
+      page.pageIndex,
+      footerLines,
+      "footer",
+      documentText,
+      layoutDocument,
+      undefined,
+      undefined,
+      page.contentRect.left,
+    ));
   }
 
   lines.push(...textboxLines);
@@ -964,7 +2264,7 @@ export function exportGeometrySnapshotFromPages(
       pageIndex: page.pageIndex,
       pageNum: page.pageIndex + 1,
       outerRect: toRect(0, 0, page.pageWidth, page.pageHeight),
-      mainRange: inferPageMainRange(page),
+      mainRange: mapRangeByEndpoints(inferPageMainRange(page), options.layoutDocument),
       lines: pageLines,
       objects: pageObjectBundle.refs,
     });

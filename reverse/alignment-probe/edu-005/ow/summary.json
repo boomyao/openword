@@ -1,0 +1,21 @@
+{
+  "sample": "edu-005",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-edu-005-internship-application-form.docx",
+  "pageCount": 2,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 26138,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 6939,
+      "pngBytes": 0
+    }
+  ]
+}

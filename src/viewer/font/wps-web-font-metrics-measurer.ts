@@ -8,6 +8,7 @@ import {
   getWpsFaceStylePreference,
   normalizeWpsFaceStyle,
   normalizeWpsRequestedName,
+  resolveKnownWpsRemoteFamily,
   resolveDesiredWpsFaceStyle,
   resolveWpsRemoteFamily,
   type WpsWebFaceStyle,
@@ -133,6 +134,38 @@ const REGULAR_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
 // uses a slightly higher ascent split than the plain downloaded metrics.
 const SYNTHETIC_ITALIC_ASCENT_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
   ["华文宋体", 0.7591],
+]);
+
+interface RequestedSongMetricsProfile {
+  externalPerEm: number;
+  measureAscentPerEm: number;
+  measureDescentPerEm: number;
+}
+
+// WPS keeps SimSun/NSimSun as distinct logical families even when the web
+// runtime renders them through hosted Song faces. Preserve the hosted glyph
+// advances, but compress the CJK line metrics to the requested family's packed
+// OS/2 profile so auto line spacing tracks WPS more closely.
+const REQUESTED_SONG_METRICS_BY_FAMILY = new Map<string, RequestedSongMetricsProfile>([
+  [
+    "SimSun",
+    {
+      measureAscentPerEm: 205 / 256,
+      measureDescentPerEm: 47 / 256,
+      externalPerEm: 38 / 256,
+    },
+  ],
+]);
+
+const BALLOT_BOX_ADVANCE_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
+  ["汉仪仿宋KW", 5 / 6],
+  ["华文仿宋", 5 / 6],
+  ["华文宋体", 5 / 6],
+]);
+
+const BALLOT_BOX_CHARS = new Set(["□", "☐", "☑", "☒", "☓"]);
+const BALLOT_BOX_REQUESTED_FAMILY_ALIASES = new Map<string, string>([
+  ["方正仿宋_GB2312", "汉仪仿宋KW"],
 ]);
 
 function scaleDetailedMetrics(metrics: DetailedFontMetrics, sizePx: number): DetailedFontMetrics {
@@ -497,6 +530,59 @@ function resolveSyntheticItalicAscentRatio(
     ?? SYNTHETIC_ITALIC_ASCENT_RATIO_BY_REMOTE_FAMILY.get(extractPrimaryFamily(familyName));
 }
 
+export function compensateRequestedSongMetrics(
+  metrics: DetailedFontMetrics,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): DetailedFontMetrics {
+  if (match.remoteFamily !== "华文宋体") {
+    return metrics;
+  }
+  if (match.requestedStyle !== "regular" || match.resolvedStyle !== "regular") {
+    return metrics;
+  }
+
+  const profile = REQUESTED_SONG_METRICS_BY_FAMILY.get(extractPrimaryFamily(font.family));
+  if (!profile) {
+    return metrics;
+  }
+
+  const measureAscent = font.sizePx * profile.measureAscentPerEm;
+  const measureDescent = font.sizePx * profile.measureDescentPerEm;
+  const external = font.sizePx * profile.externalPerEm;
+  const ascent = measureAscent + external;
+  const descent = measureDescent + external;
+
+  return {
+    ...metrics,
+    ascent,
+    descent,
+    height: ascent + descent,
+    measureAscent,
+    measureDescent,
+    external,
+  };
+}
+
+export function compensateBallotBoxAdvanceWidth(
+  width: number,
+  char: string,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): number {
+  if (!BALLOT_BOX_CHARS.has(char)) {
+    return width;
+  }
+  if (match.requestedStyle !== "regular" || match.resolvedStyle !== "regular") {
+    return width;
+  }
+  const ratio = BALLOT_BOX_ADVANCE_RATIO_BY_REMOTE_FAMILY.get(match.remoteFamily);
+  if (ratio === undefined) {
+    return width;
+  }
+  return Math.max(width, font.sizePx * ratio);
+}
+
 function rebalanceMetricsToTargetAscentRatio(
   metrics: DetailedFontMetrics,
   targetAscentRatio: number | undefined,
@@ -628,6 +714,25 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     if (result === undefined || !Number.isFinite(result) || result <= 0) {
       result = this.fallback.measureChar(char, font);
     }
+    if (Number.isFinite(result) && result > 0) {
+      const ballotBoxMatch = match ?? (() => {
+        const requestedFamily = extractPrimaryFamily(font.family);
+        const remoteFamily = resolveKnownWpsRemoteFamily(requestedFamily)
+          ?? BALLOT_BOX_REQUESTED_FAMILY_ALIASES.get(requestedFamily);
+        if (!remoteFamily) {
+          return undefined;
+        }
+        const requestedStyle = resolveDesiredWpsFaceStyle(font);
+        return {
+          remoteFamily,
+          requestedStyle,
+          resolvedStyle: requestedStyle,
+        } as const;
+      })();
+      if (ballotBoxMatch) {
+        result = compensateBallotBoxAdvanceWidth(result, char, font, ballotBoxMatch);
+      }
+    }
 
     this.widthCache.set(cacheKey, result);
     return result;
@@ -642,6 +747,7 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     const match = getLoadedFaceMatchForFont(font);
     if (match) {
       result = scaleDetailedMetrics(match.face.detailedMetrics, font.sizePx);
+      result = compensateRequestedSongMetrics(result, font, match);
       result = compensateHostedRegularMetrics(result, font, match);
       result = compensateSyntheticItalicFallbackMetrics(result, font, match);
       result = compensateSyntheticBoldFallbackMetrics(result, font, match);

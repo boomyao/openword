@@ -26,6 +26,25 @@ export interface WpsTablePositioning {
   rightFromText?: number;
   topFromText?: number;
   bottomFromText?: number;
+  overlap?: boolean;
+}
+
+export interface WpsTableWrapInfo {
+  mode: number;
+  horiAnchor?: number;
+  vertAnchor?: number;
+}
+
+export interface WpsNativeTableWrapPlacement {
+  wrapInfo: WpsTableWrapInfo;
+  tableXPos?: number;
+  tableYPos?: number;
+  leftFromText?: number;
+  rightFromText?: number;
+  topFromText?: number;
+  bottomFromText?: number;
+  /** Temporary inference until we recover OOXML tblOverlap semantics. */
+  overLap: boolean;
 }
 
 export interface WpsTableProperties {
@@ -78,7 +97,10 @@ export interface WpsTableCellProperties {
   width?: WpsTableWidth;
   gridSpan?: number;
   vertMerge?: number;        // 0=none, 1=restart, 2=continue
-  vertAlign?: number;        // 0=top, 1=center, 2=bottom
+  /** Imported table-cell vertical align code: 0/1 normalize to top, 3=bottom. */
+  vertAlign?: number;
+  /** Raw OOXML vertical align token for narrow runtime overrides. */
+  rawVerticalAlign?: string;
   shading?: string;
   shadingTexture?: number;
   shadingFillColor?: string;   // foreground/pattern color (WPS "fill")
@@ -120,6 +142,47 @@ const WIDTH_TYPE_MAP: Record<string, number> = {
   nil: 3,
 };
 
+const TABLE_WRAP_MODE_SQUARE = 0;
+
+const TABLE_HORI_ANCHOR_MAP: Record<string, number> = {
+  margin: 0,
+  page: 1,
+  column: 2,
+  character: 3,
+  leftMargin: 4,
+  rightMargin: 5,
+  insideMargin: 6,
+  outsideMargin: 7,
+};
+
+const TABLE_VERT_ANCHOR_MAP: Record<string, number> = {
+  margin: 0,
+  page: 1,
+  paragraph: 2,
+  text: 2,
+  line: 3,
+  topMargin: 4,
+  bottomMargin: 5,
+  insideMargin: 6,
+  outsideMargin: 7,
+};
+
+const TABLE_XPOS_SPEC_MAP: Record<string, number> = {
+  left: 0,
+  right: 32769,
+  center: 32770,
+  inside: 32771,
+  outside: 32772,
+};
+
+const TABLE_YPOS_SPEC_MAP: Record<string, number> = {
+  top: 32769,
+  bottom: 32770,
+  center: 32771,
+  inside: 32772,
+  outside: 32773,
+};
+
 // ---------------------------------------------------------------------------
 // Vertical alignment mapping
 // ---------------------------------------------------------------------------
@@ -127,8 +190,9 @@ const WIDTH_TYPE_MAP: Record<string, number> = {
 const VERT_ALIGN_MAP: Record<string, number> = {
   top: 0,
   center: 1,
-  bottom: 2,
-  both: 3,
+  bottom: 1,
+  // WPS normalizes the unsupported alias value 1 back to TOP at runtime.
+  both: 1,
 };
 
 // ---------------------------------------------------------------------------
@@ -171,8 +235,21 @@ const BORDER_STYLE_MAP: Record<string, number> = {
   threeDEmboss: 22, threeDEngrave: 23, outset: 24, inset: 24,
 };
 
-function convertBorder(b: import("../ir/document").BorderDefIR | undefined): WpsCellBorder | undefined {
-  if (!b || !b.type || b.type === "none" || b.type === "nil") return undefined;
+function convertBorder(
+  b: import("../ir/document").BorderDefIR | undefined,
+  preserveExplicitNone: boolean = false,
+): WpsCellBorder | undefined {
+  if (!b || !b.type) return undefined;
+  if (b.type === "none" || b.type === "nil") {
+    return preserveExplicitNone
+      ? {
+        type: 0,
+        size: 0,
+        color: "#000000",
+        space: b.space ?? 0,
+      }
+      : undefined;
+  }
   return {
     type: BORDER_STYLE_MAP[b.type] ?? 1,
     size: b.size ?? 4,
@@ -214,9 +291,47 @@ function buildTablePositioning(
     rightFromText: positioning.rightFromTextTwip,
     topFromText: positioning.topFromTextTwip,
     bottomFromText: positioning.bottomFromTextTwip,
+    overlap: positioning.overlap,
   };
 
   return Object.values(result).some((value) => value !== undefined) ? result : undefined;
+}
+
+export function buildNativeTableWrapPlacement(
+  positioning: TablePositioningIR | undefined,
+): WpsNativeTableWrapPlacement | undefined {
+  if (!positioning) {
+    return undefined;
+  }
+
+  const tableXPos = positioning.tblpXSpec
+    ? TABLE_XPOS_SPEC_MAP[positioning.tblpXSpec]
+    : positioning.tblpXTwip;
+  const tableYPos = positioning.tblpYSpec
+    ? TABLE_YPOS_SPEC_MAP[positioning.tblpYSpec]
+    : positioning.tblpYTwip;
+  const horiAnchor = positioning.horzAnchor
+    ? TABLE_HORI_ANCHOR_MAP[positioning.horzAnchor]
+    : undefined;
+  const vertAnchor = positioning.vertAnchor
+    ? TABLE_VERT_ANCHOR_MAP[positioning.vertAnchor]
+    : undefined;
+
+  return {
+    wrapInfo: {
+      mode: TABLE_WRAP_MODE_SQUARE,
+      horiAnchor,
+      vertAnchor,
+    },
+    tableXPos,
+    tableYPos,
+    leftFromText: positioning.leftFromTextTwip,
+    rightFromText: positioning.rightFromTextTwip,
+    topFromText: positioning.topFromTextTwip,
+    bottomFromText: positioning.bottomFromTextTwip,
+    // Temporary inference until we recover explicit table-overlap evidence.
+    overLap: positioning.overlap ?? true,
+  };
 }
 
 export function convertTableProperties(
@@ -265,17 +380,17 @@ export function convertTableProperties(
   }
 
   // Table-level borders
-  const bt = convertBorder(props.borderTop);
+  const bt = convertBorder(props.borderTop, true);
   if (bt) result.borderTop = bt;
-  const bb = convertBorder(props.borderBottom);
+  const bb = convertBorder(props.borderBottom, true);
   if (bb) result.borderBottom = bb;
-  const bl = convertBorder(props.borderLeft);
+  const bl = convertBorder(props.borderLeft, true);
   if (bl) result.borderLeft = bl;
-  const br = convertBorder(props.borderRight);
+  const br = convertBorder(props.borderRight, true);
   if (br) result.borderRight = br;
-  const bih = convertBorder(props.borderInsideH);
+  const bih = convertBorder(props.borderInsideH, true);
   if (bih) result.borderInsideH = bih;
-  const biv = convertBorder(props.borderInsideV);
+  const biv = convertBorder(props.borderInsideV, true);
   if (biv) result.borderInsideV = biv;
 
   // Table-level default cell margins
@@ -339,6 +454,7 @@ export function convertTableCellProperties(
   }
 
   if (props.verticalAlign !== undefined) {
+    result.rawVerticalAlign = props.verticalAlign;
     const mapped = VERT_ALIGN_MAP[props.verticalAlign];
     if (mapped !== undefined) {
       result.vertAlign = mapped;
@@ -346,7 +462,7 @@ export function convertTableCellProperties(
   }
 
   if (props.shading !== undefined) {
-    result.shading = props.shading;
+    result.shading = props.shading.startsWith("#") ? props.shading : `#${props.shading}`;
   }
   if (props.shadingVal && OOXML_SHD_VAL_MAP[props.shadingVal] !== undefined) {
     result.shadingTexture = OOXML_SHD_VAL_MAP[props.shadingVal];

@@ -1,0 +1,14 @@
+{
+  "sample": "consulate-002",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-consulate-002-power-of-attorney-single.docx",
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 34374,
+      "pngBytes": 0
+    }
+  ]
+}

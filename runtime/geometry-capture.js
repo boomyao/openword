@@ -7,7 +7,8 @@
  * 3. Call:
  *      const snapshot = window.__DOC_VIEWUPDATER_GEOMETRY__.capture();
  * 4. Optional:
- *      const json = window.__DOC_VIEWUPDATER_GEOMETRY__.exportJSON();
+ *      const settled = await window.__DOC_VIEWUPDATER_GEOMETRY__.captureWhenSettled();
+ *      const json = await window.__DOC_VIEWUPDATER_GEOMETRY__.exportJSONWhenSettled();
  *
  * The emitted shape matches the OpenWord geometry snapshot schema closely
  * enough to run `tools/diff-geometry-snapshots.ts`.
@@ -1130,12 +1131,308 @@
     };
   }
 
-  function captureGeometrySnapshot(options = {}) {
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      globalThis.setTimeout(resolve, Math.max(0, ms));
+    });
+  }
+
+  function getScrollTop(element) {
+    if (!element) {
+      return 0;
+    }
+    return asNumber(element.scrollTop) || 0;
+  }
+
+  function setScrollTop(element, top) {
+    if (!element) {
+      return;
+    }
+    const nextTop = Math.max(0, top);
+    if (typeof element.scrollTo === "function") {
+      element.scrollTo({ top: nextTop, behavior: "auto" });
+      return;
+    }
+    element.scrollTop = nextTop;
+  }
+
+  function isScrollableElement(element) {
+    if (!(element instanceof globalThis.HTMLElement)) {
+      return false;
+    }
+    if (element.clientHeight <= 0) {
+      return false;
+    }
+    if (element.scrollHeight <= element.clientHeight + 4) {
+      return false;
+    }
+
+    const style = globalThis.getComputedStyle?.(element);
+    const overflowY = style?.overflowY || "";
+    return /(auto|scroll|overlay)/i.test(overflowY);
+  }
+
+  function findScrollableElement() {
+    const directCandidates = [
+      globalThis.document?.querySelector?.(".docs-ui-page-view"),
+      globalThis.document?.querySelector?.(".docs-ui-page-container"),
+      globalThis.document?.querySelector?.(".kdocs-editor-content"),
+      globalThis.document?.querySelector?.(".docs-editor-main"),
+      globalThis.document?.scrollingElement,
+    ].filter(Boolean);
+
+    let best = null;
+    let bestScore = -1;
+
+    directCandidates.forEach((candidate) => {
+      if (!isScrollableElement(candidate)) {
+        return;
+      }
+      const score = candidate.scrollHeight - candidate.clientHeight;
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    });
+
+    if (best) {
+      return best;
+    }
+
+    const allElements = globalThis.document?.querySelectorAll?.("*");
+    if (!allElements) {
+      return globalThis.document?.scrollingElement || null;
+    }
+
+    allElements.forEach((element) => {
+      if (!isScrollableElement(element)) {
+        return;
+      }
+      const score = element.scrollHeight - element.clientHeight;
+      if (score > bestScore) {
+        best = element;
+        bestScore = score;
+      }
+    });
+
+    return best || globalThis.document?.scrollingElement || null;
+  }
+
+  function countContainerLines(container) {
+    return Array.isArray(container?.lines) ? container.lines.length : 0;
+  }
+
+  function captureLayoutStats(updater) {
+    const view = updater?.view;
+    const rawPages = Array.isArray(view?.layout_pages) ? view.layout_pages : [];
+    let totalLineCount = 0;
+    let mainLineCount = 0;
+    let maxMainRangeEnd = 0;
+    let maxPageNum = 0;
+
+    rawPages.forEach((page, index) => {
+      totalLineCount += countContainerLines(page?.header);
+      totalLineCount += countContainerLines(page?.footer);
+
+      const packs = Array.isArray(page?.mainpages) ? page.mainpages : [];
+      packs.forEach((pack) => {
+        const lineCount = countContainerLines(pack);
+        totalLineCount += lineCount;
+        mainLineCount += lineCount;
+      });
+
+      const pageNum = Number.isInteger(page?.pageNum) ? page.pageNum : index + 1;
+      if (pageNum > maxPageNum) {
+        maxPageNum = pageNum;
+      }
+
+      const mainRange = inferPageMainRange(page);
+      if (mainRange) {
+        maxMainRangeEnd = Math.max(maxMainRangeEnd, mainRange.pos + mainRange.len);
+      }
+    });
+
+    return {
+      pageCount: Number.isInteger(view?.pageCount) ? view.pageCount : rawPages.length,
+      materializedPageCount: rawPages.length,
+      totalLineCount,
+      mainLineCount,
+      maxMainRangeEnd,
+      maxPageNum,
+    };
+  }
+
+  function buildLayoutStatsSignature(stats) {
+    return JSON.stringify([
+      stats?.pageCount ?? 0,
+      stats?.materializedPageCount ?? 0,
+      stats?.totalLineCount ?? 0,
+      stats?.mainLineCount ?? 0,
+      stats?.maxMainRangeEnd ?? 0,
+      stats?.maxPageNum ?? 0,
+    ]);
+  }
+
+  async function waitForStableLayout(options = {}) {
     const updater = options.updater || findUpdater();
     if (!updater) {
       throw new Error("doc_viewupdater not found");
     }
 
+    const timeoutMs = Number.isInteger(options.timeoutMs) ? options.timeoutMs : 15000;
+    const pollMs = Number.isInteger(options.pollMs) ? options.pollMs : 250;
+    const stableTicks = Number.isInteger(options.stableTicks) ? options.stableTicks : 4;
+    const requireAllPages = options.requireAllPages === true;
+    const start = Date.now();
+
+    let lastSignature = null;
+    let stableCount = 0;
+    let lastStats = captureLayoutStats(updater);
+
+    while (Date.now() - start <= timeoutMs) {
+      const stats = captureLayoutStats(updater);
+      const signature = buildLayoutStatsSignature(stats);
+      const hasPages = stats.pageCount > 0 && stats.materializedPageCount > 0;
+      const pagesReady = !requireAllPages || stats.materializedPageCount >= stats.pageCount;
+
+      if (signature === lastSignature && hasPages && pagesReady) {
+        stableCount += 1;
+        if (stableCount >= stableTicks) {
+          return stats;
+        }
+      } else {
+        stableCount = 0;
+        lastSignature = signature;
+      }
+
+      lastStats = stats;
+      await sleep(pollMs);
+    }
+
+    return lastStats;
+  }
+
+  async function scrollThroughDocument(scrollElement, options = {}) {
+    if (!scrollElement) {
+      return false;
+    }
+
+    const viewportHeight = Math.max(0, asNumber(scrollElement.clientHeight) || 0);
+    const maxTop = Math.max(0, (asNumber(scrollElement.scrollHeight) || 0) - viewportHeight);
+    if (viewportHeight <= 0 || maxTop <= 0) {
+      return false;
+    }
+
+    const dwellMs = Number.isInteger(options.dwellMs) ? options.dwellMs : 200;
+    const stepPx = Math.max(
+      Number.isInteger(options.stepPx) ? options.stepPx : 0,
+      Math.round(viewportHeight * 0.85),
+      240,
+    );
+
+    let top = 0;
+    while (top < maxTop) {
+      setScrollTop(scrollElement, top);
+      await sleep(dwellMs);
+      top += stepPx;
+    }
+
+    setScrollTop(scrollElement, maxTop);
+    await sleep(dwellMs);
+    return true;
+  }
+
+  async function materializeAllPages(options = {}) {
+    const updater = options.updater || findUpdater();
+    if (!updater) {
+      throw new Error("doc_viewupdater not found");
+    }
+
+    const scrollElement = options.scrollElement || findScrollableElement();
+    if (!scrollElement) {
+      return captureLayoutStats(updater);
+    }
+
+    const restoreScroll = options.restoreScroll !== false;
+    const maxPasses = Number.isInteger(options.maxPasses) ? options.maxPasses : 3;
+    const originalTop = getScrollTop(scrollElement);
+    let lastSignature = null;
+
+    for (let pass = 0; pass < maxPasses; pass += 1) {
+      const before = captureLayoutStats(updater);
+      const beforeSignature = buildLayoutStatsSignature(before);
+      const didScroll = await scrollThroughDocument(scrollElement, options);
+      await waitForStableLayout({
+        updater,
+        timeoutMs: Number.isInteger(options.timeoutMs) ? options.timeoutMs : 12000,
+        pollMs: Number.isInteger(options.pollMs) ? options.pollMs : 250,
+        stableTicks: 3,
+      });
+
+      const after = captureLayoutStats(updater);
+      const afterSignature = buildLayoutStatsSignature(after);
+
+      if (after.materializedPageCount >= after.pageCount && after.pageCount > 0) {
+        lastSignature = afterSignature;
+        break;
+      }
+
+      if (!didScroll || afterSignature === beforeSignature || afterSignature === lastSignature) {
+        lastSignature = afterSignature;
+        break;
+      }
+
+      lastSignature = afterSignature;
+    }
+
+    if (restoreScroll) {
+      setScrollTop(scrollElement, originalTop);
+      await sleep(Number.isInteger(options.dwellMs) ? options.dwellMs : 200);
+      await waitForStableLayout({
+        updater,
+        timeoutMs: 5000,
+        pollMs: Number.isInteger(options.pollMs) ? options.pollMs : 250,
+        stableTicks: 2,
+      });
+    }
+
+    return captureLayoutStats(updater);
+  }
+
+  function buildSnapshotStabilitySignature(snapshot) {
+    return JSON.stringify({
+      pageCount: snapshot?.pageCount ?? 0,
+      objectCount: Array.isArray(snapshot?.objects) ? snapshot.objects.length : 0,
+      pages: Array.isArray(snapshot?.pages)
+        ? snapshot.pages.map((page) => ({
+            pageIndex: page.pageIndex,
+            pageNum: page.pageNum,
+            mainRange: page.mainRange || null,
+            lineCount: Array.isArray(page.lines) ? page.lines.length : 0,
+            objectCount: Array.isArray(page.objects) ? page.objects.length : 0,
+            lastLine:
+              Array.isArray(page.lines) && page.lines.length > 0
+                ? {
+                    range: page.lines[page.lines.length - 1].range,
+                    layoutType: page.lines[page.lines.length - 1].layoutType,
+                  }
+                : null,
+          }))
+        : [],
+    });
+  }
+
+  function attachCaptureMetadata(snapshot, metadata) {
+    return {
+      ...snapshot,
+      metadata: {
+        ...(snapshot.metadata || {}),
+        ...metadata,
+      },
+    };
+  }
+
+  function collectCapturedPages(updater) {
     const view = updater.view;
     const textStream = findPureTextStream(updater);
     const rawPages = Array.isArray(view?.layout_pages) ? view.layout_pages : [];
@@ -1152,6 +1449,18 @@
       pages.push(capturedPage);
     });
 
+    return { pages, objects };
+  }
+
+  function captureGeometrySnapshot(options = {}) {
+    const updater = options.updater || findUpdater();
+    if (!updater) {
+      throw new Error("doc_viewupdater not found");
+    }
+
+    const view = updater.view;
+    const { pages, objects } = collectCapturedPages(updater);
+
     return {
       sampleId: options.sampleId || sanitizeSampleId(getDocumentTitle()),
       sourcePath: options.sourcePath || undefined,
@@ -1167,6 +1476,79 @@
         docTitle: getDocumentTitle(),
       },
     };
+  }
+
+  async function captureGeometrySnapshotWhenSettled(options = {}) {
+    const updater = options.updater || findUpdater();
+    if (!updater) {
+      throw new Error("doc_viewupdater not found");
+    }
+
+    const initialWaitMs = Number.isInteger(options.initialWaitMs) ? options.initialWaitMs : 3000;
+    if (initialWaitMs > 0) {
+      await sleep(initialWaitMs);
+    }
+
+    const settleOptions = {
+      updater,
+      timeoutMs: Number.isInteger(options.settleTimeoutMs) ? options.settleTimeoutMs : 15000,
+      pollMs: Number.isInteger(options.pollMs) ? options.pollMs : 250,
+      stableTicks: Number.isInteger(options.stableTicks) ? options.stableTicks : 4,
+    };
+
+    await waitForStableLayout(settleOptions);
+
+    let layoutStats = captureLayoutStats(updater);
+    if (options.materializeAllPages !== false) {
+      layoutStats = await materializeAllPages({
+        ...options,
+        updater,
+        timeoutMs: Number.isInteger(options.materializeTimeoutMs) ? options.materializeTimeoutMs : 12000,
+      });
+      await waitForStableLayout({
+        ...settleOptions,
+        stableTicks: 2,
+      });
+    }
+
+    const captureAttempts = Number.isInteger(options.captureAttempts) ? options.captureAttempts : 3;
+    const captureRetryDelayMs = Number.isInteger(options.captureRetryDelayMs) ? options.captureRetryDelayMs : 500;
+    let snapshot = captureGeometrySnapshot(options);
+    let previousSignature = null;
+
+    for (let attempt = 1; attempt <= captureAttempts; attempt += 1) {
+      const signature = buildSnapshotStabilitySignature(snapshot);
+      if (previousSignature === signature) {
+        return attachCaptureMetadata(snapshot, {
+          captureStrategy: "wait-materialize-double-capture",
+          captureStableAttempts: attempt,
+          layoutStats,
+        });
+      }
+
+      previousSignature = signature;
+      if (attempt === captureAttempts) {
+        break;
+      }
+
+      await sleep(captureRetryDelayMs);
+      await waitForStableLayout({
+        ...settleOptions,
+        stableTicks: 2,
+      });
+      layoutStats = captureLayoutStats(updater);
+      snapshot = captureGeometrySnapshot(options);
+    }
+
+    return attachCaptureMetadata(snapshot, {
+      captureStrategy: "wait-materialize-double-capture",
+      captureStableAttempts: captureAttempts,
+      layoutStats,
+      captureWarning:
+        layoutStats.materializedPageCount < layoutStats.pageCount
+          ? "layout_pages did not fully materialize before capture"
+          : undefined,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1473,8 +1855,24 @@
     capture(options) {
       return captureGeometrySnapshot(options);
     },
+    captureWhenSettled(options) {
+      return captureGeometrySnapshotWhenSettled(options);
+    },
     exportJSON(options) {
       return JSON.stringify(captureGeometrySnapshot(options), null, 2);
+    },
+    exportJSONWhenSettled(options) {
+      return captureGeometrySnapshotWhenSettled(options).then((snapshot) => JSON.stringify(snapshot, null, 2));
+    },
+    layoutStats() {
+      const updater = findUpdater();
+      if (!updater) {
+        throw new Error("doc_viewupdater not found");
+      }
+      return captureLayoutStats(updater);
+    },
+    waitForStableLayout(options) {
+      return waitForStableLayout(options);
     },
     probe() {
       return probeFields();

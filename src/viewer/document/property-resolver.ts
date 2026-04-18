@@ -609,7 +609,10 @@ export class PropertyResolver {
   }
 
   private resolveStylePapx(direct: WpsPapxPropBag): Partial<WpsPapxPropBag> {
-    const styleId = direct.baseStyle?.id;
+    // WPS falls back to the default Normal paragraph style when a paragraph
+    // omits pStyle entirely. Without this, imported OOXML paragraphs miss
+    // style-level papx like snap_to_grid=0 from Normal.
+    const styleId = direct.baseStyle?.id ?? 0;
     if (styleId === undefined) return {};
     const style = this.doc.getStyleById(styleId);
     if (!style) return {};

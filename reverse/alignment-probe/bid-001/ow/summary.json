@@ -1,0 +1,21 @@
+{
+  "sample": "bid-001",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-bid-001-procurement-needs-survey-template.docx",
+  "pageCount": 2,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 30913,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 8522,
+      "pngBytes": 0
+    }
+  ]
+}

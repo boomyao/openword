@@ -1,0 +1,28 @@
+{
+  "sample": "edu-006",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-edu-006-audit-rectification-report.docx",
+  "pageCount": 3,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 9289,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 8918,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 2,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 2904,
+      "pngBytes": 0
+    }
+  ]
+}

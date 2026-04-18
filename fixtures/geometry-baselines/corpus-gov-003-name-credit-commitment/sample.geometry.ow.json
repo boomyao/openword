@@ -28,11 +28,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 105.13,
+            "top": 111.2,
             "right": 700.07,
-            "bottom": 137.02
+            "bottom": 139.26
           },
-          "baseline": 129.7,
+          "baseline": 132.82,
           "glyphGroups": [
             {
               "x": 147.2,
@@ -62,14 +62,14 @@
           },
           "rect": {
             "left": 128.8,
-            "top": 143.09,
+            "top": 145.33,
             "right": 700.07,
-            "bottom": 174.97
+            "bottom": 173.39
           },
-          "baseline": 167.66,
+          "baseline": 166.95,
           "glyphGroups": [
             {
-              "x": 93.13,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -88,11 +88,11 @@
           },
           "rect": {
             "left": 128.8,
-            "top": 181.04,
+            "top": 179.45,
             "right": 700.07,
-            "bottom": 205.84
+            "bottom": 201.28
           },
-          "baseline": 200.15,
+          "baseline": 196.27,
           "glyphGroups": [
             {
               "x": 93.13,
@@ -163,19 +163,19 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:main:48:33:TextLine:root:becd3568",
+          "lineId": "line:0:main:48:34:TextLine:root:ce59d6e3",
           "pageIndex": 0,
           "range": {
             "pos": 48,
-            "len": 33
+            "len": 34
           },
           "rect": {
             "left": 93.93,
-            "top": 205.84,
+            "top": 201.28,
             "right": 700.07,
-            "bottom": 230.64
+            "bottom": 223.1
           },
-          "baseline": 224.95,
+          "baseline": 218.09,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -260,420 +260,420 @@
               "widthSum": 9.33,
               "charCount": 1,
               "text": " "
-            }
-          ],
-          "layoutType": "TextLine",
-          "textDigest": "becd3568",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:81:44:TextLine:root:545127dd",
-          "pageIndex": 0,
-          "range": {
-            "pos": 81,
-            "len": 44
-          },
-          "rect": {
-            "left": 93.93,
-            "top": 230.64,
-            "right": 700.07,
-            "bottom": 255.44
-          },
-          "baseline": 249.75,
-          "glyphGroups": [
+            },
             {
-              "x": 58.27,
+              "x": 645.2,
               "dispOffsetX": 0,
               "widthSum": 19.07,
               "charCount": 1,
               "text": "则"
-            },
+            }
+          ],
+          "layoutType": "TextLine",
+          "textDigest": "ce59d6e3",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:82:44:TextLine:root:473a1777",
+          "pageIndex": 0,
+          "range": {
+            "pos": 82,
+            "len": 44
+          },
+          "rect": {
+            "left": 93.93,
+            "top": 223.1,
+            "right": 700.07,
+            "bottom": 247.9
+          },
+          "baseline": 242.21,
+          "glyphGroups": [
             {
-              "x": 77.33,
+              "x": 58.27,
               "dispOffsetX": 0,
               "widthSum": 9.47,
               "charCount": 1,
               "text": "》"
             },
             {
-              "x": 86.8,
+              "x": 67.73,
               "dispOffsetX": 0,
               "widthSum": 18.93,
               "charCount": 1,
               "text": "《"
             },
             {
-              "x": 105.73,
+              "x": 86.67,
               "dispOffsetX": 0,
               "widthSum": 227.2,
               "charCount": 12,
               "text": "企业名称相同相近比对规则"
             },
             {
-              "x": 332.93,
+              "x": 313.87,
               "dispOffsetX": 0,
               "widthSum": 9.47,
               "charCount": 1,
               "text": "》"
             },
             {
-              "x": 342.4,
+              "x": 323.33,
               "dispOffsetX": 0,
               "widthSum": 9.47,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 351.87,
+              "x": 332.8,
               "dispOffsetX": 0,
               "widthSum": 75.73,
               "charCount": 4,
               "text": "确定选择"
             },
             {
-              "x": 427.6,
+              "x": 408.53,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 437.2,
+              "x": 418.13,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 446.8,
+              "x": 427.73,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 456.4,
+              "x": 437.33,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 466,
+              "x": 446.93,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 475.6,
+              "x": 456.53,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 485.2,
+              "x": 466.13,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 494.8,
+              "x": 475.73,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 504.4,
+              "x": 485.33,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 514,
+              "x": 494.93,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 523.6,
+              "x": 504.53,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 533.2,
+              "x": 514.13,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 542.8,
+              "x": 523.73,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 552.4,
+              "x": 533.33,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 562,
+              "x": 542.93,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 571.6,
+              "x": 552.53,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 581.2,
+              "x": 562.13,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 590.8,
+              "x": 571.73,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 600.4,
+              "x": 581.33,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 610,
+              "x": 590.93,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 619.6,
+              "x": 600.53,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 629.2,
+              "x": 610.13,
               "dispOffsetX": 0,
               "widthSum": 9.6,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 638.8,
+              "x": 619.73,
               "dispOffsetX": 0,
-              "widthSum": 17.67,
-              "charCount": 1,
-              "text": "自"
+              "widthSum": 35.33,
+              "charCount": 2,
+              "text": "自主"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "545127dd",
+          "textDigest": "473a1777",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:125:29:TextLine:root:6f181fd0",
+          "lineId": "line:0:main:126:28:TextLine:root:44b17c79",
           "pageIndex": 0,
           "range": {
-            "pos": 125,
-            "len": 29
+            "pos": 126,
+            "len": 28
           },
           "rect": {
             "left": 93.93,
-            "top": 255.44,
+            "top": 247.9,
             "right": 700.07,
-            "bottom": 280.24
+            "bottom": 272.7
           },
-          "baseline": 274.55,
+          "baseline": 267.01,
           "glyphGroups": [
             {
               "x": 58.27,
               "dispOffsetX": 0,
-              "widthSum": 106,
-              "charCount": 6,
-              "text": "主申报预选号"
+              "widthSum": 88.33,
+              "charCount": 5,
+              "text": "申报预选号"
             },
             {
-              "x": 164.27,
+              "x": 146.6,
               "dispOffsetX": 0,
               "widthSum": 17.67,
               "charCount": 1,
               "text": "："
             },
             {
-              "x": 181.93,
+              "x": 164.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 190.27,
+              "x": 172.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 198.6,
+              "x": 180.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 206.93,
+              "x": 189.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 215.27,
+              "x": 197.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 223.6,
+              "x": 205.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 231.93,
+              "x": 214.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 240.27,
+              "x": 222.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 248.6,
+              "x": 230.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 256.93,
+              "x": 239.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 265.27,
+              "x": 247.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 273.6,
+              "x": 255.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 281.93,
+              "x": 264.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 290.27,
+              "x": 272.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 298.6,
+              "x": 280.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 306.93,
+              "x": 289.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 315.27,
+              "x": 297.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 323.6,
+              "x": 305.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 331.93,
+              "x": 314.27,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 340.27,
+              "x": 322.6,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 348.6,
+              "x": 330.93,
               "dispOffsetX": 0,
               "widthSum": 8.33,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 356.93,
+              "x": 339.27,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -681,7 +681,7 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "6f181fd0",
+          "textDigest": "44b17c79",
           "source": "main"
         },
         {
@@ -693,11 +693,11 @@
           },
           "rect": {
             "left": 94.13,
-            "top": 290.31,
+            "top": 282.77,
             "right": 720.73,
-            "bottom": 313.86
+            "bottom": 303.5
           },
-          "baseline": 308.8,
+          "baseline": 299.04,
           "glyphGroups": [
             {
               "x": 58.47,
@@ -755,11 +755,11 @@
           },
           "rect": {
             "left": 130,
-            "top": 326.13,
+            "top": 315.76,
             "right": 700.07,
-            "bottom": 349.01
+            "bottom": 342.07
           },
-          "baseline": 344.28,
+          "baseline": 334.82,
           "glyphGroups": [
             {
               "x": 94.33,
@@ -824,11 +824,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 349.01,
+            "top": 342.07,
             "right": 700.07,
-            "bottom": 371.89
+            "bottom": 368.38
           },
-          "baseline": 367.16,
+          "baseline": 361.13,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -914,11 +914,11 @@
           },
           "rect": {
             "left": 128.87,
-            "top": 372.09,
+            "top": 368.58,
             "right": 700.07,
-            "bottom": 394.88
+            "bottom": 394.79
           },
-          "baseline": 390.2,
+          "baseline": 387.59,
           "glyphGroups": [
             {
               "x": 93.2,
@@ -997,11 +997,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 394.88,
+            "top": 394.79,
             "right": 700.07,
-            "bottom": 417.68
+            "bottom": 421
           },
-          "baseline": 412.99,
+          "baseline": 413.8,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -1052,11 +1052,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 417.68,
+            "top": 421,
             "right": 700.07,
-            "bottom": 440.47
+            "bottom": 447.2
           },
-          "baseline": 435.78,
+          "baseline": 440.01,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -1107,11 +1107,11 @@
           },
           "rect": {
             "left": 129,
-            "top": 440.74,
+            "top": 447.47,
             "right": 700.07,
-            "bottom": 463.53
+            "bottom": 473.68
           },
-          "baseline": 458.84,
+          "baseline": 466.48,
           "glyphGroups": [
             {
               "x": 93.33,
@@ -1183,11 +1183,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 463.53,
+            "top": 473.68,
             "right": 700.07,
-            "bottom": 486.32
+            "bottom": 499.89
           },
-          "baseline": 481.64,
+          "baseline": 492.69,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -1266,11 +1266,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 486.32,
+            "top": 499.89,
             "right": 700.07,
-            "bottom": 509.12
+            "bottom": 526.1
           },
-          "baseline": 504.43,
+          "baseline": 518.9,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -1335,11 +1335,11 @@
           },
           "rect": {
             "left": 93.93,
-            "top": 509.12,
+            "top": 526.1,
             "right": 700.07,
-            "bottom": 531.91
+            "bottom": 552.31
           },
-          "baseline": 527.22,
+          "baseline": 545.11,
           "glyphGroups": [
             {
               "x": 58.27,
@@ -1411,11 +1411,11 @@
           },
           "rect": {
             "left": 128.6,
-            "top": 531.98,
+            "top": 552.37,
             "right": 720.73,
-            "bottom": 555.42
+            "bottom": 573
           },
-          "baseline": 550.41,
+          "baseline": 568.59,
           "glyphGroups": [
             {
               "x": 92.93,
@@ -1466,11 +1466,11 @@
           },
           "rect": {
             "left": 129.07,
-            "top": 561.15,
+            "top": 578.73,
             "right": 700.07,
-            "bottom": 585.07
+            "bottom": 606.24
           },
-          "baseline": 579.82,
+          "baseline": 598.39,
           "glyphGroups": [
             {
               "x": 93.4,
@@ -1521,11 +1521,11 @@
           },
           "rect": {
             "left": 95.93,
-            "top": 585.07,
+            "top": 606.24,
             "right": 700.07,
-            "bottom": 608.99
+            "bottom": 633.74
           },
-          "baseline": 603.74,
+          "baseline": 625.9,
           "glyphGroups": [
             {
               "x": 60.27,
@@ -1569,11 +1569,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 608.99,
+            "top": 633.74,
             "right": 720.73,
-            "bottom": 649.46
+            "bottom": 680.28
           },
-          "baseline": 635.94,
+          "baseline": 662.92,
           "glyphGroups": [
             {
               "x": 0,
@@ -1595,11 +1595,11 @@
           },
           "rect": {
             "left": 112.93,
-            "top": 655.53,
+            "top": 686.35,
             "right": 720.73,
-            "bottom": 679.09
+            "bottom": 707.08
           },
-          "baseline": 674.02,
+          "baseline": 702.62,
           "glyphGroups": [
             {
               "x": 77.27,
@@ -1643,11 +1643,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 679.09,
+            "top": 707.08,
             "right": 720.73,
-            "bottom": 704.57
+            "bottom": 736.37
           },
-          "baseline": 698.54,
+          "baseline": 727.63,
           "glyphGroups": [
             {
               "x": 0,
@@ -1669,11 +1669,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 704.57,
+            "top": 736.37,
             "right": 720.73,
-            "bottom": 730.13
+            "bottom": 765.77
           },
-          "baseline": 724.06,
+          "baseline": 756.98,
           "glyphGroups": [
             {
               "x": 0,
@@ -1695,11 +1695,11 @@
           },
           "rect": {
             "left": 94.33,
-            "top": 736.27,
+            "top": 771.9,
             "right": 720.73,
-            "bottom": 759.82
+            "bottom": 792.63
           },
-          "baseline": 754.75,
+          "baseline": 788.17,
           "glyphGroups": [
             {
               "x": 58.67,
@@ -1771,11 +1771,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 759.82,
+            "top": 792.63,
             "right": 720.73,
-            "bottom": 786.25
+            "bottom": 823.03
           },
-          "baseline": 779.75,
+          "baseline": 813.73,
           "glyphGroups": [
             {
               "x": 0,
@@ -1797,11 +1797,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 786.25,
+            "top": 819.79,
             "right": 720.73,
-            "bottom": 812.69
+            "bottom": 850.18
           },
-          "baseline": 806.18,
+          "baseline": 840.89,
           "glyphGroups": [
             {
               "x": 0,
@@ -1823,11 +1823,11 @@
           },
           "rect": {
             "left": 35.67,
-            "top": 818.75,
+            "top": 853.01,
             "right": 700.13,
-            "bottom": 842.31
+            "bottom": 873.74
           },
-          "baseline": 837.24,
+          "baseline": 869.28,
           "glyphGroups": [
             {
               "x": 566.73,
@@ -1899,11 +1899,11 @@
           },
           "rect": {
             "left": 94.33,
-            "top": 861.51,
+            "top": 892.94,
             "right": 694.73,
-            "bottom": 888.69
+            "bottom": 916.85
           },
-          "baseline": 882.29,
+          "baseline": 911.22,
           "glyphGroups": [
             {
               "x": 58.67,
@@ -2003,11 +2003,11 @@
           },
           "rect": {
             "left": 93.8,
-            "top": 888.69,
+            "top": 916.85,
             "right": 694.73,
-            "bottom": 914.05
+            "bottom": 939.18
           },
-          "baseline": 908.08,
+          "baseline": 933.92,
           "glyphGroups": [
             {
               "x": 58.13,
@@ -2058,11 +2058,11 @@
           },
           "rect": {
             "left": 412.4,
-            "top": 1068.02,
+            "top": 1070.34,
             "right": 720.73,
             "bottom": 1087.33
           },
-          "baseline": 1083.43,
+          "baseline": 1083.9,
           "glyphGroups": [
             {
               "x": 376.73,

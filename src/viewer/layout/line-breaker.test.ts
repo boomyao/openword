@@ -144,6 +144,23 @@ function createAsciiMeasurer(): FontMeasurer {
   };
 }
 
+function createFormulaPunctuationMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === "=") return 10.672;
+      if (char === "/") return 8;
+      if (char === "（" || char === "）") return 16;
+      return 16;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 12,
+        descent: 4,
+      };
+    },
+  };
+}
+
 function createSizeDrivenMeasurer(): FontMeasurer {
   return {
     measureChar() {
@@ -153,6 +170,34 @@ function createSizeDrivenMeasurer(): FontMeasurer {
       return {
         ascent: font.sizePx,
         descent: font.sizePx / 2,
+      };
+    },
+  };
+}
+
+function createInflatedMeasurer(): FontMeasurer {
+  return {
+    measureChar() {
+      return 10;
+    },
+    getFontMetrics(font) {
+      return {
+        ascent: font.sizePx * 3,
+        descent: font.sizePx,
+      };
+    },
+  };
+}
+
+function createMildlyInflatedMeasurer(): FontMeasurer {
+  return {
+    measureChar() {
+      return 10;
+    },
+    getFontMetrics(font) {
+      return {
+        ascent: font.sizePx * 1.16,
+        descent: font.sizePx * 0.393,
       };
     },
   };
@@ -289,6 +334,118 @@ test("breakLine can still inherit empty-line metrics from non-anchor decorative 
   expect(result.line.descent).toBe(9);
 });
 
+test("breakLine ignores unicode whitespace and zero-width glyphs when visible text determines line metrics", () => {
+  const text = " \u3000\u200BA\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    {
+      resolveChpx(pos: number) {
+        if (pos === 3) {
+          return {
+            ...DEFAULT_CHPX,
+            font: { ...DEFAULT_CHPX.font, family: "Small", sizePx: 14 },
+          };
+        }
+        return {
+          ...DEFAULT_CHPX,
+          font: { ...DEFAULT_CHPX.font, family: "Big", sizePx: 24 },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSizeDrivenMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.line.ascent).toBe(14);
+  expect(result.line.descent).toBe(7);
+});
+
+test("breakLine keeps whitespace-only paragraphs on paragraph-mark metrics", () => {
+  const text = " \u3000\u200B\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      getChpxAt(pos: number) {
+        if (pos === text.length - 1) {
+          return { special: true, fontSizeNormal: 210 };
+        }
+        return {};
+      },
+    } as LayoutDocument,
+    {
+      resolveChpx(pos: number) {
+        if (pos === text.length - 1) {
+          return {
+            ...DEFAULT_CHPX,
+            font: { ...DEFAULT_CHPX.font, family: "ParaMark", sizePx: 14 },
+          };
+        }
+        return {
+          ...DEFAULT_CHPX,
+          font: { ...DEFAULT_CHPX.font, family: "Spacer", sizePx: 24 },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSizeDrivenMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.line.ascent).toBe(14);
+  expect(result.line.descent).toBe(7);
+});
+
+test("breakLine keeps a consecutive blank paragraph on its own paragraph-mark font", () => {
+  const text = "A\r\r";
+  const lineBreaker = new LineBreaker({
+    ...createStubDocument(text),
+    getPapxAt(pos: number) {
+      if (pos === 1) {
+        return {
+          alignMode: 1,
+          lineSpacing: { rule: "exact", value: 560 },
+        };
+      }
+      if (pos === 2) {
+        return {
+          alignMode: 3,
+          lineSpacing: { rule: "auto", value: 240 },
+        };
+      }
+      return {};
+    },
+  } as LayoutDocument, {
+    resolveChpx(pos: number) {
+      if (pos === 2) {
+        return {
+          ...DEFAULT_CHPX,
+          font: { ...DEFAULT_CHPX.font, family: "Blank", sizePx: 14 },
+        };
+      }
+      return {
+        ...DEFAULT_CHPX,
+        font: { ...DEFAULT_CHPX.font, family: "Earlier", sizePx: 18 },
+      };
+    },
+  } as unknown as PropertyResolver, {
+    measureChar() {
+      return 10;
+    },
+    getFontMetrics(font) {
+      return {
+        ascent: font.sizePx,
+        descent: font.sizePx / 2,
+      };
+    },
+  });
+
+  const result = lineBreaker.breakLine(2, text.length, 100, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.line.ascent).toBe(14);
+  expect(result.line.descent).toBe(7);
+});
+
 test("breakLine does not over-compress punctuation to keep a following CJK char on the same line", () => {
   const text = "甲甲甲，联\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -400,6 +557,43 @@ test("breakLine uses the preceding visible character formatting for empty paragr
   expect(result.line.rect.height).toBe(45);
 });
 
+test("breakLine still falls back to the preceding visible character when the para mark only carries font-family ids", () => {
+  const text = "甲\r\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 0) return { fontSizeNormal: 450 };
+      if (pos === 2) return { special: true, fontNameAscii: 1 };
+      return { special: true };
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx(pos: number) {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: pos === 2 ? "SimSun" : "Arial",
+          sizePx: pos === 0 ? 30 : 10,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createSizeDrivenMeasurer());
+  const result = lineBreaker.breakLine(2, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.rect.height).toBe(45);
+});
+
 test("breakLine keeps doc-start empty paragraphs on their own paragraph-mark formatting", () => {
   const text = "\r甲\r";
   const doc = {
@@ -483,6 +677,155 @@ test("breakLine uses paragraph-mark metrics as baseHeight for inline-object-only
   const result = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, DEFAULT_PAPX);
 
   expect(result.line.baseHeight).toBe(45);
+});
+
+test("breakLine uses size-driven paragraph-mark metrics for inline-object-only paragraphs when font-table metrics are inflated", () => {
+  const text = "\x01\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange(begin: number) {
+      if (begin === 0) {
+        return [{
+          shapeData: {
+            transform2D: {
+              extentCx: 914400,
+              extentCy: 914400,
+            },
+            imageDataUrl: "data:image/png;base64,AA==",
+          },
+        }];
+      }
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 1) return { special: true, fontSizeNormal: 300 };
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "宋体",
+          sizePx: 20,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createInflatedMeasurer());
+  const result = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.baseHeight).toBeCloseTo(26, 3);
+});
+
+test("breakLine uses size-driven empty-line metrics for blank separators adjacent to inline-object-only paragraphs", () => {
+  const text = "\r\x01\r\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange(begin: number) {
+      if (begin === 1) {
+        return [{
+          shapeData: {
+            transform2D: {
+              extentCx: 914400,
+              extentCy: 914400,
+            },
+            imageDataUrl: "data:image/png;base64,AA==",
+          },
+        }];
+      }
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 0 || pos === 2 || pos === 3) {
+        return { special: true, fontSizeNormal: 300 };
+      }
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "宋体",
+          sizePx: 20,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createInflatedMeasurer());
+  const leadingBlank = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+  const trailingBlank = lineBreaker.breakLine(3, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+
+  expect(leadingBlank.line.rect.height).toBeCloseTo(26, 3);
+  expect(trailingBlank.line.rect.height).toBeCloseTo(26, 3);
+});
+
+test("breakLine prefers size-driven empty-line metrics for CJK inline-object paragraphs even under mild metric inflation", () => {
+  const text = "\r\x01\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange(begin: number) {
+      if (begin === 1) {
+        return [{
+          shapeData: {
+            transform2D: {
+              extentCx: 914400,
+              extentCy: 914400,
+            },
+            imageDataUrl: "data:image/png;base64,AA==",
+          },
+        }];
+      }
+      return [];
+    },
+    getChpxAt(pos: number) {
+      if (pos === 0 || pos === 2) {
+        return { special: true, fontSizeNormal: 300 };
+      }
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "华文宋体",
+          sizePx: 20,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createMildlyInflatedMeasurer());
+  const leadingBlank = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+  const inlineObject = lineBreaker.breakLine(1, text.length, 400, 0, 0, false, DEFAULT_PAPX);
+
+  expect(leadingBlank.line.rect.height).toBeCloseTo(26, 2);
+  expect(inlineObject.line.baseHeight).toBeCloseTo(26, 2);
 });
 
 test("breakLine does not borrow main-text formatting across a subdocument boundary marker", () => {
@@ -701,7 +1044,7 @@ test("breakLine does not use ideographic-comma overflow compression to keep an e
   expect(result.nextPos).toBe(4);
 });
 
-test("breakLine compresses zh-CN opening double quote after punctuation", () => {
+test("breakLine keeps zh-CN opening double quote at full width without kerning-triggered overflow", () => {
   const text = "：“1\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
 
@@ -709,9 +1052,9 @@ test("breakLine compresses zh-CN opening double quote after punctuation", () => 
   const quote = result.line.glyphs[1]!;
 
   expect(quote.char).toBe("“");
-  expect(quote.width).toBeCloseTo(10.666666666666666, 6);
-  expect(quote.renderWidth).toBeCloseTo(21.333333333333332, 6);
-  expect(result.line.lineMdInfo?.dOffsetList).toEqual([{ idx: 1, dOffset: -10.666666666666666 }]);
+  expect(quote.width).toBeCloseTo(21.333333333333332, 6);
+  expect(quote.renderWidth).toBeUndefined();
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([]);
 });
 
 test("breakLine keeps the Arabic double quote exception at full width after punctuation", () => {
@@ -806,6 +1149,36 @@ test("breakLine substitutes w:sym characters with the requested symbol font", ()
   expect(glyph.font.family).toBe("Wingdings");
 });
 
+test("breakLine widens Wingdings 2 00A3 placeholders to match WPS checkbox advance", () => {
+  const text = "£\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    {
+      resolveChpx() {
+        return {
+          ...DEFAULT_CHPX,
+          font: {
+            family: "Wingdings 2",
+            sizePx: 12,
+            bold: false,
+            italic: false,
+          },
+          symbolChar: "00A3",
+          symbolFontFamily: "Wingdings 2",
+        };
+      },
+    } as unknown as PropertyResolver,
+    createStubMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const glyph = result.line.glyphs[0]!;
+
+  expect(glyph.char).toBe(String.fromCodePoint(0xF0A3));
+  expect(glyph.font.family).toBe("Wingdings 2");
+  expect(glyph.width).toBeCloseTo(10.69, 2);
+});
+
 test("breakLine keeps glyph x positions monotonic after multiple punctuation compressions", () => {
   const text = "经营者：白莉，女，汉族，****年**月**日出生，住贵州省****，联系电话：138********。\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -883,7 +1256,7 @@ test("breakLine compresses the requested CJK opening brackets at line start", ()
   }
 });
 
-test("breakLine applies render offset to internally compressed head punctuation", () => {
+test("breakLine keeps internal head punctuation at full width until overflow compression needs it", () => {
   const text = "： （1\r".replace(" ", "");
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
 
@@ -893,10 +1266,10 @@ test("breakLine applies render offset to internally compressed head punctuation"
   const digit = result.line.glyphs[2]!;
 
   expect(openParen.char).toBe("（");
-  expect(openParen.width).toBeCloseTo(10.666666666666666, 6);
-  expect(openParen.renderWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(openParen.width).toBeCloseTo(21.333333333333332, 6);
+  expect(openParen.renderWidth).toBeUndefined();
   expect(result.line.lineMdInfo?.dxList).toEqual([]);
-  expect(result.line.lineMdInfo?.dOffsetList).toEqual([{ idx: 1, dOffset: -10.666666666666666 }]);
+  expect(result.line.lineMdInfo?.dOffsetList).toEqual([]);
   expect(renderGlyphs[1]!.x + renderGlyphs[1]!.width).toBeCloseTo(renderGlyphs[2]!.x, 6);
   expect(digit.x).toBeCloseTo(openParen.x + openParen.width, 6);
 });
@@ -918,6 +1291,29 @@ test("breakLine keeps compressed closing punctuation at line end with its full r
   expect(renderGlyphs[1]!.width).toBeCloseTo(closeParen.renderWidth!, 6);
 });
 
+test("breakLine uses head-punctuation minWidth during overflow compression before fitting a closing bracket", () => {
+  const text = "标报价得分=（评标基准价/投标人所报折扣率）\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      eastAsiaLanguage: "zh-CN",
+      kerning: 2,
+    }),
+    createFormulaPunctuationMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 327.73333333333335, 0, 0, false, DEFAULT_PAPX);
+  const openParen = result.line.glyphs.find((glyph) => glyph.char === "（");
+  const closeParen = result.line.glyphs.find((glyph) => glyph.char === "）");
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("标报价得分=（评标基准价/投标人所报折扣率）");
+  expect(result.nextPos).toBe(text.length);
+  expect(openParen?.width).toBeCloseTo(13.0613, 4);
+  expect(openParen?.renderWidth).toBeCloseTo(16, 6);
+  expect(closeParen?.width).toBeCloseTo(8, 6);
+  expect(closeParen?.renderWidth).toBeCloseTo(16, 6);
+});
+
 test("breakLine compresses the requested zh-CN closing punctuation at line end", () => {
   const measurer = createStubMeasurer();
   const closingPunctuation = ["）", "」", "】", "』", "》", "。", "，", "、", "；", "：", "！"];
@@ -937,6 +1333,19 @@ test("breakLine compresses the requested zh-CN closing punctuation at line end",
     expect(tailGlyph.renderWidth).toBeCloseTo(originalWidth, 6);
     expect(renderGlyphs[1]!.width).toBeCloseTo(originalWidth, 6);
   }
+});
+
+test("breakLine folds trailing spaces before a paragraph mark into a hanging-punctuation line", () => {
+  const measurer = createStubMeasurer();
+  const text = "甲。 \r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), measurer);
+  const availableWidth = measurer.measureChar("甲", DEFAULT_FONT) + measurer.measureChar("。", DEFAULT_FONT) / 2;
+
+  const result = lineBreaker.breakLine(0, text.length, availableWidth, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲。 ");
+  expect(result.nextPos).toBe(text.length);
+  expect(result.isParaEnd).toBe(true);
 });
 
 test("breakLine leaves the WPS full-width question mark uncompressed at line end", () => {

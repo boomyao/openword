@@ -1,0 +1,46 @@
+{
+  "source": "https://www.kdocs.cn/l/crUyx6WcqfJI",
+  "capturedAt": "2026-04-17",
+  "viewport": {
+    "width": 794,
+    "height": 1123
+  },
+  "virtualScroll": {
+    "pitch": 1141,
+    "firstTop": 7
+  },
+  "pages": [
+    {
+      "pageIdx": 0,
+      "targetStyleTop": 7,
+      "svgBytes": 54208,
+      "rect": {
+        "x": 460,
+        "y": 86,
+        "width": 794,
+        "height": 1123
+      },
+      "textCount": 41,
+      "pathCount": 233,
+      "rectCount": 59,
+      "lineCount": 0,
+      "gCount": 591
+    },
+    {
+      "pageIdx": 1,
+      "targetStyleTop": 1148,
+      "svgBytes": 11406,
+      "rect": {
+        "x": 460,
+        "y": 86,
+        "width": 794,
+        "height": 1123
+      },
+      "textCount": 10,
+      "pathCount": 35,
+      "rectCount": 8,
+      "lineCount": 0,
+      "gCount": 95
+    }
+  ]
+}

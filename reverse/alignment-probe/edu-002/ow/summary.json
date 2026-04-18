@@ -1,0 +1,14 @@
+{
+  "sample": "edu-002",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-edu-002-speech-template.docx",
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 8694,
+      "pngBytes": 0
+    }
+  ]
+}

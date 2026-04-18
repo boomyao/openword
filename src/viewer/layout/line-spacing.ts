@@ -127,9 +127,17 @@ export function getBaselineAlign(
   textAlign: number = 0,
 ): BaselineAlign {
   const vam = resolveVertAlignMode(textAlign);
-  const effectiveSpacing = spacing?.value !== undefined ? spacing : DEFAULT_LINE_SPACING;
 
-  switch (effectiveSpacing.rule) {
+  if (spacing?.value === undefined) {
+    // When no paragraph line-spacing is materialized, WPS keeps the initial
+    // channel alignment derived from vertAlignMode instead of forcing the web
+    // auto-spacing Middle path.
+    return vam === "middle" ? BaselineAlign.FixedMiddle
+      : vam === "top" ? BaselineAlign.FixedTop
+      : BaselineAlign.FixedBottom;
+  }
+
+  switch (spacing.rule) {
     case "auto":
       // WPS Web mode: always Middle (line 79637: window.APP.isWebMode() override)
       return BaselineAlign.Middle;

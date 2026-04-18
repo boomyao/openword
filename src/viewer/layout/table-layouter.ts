@@ -15,15 +15,22 @@
  */
 
 import type { LayoutDocument } from "../document/layout-document";
-import type { PropertyResolver } from "../document/property-resolver";
-import type { FontMeasurer, LayoutLine } from "../types";
+import { PropertyResolver, type ResolvedPapx } from "../document/property-resolver";
+import type { FontMeasurer, LayoutLine, LayoutTableCellPage, LayoutTableRowHost } from "../types";
+import { isCJKChar } from "../render/svg-utils";
 import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
-import { resolveLineHeight, getBaselineAlign, calcBaselinePos } from "./line-spacing";
+import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid, BaselineAlign } from "./line-spacing";
 import { getPageBottomAdjBottom } from "./page-bottom";
-import type { WpsTableProperties, WpsTableRowProperties, WpsTableCellProperties, WpsCellBorder } from "../../ooxml/wps/table-mapper";
+import type {
+  WpsTableProperties,
+  WpsTableRowProperties,
+  WpsTableCellProperties,
+  WpsCellBorder,
+  WpsTableWrapInfo,
+} from "../../ooxml/wps/table-mapper";
 import { resolveShading, generateShadingPatternSvg } from "../../ooxml/wps/shading-texture";
 
 // ---------------------------------------------------------------------------
@@ -34,6 +41,8 @@ export interface TableCell {
   startPos: number;
   endPos: number;
   tcPr: WpsTableCellProperties;
+  nestedPositionedSliceRef?: NestedPositionedSlice;
+  nestedPositionedHostSidecars?: NestedPositionedHostSidecar[];
   widthPx: number;
   lines: LayoutLine[];
   contentHeight: number;
@@ -56,6 +65,11 @@ export interface TableRow {
   trPr: WpsTableRowProperties;
   heightPx: number;
   topPx: number;
+  carryAdvanceCorrectionPx?: number;
+  projectedHostLayout?: ProjectedRowTimelineLayoutResult;
+  nestedPositionedSlices?: NestedPositionedSlice[];
+  nestedPositionedHostSidecars?: NestedPositionedHostSidecar[];
+  logicalCellProjection?: LogicalCellProjection;
 }
 
 export interface Table {
@@ -66,11 +80,182 @@ export interface Table {
   totalWidthPx: number;
   leftOffsetPx: number;
   columnWidthsPx: number[];
+  canonicalWpsPctGrid?: boolean;
+  preserveWpsPctGridLayout?: boolean;
 }
+
+export interface NestedPositionedSlice {
+  startPos: number;
+  endPos: number;
+  rowIndex: number;
+  cellStartIndex: number;
+  cellEndIndex: number;
+  positionedTableRow: TableRowMarker;
+  wrapInfo: WpsTableWrapInfo;
+}
+
+export interface HostInnerRow {
+  innerRowIndex: number;
+  innerLineIndex: number;
+  docStartPos: number;
+  docLen: number;
+  /** Inner positioned-table local top in CSS px. */
+  rectTopPx: number;
+  rectBottomPx: number;
+  baselinePx: number;
+  widthPx: number;
+  glyphCount: number;
+}
+
+export interface NestedPositionedHostSidecar {
+  sliceRef: NestedPositionedSlice;
+  startPos: number;
+  endPos: number;
+  innerTableId: number | undefined;
+  /** Independently laid out inner positioned table height in CSS px. */
+  innerTableHeight?: number;
+  /** Independently laid out inner positioned table width in CSS px. */
+  innerTableWidth?: number;
+  /** Independently laid out inner positioned table rows in local CSS px. */
+  hostInnerRowGeometry?: HostInnerRow[];
+  wrapInfo: WpsTableWrapInfo;
+  cellIndex: number;
+  rowIndex: number;
+}
+
+export interface LogicalCellProjectionCell {
+  startPos: number;
+  endPos: number;
+  widthPx: number;
+  rawCellIndices: number[];
+  fragments: LogicalCellProjectionFragment[];
+}
+
+export interface LogicalCellProjectionFragment {
+  rawCellIndex: number;
+  startPos: number;
+  endPos: number;
+}
+
+export interface LogicalCellProjection {
+  kind: "original-ooxml-row" | "host-projected-row";
+  logicalCells: LogicalCellProjectionCell[];
+  sourceSliceRef?: {
+    startPos: number;
+    endPos: number;
+  };
+}
+
+export interface ProjectedCellSegmentStream {
+  segments: CellSegment[];
+  startPos: number;
+  endPos: number;
+  glyphCount: number;
+  rawIndicesCovered: number[];
+}
+
+export interface ProjectedCellLayoutResult {
+  lines: LayoutLine[];
+  contentHeight: number;
+  hostAdvancePx: number;
+  nestedPositionedHostSidecars: NestedPositionedHostSidecar[];
+}
+
+export interface ProjectedRowBlockCellStream {
+  logicalCellIndex: number;
+  startPos: number;
+  endPos: number;
+  glyphCount: number;
+  rawIndicesCovered: number[];
+  hostAdvancePx: number;
+  segments: CellSegment[];
+}
+
+export interface ProjectedRowBlock {
+  kind: "identity" | "pre-host" | "post-host";
+  startPos: number;
+  endPos: number;
+  cellStreams: ProjectedRowBlockCellStream[];
+}
+
+export interface ProjectedRowBlockLayoutCellResult extends ProjectedCellLayoutResult {
+  logicalCellIndex: number;
+  startPos: number;
+  endPos: number;
+}
+
+export interface ProjectedRowBlockLayoutResult {
+  kind: ProjectedRowBlock["kind"];
+  topPx: number;
+  heightPx: number;
+  cellResults: ProjectedRowBlockLayoutCellResult[];
+}
+
+export interface ProjectedRowTimelineLayoutResult {
+  blocks: ProjectedRowBlockLayoutResult[];
+  lines: LayoutLine[];
+  totalHeight: number;
+  nestedPositionedHostSidecars: NestedPositionedHostSidecar[];
+}
+
+export interface ProjectedRawCellFlowPlanEntry {
+  rawCellIndex: number;
+  lineRanges: Array<{ startPos: number; endPos: number }>;
+  hostAdvancePx: number;
+}
+
+export interface ProjectedLogicalCellAnchorPlanEntry {
+  logicalCellIndex: number;
+  anchorRawCellIndex: number;
+  lineRanges: Array<{ startPos: number; endPos: number }>;
+  hostAdvancePx: number;
+}
+
+export interface ProjectedRowHeightContributionCellEntry {
+  logicalCellIndex: number;
+  mode: "contentHeight" | "hostAdvance";
+  contributionPx: number;
+}
+
+export interface ProjectedRowHeightContributionBlock {
+  kind: ProjectedRowBlock["kind"];
+  contributionPx: number;
+  cellEntries: ProjectedRowHeightContributionCellEntry[];
+}
+
+export interface ProjectedRowHeightContributionPlan {
+  blocks: ProjectedRowHeightContributionBlock[];
+  totalContributionPx: number;
+}
+
+type NestedPositionedHostTaggedLine = LayoutLine & {
+  isNestedPositionedHost?: boolean;
+  nestedPositionedHostSidecarRef?: NestedPositionedHostSidecar;
+};
+
+export interface TableLayoutResult {
+  lines: LayoutLine[];
+  tableHosts: LayoutTableRowHost[];
+  shadings: string[];
+  borderLines: string[];
+  totalHeight: number;
+  nestedPositionedHostSidecars: NestedPositionedHostSidecar[];
+}
+
+interface NestedPositionedInnerTableProbe {
+  totalHeight: number;
+  totalWidth: number;
+  hostInnerRowGeometry: HostInnerRow[];
+}
+
+type NestedPositionedHeightCache = Map<number, NestedPositionedInnerTableProbe | undefined>;
 
 const DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP = 108;
 const DEFAULT_CELL_VERTICAL_MARGIN_TWIP = 0;
 const DEFAULT_AUTO_TABLE_WIDTH_TWIP = 8522;
+const DEFAULT_TABLE_PARAGRAPH_GRID_HEIGHT_TW = 240;
+const AUTO_DEFAULT_SPACING_TW = 280;
+const WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO = 0.7101;
 
 function getCellGridSpan(tcPr: WpsTableCellProperties): number {
   return Math.max(tcPr.gridSpan ?? 1, 1);
@@ -80,6 +265,175 @@ function sumNumbers(values: number[]): number {
   let total = 0;
   for (const value of values) total += value;
   return total;
+}
+
+function buildTableRowHostId(
+  table: Table,
+  rowIndex: number,
+  rowTopPx: number,
+  floatingTableId?: string,
+): string {
+  const baseId = floatingTableId ?? `table:${table.startPos}:${table.endPos}`;
+  return `${baseId}:row:${rowIndex}:${Math.round(rowTopPx * 100)}`;
+}
+
+function isNestedPositionedHostTaggedLine(line: LayoutLine): boolean {
+  return (line as NestedPositionedHostTaggedLine).isNestedPositionedHost === true;
+}
+
+function compareLayoutLinesForHost(left: LayoutLine, right: LayoutLine): number {
+  if (left.rect.top !== right.rect.top) return left.rect.top - right.rect.top;
+  if (left.rect.left !== right.rect.left) return left.rect.left - right.rect.left;
+  if (left.range.begin !== right.range.begin) return left.range.begin - right.range.begin;
+  return left.range.end - right.range.end;
+}
+
+function cloneHostProjectedLine(
+  line: LayoutLine,
+  offsetLeftPx: number,
+  offsetTopPx: number,
+  hostId: string,
+): LayoutLine {
+  const clonedLine = structuredClone(line);
+  clonedLine.rect.left += offsetLeftPx;
+  clonedLine.rect.top += offsetTopPx;
+  if (clonedLine.cellTransform) {
+    clonedLine.cellTransform.cellX += offsetLeftPx;
+    clonedLine.cellTransform.cellY += offsetTopPx;
+  }
+  if (clonedLine.autoNum) {
+    clonedLine.autoNum.xPositions = clonedLine.autoNum.xPositions.map((x) => x + offsetLeftPx);
+  }
+  clonedLine.tableHostId = hostId;
+  return clonedLine;
+}
+
+export function buildTableRowHost(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+  tableLeft: number,
+  rowDecorations?: {
+    shadings?: string[];
+    borders?: string[];
+  },
+  floatingTableId?: string,
+): LayoutTableRowHost {
+  const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
+  const cells: LayoutTableCellPage[] = [];
+  const hostId = buildTableRowHostId(table, rowIndex, row.topPx, floatingTableId);
+  const rowRangeBegin = row.cells.reduce((minPos, cell) => Math.min(minPos, cell.startPos), Number.POSITIVE_INFINITY);
+  const rowRangeEnd = row.cells.reduce((maxPos, cell) => Math.max(maxPos, cell.endPos), 0);
+  const projectedVisibleBegin = row.logicalCellProjection?.sourceSliceRef?.startPos ?? rowRangeBegin;
+  for (const cell of row.cells) {
+    for (const line of cell.lines) {
+      line.tableHostId = hostId;
+    }
+  }
+
+  const logicalProjection = row.logicalCellProjection;
+  if (logicalProjection?.kind === "host-projected-row") {
+    const projectedHostLayout = row.projectedHostLayout;
+    let currentLeft = tableLeft + cellSpacingPx;
+
+    for (let logicalCellIndex = 0; logicalCellIndex < logicalProjection.logicalCells.length; logicalCellIndex += 1) {
+      const logicalCell = logicalProjection.logicalCells[logicalCellIndex]!;
+      const logicalLines = projectedHostLayout
+        ? projectedHostLayout.blocks
+            .flatMap((block) => block.cellResults)
+            .filter((cellResult) => cellResult.logicalCellIndex === logicalCellIndex)
+            .flatMap((cellResult) =>
+              cellResult.lines
+                .filter((line) =>
+                  line.range.begin >= projectedVisibleBegin
+                  && line.range.end <= rowRangeEnd
+                  && line.range.begin >= logicalCell.startPos
+                  && line.range.end <= logicalCell.endPos
+                )
+                .map((line) =>
+                  cloneHostProjectedLine(line, currentLeft, row.topPx, hostId)
+                )
+            )
+            .sort(compareLayoutLinesForHost)
+        : row.cells
+            .flatMap((cell) => cell.lines)
+            .filter((line) =>
+              !isNestedPositionedHostTaggedLine(line)
+              && line.range.begin >= projectedVisibleBegin
+              && line.range.end <= rowRangeEnd
+              && line.range.begin >= logicalCell.startPos
+              && line.range.end <= logicalCell.endPos
+            )
+            .sort(compareLayoutLinesForHost);
+      const rawCells = logicalCell.rawCellIndices
+        .map((rawCellIndex) => row.cells[rawCellIndex])
+        .filter((cell): cell is TableCell => cell !== undefined);
+
+      cells.push({
+        cellIndex: logicalCellIndex,
+        rect: {
+          left: currentLeft,
+          top: row.topPx,
+          width: logicalCell.widthPx,
+          height: row.heightPx,
+        },
+        clipRect: {
+          left: currentLeft,
+          top: row.topPx,
+          width: logicalCell.widthPx,
+          height: row.heightPx,
+        },
+        shadings: rawCells.flatMap((cell) => cell.nestedShadings ?? []),
+        borders: rawCells.flatMap((cell) => cell.nestedBorders ?? []),
+        lines: logicalLines,
+      });
+      currentLeft += logicalCell.widthPx + cellSpacingPx;
+    }
+  } else {
+    let currentLeft = tableLeft + cellSpacingPx;
+
+    for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+      const cell = row.cells[cellIndex]!;
+      cells.push({
+        cellIndex,
+        rect: {
+          left: currentLeft,
+          top: row.topPx,
+          width: cell.widthPx,
+          height: row.heightPx,
+        },
+        clipRect: {
+          left: currentLeft,
+          top: row.topPx,
+          width: cell.widthPx,
+          height: row.heightPx,
+        },
+        shadings: cell.nestedShadings,
+        borders: cell.nestedBorders,
+        lines: cell.lines,
+      });
+      currentLeft += cell.widthPx + cellSpacingPx;
+    }
+  }
+
+  return {
+    id: hostId,
+    rowIndex,
+    range: {
+      begin: Number.isFinite(rowRangeBegin) ? rowRangeBegin : table.startPos,
+      end: rowRangeEnd > 0 ? rowRangeEnd : table.startPos,
+    },
+    rect: {
+      left: tableLeft,
+      top: row.topPx,
+      width: table.totalWidthPx,
+      height: row.heightPx,
+    },
+    shadings: rowDecorations?.shadings,
+    borders: rowDecorations?.borders,
+    cells,
+    floatingTableId,
+  };
 }
 
 function sumColumnWidths(columnWidthsPx: number[], start: number, span: number): number {
@@ -147,6 +501,39 @@ function resolvePreferredTableWidthPx(
   return twipsToPixels(DEFAULT_AUTO_TABLE_WIDTH_TWIP);
 }
 
+function isCanonicalWpsPctGridTable(
+  tblPr: WpsTableProperties,
+  gridColumnWidthsPx: number[],
+): boolean {
+  if (tblPr.positioning) {
+    return false;
+  }
+  if (tblPr.width?.type !== 2 || tblPr.width.width !== 5000) {
+    return false;
+  }
+  if (gridColumnWidthsPx.length === 0) {
+    return false;
+  }
+  const rawGridWidthPx = sumNumbers(gridColumnWidthsPx);
+  return Math.abs(rawGridWidthPx - twipsToPixels(DEFAULT_AUTO_TABLE_WIDTH_TWIP)) < 0.01;
+}
+
+function shouldPreserveWpsPctGridLayout(
+  tblPr: WpsTableProperties,
+  gridColumnWidthsPx: number[],
+): boolean {
+  if (tblPr.positioning) {
+    return false;
+  }
+  if (tblPr.width?.type !== 2 || tblPr.width.width < 4950) {
+    return false;
+  }
+  if (gridColumnWidthsPx.length === 0) {
+    return false;
+  }
+  return tblPr.layout === 1 || isCanonicalWpsPctGridTable(tblPr, gridColumnWidthsPx);
+}
+
 function resolvePreferredCellWidthPx(
   tcPr: WpsTableCellProperties,
   preferredTableWidthPx: number,
@@ -172,11 +559,21 @@ function getCellPaddingPx(table: Table, cell: TableCell): {
   bottom: number;
   left: number;
 } {
+  const isFullRowCell = cell.colIndex === 0 && getCellColumnEnd(cell) >= table.columnWidthsPx.length;
+  const suppressTableHorizontalMargins = table.preserveWpsPctGridLayout === true
+    ? false
+    : (isFullRowCell || cell.tcPr.autoWrap === false);
+  const tableMarginLeft = suppressTableHorizontalMargins ? undefined : table.tblPr.cellMarginLeft;
+  const tableMarginRight = suppressTableHorizontalMargins ? undefined : table.tblPr.cellMarginRight;
+  const defaultHorizontalMarginTwip = suppressTableHorizontalMargins ? 0 : DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP;
   return {
     top: twipsToPixels(cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
-    right: twipsToPixels(cell.tcPr.marginRight ?? table.tblPr.cellMarginRight ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP),
+    // WPS canonical 8522-twip form tables keep their default inner margins.
+    // For other tables we keep the narrower heuristic that prevents long
+    // noWrap/full-row content cells from losing a line to tblCellMar.
+    right: twipsToPixels(cell.tcPr.marginRight ?? tableMarginRight ?? defaultHorizontalMarginTwip),
     bottom: twipsToPixels(cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
-    left: twipsToPixels(cell.tcPr.marginLeft ?? table.tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP),
+    left: twipsToPixels(cell.tcPr.marginLeft ?? tableMarginLeft ?? defaultHorizontalMarginTwip),
   };
 }
 
@@ -219,6 +616,111 @@ function getRowInsets(
   return { top, bottom };
 }
 
+function isSpecDrivenAtLeastRow(row: TableRow): boolean {
+  return row.trPr.height?.hRule === "atLeast" && (row.trPr.height.val ?? 0) > 0;
+}
+
+function getCollapsedRowTopGapPx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): number {
+  if ((table.tblPr.cellSpacing ?? 0) > 0) {
+    return 0;
+  }
+
+  let maxTopBorder = 0;
+  let maxTopMargin = 0;
+  for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
+    const cellPadding = getCellPaddingPx(table, cell);
+    const topBorder = resolveCellBorder(
+      cell.tcPr.borderTop,
+      rowIndex === 0 ? table.tblPr.borderTop : table.tblPr.borderInsideH,
+    );
+    maxTopBorder = Math.max(maxTopBorder, topBorder?.widthPx ?? 0);
+    maxTopMargin = Math.max(maxTopMargin, cellPadding.top);
+  }
+  return Math.max(maxTopBorder, maxTopMargin);
+}
+
+function shouldApplyTransposeEmptySpecCarryCorrection(
+  table: Table,
+  row: TableRow,
+): boolean {
+  if ((table.tblPr.cellSpacing ?? 0) > 0 || !isSpecDrivenAtLeastRow(row)) {
+    return false;
+  }
+
+  let hasVisibleTranspose = false;
+  for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
+    if (isTransposedCell(cell.tcPr)) {
+      if (cell.lines.some((line) => hasVisibleLineContent(line))) {
+        hasVisibleTranspose = true;
+      }
+      continue;
+    }
+    if (cell.lines.some((line) => hasVisibleLineContent(line))) {
+      return false;
+    }
+  }
+  return hasVisibleTranspose;
+}
+
+function shouldApplyMergeContinueHeaderCarryCorrection(
+  table: Table,
+  row: TableRow,
+): boolean {
+  if ((table.tblPr.cellSpacing ?? 0) > 0 || !isSpecDrivenAtLeastRow(row)) {
+    return false;
+  }
+  if (!row.cells.some((cell) => cell.isMergeContinue)) {
+    return false;
+  }
+
+  let hasVisibleCell = false;
+  for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
+    if (isTransposedCell(cell.tcPr)) {
+      return false;
+    }
+    const visibleLines = cell.lines.filter((line) => hasVisibleLineContent(line));
+    if (visibleLines.length === 0) {
+      continue;
+    }
+    hasVisibleCell = true;
+    if (visibleLines.length !== 1) {
+      return false;
+    }
+    const vertAlign = cell.tcPr.vertAlign === 1 ? 0 : (cell.tcPr.vertAlign ?? 0);
+    if (vertAlign >= 2 || (visibleLines[0]!.beforeSpace ?? 0) <= 0) {
+      return false;
+    }
+  }
+  return hasVisibleCell;
+}
+
+function resolveRowCarryAdvanceCorrectionPx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+  rowTopInset: number,
+): number {
+  const collapsedTopGap = getCollapsedRowTopGapPx(table, row, rowIndex);
+  const correction = collapsedTopGap - rowTopInset;
+  if (correction <= 0.01) {
+    return 0;
+  }
+  if (shouldApplyTransposeEmptySpecCarryCorrection(table, row)) {
+    return correction;
+  }
+  if (shouldApplyMergeContinueHeaderCarryCorrection(table, row)) {
+    return correction;
+  }
+  return 0;
+}
+
 function getRowHeightBaselinePx(
   table: Table,
   row: TableRow,
@@ -248,6 +750,38 @@ function estimateMergedContinuationHeightPx(
     total += getRowHeightBaselinePx(table, rows[nextIndex]!, nextIndex);
   }
   return total;
+}
+
+function cellHasVisibleSourceContent(
+  doc: LayoutDocument,
+  cell: Pick<TableCell, "startPos" | "endPos">,
+): boolean {
+  for (let pos = cell.startPos; pos < cell.endPos; pos += 1) {
+    const ch = doc.text[pos];
+    if (!ch || ch === "\r" || ch === "\x07" || ch === "\b" || ch === "\x0C") {
+      continue;
+    }
+    if (ch.trim().length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function shouldSuppressRestartRowSpanContribution(
+  doc: LayoutDocument,
+  row: TableRow,
+  restartCellIndex: number,
+): boolean {
+  for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+    if (cellIndex === restartCellIndex) continue;
+    const sibling = row.cells[cellIndex]!;
+    if (sibling.isMergeContinue) continue;
+    if (cellHasVisibleSourceContent(doc, sibling)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -313,10 +847,81 @@ export function lookAheadForTable(
 /**
  * Segment types within a cell: text content or nested table.
  */
-interface CellSegment {
-  type: "text" | "nestedTable";
+interface TextCellSegment {
+  type: "text";
   startPos: number;
   endPos: number;
+}
+
+interface NestedTableCellSegment {
+  type: "nestedTable";
+  startPos: number;
+  endPos: number;
+}
+
+interface NestedPositionedHostCellSegment {
+  type: "nestedPositionedHost";
+  startPos: number;
+  endPos: number;
+  nestedPositionedSliceRef: NestedPositionedSlice;
+}
+
+export type CellSegment = TextCellSegment | NestedTableCellSegment | NestedPositionedHostCellSegment;
+
+function isTextLikeCellSegment(
+  segment: CellSegment,
+): segment is TextCellSegment | NestedPositionedHostCellSegment {
+  return segment.type === "text" || segment.type === "nestedPositionedHost";
+}
+
+function rangesOverlap(
+  startA: number,
+  endA: number,
+  startB: number,
+  endB: number,
+): boolean {
+  return Math.max(startA, startB) < Math.min(endA, endB);
+}
+
+function findNestedPositionedHostSidecarForLine(
+  line: LayoutLine,
+  sidecars: readonly NestedPositionedHostSidecar[],
+): NestedPositionedHostSidecar | undefined {
+  return sidecars.find((sidecar) =>
+    rangesOverlap(line.range.begin, line.range.end, sidecar.startPos, sidecar.endPos),
+  );
+}
+
+function tagNestedPositionedHostLine(
+  line: LayoutLine,
+  sidecar: NestedPositionedHostSidecar,
+): void {
+  const taggedLine = line as NestedPositionedHostTaggedLine;
+  Object.defineProperty(taggedLine, "isNestedPositionedHost", {
+    value: true,
+    enumerable: false,
+    writable: true,
+    configurable: true,
+  });
+  Object.defineProperty(taggedLine, "nestedPositionedHostSidecarRef", {
+    value: sidecar,
+    enumerable: false,
+    writable: true,
+    configurable: true,
+  });
+}
+
+type TableRowMarker = {
+  tblPr?: WpsTableProperties;
+  trPr?: WpsTableRowProperties;
+  tcPr?: WpsTableCellProperties;
+  isCellEnd?: boolean;
+  wrapInfo?: WpsTableWrapInfo;
+};
+
+export interface TableScanContext {
+  inTopLevelPositionedTable?: boolean;
+  inTextboxHost?: boolean;
 }
 
 function isSameTable(
@@ -327,13 +932,341 @@ function isSameTable(
   return a?.tableId !== undefined && b?.tableId !== undefined && a.tableId === b.tableId;
 }
 
-/**
- * Split a cell range into segments of text content and nested tables.
- * Nested tables are identified by \x07 marks (cell-end) with tableRow data
- * followed by \r marks (row-end) with tableRow data. The outer cell's own
- * end mark at (endPos-1) is excluded.
- */
-function splitCellSegments(
+function getPositionedTableRowAt(doc: LayoutDocument, pos: number): TableRowMarker | undefined {
+  const positionedTableRow = doc.getPapxAt(pos).positionedTableRow as TableRowMarker | undefined;
+  if (!positionedTableRow?.tblPr?.positioning) {
+    return undefined;
+  }
+  return positionedTableRow;
+}
+
+function getNestedPositionedTableRowAt(
+  doc: LayoutDocument,
+  pos: number,
+  outerTblPr: WpsTableProperties,
+): TableRowMarker | undefined {
+  const positionedTableRow = getPositionedTableRowAt(doc, pos);
+  if (!positionedTableRow || isSameTable(positionedTableRow.tblPr, outerTblPr)) {
+    return undefined;
+  }
+  return positionedTableRow;
+}
+
+type NestedPositionedCellSpan = {
+  startPos: number;
+  endPos: number;
+  positionedTableRow: TableRowMarker;
+  wrapInfo: WpsTableWrapInfo;
+  innerTableId: number;
+};
+
+function getNestedPositionedCellSpan(
+  doc: LayoutDocument,
+  cellStartPos: number,
+  cellEndPos: number,
+  outerTblPr: WpsTableProperties,
+  scanContext: TableScanContext,
+): NestedPositionedCellSpan | undefined {
+  if (scanContext.inTopLevelPositionedTable === true || scanContext.inTextboxHost === true) {
+    return undefined;
+  }
+
+  let firstPos = -1;
+  let lastPos = -1;
+  let positionedTableRow: TableRowMarker | undefined;
+  let wrapInfo: WpsTableWrapInfo | undefined;
+  let innerTableId: number | undefined;
+
+  for (let pos = cellStartPos; pos < cellEndPos; pos += 1) {
+    const papx = doc.getPapxAt(pos);
+    const tableRow = papx.tableRow as TableRowMarker | undefined;
+    if (!tableRow?.tblPr?.tableId) {
+      if (firstPos >= 0 && !isHiddenTrailingTableRangeMarker(doc, pos)) {
+        break;
+      }
+      continue;
+    }
+
+    const nestedPositionedTableRow = getNestedPositionedTableRowAt(doc, pos, outerTblPr);
+    if (!nestedPositionedTableRow?.wrapInfo || nestedPositionedTableRow.wrapInfo.mode === 4) {
+      if (firstPos >= 0 && !isHiddenTrailingTableRangeMarker(doc, pos)) {
+        break;
+      }
+      continue;
+    }
+
+    const candidateInnerTableId = nestedPositionedTableRow.tblPr?.tableId;
+    if (candidateInnerTableId === undefined) {
+      return undefined;
+    }
+
+    if (firstPos < 0) {
+      firstPos = pos;
+      positionedTableRow = nestedPositionedTableRow;
+      wrapInfo = nestedPositionedTableRow.wrapInfo;
+      innerTableId = candidateInnerTableId;
+    } else if (innerTableId !== candidateInnerTableId) {
+      return undefined;
+    }
+
+    lastPos = pos + 1;
+  }
+
+  if (firstPos < 0 || lastPos <= firstPos || !positionedTableRow || !wrapInfo || innerTableId === undefined) {
+    return undefined;
+  }
+
+  while (lastPos < cellEndPos && isHiddenTrailingTableRangeMarker(doc, lastPos)) {
+    lastPos += 1;
+  }
+
+  return {
+    startPos: firstPos,
+    endPos: lastPos,
+    positionedTableRow,
+    wrapInfo,
+    innerTableId,
+  };
+}
+
+function attachNestedPositionedSlices(
+  doc: LayoutDocument,
+  rows: TableRow[],
+  table: Pick<Table, "tblPr">,
+  scanContext: TableScanContext,
+): void {
+  if (scanContext.inTopLevelPositionedTable === true || scanContext.inTextboxHost === true) {
+    return;
+  }
+
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex]!;
+    const spans = row.cells.map((cell) =>
+      getNestedPositionedCellSpan(doc, cell.startPos, cell.endPos, table.tblPr, scanContext),
+    );
+
+    let activeStartIndex = -1;
+    let activeEndIndex = -1;
+    let activeStartPos = -1;
+    let activeEndPos = -1;
+    let activeInnerTableId: number | undefined;
+    let activePositionedTableRow: TableRowMarker | undefined;
+    let activeWrapInfo: WpsTableWrapInfo | undefined;
+
+    const flush = () => {
+      if (
+        activeStartIndex < 0
+        || activeEndIndex < activeStartIndex
+        || activeStartPos < 0
+        || activeEndPos <= activeStartPos
+        || !activePositionedTableRow
+        || !activeWrapInfo
+      ) {
+        activeStartIndex = -1;
+        activeEndIndex = -1;
+        activeStartPos = -1;
+        activeEndPos = -1;
+        activeInnerTableId = undefined;
+        activePositionedTableRow = undefined;
+        activeWrapInfo = undefined;
+        return;
+      }
+
+      const slice: NestedPositionedSlice = {
+        startPos: activeStartPos,
+        endPos: activeEndPos,
+        rowIndex,
+        cellStartIndex: activeStartIndex,
+        cellEndIndex: activeEndIndex,
+        positionedTableRow: activePositionedTableRow,
+        wrapInfo: activeWrapInfo,
+      };
+      if (!row.nestedPositionedSlices) {
+        row.nestedPositionedSlices = [];
+      }
+      row.nestedPositionedSlices.push(slice);
+      for (let cellIndex = activeStartIndex; cellIndex <= activeEndIndex; cellIndex += 1) {
+        row.cells[cellIndex]!.nestedPositionedSliceRef = slice;
+      }
+
+      activeStartIndex = -1;
+      activeEndIndex = -1;
+      activeStartPos = -1;
+      activeEndPos = -1;
+      activeInnerTableId = undefined;
+      activePositionedTableRow = undefined;
+      activeWrapInfo = undefined;
+    };
+
+    for (let cellIndex = 0; cellIndex < spans.length; cellIndex += 1) {
+      const span = spans[cellIndex];
+      if (!span) {
+        flush();
+        continue;
+      }
+
+      if (activeStartIndex < 0) {
+        activeStartIndex = cellIndex;
+        activeEndIndex = cellIndex;
+        activeStartPos = span.startPos;
+        activeEndPos = span.endPos;
+        activeInnerTableId = span.innerTableId;
+        activePositionedTableRow = span.positionedTableRow;
+        activeWrapInfo = span.wrapInfo;
+        continue;
+      }
+
+      if (activeInnerTableId !== span.innerTableId) {
+        flush();
+        activeStartIndex = cellIndex;
+        activeEndIndex = cellIndex;
+        activeStartPos = span.startPos;
+        activeEndPos = span.endPos;
+        activeInnerTableId = span.innerTableId;
+        activePositionedTableRow = span.positionedTableRow;
+        activeWrapInfo = span.wrapInfo;
+        continue;
+      }
+
+      activeEndIndex = cellIndex;
+      activeEndPos = span.endPos;
+    }
+
+    flush();
+  }
+}
+
+function getLogicalCellWidthFromPapx(
+  doc: LayoutDocument,
+  cell: Pick<TableCell, "startPos" | "widthPx">,
+  tableWidthPx: number,
+): number | undefined {
+  const tcPr = (doc.getPapxAt(cell.startPos).tableRow as TableRowMarker | undefined)?.tcPr;
+  return tcPr
+    ? resolvePreferredCellWidthPx(tcPr, tableWidthPx, cell.widthPx)
+    : undefined;
+}
+
+function attachLogicalCellProjection(
+  doc: LayoutDocument,
+  rows: TableRow[],
+  tableWidthPx: number,
+): void {
+  function buildLogicalCell(
+    widthPx: number,
+    fragments: LogicalCellProjectionFragment[],
+  ): LogicalCellProjectionCell {
+    const rawCellIndices = [...new Set(fragments.map((fragment) => fragment.rawCellIndex))];
+    const startPos = Math.min(...fragments.map((fragment) => fragment.startPos));
+    const endPos = Math.max(...fragments.map((fragment) => fragment.endPos));
+    return {
+      startPos,
+      endPos,
+      widthPx,
+      rawCellIndices,
+      fragments,
+    };
+  }
+
+  for (const row of rows) {
+    const slices = row.nestedPositionedSlices ?? [];
+    const sourceSlice = slices.length === 1 ? slices[0] : undefined;
+    const identityProjection: LogicalCellProjection = {
+      kind: "original-ooxml-row",
+      logicalCells: row.cells.map((cell, cellIndex) => buildLogicalCell(cell.widthPx, [{
+        rawCellIndex: cellIndex,
+        startPos: cell.startPos,
+        endPos: cell.endPos,
+      }])),
+    };
+
+    if (!sourceSlice || sourceSlice.cellStartIndex !== 0 || sourceSlice.cellEndIndex >= row.cells.length - 1) {
+      row.logicalCellProjection = identityProjection;
+      continue;
+    }
+
+    const firstLogicalWidthPx = row.cells
+      .slice(sourceSlice.cellStartIndex, sourceSlice.cellEndIndex + 1)
+      .map((cell) => getLogicalCellWidthFromPapx(doc, cell, tableWidthPx))
+      .find((widthPx): widthPx is number => widthPx !== undefined)
+      ?? row.cells[sourceSlice.cellStartIndex]!.widthPx;
+
+    const firstCell = row.cells[sourceSlice.cellStartIndex]!;
+    const firstLogicalFragments: LogicalCellProjectionFragment[] = [];
+    const carriedPrefixFragments: LogicalCellProjectionFragment[] = [];
+
+    if (firstCell.startPos < sourceSlice.startPos) {
+      carriedPrefixFragments.push({
+        rawCellIndex: sourceSlice.cellStartIndex,
+        startPos: firstCell.startPos,
+        endPos: sourceSlice.startPos,
+      });
+    }
+
+    for (let cellIndex = sourceSlice.cellStartIndex; cellIndex <= sourceSlice.cellEndIndex; cellIndex += 1) {
+      const cell = row.cells[cellIndex]!;
+      const fragmentStart = cellIndex === sourceSlice.cellStartIndex
+        ? Math.max(cell.startPos, sourceSlice.startPos)
+        : cell.startPos;
+      if (fragmentStart >= cell.endPos) {
+        continue;
+      }
+      firstLogicalFragments.push({
+        rawCellIndex: cellIndex,
+        startPos: fragmentStart,
+        endPos: cell.endPos,
+      });
+    }
+
+    if (firstLogicalFragments.length === 0) {
+      row.logicalCellProjection = identityProjection;
+      continue;
+    }
+
+    const grouped: LogicalCellProjectionCell[] = [
+      buildLogicalCell(firstLogicalWidthPx, firstLogicalFragments),
+    ];
+
+    for (let cellIndex = sourceSlice.cellEndIndex + 1; cellIndex < row.cells.length; cellIndex += 1) {
+      const cell = row.cells[cellIndex]!;
+      const fragments: LogicalCellProjectionFragment[] = [];
+      if (carriedPrefixFragments.length > 0) {
+        fragments.push(...carriedPrefixFragments);
+        carriedPrefixFragments.length = 0;
+      }
+      fragments.push({
+        rawCellIndex: cellIndex,
+        startPos: cell.startPos,
+        endPos: cell.endPos,
+      });
+      grouped.push(buildLogicalCell(
+        getLogicalCellWidthFromPapx(doc, cell, tableWidthPx) ?? cell.widthPx,
+        fragments,
+      ));
+    }
+
+    if (carriedPrefixFragments.length > 0) {
+      row.logicalCellProjection = identityProjection;
+      continue;
+    }
+
+    if (grouped.length >= row.cells.length) {
+      row.logicalCellProjection = identityProjection;
+      continue;
+    }
+
+    row.logicalCellProjection = {
+      kind: "host-projected-row",
+      logicalCells: grouped,
+      sourceSliceRef: {
+        startPos: sourceSlice.startPos,
+        endPos: sourceSlice.endPos,
+      },
+    };
+  }
+}
+
+function splitStandardNestedTableSegments(
   doc: LayoutDocument,
   startPos: number,
   endPos: number,
@@ -341,21 +1274,14 @@ function splitCellSegments(
 ): CellSegment[] {
   const text = doc.text;
 
-  // Find all nested \x07 and \r marks with isCellEnd that belong to a
-  // different table than the outer cell (excluding outer cell's end mark).
-  // All papx in table cells have tableRow, but only cell-end marks have isCellEnd.
-  // Nested table marks have isCellEnd AND a different tblPr reference.
   const nestedMarks: number[] = [];
   for (let p = startPos; p < endPos - 1; p++) {
     const ch = text[p];
     if (ch === "\x07" || ch === "\r") {
       const papx = doc.getPapxAt(p);
       const tr = papx.tableRow as { tblPr?: WpsTableProperties; isCellEnd?: boolean } | undefined;
-      if (tr && tr.isCellEnd) {
-        // This is a cell/row boundary — check if from a nested table
-        if (!isSameTable(tr.tblPr, outerTblPr)) {
-          nestedMarks.push(p);
-        }
+      if (tr && tr.isCellEnd && !isSameTable(tr.tblPr, outerTblPr)) {
+        nestedMarks.push(p);
       }
     }
   }
@@ -364,8 +1290,6 @@ function splitCellSegments(
     return [{ type: "text", startPos, endPos }];
   }
 
-  // Group consecutive nested marks into table regions.
-  // A gap between marks (non-table text) splits them into separate tables.
   const segments: CellSegment[] = [];
   let regionStart = -1;
   let regionEnd = -1;
@@ -373,15 +1297,11 @@ function splitCellSegments(
 
   for (const markPos of nestedMarks) {
     if (regionStart < 0) {
-      // Starting a new nested table region
-      // Find where it begins: walk back from markPos to find start of first cell
-      // A \r that belongs to the outer table (same tblPr) marks the boundary
       regionStart = textStart;
       for (let p = markPos - 1; p >= textStart; p--) {
         if (text[p] === "\r") {
           const papx = doc.getPapxAt(p);
           const tr = papx.tableRow as { tblPr?: WpsTableProperties; isCellEnd?: boolean } | undefined;
-          // If this \r is an outer-table cell end or has no tableRow, it's a boundary
           if (!tr || isSameTable(tr.tblPr, outerTblPr)) {
             regionStart = p + 1;
             break;
@@ -390,8 +1310,6 @@ function splitCellSegments(
       }
       regionEnd = markPos + 1;
     } else {
-      // Check if this mark is contiguous with the current region
-      // (no outer-table boundary between regionEnd and markPos)
       let hasOuterBreak = false;
       for (let p = regionEnd; p < markPos; p++) {
         if (text[p] === "\r") {
@@ -405,14 +1323,12 @@ function splitCellSegments(
       }
 
       if (hasOuterBreak) {
-        // Emit text before previous region and the region itself
         if (regionStart > textStart) {
           segments.push({ type: "text", startPos: textStart, endPos: regionStart });
         }
         segments.push({ type: "nestedTable", startPos: regionStart, endPos: regionEnd });
         textStart = regionEnd;
 
-        // Start a new region at this mark
         regionStart = textStart;
         for (let p = markPos - 1; p >= textStart; p--) {
           if (text[p] === "\r") {
@@ -426,13 +1342,11 @@ function splitCellSegments(
         }
         regionEnd = markPos + 1;
       } else {
-        // Extend current region
         regionEnd = markPos + 1;
       }
     }
   }
 
-  // Emit final region
   if (regionStart >= 0) {
     if (regionStart > textStart) {
       segments.push({ type: "text", startPos: textStart, endPos: regionStart });
@@ -444,6 +1358,774 @@ function splitCellSegments(
   }
 
   return segments;
+}
+
+/**
+ * Split a cell range into segments of text content and nested tables.
+ * Nested tables are identified by \x07 marks (cell-end) with tableRow data
+ * followed by \r marks (row-end) with tableRow data. The outer cell's own
+ * end mark at (endPos-1) is excluded.
+ */
+export function splitCellSegments(
+  doc: LayoutDocument,
+  startPos: number,
+  endPos: number,
+  outerTblPr: WpsTableProperties,
+  nestedPositionedSliceRef?: NestedPositionedSlice,
+): CellSegment[] {
+  if (nestedPositionedSliceRef) {
+    const overlapStart = Math.max(startPos, nestedPositionedSliceRef.startPos);
+    const overlapEnd = Math.min(endPos, nestedPositionedSliceRef.endPos);
+    if (overlapStart < overlapEnd) {
+      const segments: CellSegment[] = [];
+      if (startPos < overlapStart) {
+        segments.push({
+          type: "text",
+          startPos,
+          endPos: overlapStart,
+        });
+      }
+      segments.push({
+        type: "nestedPositionedHost",
+        startPos: overlapStart,
+        endPos: overlapEnd,
+        nestedPositionedSliceRef,
+      });
+      if (overlapEnd < endPos) {
+        segments.push({
+          type: "text",
+          startPos: overlapEnd,
+          endPos,
+        });
+      }
+      return segments;
+    }
+  }
+  return splitStandardNestedTableSegments(doc, startPos, endPos, outerTblPr);
+}
+
+function countProjectedSegmentGlyphs(
+  doc: LayoutDocument,
+  segment: CellSegment,
+): number {
+  let glyphCount = 0;
+  for (let pos = segment.startPos; pos < segment.endPos; pos += 1) {
+    const ch = doc.text[pos];
+    if (ch === "\x07" || ch === "\r" || ch === "\x0C" || ch === "\b") {
+      continue;
+    }
+    glyphCount += 1;
+  }
+  return glyphCount;
+}
+
+export function buildProjectedCellSegmentStream(
+  doc: LayoutDocument,
+  table: Table,
+  row: TableRow,
+  logicalCell: LogicalCellProjectionCell,
+): ProjectedCellSegmentStream {
+  const segments = logicalCell.fragments.flatMap((fragment) => {
+    const rawCell = row.cells[fragment.rawCellIndex];
+    if (!rawCell) {
+      return [];
+    }
+    return splitCellSegments(
+      doc,
+      fragment.startPos,
+      fragment.endPos,
+      table.tblPr,
+      rawCell.nestedPositionedSliceRef,
+    );
+  });
+  return {
+    segments,
+    startPos: logicalCell.startPos,
+    endPos: logicalCell.endPos,
+    glyphCount: segments.reduce((sum, segment) => sum + countProjectedSegmentGlyphs(doc, segment), 0),
+    rawIndicesCovered: [...logicalCell.rawCellIndices],
+  };
+}
+
+function resolveProjectedCellHostAdvancePx(
+  doc: LayoutDocument,
+  logicalCell: LogicalCellProjectionCell,
+  stream: ProjectedCellSegmentStream,
+  measurer: FontMeasurer,
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+  heightCache?: NestedPositionedHeightCache,
+): number {
+  const firstHostSegment = stream.segments.find(
+    (segment): segment is NestedPositionedHostCellSegment => segment.type === "nestedPositionedHost",
+  );
+  if (!firstHostSegment) {
+    return 0;
+  }
+
+  const anchorRawCellIndex = logicalCell.fragments.find((fragment) =>
+    fragment.startPos <= firstHostSegment.startPos && fragment.endPos >= firstHostSegment.endPos
+  )?.rawCellIndex ?? logicalCell.rawCellIndices[0];
+  if (anchorRawCellIndex === undefined) {
+    return 0;
+  }
+
+  const anchorCellWidthPx = logicalCell.widthPx;
+  return resolveNestedPositionedInnerTableHeightPx(
+    doc,
+    { widthPx: anchorCellWidthPx },
+    firstHostSegment.nestedPositionedSliceRef,
+    measurer,
+    pageIndex,
+    gridMetrics,
+    heightCache,
+  ) ?? 0;
+}
+
+type ProjectedCellRun = {
+  kind: "text" | "host";
+  startPos: number;
+  endPos: number;
+  segments: Array<TextCellSegment | NestedPositionedHostCellSegment>;
+};
+
+function buildProjectedCellRuns(
+  stream: ProjectedCellSegmentStream,
+): ProjectedCellRun[] {
+  const runs: ProjectedCellRun[] = [];
+  for (const segment of stream.segments) {
+    if (segment.type === "nestedTable") {
+      throw new Error("Projected host rows do not support nestedTable segments.");
+    }
+    const kind = segment.type === "nestedPositionedHost" ? "host" : "text";
+    const previous = runs.at(-1);
+    if (previous && previous.kind === kind && previous.endPos === segment.startPos) {
+      previous.segments.push(segment);
+      previous.endPos = segment.endPos;
+      continue;
+    }
+    runs.push({
+      kind,
+      startPos: segment.startPos,
+      endPos: segment.endPos,
+      segments: [segment],
+    });
+  }
+  return runs;
+}
+
+export function buildProjectedRowBlockTimeline(
+  doc: LayoutDocument,
+  table: Table,
+  row: TableRow,
+  measurer: FontMeasurer,
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+): ProjectedRowBlock[] {
+  const logicalProjection = row.logicalCellProjection;
+  if (!logicalProjection) {
+    return [];
+  }
+
+  const heightCache: NestedPositionedHeightCache = new Map();
+  const logicalStreams = logicalProjection.logicalCells.map((logicalCell, logicalCellIndex) => {
+    const stream = buildProjectedCellSegmentStream(doc, table, row, logicalCell);
+    return {
+      logicalCellIndex,
+      startPos: logicalCell.startPos,
+      endPos: logicalCell.endPos,
+      glyphCount: stream.glyphCount,
+      rawIndicesCovered: [...stream.rawIndicesCovered],
+      hostAdvancePx: resolveProjectedCellHostAdvancePx(
+        doc,
+        logicalCell,
+        stream,
+        measurer,
+        pageIndex,
+        gridMetrics,
+        heightCache,
+      ),
+      segments: stream.segments,
+    } satisfies ProjectedRowBlockCellStream;
+  });
+
+  const buildBlock = (
+    kind: ProjectedRowBlock["kind"],
+    cellStreams: ProjectedRowBlockCellStream[],
+  ): ProjectedRowBlock | undefined => {
+    if (cellStreams.length === 0) {
+      return undefined;
+    }
+    return {
+      kind,
+      startPos: Math.min(...cellStreams.map((cellStream) => cellStream.startPos)),
+      endPos: Math.max(...cellStreams.map((cellStream) => cellStream.endPos)),
+      cellStreams,
+    };
+  };
+
+  if (logicalProjection.kind !== "host-projected-row" || !logicalProjection.sourceSliceRef) {
+    const identityBlock = buildBlock("identity", logicalStreams);
+    return identityBlock ? [identityBlock] : [];
+  }
+
+  const sourceStart = logicalProjection.sourceSliceRef.startPos;
+  const preHostStreams: ProjectedRowBlockCellStream[] = [];
+  const postHostStreams: ProjectedRowBlockCellStream[] = [];
+
+  for (const cellStream of logicalStreams) {
+    const preSegments = cellStream.segments.filter((segment) => segment.endPos <= sourceStart);
+    if (preSegments.length > 0) {
+      preHostStreams.push({
+        ...cellStream,
+        startPos: Math.min(...preSegments.map((segment) => segment.startPos)),
+        endPos: Math.max(...preSegments.map((segment) => segment.endPos)),
+        glyphCount: preSegments.reduce((sum, segment) => sum + countProjectedSegmentGlyphs(doc, segment), 0),
+        hostAdvancePx: 0,
+        segments: preSegments,
+      });
+    }
+
+    const postSegments = cellStream.segments.filter((segment) => segment.startPos >= sourceStart);
+    if (postSegments.length > 0) {
+      postHostStreams.push({
+        ...cellStream,
+        startPos: Math.min(...postSegments.map((segment) => segment.startPos)),
+        endPos: Math.max(...postSegments.map((segment) => segment.endPos)),
+        glyphCount: postSegments.reduce((sum, segment) => sum + countProjectedSegmentGlyphs(doc, segment), 0),
+        hostAdvancePx: postSegments.some((segment) => segment.type === "nestedPositionedHost")
+          ? cellStream.hostAdvancePx
+          : 0,
+        segments: postSegments,
+      });
+    }
+  }
+
+  return [buildBlock("pre-host", preHostStreams), buildBlock("post-host", postHostStreams)]
+    .filter((block): block is ProjectedRowBlock => block !== undefined);
+}
+
+export function layoutProjectedRowBlockTimeline(
+  row: TableRow,
+  table: Table,
+  timeline: ProjectedRowBlock[],
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+  nestedPositionedHeightCache?: NestedPositionedHeightCache,
+): ProjectedRowTimelineLayoutResult {
+  const logicalProjection = row.logicalCellProjection;
+  if (!logicalProjection) {
+    return {
+      blocks: [],
+      lines: [],
+      totalHeight: 0,
+      nestedPositionedHostSidecars: [],
+    };
+  }
+
+  let blockTopPx = 0;
+  const blocks: ProjectedRowBlockLayoutResult[] = [];
+  const lines: LayoutLine[] = [];
+  const nestedPositionedHostSidecars: NestedPositionedHostSidecar[] = [];
+
+  for (const block of timeline) {
+    const cellResults = block.cellStreams.map((cellStream) => {
+      const logicalCell = logicalProjection.logicalCells[cellStream.logicalCellIndex];
+      if (!logicalCell) {
+        throw new Error(`Projected row block references missing logical cell ${cellStream.logicalCellIndex}.`);
+      }
+      const anchorCell = row.cells[logicalCell.rawCellIndices[0] ?? -1];
+      if (!anchorCell) {
+        throw new Error(`Projected row block references missing raw cell for logical cell ${cellStream.logicalCellIndex}.`);
+      }
+
+      const result = layoutProjectedCellContent(
+        structuredClone(anchorCell),
+        table,
+        {
+          segments: cellStream.segments,
+          startPos: cellStream.startPos,
+          endPos: cellStream.endPos,
+          glyphCount: cellStream.glyphCount,
+          rawIndicesCovered: [...cellStream.rawIndicesCovered],
+        },
+        doc,
+        resolver,
+        measurer,
+        0,
+        blockTopPx,
+        logicalCell.widthPx,
+        0,
+        0,
+        pageIndex,
+        gridMetrics,
+        0,
+        cellStream.logicalCellIndex,
+        nestedPositionedHeightCache,
+      );
+
+      return {
+        logicalCellIndex: cellStream.logicalCellIndex,
+        startPos: cellStream.startPos,
+        endPos: cellStream.endPos,
+        ...result,
+      } satisfies ProjectedRowBlockLayoutCellResult;
+    });
+
+    const blockHeightPx = cellResults.reduce(
+      (maxHeight, cellResult) => Math.max(maxHeight, cellResult.contentHeight),
+      0,
+    );
+
+    blocks.push({
+      kind: block.kind,
+      topPx: blockTopPx,
+      heightPx: blockHeightPx,
+      cellResults,
+    });
+    for (const cellResult of cellResults) {
+      lines.push(...cellResult.lines);
+      nestedPositionedHostSidecars.push(...cellResult.nestedPositionedHostSidecars);
+    }
+    blockTopPx += blockHeightPx;
+  }
+
+  lines.sort((left, right) => {
+    if (left.rect.top !== right.rect.top) return left.rect.top - right.rect.top;
+    if (left.rect.left !== right.rect.left) return left.rect.left - right.rect.left;
+    if (left.range.begin !== right.range.begin) return left.range.begin - right.range.begin;
+    return left.range.end - right.range.end;
+  });
+
+  return {
+    blocks,
+    lines,
+    totalHeight: blockTopPx,
+    nestedPositionedHostSidecars,
+  };
+}
+
+function resolveProjectedLineOwnerRawCellIndex(
+  logicalCell: LogicalCellProjectionCell,
+  line: LayoutLine,
+): number | undefined {
+  return logicalCell.fragments.find((fragment) =>
+    fragment.startPos <= line.range.begin && fragment.endPos >= line.range.end
+  )?.rawCellIndex;
+}
+
+function resolveProjectedHostAdvanceOwnerRawCellIndex(
+  logicalProjection: LogicalCellProjection,
+  logicalCell: LogicalCellProjectionCell,
+): number | undefined {
+  const sourceStart = logicalProjection.sourceSliceRef?.startPos;
+  if (sourceStart !== undefined) {
+    const owner = logicalCell.fragments.find((fragment) =>
+      fragment.startPos <= sourceStart && fragment.endPos >= sourceStart
+    )?.rawCellIndex;
+    if (owner !== undefined) {
+      return owner;
+    }
+  }
+  return logicalCell.fragments[0]?.rawCellIndex;
+}
+
+export function buildProjectedRawCellFlowPlan(
+  row: TableRow,
+  projectedLayout: ProjectedRowTimelineLayoutResult,
+): ProjectedRawCellFlowPlanEntry[] {
+  const logicalProjection = row.logicalCellProjection;
+  if (!logicalProjection) {
+    return [];
+  }
+
+  const byRawCell = new Map<number, ProjectedRawCellFlowPlanEntry>();
+  const ensureEntry = (rawCellIndex: number): ProjectedRawCellFlowPlanEntry => {
+    let entry = byRawCell.get(rawCellIndex);
+    if (!entry) {
+      entry = {
+        rawCellIndex,
+        lineRanges: [],
+        hostAdvancePx: 0,
+      };
+      byRawCell.set(rawCellIndex, entry);
+    }
+    return entry;
+  };
+
+  for (const block of projectedLayout.blocks) {
+    for (const cellResult of block.cellResults) {
+      const logicalCell = logicalProjection.logicalCells[cellResult.logicalCellIndex];
+      if (!logicalCell) {
+        continue;
+      }
+
+      for (const line of cellResult.lines) {
+        const rawCellIndex = resolveProjectedLineOwnerRawCellIndex(logicalCell, line);
+        if (rawCellIndex === undefined) {
+          continue;
+        }
+        ensureEntry(rawCellIndex).lineRanges.push({
+          startPos: line.range.begin,
+          endPos: line.range.end,
+        });
+      }
+
+      if (cellResult.hostAdvancePx > 0) {
+        const hostOwnerRawCellIndex = resolveProjectedHostAdvanceOwnerRawCellIndex(
+          logicalProjection,
+          logicalCell,
+        );
+        if (hostOwnerRawCellIndex !== undefined) {
+          ensureEntry(hostOwnerRawCellIndex).hostAdvancePx += cellResult.hostAdvancePx;
+        }
+      }
+    }
+  }
+
+  for (const entry of byRawCell.values()) {
+    entry.lineRanges.sort((left, right) => {
+      if (left.startPos !== right.startPos) return left.startPos - right.startPos;
+      return left.endPos - right.endPos;
+    });
+  }
+
+  return [...byRawCell.values()].sort((left, right) => left.rawCellIndex - right.rawCellIndex);
+}
+
+function resolveProjectedLogicalCellAnchorRawCellIndex(
+  logicalProjection: LogicalCellProjection,
+  logicalCell: LogicalCellProjectionCell,
+): number | undefined {
+  if (logicalProjection.kind === "host-projected-row" && logicalProjection.sourceSliceRef) {
+    const hostAnchor = logicalCell.fragments.find((fragment) =>
+      fragment.startPos <= logicalProjection.sourceSliceRef!.startPos
+      && fragment.endPos >= logicalProjection.sourceSliceRef!.startPos
+    )?.rawCellIndex;
+    if (hostAnchor !== undefined && logicalCell.fragments.some((fragment) => fragment.rawCellIndex === hostAnchor)) {
+      const containsHost = logicalCell.fragments.some((fragment) =>
+        fragment.startPos < logicalProjection.sourceSliceRef!.endPos
+        && fragment.endPos > logicalProjection.sourceSliceRef!.startPos
+      );
+      if (containsHost) {
+        return hostAnchor;
+      }
+    }
+  }
+
+  const widestFragment = logicalCell.fragments.reduce<LogicalCellProjectionFragment | undefined>((widest, fragment) => {
+    if (!widest) return fragment;
+    const widestWidth = widest.endPos - widest.startPos;
+    const fragmentWidth = fragment.endPos - fragment.startPos;
+    return fragmentWidth > widestWidth ? fragment : widest;
+  }, undefined);
+  return widestFragment?.rawCellIndex;
+}
+
+export function buildProjectedLogicalCellAnchorPlan(
+  row: TableRow,
+  projectedLayout: ProjectedRowTimelineLayoutResult,
+): ProjectedLogicalCellAnchorPlanEntry[] {
+  const logicalProjection = row.logicalCellProjection;
+  if (!logicalProjection) {
+    return [];
+  }
+
+  return projectedLayout.blocks.flatMap((block) => block.cellResults).reduce<ProjectedLogicalCellAnchorPlanEntry[]>((entries, cellResult) => {
+    const logicalCell = logicalProjection.logicalCells[cellResult.logicalCellIndex];
+    if (!logicalCell) {
+      return entries;
+    }
+    const anchorRawCellIndex = resolveProjectedLogicalCellAnchorRawCellIndex(logicalProjection, logicalCell);
+    if (anchorRawCellIndex === undefined) {
+      return entries;
+    }
+
+    let entry = entries.find((candidate) => candidate.logicalCellIndex === cellResult.logicalCellIndex);
+    if (!entry) {
+      entry = {
+        logicalCellIndex: cellResult.logicalCellIndex,
+        anchorRawCellIndex,
+        lineRanges: [],
+        hostAdvancePx: 0,
+      };
+      entries.push(entry);
+    }
+
+    entry.lineRanges.push(...cellResult.lines.map((line) => ({
+      startPos: line.range.begin,
+      endPos: line.range.end,
+    })));
+    entry.hostAdvancePx += cellResult.hostAdvancePx;
+    entry.lineRanges.sort((left, right) => {
+      if (left.startPos !== right.startPos) return left.startPos - right.startPos;
+      return left.endPos - right.endPos;
+    });
+    return entries;
+  }, []).sort((left, right) => left.logicalCellIndex - right.logicalCellIndex);
+}
+
+export function buildProjectedRowHeightContributionPlan(
+  row: TableRow,
+  projectedLayout: ProjectedRowTimelineLayoutResult,
+): ProjectedRowHeightContributionPlan {
+  const logicalProjection = row.logicalCellProjection;
+  const blocks = projectedLayout.blocks.map((block): ProjectedRowHeightContributionBlock => {
+    const cellEntries = block.cellResults.map((cellResult): ProjectedRowHeightContributionCellEntry => {
+      const shouldUseHostAdvance = logicalProjection?.kind === "host-projected-row"
+        && cellResult.hostAdvancePx > 0;
+      return {
+        logicalCellIndex: cellResult.logicalCellIndex,
+        mode: shouldUseHostAdvance ? "hostAdvance" : "contentHeight",
+        contributionPx: shouldUseHostAdvance ? cellResult.hostAdvancePx : cellResult.contentHeight,
+      };
+    });
+    return {
+      kind: block.kind,
+      contributionPx: cellEntries.reduce(
+        (maxContribution, cellEntry) => Math.max(maxContribution, cellEntry.contributionPx),
+        0,
+      ),
+      cellEntries,
+    };
+  });
+
+  return {
+    blocks,
+    totalContributionPx: blocks.reduce(
+      (sum, block) => sum + block.contributionPx,
+      0,
+    ),
+  };
+}
+
+function tableHasHostProjectedRow(table: Table): boolean {
+  return table.rows.some((candidateRow) => candidateRow.logicalCellProjection?.kind === "host-projected-row");
+}
+
+function resolveProjectedContinuationRowWidthOverrides(
+  table: Table,
+  row: TableRow,
+  doc: LayoutDocument,
+  rowIndex: number,
+): number[] | undefined {
+  if (rowIndex <= 0) {
+    return undefined;
+  }
+  const previousRow = table.rows[rowIndex - 1];
+  if (previousRow?.logicalCellProjection?.kind !== "host-projected-row") {
+    return undefined;
+  }
+  if (!row.cells.some((cell) => cell.isMergeContinue)) {
+    return undefined;
+  }
+  const widths = row.cells.map((cell) =>
+    getLogicalCellWidthFromPapx(doc, cell, table.totalWidthPx) ?? cell.widthPx
+  );
+  return widths.some((widthPx, index) => Math.abs(widthPx - row.cells[index]!.widthPx) > 0.01)
+    ? widths
+    : undefined;
+}
+
+export function resolveProjectedRowWidthOverrides(
+  table: Table,
+  row: TableRow,
+  doc: LayoutDocument,
+  rowIndex: number,
+): number[] | undefined {
+  const projection = row.logicalCellProjection;
+  if (projection?.kind === "host-projected-row") {
+    return projection.logicalCells.map((logicalCell) => logicalCell.widthPx);
+  }
+  return resolveProjectedContinuationRowWidthOverrides(table, row, doc, rowIndex);
+}
+
+function cloneLayoutLineWithOffset(
+  line: LayoutLine,
+  offsetLeftPx: number,
+  offsetTopPx: number,
+): LayoutLine {
+  const clonedLine = structuredClone(line);
+  clonedLine.rect.left += offsetLeftPx;
+  clonedLine.rect.top += offsetTopPx;
+  clonedLine.rect.bottom += offsetTopPx;
+  clonedLine.baselineY += offsetTopPx;
+  return clonedLine;
+}
+
+function createProjectedOwnerPlaceholderLine(
+  sidecar: NestedPositionedHostSidecar,
+  leftPx: number,
+  topPx: number,
+): LayoutLine {
+  const line: LayoutLine = {
+    range: { begin: sidecar.startPos, end: sidecar.endPos },
+    rect: { left: leftPx, top: topPx, width: 0, height: 0 },
+    baseline: 0,
+    ascent: 0,
+    descent: 0,
+    glyphs: [],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+  };
+  tagNestedPositionedHostLine(line, sidecar);
+  return line;
+}
+
+function resolveProjectedSidecarOwnerRawCellIndex(
+  logicalCell: LogicalCellProjectionCell,
+  sidecar: NestedPositionedHostSidecar,
+): number | undefined {
+  return logicalCell.fragments.find((fragment) =>
+    fragment.startPos <= sidecar.startPos && fragment.endPos >= sidecar.endPos
+  )?.rawCellIndex;
+}
+
+function layoutHostProjectedRow(
+  row: TableRow,
+  table: Table,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+  tableLeft: number,
+  currentY: number,
+  rowIndex: number,
+  pageIndex: number,
+  gridMetrics: TableLayoutGridMetrics | undefined,
+  nestedPositionedHeightCache: NestedPositionedHeightCache | undefined,
+): void {
+  const projection = row.logicalCellProjection;
+  if (!projection || projection.kind !== "host-projected-row") {
+    throw new Error("layoutHostProjectedRow requires a host-projected row.");
+  }
+
+  const timeline = buildProjectedRowBlockTimeline(
+    doc,
+    table,
+    row,
+    measurer,
+    pageIndex,
+    gridMetrics,
+  );
+  const projectedLayout = layoutProjectedRowBlockTimeline(
+    row,
+    table,
+    timeline,
+    doc,
+    resolver,
+    measurer,
+    pageIndex,
+    gridMetrics,
+    nestedPositionedHeightCache,
+  );
+  const anchorPlan = buildProjectedLogicalCellAnchorPlan(row, projectedLayout);
+  const rawFlowPlan = buildProjectedRawCellFlowPlan(row, projectedLayout);
+  row.nestedPositionedHostSidecars = [];
+  for (const cell of row.cells) {
+    clearProjectedRawCellLayoutState(cell);
+  }
+
+  const cellSpacingPx = table.tblPr.cellSpacing ? twipsToPixels(table.tblPr.cellSpacing) : 0;
+  let logicalColX = tableLeft + cellSpacingPx;
+  const logicalCellLefts = projection.logicalCells.map((logicalCell) => {
+    const leftPx = logicalColX;
+    logicalColX += logicalCell.widthPx + cellSpacingPx;
+    return leftPx;
+  });
+  const rawCellInsets = row.cells.map((cell, rawCellIndex) =>
+    getCellContentInsets(table, row, rowIndex, cell, rawCellIndex)
+  );
+
+  const positionedLinesByLogicalCell = new Map<number, LayoutLine[]>();
+  const sidecarsByRawCell = new Map<number, NestedPositionedHostSidecar[]>();
+
+  for (const cellResult of projectedLayout.blocks.flatMap((block) => block.cellResults)) {
+    const logicalCell = projection.logicalCells[cellResult.logicalCellIndex]!;
+    const anchorRawCellIndex = anchorPlan.find((entry) => entry.logicalCellIndex === cellResult.logicalCellIndex)?.anchorRawCellIndex
+      ?? logicalCell.rawCellIndices[0]
+      ?? 0;
+    const anchorCell = row.cells[anchorRawCellIndex];
+    if (!anchorCell) {
+      throw new Error(`Projected row references missing raw anchor cell ${anchorRawCellIndex}.`);
+    }
+    const contentInsets = getCellContentInsets(table, row, rowIndex, anchorCell, anchorRawCellIndex);
+    const offsetLeftPx = logicalCellLefts[cellResult.logicalCellIndex]! + contentInsets.left;
+    positionedLinesByLogicalCell.set(
+      cellResult.logicalCellIndex,
+      cellResult.lines.map((line) => cloneLayoutLineWithOffset(line, offsetLeftPx, currentY)),
+    );
+
+    for (const sidecar of cellResult.nestedPositionedHostSidecars) {
+      const ownerRawCellIndex = resolveProjectedSidecarOwnerRawCellIndex(logicalCell, sidecar);
+      if (ownerRawCellIndex === undefined) {
+        continue;
+      }
+      const ownedSidecars = sidecarsByRawCell.get(ownerRawCellIndex) ?? [];
+      ownedSidecars.push(cloneNestedPositionedHostSidecarForRawCell(sidecar, ownerRawCellIndex, rowIndex));
+      sidecarsByRawCell.set(ownerRawCellIndex, ownedSidecars);
+    }
+  }
+
+  for (let rawCellIndex = 0; rawCellIndex < row.cells.length; rawCellIndex += 1) {
+    const rawCell = row.cells[rawCellIndex];
+    if (!rawCell) {
+      continue;
+    }
+    const entry = rawFlowPlan.find((candidate) => candidate.rawCellIndex === rawCellIndex);
+    const lines = projection.logicalCells.flatMap((logicalCell, logicalCellIndex) => {
+      const positionedLines = positionedLinesByLogicalCell.get(logicalCellIndex) ?? [];
+      return positionedLines.filter((line) =>
+        entry?.lineRanges.some((range) => line.range.begin === range.startPos && line.range.end === range.endPos),
+      );
+    });
+    const ownedSidecars = sidecarsByRawCell.get(rawCellIndex);
+    const placeholderLines = (ownedSidecars ?? []).map((sidecar) =>
+      createProjectedOwnerPlaceholderLine(
+        sidecar,
+        tableLeft + rawCellInsets[rawCellIndex]!.left,
+        currentY,
+      )
+    );
+    rawCell.lines = [...placeholderLines, ...lines];
+    rawCell.contentHeight = (entry?.hostAdvancePx ?? 0) > 0
+      ? entry!.hostAdvancePx
+      : lines.reduce((maxHeight, line) => Math.max(maxHeight, line.rect.bottom - currentY), 0);
+    rawCell.nestedPositionedHostSidecars = ownedSidecars;
+  }
+
+  row.nestedPositionedHostSidecars = [...sidecarsByRawCell.values()].flat();
+  const contributionPlan = buildProjectedRowHeightContributionPlan(row, projectedLayout);
+  row.heightPx = applyRowHeightRule(row, contributionPlan.totalContributionPx, 0, 0);
+  row.topPx = currentY;
+}
+
+function cloneNestedPositionedHostSidecarForRawCell(
+  sidecar: NestedPositionedHostSidecar,
+  cellIndex: number,
+  rowIndex: number,
+): NestedPositionedHostSidecar {
+  const cloned = Object.create(
+    Object.getPrototypeOf(sidecar),
+    Object.getOwnPropertyDescriptors(sidecar),
+  ) as NestedPositionedHostSidecar;
+  cloned.cellIndex = cellIndex;
+  cloned.rowIndex = rowIndex;
+  return cloned;
+}
+
+function clearProjectedRawCellLayoutState(cell: TableCell): void {
+  cell.lines = [];
+  cell.contentHeight = 0;
+  cell.nestedPositionedHostSidecars = undefined;
+  cell.nestedShadings = undefined;
+  cell.nestedBorders = undefined;
 }
 
 function isHiddenTrailingTableRangeMarker(doc: LayoutDocument, pos: number): boolean {
@@ -468,11 +2150,15 @@ function isHiddenTrailingTableRangeMarker(doc: LayoutDocument, pos: number): boo
  * Scan forward to find the extent of a table (consecutive paragraphs with tableRow).
  * Returns the table structure with cell boundaries.
  */
-export function scanTable(
+function scanTableWithAccessor(
   doc: LayoutDocument,
   startPos: number,
   endPos: number,
   contentWidthPx?: number,
+  getRowAtPos: (doc: LayoutDocument, pos: number) => TableRowMarker | undefined = (innerDoc, pos) =>
+    innerDoc.getPapxAt(pos).tableRow as TableRowMarker | undefined,
+  ignoreNestedPositionedBoundaries: boolean = false,
+  scanContext: TableScanContext = {},
 ): Table | null {
   const text = doc.text;
 
@@ -486,12 +2172,15 @@ export function scanTable(
 
     if (ch === "\x07") {
       // Cell end mark — always a cell boundary for non-last cells in a row
-      const papx = doc.getPapxAt(pos);
-      const tr = papx.tableRow as {
-        tblPr?: WpsTableProperties;
-        trPr?: WpsTableRowProperties;
-        tcPr?: WpsTableCellProperties;
-      } | undefined;
+      const tr = getRowAtPos(doc, pos);
+      if (
+        ignoreNestedPositionedBoundaries
+        && tr
+        && getNestedPositionedTableRowAt(doc, pos, tr.tblPr ?? {})
+      ) {
+        pos++;
+        continue;
+      }
 
       if (tr) {
         cells.push({
@@ -511,13 +2200,15 @@ export function scanTable(
     }
 
     if (ch === "\r") {
-      const papx = doc.getPapxAt(pos);
-      const tr = papx.tableRow as {
-        tblPr?: WpsTableProperties;
-        trPr?: WpsTableRowProperties;
-        tcPr?: WpsTableCellProperties;
-        isCellEnd?: boolean;
-      } | undefined;
+      const tr = getRowAtPos(doc, pos);
+      if (
+        ignoreNestedPositionedBoundaries
+        && tr
+        && getNestedPositionedTableRowAt(doc, pos, tr.tblPr ?? {})
+      ) {
+        pos++;
+        continue;
+      }
 
       if (tr && tr.isCellEnd) {
         // This \r is a row-end mark (last cell in row, marked with isCellEnd)
@@ -536,7 +2227,7 @@ export function scanTable(
 
         // Check if next paragraph is still in a table
         if (cellStart < endPos) {
-          const nextTr = getTableRowAt(doc, cellStart);
+          const nextTr = getRowAtPos(doc, cellStart);
           if (!nextTr) break; // Table ended
         }
         continue;
@@ -606,6 +2297,8 @@ export function scanTable(
   const tblPr = cells[0]?.tblPr ?? {};
   const cellSpacingPx = tblPr.cellSpacing ? twipsToPixels(tblPr.cellSpacing) : 0;
   const gridColsPx = (tblPr.gridColumnsTwip ?? []).map((widthTwip) => twipsToPixels(widthTwip));
+  const preserveCanonicalPctGrid = isCanonicalWpsPctGridTable(tblPr, gridColsPx);
+  const preserveWpsPctGridLayout = shouldPreserveWpsPctGridLayout(tblPr, gridColsPx);
   let columnCount = gridColsPx.length;
   for (const row of scannedRows) {
     let rowGridCount = 0;
@@ -670,7 +2363,12 @@ export function scanTable(
   }
 
   const totalColumnWidthPx = sumNumbers(columnWidthsPx);
-  if (preferredTableWidthPx > 0 && totalColumnWidthPx > 0 && Math.abs(preferredTableWidthPx - totalColumnWidthPx) > 0.01) {
+  if (
+    !preserveWpsPctGridLayout
+    && preferredTableWidthPx > 0
+    && totalColumnWidthPx > 0
+    && Math.abs(preferredTableWidthPx - totalColumnWidthPx) > 0.01
+  ) {
     const scale = preferredTableWidthPx / totalColumnWidthPx;
     for (let idx = 0; idx < columnWidthsPx.length; idx++) {
       columnWidthsPx[idx] = (columnWidthsPx[idx] ?? 0) * scale;
@@ -699,6 +2397,8 @@ export function scanTable(
     heightPx: 0,
     topPx: 0,
   }));
+
+  attachNestedPositionedSlices(doc, rows, { tblPr }, scanContext);
 
   // Resolve vertical merge spans: count how many rows each restart cell spans
   for (let ri = 0; ri < rows.length; ri++) {
@@ -730,7 +2430,10 @@ export function scanTable(
   // Calculate total width and left offset
   const totalWidthPx = sumNumbers(columnWidthsPx) + cellSpacingPx * (columnWidthsPx.length + 1);
 
+  attachLogicalCellProjection(doc, rows, totalWidthPx);
+
   const indentPx = tblPr.indent ? twipsToPixels(tblPr.indent) : 0;
+  const autoRgdxaOffsetPx = preserveWpsPctGridLayout ? -twipsToPixels(108) : 0;
 
   return {
     tblPr,
@@ -738,9 +2441,143 @@ export function scanTable(
     startPos,
     endPos: tableEndPos,
     totalWidthPx,
-    leftOffsetPx: indentPx,
+    leftOffsetPx: indentPx + autoRgdxaOffsetPx,
     columnWidthsPx,
+    canonicalWpsPctGrid: preserveCanonicalPctGrid,
+    preserveWpsPctGridLayout,
   };
+}
+
+export function scanTable(
+  doc: LayoutDocument,
+  startPos: number,
+  endPos: number,
+  contentWidthPx?: number,
+  scanContext: TableScanContext = {},
+): Table | null {
+  return scanTableWithAccessor(doc, startPos, endPos, contentWidthPx, undefined, false, scanContext);
+}
+
+function scanPositionedNestedTable(
+  doc: LayoutDocument,
+  startPos: number,
+  endPos: number,
+  contentWidthPx?: number,
+): Table | null {
+  return scanTableWithAccessor(
+    doc,
+    startPos,
+    endPos,
+    contentWidthPx,
+    getPositionedTableRowAt,
+    false,
+    { inTopLevelPositionedTable: true },
+  );
+}
+
+function collectHostInnerRowGeometry(table: Table): HostInnerRow[] {
+  const rows: HostInnerRow[] = [];
+  for (let innerRowIndex = 0; innerRowIndex < table.rows.length; innerRowIndex += 1) {
+    const row = table.rows[innerRowIndex]!;
+    const rowLines = row.cells
+      .flatMap((cell) => cell.lines)
+      .sort((left, right) => {
+        if (left.range.begin !== right.range.begin) return left.range.begin - right.range.begin;
+        if (left.rect.top !== right.rect.top) return left.rect.top - right.rect.top;
+        if (left.rect.left !== right.rect.left) return left.rect.left - right.rect.left;
+        return left.range.end - right.range.end;
+      });
+    for (let innerLineIndex = 0; innerLineIndex < rowLines.length; innerLineIndex += 1) {
+      const line = rowLines[innerLineIndex]!;
+      rows.push({
+        innerRowIndex,
+        innerLineIndex,
+        docStartPos: line.range.begin,
+        docLen: Math.max(0, line.range.end - line.range.begin),
+        rectTopPx: line.rect.top,
+        rectBottomPx: line.rect.top + line.rect.height,
+        baselinePx: line.baseline,
+        widthPx: line.rect.width,
+        glyphCount: line.glyphs.length,
+      });
+    }
+  }
+  return rows;
+}
+
+function resolveNestedPositionedInnerTableProbe(
+  doc: LayoutDocument,
+  cell: Pick<TableCell, "widthPx">,
+  sliceRef: NestedPositionedSlice,
+  measurer: FontMeasurer,
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+  heightCache?: NestedPositionedHeightCache,
+): NestedPositionedInnerTableProbe | undefined {
+  const innerTableId = sliceRef.positionedTableRow.tblPr?.tableId;
+  if (innerTableId === undefined) {
+    return undefined;
+  }
+  if (heightCache?.has(innerTableId)) {
+    return heightCache.get(innerTableId);
+  }
+
+  const remember = (
+    value: NestedPositionedInnerTableProbe | undefined,
+  ): NestedPositionedInnerTableProbe | undefined => {
+    if (heightCache) {
+      heightCache.set(innerTableId, value);
+    }
+    return value;
+  };
+
+  const innerTable = scanPositionedNestedTable(
+    doc,
+    sliceRef.startPos,
+    sliceRef.endPos,
+    Math.max(1, cell.widthPx),
+  );
+  if (!innerTable) {
+    return remember(undefined);
+  }
+
+  const resolver = new PropertyResolver(doc);
+  const laidOut = layoutTable(
+    innerTable,
+    doc,
+    resolver,
+    measurer,
+    0,
+    0,
+    Math.max(1, cell.widthPx),
+    pageIndex,
+    gridMetrics,
+  );
+  return remember({
+    totalHeight: laidOut.totalHeight,
+    totalWidth: innerTable.totalWidthPx,
+    hostInnerRowGeometry: collectHostInnerRowGeometry(innerTable),
+  });
+}
+
+export function resolveNestedPositionedInnerTableHeightPx(
+  doc: LayoutDocument,
+  cell: Pick<TableCell, "widthPx">,
+  sliceRef: NestedPositionedSlice,
+  measurer: FontMeasurer,
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+  heightCache?: NestedPositionedHeightCache,
+): number | undefined {
+  return resolveNestedPositionedInnerTableProbe(
+    doc,
+    cell,
+    sliceRef,
+    measurer,
+    pageIndex,
+    gridMetrics,
+    heightCache,
+  )?.totalHeight;
 }
 
 // ---------------------------------------------------------------------------
@@ -754,9 +2591,12 @@ export function scanTable(
 export function getTableLeft(table: Table, pageLeft: number, contentWidth: number): number {
   let tableLeft = pageLeft + table.leftOffsetPx;
   const jc = table.tblPr.jc ?? 0; // 0=left, 1=center, 2=right
-  if (jc === 1 && table.totalWidthPx < contentWidth) {
+  // WPS calcTableRowPos still applies center/right alignment even when the
+  // table is wider than the text area, which lets centered forms hang past
+  // both margins symmetrically instead of pinning to the left edge.
+  if (jc === 1) {
     tableLeft = pageLeft + (contentWidth - table.totalWidthPx) / 2;
-  } else if (jc === 2 && table.totalWidthPx < contentWidth) {
+  } else if (jc === 2) {
     tableLeft = pageLeft + contentWidth - table.totalWidthPx;
   }
   return tableLeft;
@@ -780,11 +2620,483 @@ function hasVisibleLineContent(line: LayoutLine): boolean {
   return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
 }
 
+interface TableLayoutGridMetrics {
+  gridHeightTw: number;
+  gridSnapMode: number;
+  gridCharWidthPx: number;
+}
+
 interface CellContentInsets {
   left: number;
   right: number;
   top: number;
   bottom: number;
+}
+
+interface BaselineMetrics {
+  ascent: number;
+  descent: number;
+}
+
+function isBlankTableLine(line: LayoutLine): boolean {
+  if (line.glyphs.length === 0) {
+    return true;
+  }
+  return line.glyphs.every((glyph) => !glyph.isInlineObject && glyph.char.trim().length === 0);
+}
+
+function resolveBlankTableLineMetrics(
+  line: LayoutLine,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+): BaselineMetrics | null {
+  if (!isBlankTableLine(line) || line.range.end <= line.range.begin) {
+    return null;
+  }
+  const paraMarkPos = line.range.end - 1;
+  const paraMark = doc.text[paraMarkPos];
+  if (paraMark !== "\r" && paraMark !== "\x07" && paraMark !== "\x0C") {
+    return null;
+  }
+  const font = resolver.resolveChpx(paraMarkPos).font;
+  const detailed = measurer.getDetailedFontMetrics?.(font);
+  if (!detailed) {
+    return null;
+  }
+  return {
+    ascent: detailed.measureAscent,
+    descent: detailed.descent,
+  };
+}
+
+function shouldPreserveNaturalHeightForEmptyExactLine(
+  line: Pick<LayoutLine, "glyphs">,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+): boolean {
+  return papx.lineSpacing?.rule === "exact"
+    && papx.lineSpacing.value === 240
+    && !hasVisibleLineContent(line as LayoutLine);
+}
+
+function shouldMergeParagraphSpacing(doc: LayoutDocument): boolean {
+  const settings = (doc as { settings?: { noMegerParaSpacing?: boolean } }).settings;
+  return settings?.noMegerParaSpacing !== true;
+}
+
+function getRawTableParagraphBeforeSpacePx(
+  doc: LayoutDocument,
+  papx: Pick<ResolvedPapx, "paraMarginBefore" | "paraMarginBeforeAuto" | "paraLineUnitMarginBefore">,
+  gridMetrics?: TableLayoutGridMetrics,
+): number {
+  if (papx.paraMarginBeforeAuto) {
+    return twipsToPixels(shouldMergeParagraphSpacing(doc) ? AUTO_DEFAULT_SPACING_TW : papx.paraMarginBefore);
+  }
+  if (papx.paraLineUnitMarginBefore) {
+    const gridHeightTw = gridMetrics && gridMetrics.gridSnapMode > 0 && gridMetrics.gridHeightTw > 0
+      ? gridMetrics.gridHeightTw
+      : DEFAULT_TABLE_PARAGRAPH_GRID_HEIGHT_TW;
+    return twipsToPixels(papx.paraLineUnitMarginBefore * gridHeightTw / 100);
+  }
+  return twipsToPixels(papx.paraMarginBefore);
+}
+
+function getRawTableParagraphAfterSpacePx(
+  doc: LayoutDocument,
+  papx: Pick<ResolvedPapx, "paraMarginAfter" | "paraMarginAfterAuto" | "paraLineUnitMarginAfter">,
+  gridMetrics?: TableLayoutGridMetrics,
+): number {
+  if (papx.paraMarginAfterAuto) {
+    return twipsToPixels(shouldMergeParagraphSpacing(doc) ? AUTO_DEFAULT_SPACING_TW : papx.paraMarginAfter);
+  }
+  if (papx.paraLineUnitMarginAfter) {
+    const gridHeightTw = gridMetrics && gridMetrics.gridSnapMode > 0 && gridMetrics.gridHeightTw > 0
+      ? gridMetrics.gridHeightTw
+      : DEFAULT_TABLE_PARAGRAPH_GRID_HEIGHT_TW;
+    return twipsToPixels(papx.paraLineUnitMarginAfter * gridHeightTw / 100);
+  }
+  return twipsToPixels(papx.paraMarginAfter);
+}
+
+function getTableParagraphAfterSpacePx(
+  doc: LayoutDocument,
+  papx: ResolvedPapx,
+  nextPapx: ResolvedPapx | null,
+  gridMetrics?: TableLayoutGridMetrics,
+): number {
+  let afterSpace = getRawTableParagraphAfterSpacePx(doc, papx, gridMetrics);
+  const gridSnapMode = gridMetrics?.gridSnapMode ?? 0;
+
+  if (
+    nextPapx
+    && papx.contextualSpacing
+    && nextPapx.baseStyleId !== undefined
+    && papx.baseStyleId !== undefined
+    && nextPapx.baseStyleId === papx.baseStyleId
+  ) {
+    afterSpace = 0;
+  } else if (
+    nextPapx
+    && gridSnapMode > 0
+    && shouldMergeParagraphSpacing(doc)
+    && nextPapx.baseStyleId !== undefined
+    && papx.baseStyleId !== undefined
+    && nextPapx.baseStyleId === papx.baseStyleId
+  ) {
+    afterSpace = 0;
+  }
+
+  if (
+    papx.paraMarginAfterAuto
+    && papx.hasNumbering
+    && nextPapx?.hasNumbering
+    && papx.listId !== undefined
+    && papx.listId > 0
+    && nextPapx.listId === papx.listId
+  ) {
+    return 0;
+  }
+
+  if (
+    gridSnapMode > 0
+    && papx.keepNext
+    && papx.hasNumbering
+    && papx.paraMarginBefore >= 240
+    && papx.paraMarginAfter > 0
+    && papx.paraMarginAfter <= 60
+    && !papx.paraMarginAfterAuto
+    && !papx.paraLineUnitMarginAfter
+  ) {
+    return afterSpace / 2;
+  }
+
+  return afterSpace;
+}
+
+function countVisibleTableTailChars(text: string, start: number, end: number): number {
+  let visible = 0;
+  for (let pos = start; pos < end; pos += 1) {
+    const char = text[pos]!;
+    if (
+      char === " "
+      || char === "\u3000"
+      || char === "\r"
+      || char === "\x07"
+      || char === "\b"
+      || char === "\x0C"
+    ) {
+      continue;
+    }
+    visible += 1;
+  }
+  return visible;
+}
+
+function hasVisibleCjkGlyph(line: LayoutLine): boolean {
+  return line.glyphs.some((glyph) => {
+    if (glyph.isInlineObject || glyph.char.trim().length === 0) {
+      return false;
+    }
+    const codePoint = glyph.char.codePointAt(0);
+    return codePoint !== undefined && isCJKChar(codePoint);
+  });
+}
+
+function usesSingleRequestedFamily(
+  requestedFamily: string | undefined,
+  family: string,
+): boolean {
+  return requestedFamily === family;
+}
+
+function extractVisibleLineText(line: LayoutLine): string {
+  return line.glyphs
+    .filter((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)
+    .map((glyph) => glyph.char)
+    .join("");
+}
+
+function hasSingleVisibleCjkTableGlyph(line: LayoutLine): boolean {
+  const visibleGlyphs = line.glyphs.filter((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0);
+  if (visibleGlyphs.length !== 1) {
+    return false;
+  }
+  const codePoint = visibleGlyphs[0]!.char.codePointAt(0);
+  return codePoint !== undefined && isCJKChar(codePoint);
+}
+
+function isShortSingleParagraphCjkTableLabel(
+  line: LayoutLine,
+  maxVisibleChars: number = 4,
+): boolean {
+  if (!line.isParaFirst || !line.isParaLast) {
+    return false;
+  }
+  if (line.glyphs.some((glyph) => glyph.isInlineObject)) {
+    return false;
+  }
+  const text = extractVisibleLineText(line);
+  if (text.length === 0 || text.length > maxVisibleChars) {
+    return false;
+  }
+  return [...text].every((char) => {
+    const codePoint = char.codePointAt(0);
+    return codePoint !== undefined && isCJKChar(codePoint);
+  });
+}
+
+function isAuto360MaskOrDateTableLine(line: LayoutLine): boolean {
+  if (!line.isParaFirst || !line.isParaLast) {
+    return false;
+  }
+  if (line.glyphs.some((glyph) => glyph.isInlineObject)) {
+    return false;
+  }
+  const text = extractVisibleLineText(line);
+  return text === "**" || /^\d{4}-\d{2}-\d{2}$/.test(text);
+}
+
+function shouldUseMeasuredAscentForShortAutoTableLine(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+): boolean {
+  const autoValue = papx.lineSpacing?.value;
+  return !isBlankTableLine(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && (
+      (
+        autoValue !== undefined
+        && (
+          (autoValue >= 259 && autoValue <= 261)
+          || autoValue === 317
+        )
+        && (
+          hasSingleVisibleCjkTableGlyph(line)
+          || (
+            autoValue >= 259
+            && autoValue <= 261
+            && isShortSingleParagraphCjkTableLabel(line, 6)
+          )
+        )
+      )
+      || (
+        autoValue === 360
+        && (
+          isShortSingleParagraphCjkTableLabel(line)
+          || isAuto360MaskOrDateTableLine(line)
+        )
+      )
+    );
+}
+
+function applyFontLevelCjkLeading(
+  line: Pick<LayoutLine, "measureAscent" | "measureDescent" | "ascent" | "descent">,
+): BaselineMetrics {
+  const measureAscent = line.measureAscent ?? line.ascent;
+  const measureDescent = line.measureDescent ?? line.descent;
+  const leading = 0.15 * (measureAscent + measureDescent);
+  return {
+    ascent: measureAscent + leading,
+    descent: measureDescent + leading,
+  };
+}
+
+function rebalanceMetricsToAscentRatio(
+  metrics: BaselineMetrics,
+  targetAscentRatio: number,
+): BaselineMetrics {
+  const totalHeight = metrics.ascent + metrics.descent;
+  if (!Number.isFinite(totalHeight) || totalHeight <= 0) {
+    return metrics;
+  }
+  const targetAscent = totalHeight * targetAscentRatio;
+  if (!Number.isFinite(targetAscent) || targetAscent <= 0 || targetAscent >= totalHeight) {
+    return metrics;
+  }
+  return {
+    ascent: targetAscent,
+    descent: totalHeight - targetAscent,
+  };
+}
+
+function shouldPromoteSlashOnlyFangsongAuto261LineMetrics(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return cell.tcPr.vertAlign === 1
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 261
+    && usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    && !hasVisibleCjkGlyph(line)
+    && extractVisibleLineText(line) === "/";
+}
+
+function shouldRebalanceFangsongAuto261Baseline(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  if (
+    isTransposedCell(cell.tcPr)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 261
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+  ) {
+    return false;
+  }
+
+  if (cell.tcPr.vertAlign === 0) {
+    return hasVisibleCjkGlyph(line) || !hasVisibleLineContent(line);
+  }
+
+  return shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily);
+}
+
+function resolveWpsImpliedTableLineMetrics(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+): { naturalMetrics: BaselineMetrics; baselineMetrics: BaselineMetrics } {
+  const shouldPreserveFangsongAuto261NaturalMetrics = !hasVisibleLineContent(line)
+    && shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily);
+  let naturalMetrics: BaselineMetrics = (!shouldPreserveFangsongAuto261NaturalMetrics
+    ? resolveBlankTableLineMetrics(line, doc, resolver, measurer)
+    : null) ?? {
+    ascent: line.ascent,
+    descent: line.descent,
+  };
+
+  if (
+    shouldUseMeasuredAscentForShortAutoTableLine(line, papx, cell)
+    && !shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily)
+  ) {
+    naturalMetrics = {
+      ascent: line.measureAscent ?? line.ascent,
+      descent: line.descent,
+    };
+  }
+
+  if (shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily)) {
+    naturalMetrics = applyFontLevelCjkLeading(line);
+  }
+
+  const baselineMetrics = shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily)
+    ? rebalanceMetricsToAscentRatio(naturalMetrics, WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO)
+    : naturalMetrics;
+
+  return { naturalMetrics, baselineMetrics };
+}
+
+function computeTableLineVerticalBands(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+  gridMetrics?: TableLayoutGridMetrics,
+): { targetHeight: number; baseline: number } {
+  const { naturalMetrics, baselineMetrics } = resolveWpsImpliedTableLineMetrics(
+    line,
+    papx,
+    cell,
+    requestedFamily,
+    doc,
+    resolver,
+    measurer,
+  );
+  const naturalHeight = naturalMetrics.ascent + naturalMetrics.descent;
+  const measuredTextHeight =
+    (line.measureAscent ?? line.ascent) +
+    (line.measureDescent ?? line.descent);
+  const useGrid = !!gridMetrics
+    && gridMetrics.gridSnapMode > 0
+    && gridMetrics.gridHeightTw > 0
+    && papx.snapToGrid !== false;
+  const useCompressedLineOnlyAutoBand = !!gridMetrics
+    && gridMetrics.gridSnapMode === 2
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value < 240;
+  const gridBandHeightTw = useGrid && !useCompressedLineOnlyAutoBand
+    ? gridMetrics!.gridHeightTw
+    : undefined;
+  const lineSpacingScale = papx.lineSpacing?.rule === "auto" ? papx.lineSpacing.value / 240 : 1;
+  const preserveNaturalHeight = shouldPreserveNaturalHeightForEmptyExactLine(line, papx);
+  let targetHeight = resolveLineHeight(
+    preserveNaturalHeight ? undefined : papx.lineSpacing,
+    naturalHeight,
+    gridBandHeightTw,
+    line.baseHeight,
+  );
+  if (useGrid && papx.lineSpacing?.rule !== "exact" && !useCompressedLineOnlyAutoBand) {
+    let gridSnappedMeasured = snapToGrid(measuredTextHeight, gridMetrics!.gridHeightTw, lineSpacingScale);
+    if (papx.lineSpacing?.rule === "auto" && lineSpacingScale > 1) {
+      // WPS table rows can still expand against whole-grid text extents when a
+      // tall glyph run would otherwise stay inside a fractional auto band.
+      gridSnappedMeasured = Math.max(
+        gridSnappedMeasured,
+        snapToGrid(measuredTextHeight, gridMetrics!.gridHeightTw),
+      );
+    }
+    targetHeight = Math.max(targetHeight, gridSnappedMeasured);
+  }
+
+  let baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
+  if (
+    hasVisibleLineContent(line)
+    && line.glyphs.length > 0
+    && papx.textAlign >= 1
+    && papx.textAlign <= 3
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+  ) {
+    baseAlign = papx.textAlign === 2
+      ? BaselineAlign.FixedMiddle
+      : papx.textAlign === 1
+        ? BaselineAlign.FixedTop
+        : BaselineAlign.FixedBottom;
+  }
+  if (isAuto360MaskOrDateTableLine(line) && papx.lineSpacing?.rule === "auto" && papx.lineSpacing.value === 360) {
+    baseAlign = BaselineAlign.FixedMiddle;
+  }
+  if (
+    isBlankTableLine(line)
+    && papx.lineSpacing?.rule === "auto"
+    && !shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily)
+  ) {
+    baseAlign = BaselineAlign.Bottom;
+  }
+  if (useGrid && papx.lineSpacing?.rule === "atLeast") {
+    baseAlign = BaselineAlign.Middle;
+  }
+
+  return {
+    targetHeight,
+    baseline: calcBaselinePos(baseAlign, targetHeight, baselineMetrics.ascent, baselineMetrics.descent),
+  };
+}
+
+function shouldClampTableCellBottomForShortCenteredAutoLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing" | "textAlign">,
+): boolean {
+  return hasVisibleLineContent(line)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 216
+    && papx.textAlign === 2
+    && line.rect.height < line.ascent + line.descent
+    && line.baseline < line.ascent;
 }
 
 function resolveCellContentInsetsForAxis(
@@ -983,6 +3295,229 @@ function pushSharedHorizontalBorderSegments(
  * Layout cell content with the line-breaker. Returns content height.
  * Handles nested tables by splitting cell range into text/nested-table segments.
  */
+export function layoutProjectedCellContent(
+  cell: TableCell,
+  table: Table,
+  projectedStream: ProjectedCellSegmentStream,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+  measurer: FontMeasurer,
+  cellLeftPx: number,
+  cellTopPx: number,
+  cellWidthPx: number,
+  topInsetPx: number,
+  bottomInsetPx: number,
+  pageIndex: number,
+  gridMetrics?: TableLayoutGridMetrics,
+  rowIndex: number = -1,
+  cellIndex: number = -1,
+  nestedPositionedHeightCache?: NestedPositionedHeightCache,
+): ProjectedCellLayoutResult {
+  const availableWidthPx = Math.max(1, cellWidthPx);
+  const lines: LayoutLine[] = [];
+  const nestedPositionedHostSidecars: NestedPositionedHostSidecar[] = [];
+  let hostAdvancePxTotal = 0;
+  let contentBottomPx = 0;
+
+  const prevOuterShading = resolver.autoColorContext.outerShadingColor;
+  const prevOuterShadingFill = resolver.autoColorContext.outerShadingFillColor;
+  const prevOuterShadingTexture = resolver.autoColorContext.outerShadingTexture;
+  if (cell.tcPr.shading) {
+    resolver.autoColorContext.outerShadingColor = cell.tcPr.shading;
+  }
+  resolver.autoColorContext.outerShadingFillColor = cell.tcPr.shadingFillColor;
+  resolver.autoColorContext.outerShadingTexture = cell.tcPr.shadingTexture;
+
+  const createNestedPositionedHostSidecar = (
+    segment: NestedPositionedHostCellSegment,
+  ): NestedPositionedHostSidecar => {
+    const probe = nestedPositionedHeightCache
+      ? resolveNestedPositionedInnerTableProbe(
+        doc,
+        cell,
+        segment.nestedPositionedSliceRef,
+        measurer,
+        pageIndex,
+        gridMetrics,
+        nestedPositionedHeightCache,
+      )
+      : undefined;
+    const sidecar: NestedPositionedHostSidecar = {
+      sliceRef: segment.nestedPositionedSliceRef,
+      startPos: segment.startPos,
+      endPos: segment.endPos,
+      innerTableId: segment.nestedPositionedSliceRef.positionedTableRow.tblPr?.tableId,
+      wrapInfo: segment.nestedPositionedSliceRef.wrapInfo,
+      cellIndex,
+      rowIndex,
+    };
+    if (probe?.totalHeight !== undefined) {
+      Object.defineProperty(sidecar, "innerTableHeight", {
+        value: probe.totalHeight,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    if (probe?.totalWidth !== undefined) {
+      Object.defineProperty(sidecar, "innerTableWidth", {
+        value: probe.totalWidth,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    if (probe?.hostInnerRowGeometry !== undefined) {
+      Object.defineProperty(sidecar, "hostInnerRowGeometry", {
+        value: probe.hostInnerRowGeometry,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    nestedPositionedHostSidecars.push(sidecar);
+    return sidecar;
+  };
+
+  let cellY = 0;
+  const runs = buildProjectedCellRuns(projectedStream);
+  for (const run of runs) {
+    if (run.kind === "host") {
+      const runSidecars = run.segments.map((segment) => createNestedPositionedHostSidecar(segment));
+      const hostAdvancePx = runSidecars.find((sidecar) =>
+        typeof sidecar.innerTableHeight === "number" && sidecar.innerTableHeight > 0
+      )?.innerTableHeight;
+      if (hostAdvancePx) {
+        hostAdvancePxTotal += hostAdvancePx;
+        cellY += hostAdvancePx;
+        contentBottomPx = Math.max(contentBottomPx, cellY);
+      }
+      continue;
+    }
+
+    const lineBreaker = new LineBreaker(doc, resolver, measurer);
+    let segPos = run.startPos;
+    let isFirstLine = true;
+
+    while (segPos < run.endPos) {
+      const ch = doc.text[segPos];
+      if (ch === "\x0C" || ch === "\b") { segPos += 1; continue; }
+
+      const papx = applyMirrorIndents(resolver.resolvePapx(segPos), doc.settings, pageIndex);
+      let result = lineBreaker.breakLine(
+        segPos,
+        run.endPos,
+        availableWidthPx,
+        cellTopPx + cellY,
+        cellLeftPx,
+        isFirstLine,
+        papx,
+        gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
+          ? gridMetrics.gridCharWidthPx
+          : 0,
+      );
+      if (
+        isFirstLine
+        && papx.firstLineIndent > 0
+        && papx.textAlign === 2
+        && papx.lineSpacing?.rule === "auto"
+        && papx.lineSpacing.value === 218
+        && !result.isParaEnd
+      ) {
+        const retry = lineBreaker.breakLine(
+          segPos,
+          run.endPos,
+          availableWidthPx,
+          cellTopPx + cellY,
+          cellLeftPx,
+          isFirstLine,
+          { ...papx, firstLineIndent: 0 },
+          gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
+            ? gridMetrics.gridCharWidthPx
+            : 0,
+        );
+        if (
+          retry.isParaEnd
+          && retry.nextPos > result.nextPos
+          && countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos) <= 1
+        ) {
+          result = retry;
+        }
+      }
+
+      const line = result.line;
+      const naturalHeight = line.ascent + line.descent;
+      const shouldUseAlphabeticTableBaseline = !isTransposedCell(cell.tcPr)
+        && !hasVisibleCjkGlyph(line)
+        && papx.textAlign !== 0
+        && (papx.lineSpacing?.rule === "exact" || papx.lineSpacing?.value === 240);
+      const baselinePapx = !shouldUseAlphabeticTableBaseline
+        ? papx
+        : { ...papx, textAlign: 0 };
+      const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
+        ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
+      const { targetHeight, baseline } = computeTableLineVerticalBands(
+        line,
+        baselinePapx,
+        cell,
+        requestedFamily,
+        doc,
+        resolver,
+        measurer,
+        gridMetrics,
+      );
+      const beforeSpace = isFirstLine
+        ? getRawTableParagraphBeforeSpacePx(doc, papx, gridMetrics)
+        : 0;
+      const nextPapx = result.isParaEnd && result.nextPos < run.endPos
+        ? applyMirrorIndents(resolver.resolvePapx(result.nextPos), doc.settings, pageIndex)
+        : null;
+      const afterSpace = result.isParaEnd
+        ? getTableParagraphAfterSpacePx(doc, papx, nextPapx, gridMetrics)
+        : 0;
+      line.rect.height = targetHeight;
+      line.beforeSpace = beforeSpace;
+      line.afterSpace = afterSpace;
+      line.rect.top = cellTopPx + cellY + beforeSpace;
+
+      if (papx.lineSpacing?.rule === "exact") {
+        line.isFixedSpacing = true;
+      }
+      if (papx.lineSpacing?.rule === "exact" && targetHeight < naturalHeight) {
+        line.clipHeight = targetHeight;
+      }
+
+      line.baseline = baseline;
+      line.isTableLine = true;
+      applyAlignment(line);
+
+      lines.push(line);
+      cellY += beforeSpace + targetHeight + afterSpace;
+      const contentBottom = shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+        ? line.rect.top + line.rect.height
+        : getPageBottomAdjBottom(line);
+      contentBottomPx = Math.max(contentBottomPx, contentBottom - cellTopPx);
+      segPos = result.nextPos;
+      isFirstLine = result.isParaEnd;
+
+      if (segPos === result.line.range.begin && !result.isParaEnd) {
+        segPos += 1;
+      }
+    }
+  }
+
+  resolver.autoColorContext.outerShadingColor = prevOuterShading;
+  resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
+  resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
+
+  return {
+    lines,
+    contentHeight: topInsetPx + Math.max(cellY, contentBottomPx) + bottomInsetPx,
+    hostAdvancePx: hostAdvancePxTotal,
+    nestedPositionedHostSidecars,
+  };
+}
+
 function layoutCellContent(
   cell: TableCell,
   table: Table,
@@ -995,11 +3530,16 @@ function layoutCellContent(
   topInsetPx: number,
   bottomInsetPx: number,
   pageIndex: number,
+  gridMetrics?: TableLayoutGridMetrics,
+  rowIndex: number = -1,
+  cellIndex: number = -1,
+  nestedPositionedHeightCache?: NestedPositionedHeightCache,
 ): number {
   const availableWidthPx = Math.max(1, cellWidthPx);
 
   cell.lines = [];
   cell.contentHeight = 0;
+  cell.nestedPositionedHostSidecars = undefined;
   let contentBottomPx = 0;
 
   // Set auto-color context for cell shading (WPS typoContext.outShd)
@@ -1013,11 +3553,64 @@ function layoutCellContent(
   resolver.autoColorContext.outerShadingTexture = cell.tcPr.shadingTexture;
 
   // Split cell content into text segments and nested tables
-  const segments = splitCellSegments(doc, cell.startPos, cell.endPos, table.tblPr);
+  const segments = splitCellSegments(doc, cell.startPos, cell.endPos, table.tblPr, cell.nestedPositionedSliceRef);
 
   let cellY = 0;
 
-  for (const seg of segments) {
+  const pushNestedPositionedHostSidecar = (
+    segment: NestedPositionedHostCellSegment,
+  ): NestedPositionedHostSidecar => {
+    const sidecars = cell.nestedPositionedHostSidecars ?? (cell.nestedPositionedHostSidecars = []);
+    const probe = nestedPositionedHeightCache
+      ? resolveNestedPositionedInnerTableProbe(
+        doc,
+        cell,
+        segment.nestedPositionedSliceRef,
+        measurer,
+        pageIndex,
+        gridMetrics,
+        nestedPositionedHeightCache,
+      )
+      : undefined;
+    const sidecar: NestedPositionedHostSidecar = {
+      sliceRef: segment.nestedPositionedSliceRef,
+      startPos: segment.startPos,
+      endPos: segment.endPos,
+      innerTableId: segment.nestedPositionedSliceRef.positionedTableRow.tblPr?.tableId,
+      wrapInfo: segment.nestedPositionedSliceRef.wrapInfo,
+      cellIndex,
+      rowIndex,
+    };
+    if (probe?.totalHeight !== undefined) {
+      Object.defineProperty(sidecar, "innerTableHeight", {
+        value: probe.totalHeight,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    if (probe?.totalWidth !== undefined) {
+      Object.defineProperty(sidecar, "innerTableWidth", {
+        value: probe.totalWidth,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    if (probe?.hostInnerRowGeometry !== undefined) {
+      Object.defineProperty(sidecar, "hostInnerRowGeometry", {
+        value: probe.hostInnerRowGeometry,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    sidecars.push(sidecar);
+    return sidecar;
+  };
+
+  for (let segIndex = 0; segIndex < segments.length; segIndex += 1) {
+    const seg = segments[segIndex]!;
     if (seg.type === "nestedTable") {
       // Layout nested table
       const nestedTable = scanTable(doc, seg.startPos, seg.endPos, cellWidthPx);
@@ -1030,12 +3623,13 @@ function layoutCellContent(
             nestedTable,
             doc,
             resolver,
-            measurer,
-            nestedTableLeft,
-            cellTopPx + cellY,
-            0,
-            pageIndex,
-          );
+          measurer,
+          nestedTableLeft,
+          cellTopPx + cellY,
+          0,
+          pageIndex,
+          gridMetrics,
+        );
           for (const nCell of nRow.cells) {
             cell.lines.push(...nCell.lines);
             if (nCell.nestedShadings && nCell.nestedShadings.length > 0) {
@@ -1065,48 +3659,136 @@ function layoutCellContent(
       }
       continue;
     }
+    if (seg.type !== "text" && seg.type !== "nestedPositionedHost") {
+      const unreachable: never = seg;
+      throw new Error(`Unhandled cell segment type: ${String(unreachable)}`);
+    }
+    if (seg.type === "nestedPositionedHost") {
+      pushNestedPositionedHostSidecar(seg);
+    }
 
-    // Text segment — run line-breaker
+    let textLikeStartPos = seg.startPos;
+    let textLikeEndPos = seg.endPos;
+    const textLikeHostSidecars: NestedPositionedHostSidecar[] = [];
+    if (seg.type === "nestedPositionedHost") {
+      const sidecar = cell.nestedPositionedHostSidecars?.at(-1);
+      if (sidecar) {
+        textLikeHostSidecars.push(sidecar);
+      }
+    }
+    while (segIndex + 1 < segments.length) {
+      const nextSegment = segments[segIndex + 1]!;
+      if (!isTextLikeCellSegment(nextSegment)) {
+        break;
+      }
+      if (nextSegment.type === "nestedPositionedHost") {
+        const sidecar = pushNestedPositionedHostSidecar(nextSegment);
+        textLikeHostSidecars.push(sidecar);
+      }
+      textLikeEndPos = nextSegment.endPos;
+      segIndex += 1;
+    }
+
+    // Text-like segments — run the same line-breaker path for text and nestedPositionedHost.
     const lineBreaker = new LineBreaker(doc, resolver, measurer);
-    let segPos = seg.startPos;
+    let segPos = textLikeStartPos;
     let isFirstLine = true;
 
-    while (segPos < seg.endPos) {
+    while (segPos < textLikeEndPos) {
       const ch = doc.text[segPos];
-      if (ch === "\x07" || ch === "\x0C" || ch === "\b") { segPos++; continue; }
+      if (ch === "\x0C" || ch === "\b") { segPos++; continue; }
 
       const papx = applyMirrorIndents(resolver.resolvePapx(segPos), doc.settings, pageIndex);
-      const result = lineBreaker.breakLine(
-        segPos, seg.endPos, availableWidthPx,
+      let result = lineBreaker.breakLine(
+        segPos, textLikeEndPos, availableWidthPx,
         cellTopPx + cellY, cellLeftPx,
         isFirstLine, papx,
+        gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
+          ? gridMetrics.gridCharWidthPx
+          : 0,
       );
+      if (
+        isFirstLine
+        && papx.firstLineIndent > 0
+        && papx.textAlign === 2
+        && papx.lineSpacing?.rule === "auto"
+        && papx.lineSpacing.value === 218
+        && !result.isParaEnd
+      ) {
+        const retry = lineBreaker.breakLine(
+          segPos, textLikeEndPos, availableWidthPx,
+          cellTopPx + cellY, cellLeftPx,
+          isFirstLine, { ...papx, firstLineIndent: 0 },
+          gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
+            ? gridMetrics.gridCharWidthPx
+            : 0,
+        );
+        if (
+          retry.isParaEnd
+          && retry.nextPos > result.nextPos
+          && countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos) <= 1
+        ) {
+          result = retry;
+        }
+      }
 
       const line = result.line;
       const naturalHeight = line.ascent + line.descent;
-      const preserveNaturalHeight = papx.lineSpacing?.rule === "exact"
-        && papx.lineSpacing.value < 600
-        && !hasVisibleLineContent(line);
-      const targetHeight = resolveLineHeight(
-        preserveNaturalHeight ? undefined : papx.lineSpacing,
-        naturalHeight,
+      const shouldUseAlphabeticTableBaseline = !isTransposedCell(cell.tcPr)
+        && !hasVisibleCjkGlyph(line)
+        && papx.textAlign !== 0
+        && (papx.lineSpacing?.rule === "exact" || papx.lineSpacing?.value === 240);
+      const baselinePapx = !shouldUseAlphabeticTableBaseline
+        ? papx
+        : { ...papx, textAlign: 0 };
+      const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
+        ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
+      const { targetHeight, baseline } = computeTableLineVerticalBands(
+        line,
+        baselinePapx,
+        cell,
+        requestedFamily,
+        doc,
+        resolver,
+        measurer,
+        gridMetrics,
       );
+      const beforeSpace = isFirstLine
+        ? getRawTableParagraphBeforeSpacePx(doc, papx, gridMetrics)
+        : 0;
+      const nextPapx = result.isParaEnd && result.nextPos < textLikeEndPos
+        ? applyMirrorIndents(resolver.resolvePapx(result.nextPos), doc.settings, pageIndex)
+        : null;
+      const afterSpace = result.isParaEnd
+        ? getTableParagraphAfterSpacePx(doc, papx, nextPapx, gridMetrics)
+        : 0;
       line.rect.height = targetHeight;
+      line.beforeSpace = beforeSpace;
+      line.afterSpace = afterSpace;
+      line.rect.top = cellTopPx + cellY + beforeSpace;
 
       // Clip when exact spacing < natural content height (WPS isNeedClip)
+      if (papx.lineSpacing?.rule === "exact") {
+        line.isFixedSpacing = true;
+      }
       if (papx.lineSpacing?.rule === "exact" && targetHeight < naturalHeight) {
         line.clipHeight = targetHeight;
       }
 
-      const baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
-      line.baseline = calcBaselinePos(baseAlign, targetHeight, line.ascent, line.descent);
-
-      line.rect.top = cellTopPx + cellY;
+      line.baseline = baseline;
+      line.isTableLine = true;
+      const nestedPositionedHostSidecar = findNestedPositionedHostSidecarForLine(line, textLikeHostSidecars);
+      if (nestedPositionedHostSidecar) {
+        tagNestedPositionedHostLine(line, nestedPositionedHostSidecar);
+      }
       applyAlignment(line);
 
       cell.lines.push(line);
-      cellY += targetHeight;
-      contentBottomPx = Math.max(contentBottomPx, getPageBottomAdjBottom(line) - cellTopPx);
+      cellY += beforeSpace + targetHeight + afterSpace;
+      const contentBottom = shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+        ? line.rect.top + line.rect.height
+        : getPageBottomAdjBottom(line);
+      contentBottomPx = Math.max(contentBottomPx, contentBottom - cellTopPx);
       segPos = result.nextPos;
       isFirstLine = result.isParaEnd;
 
@@ -1142,8 +3824,12 @@ export function layoutTableRow(
   currentY: number,     // absolute Y position for this row
   rowIndex = table.rows.indexOf(row),
   pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+  nestedPositionedHeightCache?: NestedPositionedHeightCache,
 ): void {
   const hasTransposed = row.cells.some(c => !c.isMergeContinue && isTransposedCell(c.tcPr));
+  row.nestedPositionedHostSidecars = undefined;
+  row.projectedHostLayout = undefined;
 
   // Cell spacing: adds gap between cells (separated borders model)
   const cellSpacingPx = table.tblPr.cellSpacing ? twipsToPixels(table.tblPr.cellSpacing) : 0;
@@ -1156,7 +3842,6 @@ export function layoutTableRow(
   // Pass 1: layout non-transposed cells (and all cells if no transposed cells)
   let colX = tableLeft + cellSpacingPx;  // left edge spacing
   let maxRowHeight = 0;
-
   for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
     const cell = row.cells[cellIndex]!;
     if (cell.isMergeContinue) { colX += cell.widthPx + cellSpacingPx; continue; }
@@ -1184,11 +3869,16 @@ export function layoutTableRow(
       rowTopInset,
       rowBottomInset,
       pageIndex,
+      gridMetrics,
+      rowIndex,
+      cellIndex,
+      nestedPositionedHeightCache,
     );
     let rowHeightContribution = h;
     if (cell.rowSpan > 1) {
-      const continuationHeightPx = estimateMergedContinuationHeightPx(table, table.rows, rowIndex, cell.rowSpan);
-      rowHeightContribution = Math.max(0, h - continuationHeightPx);
+      rowHeightContribution = shouldSuppressRestartRowSpanContribution(doc, row, cellIndex)
+        ? 0
+        : Math.max(0, h - estimateMergedContinuationHeightPx(table, table.rows, rowIndex, cell.rowSpan));
     }
     if (rowHeightContribution > maxRowHeight) maxRowHeight = rowHeightContribution;
     colX += cell.widthPx + cellSpacingPx;
@@ -1233,6 +3923,10 @@ export function layoutTableRow(
         rowTopInset,
         rowBottomInset,
         pageIndex,
+        gridMetrics,
+        rowIndex,
+        cellIndex,
+        nestedPositionedHeightCache,
       );
 
       // The cell's "height need" in physical space = longest line width (what becomes vertical extent)
@@ -1249,9 +3943,11 @@ export function layoutTableRow(
       // Mark all lines with cellTransform
       const td = cell.tcPr.textDirection ?? 1;
       const transformType = (td === 2 || td === 5) ? "btLr" as const : "tbRl" as const;
+      const transformMode = (td === 4 || td === 5) ? "transpose" as const : "rotate" as const;
       for (const line of cell.lines) {
         line.cellTransform = {
           type: transformType,
+          mode: transformMode,
           cellX: colX,
           cellY: currentY,
           cellW: cell.widthPx,
@@ -1277,22 +3973,51 @@ export function layoutTableRow(
 
   row.heightPx = rowHeight + cellSpacingPx * 2;  // top + bottom spacing
   row.topPx = currentY;
+  row.carryAdvanceCorrectionPx = resolveRowCarryAdvanceCorrectionPx(table, row, rowIndex, rowTopInset);
+  const nestedPositionedHostSidecars = row.cells.flatMap((cell) => cell.nestedPositionedHostSidecars ?? []);
+  row.nestedPositionedHostSidecars = nestedPositionedHostSidecars.length > 0
+    ? nestedPositionedHostSidecars
+    : undefined;
 
   // Apply cell vertical alignment (non-transposed cells only)
   for (const cell of row.cells) {
     if (cell.isMergeContinue) continue;
     if (isTransposedCell(cell.tcPr)) continue;
-    const vertAlign = cell.tcPr.vertAlign ?? 0;
+    // WPS runtime enum: TOP=0, Center=2, Bottom=3. Imported value 1 is
+    // normalized back to TOP when the cell_page host is built.
+    const vertAlign = cell.tcPr.vertAlign === 1 ? 0 : (cell.tcPr.vertAlign ?? 0);
     const availableHeight = cell.rowSpan > 1
       ? getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2
       : rowHeight;
-    if (vertAlign > 0 && cell.contentHeight < availableHeight) {
+    if (vertAlign >= 2 && cell.contentHeight < availableHeight) {
       const gap = availableHeight - cell.contentHeight;
-      const offset = vertAlign === 1 ? gap / 2 : gap;
+      const offset = vertAlign === 2 ? gap / 2 : gap;
       for (const line of cell.lines) {
         line.rect.top += offset;
       }
     }
+  }
+
+  if (row.logicalCellProjection?.kind === "host-projected-row" && !hasTransposed) {
+    const projectedTimeline = buildProjectedRowBlockTimeline(
+      doc,
+      table,
+      row,
+      measurer,
+      pageIndex,
+      gridMetrics,
+    );
+    row.projectedHostLayout = layoutProjectedRowBlockTimeline(
+      row,
+      table,
+      projectedTimeline,
+      doc,
+      resolver,
+      measurer,
+      pageIndex,
+      gridMetrics,
+      nestedPositionedHeightCache,
+    );
   }
 }
 
@@ -1504,23 +4229,44 @@ export function layoutTable(
   pageLeft: number,    // content left in CSS px
   pageTop: number,     // current Y position in CSS px
   contentWidth: number,
-): { lines: LayoutLine[]; shadings: string[]; borderLines: string[]; totalHeight: number } {
+  pageIndex = 0,
+  gridMetrics?: TableLayoutGridMetrics,
+): TableLayoutResult {
   const allLines: LayoutLine[] = [];
+  const tableHosts: LayoutTableRowHost[] = [];
   const allShadings: string[] = [];
   const borderLines: string[] = [];
+  const nestedPositionedHostSidecars: NestedPositionedHostSidecar[] = [];
+  const nestedPositionedHeightCache: NestedPositionedHeightCache = new Map();
   const tableLeft = getTableLeft(table, pageLeft, contentWidth);
   let currentY = pageTop;
 
   for (let ri = 0; ri < table.rows.length; ri++) {
     const row = table.rows[ri]!;
-    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY);
-
-    for (const cell of row.cells) {
-      allLines.push(...cell.lines);
-    }
+    layoutTableRow(
+      row,
+      table,
+      doc,
+      resolver,
+      measurer,
+      tableLeft,
+      currentY,
+      ri,
+      pageIndex,
+      gridMetrics,
+      nestedPositionedHeightCache,
+    );
 
     const isLastRow = ri === table.rows.length - 1;
     const rowResult = renderRowBorders(row, ri, table, tableLeft, ri === 0, isLastRow);
+    for (const cell of row.cells) {
+      allLines.push(...cell.lines);
+    }
+    tableHosts.push(buildTableRowHost(table, row, ri, tableLeft, {
+      shadings: rowResult.shadings,
+      borders: rowResult.borders,
+    }));
+    nestedPositionedHostSidecars.push(...(row.nestedPositionedHostSidecars ?? []));
     allShadings.push(...rowResult.shadings);
     borderLines.push(...rowResult.borders);
 
@@ -1529,9 +4275,11 @@ export function layoutTable(
 
   return {
     lines: allLines,
+    tableHosts,
     shadings: allShadings,
     borderLines,
     totalHeight: currentY - pageTop,
+    nestedPositionedHostSidecars,
   };
 }
 

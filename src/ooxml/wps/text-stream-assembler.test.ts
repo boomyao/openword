@@ -1165,6 +1165,18 @@ test("convertDocumentIRToWps carries positioned table metadata into papx tableRo
   const tablePara = wpsOutput.textContent.papxRuns.find((run) => run.pos === 0)?.prop;
 
   expect(tablePara?.tableRow).toMatchObject({
+    wrapInfo: {
+      mode: 0,
+      horiAnchor: 0,
+      vertAnchor: 1,
+    },
+    tableXPos: 32770,
+    tableYPos: 32769,
+    leftFromText: 180,
+    rightFromText: 240,
+    topFromText: 60,
+    bottomFromText: 120,
+    overLap: true,
     tblPr: {
       positioning: {
         tblpX: -120,
@@ -1178,6 +1190,109 @@ test("convertDocumentIRToWps carries positioned table metadata into papx tableRo
         topFromText: 60,
         bottomFromText: 120,
       },
+    },
+  });
+});
+
+test("convertDocumentIRToWps preserves nested positioned table metadata when an outer cell patches tableRow", () => {
+  const paragraph = (text: string) => ({
+    kind: "paragraph" as const,
+    text,
+    runs: [{ kind: "run" as const, text }],
+    properties: {},
+    bookmarks: [],
+    bookmarkEndIds: [],
+    commentIds: [],
+    footnoteIds: [],
+    endnoteIds: [],
+  });
+
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              width: 9000,
+              widthType: "dxa",
+              layout: "fixed",
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {
+                      width: 3000,
+                      widthType: "dxa",
+                    },
+                    blocks: [
+                      {
+                        kind: "table",
+                        properties: {
+                          positioning: {
+                            tblpXTwip: -170,
+                            tblpYTwip: -725,
+                            horzAnchor: "page",
+                            vertAnchor: "text",
+                            leftFromTextTwip: 180,
+                            rightFromTextTwip: 180,
+                          },
+                        },
+                        rows: [
+                          {
+                            properties: {},
+                            cells: [{ properties: {}, blocks: [paragraph("A")] }],
+                          },
+                        ],
+                      },
+                      paragraph("Tail"),
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const positionedRun = wpsOutput.textContent.papxRuns.find((run) => !!run.prop.positionedTableRow);
+
+  expect(positionedRun?.prop.positionedTableRow).toMatchObject({
+    wrapInfo: {
+      mode: 0,
+      horiAnchor: 1,
+      vertAnchor: 2,
+    },
+    tableXPos: -170,
+    tableYPos: -725,
+    leftFromText: 180,
+    rightFromText: 180,
+    overLap: true,
+    tblPr: {
+      positioning: {
+        tblpX: -170,
+        tblpY: -725,
+        horzAnchor: "page",
+        vertAnchor: "text",
+        leftFromText: 180,
+        rightFromText: 180,
+      },
+    },
+  });
+  expect(positionedRun?.prop.tableRow).toMatchObject({
+    tblPr: {
+      width: { type: 1, width: 9000 },
     },
   });
 });

@@ -47,7 +47,7 @@ trace.clear();
 Geometry snapshot usage:
 
 ```js
-const snapshot = window.__DOC_VIEWUPDATER_GEOMETRY__.capture({
+const snapshot = await window.__DOC_VIEWUPDATER_GEOMETRY__.captureWhenSettled({
   sampleId: "corpus-edu-004",
   sourcePath: "raw/docx/phase1/corpus-edu-004-safety-board-template.docx",
 });
@@ -101,7 +101,7 @@ const ndjson = window.__DOC_VIEWUPDATER_TRACE__.toNDJSON();
 Export the current geometry snapshot as formatted JSON:
 
 ```js
-const geometryJson = window.__DOC_VIEWUPDATER_GEOMETRY__.exportJSON({
+const geometryJson = await window.__DOC_VIEWUPDATER_GEOMETRY__.exportJSONWhenSettled({
   sampleId: "corpus-edu-004",
   sourcePath: "raw/docx/phase1/corpus-edu-004-safety-board-template.docx",
 });
@@ -127,6 +127,13 @@ annotation, wrap, and section-heavy samples.
 - One step = one logical user action.
 - Prefer a clean settle over maximum throughput.
 - Keep the WPS window in focus during the step.
+- Prefer `captureWhenSettled()` / `exportJSONWhenSettled()` over raw `capture()`.
+- The settled capture path waits for stable `pageCount` / `layout_pages`,
+  scrolls through the document once to force late page materialization, and
+  requires two consecutive identical captures before returning.
+- If the document was just opened from WPS Docs, keep the default 3-second
+  initial wait. Immediate capture can read only the first materialized page
+  instead of the final multi-page layout.
 - Avoid background edits or unrelated UI navigation.
 - Do not attempt to compare raw screenshots before the structured trace is
   stable.

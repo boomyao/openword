@@ -28,8 +28,8 @@
       "pageIndex": 0,
       "field": "baseline",
       "expected": 100.39,
-      "actual": 101.65,
-      "delta": 1.26
+      "actual": 101.18,
+      "delta": 0.79
     }
   ]
 }

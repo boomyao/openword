@@ -4,1281 +4,362 @@
   "summary": {
     "pageCountExpected": 2,
     "pageCountActual": 2,
-    "structuralMismatchCount": 141,
+    "structuralMismatchCount": 0,
     "pageAnchorMismatchCount": 0,
-    "geometryMismatchCount": 0,
-    "charGeometryMismatchCount": 0,
-    "weakMatchCount": 0
+    "geometryMismatchCount": 9,
+    "charGeometryMismatchCount": 25,
+    "weakMatchCount": 1
   },
   "mismatches": [
     {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|0:5|TableLine|main|root|c56af870",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|102:32|TableLine|main|root|804f3c31",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|10:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|12:20|TableLine|main|root|dcbf747f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|135:5|TableLine|main|root|1446391a",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|140:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|141:5|TableLine|main|root|c32da2db",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|146:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|147:2|TableLine|main|root|916bf6a8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|149:3|TableLine|main|root|6a016277",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|152:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|154:6|TableLine|main|root|fe080f2c",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|160:3|TableLine|main|root|40dd92f8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|163:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|165:5|TableLine|main|root|72065d45",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|170:40|TableLine|main|root|0a4fa12f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|211:5|TableLine|main|root|a49af208",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|216:40|TableLine|main|root|c57f3e8f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|257:5|TableLine|main|root|65d8c5fa",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|262:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|264:12|TableLine|main|root|057e0381",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|276:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|278:16|TableLine|main|root|bee101ca",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|295:5|TableLine|main|root|7adb636d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|300:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|301:2|TableLine|main|root|b0d39021",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|303:3|TableLine|main|root|b8b60087",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|306:9|TableLine|main|root|831bc2da",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|316:6|TableLine|main|root|fe080f2c",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|322:3|TableLine|main|root|40dd92f8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|325:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|327:7|TableLine|main|root|7209dfad",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|334:5|TableLine|main|root|d0f08653",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|339:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|33:7|TableLine|main|root|9a594f1a",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|342:5|TableLine|main|root|8ca62bdf",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|347:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|350:5|TableLine|main|root|064c78cb",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|355:30|TableLine|main|root|9f2936fe",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|385:8|TableLine|main|root|9daf7d5d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|395:5|TableLine|main|root|26557405",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|400:2|TableLine|main|root|4333824c",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
       "id": "line|402:18|TableLine|main|root|1705af2e",
       "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "baseline",
+      "expected": 816.31,
+      "actual": 814.29,
+      "delta": -2.02
     },
     {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|40:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|41:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|422:6|TableLine|main|root|a7b20c91",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
       "id": "line|428:21|TableLine|main|root|06f48020",
       "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "baseline",
+      "expected": 872.98,
+      "actual": 870.95,
+      "delta": -2.03
     },
     {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|42:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|43:19|TableLine|main|root|ef3b3124",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|450:5|TableLine|main|root|65d8c5fa",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
       "id": "line|455:36|TableLine|main|root|021795fe",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "baseline",
+      "expected": 114.51,
+      "actual": 112.49,
+      "delta": -2.02
     },
     {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|492:6|TableLine|main|root|c57eb096",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|499:35|TableLine|main|root|06541ff4",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|535:40|TableLine|main|root|242dadbc",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
       "id": "line|575:38|TableLine|main|root|83d771f5",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "glyphGroups[1].widthSum",
+      "expected": 13.77,
+      "actual": 7.33,
+      "delta": -6.44
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|5:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|613:3|TableLine|main|root|28232b2a",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "glyphGroups[2].x",
+      "expected": 116.43,
+      "actual": 110,
+      "delta": -6.43
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|617:33|TableLine|main|root|d94fc92e",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "glyphGroups[3].x",
+      "expected": 219.1,
+      "actual": 212.67,
+      "delta": -6.43
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|63:7|TableLine|main|root|2fd3ed1d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|651:42|TableLine|main|root|1d2a43d6",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "glyphGroups[3].widthSum",
+      "expected": 13.77,
+      "actual": 14.67,
+      "delta": 0.9
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[4].x",
+      "expected": 232.87,
+      "actual": 227.33,
+      "delta": -5.54
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[5].x",
+      "expected": 276.87,
+      "actual": 271.33,
+      "delta": -5.54
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[5].widthSum",
+      "expected": 13.77,
+      "actual": 7.33,
+      "delta": -6.44
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[6].x",
+      "expected": 290.63,
+      "actual": 278.67,
+      "delta": -11.96
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[7].x",
+      "expected": 378.63,
+      "actual": 366.67,
+      "delta": -11.96
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[7].widthSum",
+      "expected": 13.77,
+      "actual": 14.67,
+      "delta": 0.9
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|575:38|TableLine|main|root|83d771f5",
+      "pageIndex": 1,
+      "field": "glyphGroups[8].x",
+      "expected": 392.4,
+      "actual": 381.33,
+      "delta": -11.07
+    },
+    {
+      "bucket": "geometry",
       "entity": "line",
       "id": "line|694:34|TableLine|main|root|5a8ed4bf",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "rect.top",
+      "expected": 410.4,
+      "actual": 420.53,
+      "delta": 10.13
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
-      "id": "line|6:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "id": "line|694:34|TableLine|main|root|5a8ed4bf",
+      "pageIndex": 1,
+      "field": "rect.bottom",
+      "expected": 431.2,
+      "actual": 441.33,
+      "delta": 10.13
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
-      "id": "line|70:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "id": "line|694:34|TableLine|main|root|5a8ed4bf",
+      "pageIndex": 1,
+      "field": "baseline",
+      "expected": 420.8,
+      "actual": 430.93,
+      "delta": 10.13
     },
     {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|71:7|TableLine|main|root|76023177",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
       "id": "line|729:1|TextLine|main|root",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
+      "field": "rect.top",
+      "expected": 441.2,
+      "actual": 451.33,
+      "delta": 10.13
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
-      "id": "line|78:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|79:3|TableLine|main|root|fc3aed65",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|7:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|82:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|84:5|TableLine|main|root|50e106a8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|89:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|8:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|90:5|TableLine|main|root|ff7b4431",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|95:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|97:5|TableLine|main|root|9b5e7475",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|9:1|TableLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|0:5|TextLine|main|root|c56af870",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|10:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|11:20|TextLine|main|root|dcbf747f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|129:5|TextLine|main|root|1446391a",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|135:5|TextLine|main|root|c32da2db",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|141:2|TextLine|main|root|916bf6a8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|143:3|TextLine|main|root|6a016277",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|146:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|147:5|TextLine|main|root|4db88b65",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|152:4|TextLine|main|root|77795499",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|156:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|157:5|TextLine|main|root|72065d45",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|162:40|TextLine|main|root|0a4fa12f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|202:5|TextLine|main|root|a49af208",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|207:40|TextLine|main|root|c57f3e8f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|247:5|TextLine|main|root|65d8c5fa",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|252:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|253:12|TextLine|main|root|057e0381",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|265:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|266:16|TextLine|main|root|bee101ca",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|282:5|TextLine|main|root|7adb636d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|288:2|TextLine|main|root|b0d39021",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|290:3|TextLine|main|root|b8b60087",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|293:9|TextLine|main|root|831bc2da",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|302:5|TextLine|main|root|4db88b65",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|307:4|TextLine|main|root|77795499",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|311:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|312:5|TextLine|main|root|c9d0e87e",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|317:2|TextLine|main|root|4333824c",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|319:5|TextLine|main|root|d0f08653",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|31:7|TextLine|main|root|9a594f1a",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|324:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|326:5|TextLine|main|root|8ca62bdf",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|331:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|333:5|TextLine|main|root|064c78cb",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|338:30|TextLine|main|root|9f2936fe",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|368:8|TextLine|main|root|9daf7d5d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|377:5|TextLine|main|root|26557405",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|382:2|TextLine|main|root|4333824c",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|384:18|TextLine|main|root|1705af2e",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|403:6|TextLine|main|root|a7b20c91",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|409:21|TextLine|main|root|06f48020",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|41:17|TextLine|main|root|f7d43529",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|430:5|TextLine|main|root|65d8c5fa",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|435:36|TextLine|main|root|021795fe",
+      "id": "line|729:1|TextLine|main|root",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "rect.bottom",
+      "expected": 462,
+      "actual": 472.13,
+      "delta": 10.13
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "line",
-      "id": "line|471:6|TextLine|main|root|c57eb096",
+      "id": "line|729:1|TextLine|main|root",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "baseline",
+      "expected": 456.39,
+      "actual": 467,
+      "delta": 10.61
     },
     {
-      "bucket": "structural",
+      "bucket": "weak-match",
       "entity": "line",
-      "id": "line|477:35|TextLine|main|root|06541ff4",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "match-strategy",
+      "expected": "line|651:42|TableLine|main|root|1d2a43d6",
+      "actual": "line|651:41|TableLine|main|root|1d2a43d6",
+      "detail": "matched by text digest after range mismatch"
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|512:39|TextLine|main|root|d45e57e8",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups.length",
+      "expected": 15,
+      "actual": 14,
+      "detail": "glyph group count differs"
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|551:37|TextLine|main|root|439f4199",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[5].widthSum",
+      "expected": 13.88,
+      "actual": 14.67,
+      "delta": 0.79
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|588:5|TextLine|main|root|1dd3e2d4",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[6].x",
+      "expected": 50.09,
+      "actual": 50.88,
+      "delta": 0.79
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|58:2|TextLine|main|root|609a9a60",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|593:33|TextLine|main|root|d94fc92e",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[7].x",
+      "expected": 79.43,
+      "actual": 80.21,
+      "delta": 0.78
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|60:7|TextLine|main|root|2fd3ed1d",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|626:39|TextLine|main|root|c523f0a9",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[7].widthSum",
+      "expected": 13.88,
+      "actual": 14.67,
+      "delta": 0.79
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|665:3|TextLine|main|root|5daa28e2",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[8].x",
+      "expected": 93.31,
+      "actual": 94.88,
+      "delta": 1.57
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|668:34|TextLine|main|root|5a8ed4bf",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[9].x",
+      "expected": 137.31,
+      "actual": 138.88,
+      "delta": 1.57
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|68:7|TextLine|main|root|76023177",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|702:1|TextLine|main|root",
+      "id": "line|main|TableLine|text|1d2a43d6",
       "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "field": "glyphGroups[9].widthSum",
+      "expected": 13.88,
+      "actual": 14.67,
+      "delta": 0.79
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|76:3|TextLine|main|root|fc3aed65",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[10].x",
+      "expected": 151.19,
+      "actual": 153.55,
+      "delta": 2.36
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|79:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[11].x",
+      "expected": 195.19,
+      "actual": 197.55,
+      "delta": 2.36
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|80:5|TextLine|main|root|50e106a8",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[11].widthSum",
+      "expected": 13.88,
+      "actual": 14.67,
+      "delta": 0.79
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|86:5|TextLine|main|root|ff7b4431",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[12].x",
+      "expected": 209.07,
+      "actual": 212.21,
+      "delta": 3.14
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|91:1|TextLine|main|root",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[13].x",
+      "expected": 546.4,
+      "actual": 549.55,
+      "delta": 3.15
     },
     {
-      "bucket": "structural",
+      "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|92:5|TextLine|main|root|9b5e7475",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|97:32|TextLine|main|root|804f3c31",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
+      "id": "line|main|TableLine|text|1d2a43d6",
+      "pageIndex": 1,
+      "field": "glyphGroups[13].widthSum",
+      "expected": 7.33,
+      "actual": 14.67,
+      "delta": 7.34
     }
   ]
 }

@@ -4,10 +4,10 @@
   "summary": {
     "pageCountExpected": 3,
     "pageCountActual": 3,
-    "structuralMismatchCount": 12,
+    "structuralMismatchCount": 0,
     "pageAnchorMismatchCount": 0,
     "geometryMismatchCount": 1,
-    "charGeometryMismatchCount": 66,
+    "charGeometryMismatchCount": 55,
     "weakMatchCount": 0
   },
   "mismatches": [
@@ -20,96 +20,6 @@
       "expected": 493,
       "actual": 491.73,
       "delta": -1.27
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|135:26|TextLine|main|root|f5447bd3",
-      "pageIndex": 0,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 429.55,
-      "actual": 426.67,
-      "delta": -2.88
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|135:26|TextLine|main|root|f5447bd3",
-      "pageIndex": 0,
-      "field": "glyphGroups[1].x",
-      "expected": 472.21,
-      "actual": 469.33,
-      "delta": -2.88
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|135:26|TextLine|main|root|f5447bd3",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].x",
-      "expected": 493.69,
-      "actual": 490.67,
-      "delta": -3.02
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|135:26|TextLine|main|root|f5447bd3",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].widthSum",
-      "expected": 107.24,
-      "actual": 106.67,
-      "delta": -0.57
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|196:26|TextLine|main|root|9646ec14",
-      "pageIndex": 0,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 429.55,
-      "actual": 426.67,
-      "delta": -2.88
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|196:26|TextLine|main|root|9646ec14",
-      "pageIndex": 0,
-      "field": "glyphGroups[1].x",
-      "expected": 472.21,
-      "actual": 469.33,
-      "delta": -2.88
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|196:26|TextLine|main|root|9646ec14",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].x",
-      "expected": 493.69,
-      "actual": 490.67,
-      "delta": -3.02
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|196:26|TextLine|main|root|9646ec14",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].widthSum",
-      "expected": 107.24,
-      "actual": 106.67,
-      "delta": -0.57
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|222:28|TextLine|main|root|c0a0837d",
-      "pageIndex": 0,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 600.93,
-      "actual": 597.33,
-      "delta": -3.6
     },
     {
       "bucket": "charGeometry",
@@ -180,86 +90,6 @@
       "expected": 10.67,
       "actual": 21.33,
       "delta": 10.66
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|489:26|TextLine|main|root|18d1282a",
-      "pageIndex": 1,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 322.16,
-      "actual": 320,
-      "delta": -2.16
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|489:26|TextLine|main|root|18d1282a",
-      "pageIndex": 1,
-      "field": "glyphGroups[1].x",
-      "expected": 364.83,
-      "actual": 362.67,
-      "delta": -2.16
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|489:26|TextLine|main|root|18d1282a",
-      "pageIndex": 1,
-      "field": "glyphGroups[2].x",
-      "expected": 386.3,
-      "actual": 384,
-      "delta": -2.3
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|489:26|TextLine|main|root|18d1282a",
-      "pageIndex": 1,
-      "field": "glyphGroups[2].widthSum",
-      "expected": 214.63,
-      "actual": 213.33,
-      "delta": -1.3
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|51:28|TextLine|main|root|c37834a2",
-      "pageIndex": 0,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 322,
-      "actual": 320,
-      "delta": -2
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|51:28|TextLine|main|root|c37834a2",
-      "pageIndex": 0,
-      "field": "glyphGroups[1].x",
-      "expected": 322,
-      "actual": 320,
-      "delta": -2
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|51:28|TextLine|main|root|c37834a2",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].x",
-      "expected": 343.47,
-      "actual": 341.33,
-      "delta": -2.14
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|51:28|TextLine|main|root|c37834a2",
-      "pageIndex": 0,
-      "field": "glyphGroups[2].widthSum",
-      "expected": 257.47,
-      "actual": 256,
-      "delta": -1.47
     },
     {
       "bucket": "charGeometry",
@@ -526,10 +356,30 @@
       "entity": "line",
       "id": "line|79:29|TextLine|main|root|8f4fd7c8",
       "pageIndex": 0,
+      "field": "glyphGroups[0].widthSum",
+      "expected": 85.33,
+      "actual": 87.64,
+      "delta": 2.31
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
+      "field": "glyphGroups[1].x",
+      "expected": 85.33,
+      "actual": 87.64,
+      "delta": 2.31
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
       "field": "glyphGroups[1].widthSum",
       "expected": 19.81,
-      "actual": 10.67,
-      "delta": -9.14
+      "actual": 11.24,
+      "delta": -8.57
     },
     {
       "bucket": "charGeometry",
@@ -538,8 +388,18 @@
       "pageIndex": 0,
       "field": "glyphGroups[2].x",
       "expected": 105.15,
-      "actual": 96,
-      "delta": -9.15
+      "actual": 98.88,
+      "delta": -6.27
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
+      "field": "glyphGroups[2].widthSum",
+      "expected": 128,
+      "actual": 131.46,
+      "delta": 3.46
     },
     {
       "bucket": "charGeometry",
@@ -548,8 +408,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[3].x",
       "expected": 233.15,
-      "actual": 224,
-      "delta": -9.15
+      "actual": 230.34,
+      "delta": -2.81
     },
     {
       "bucket": "charGeometry",
@@ -558,8 +418,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[3].widthSum",
       "expected": 19.81,
-      "actual": 10.67,
-      "delta": -9.14
+      "actual": 11.24,
+      "delta": -8.57
     },
     {
       "bucket": "charGeometry",
@@ -568,8 +428,18 @@
       "pageIndex": 0,
       "field": "glyphGroups[4].x",
       "expected": 252.96,
-      "actual": 234.67,
-      "delta": -18.29
+      "actual": 241.59,
+      "delta": -11.37
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
+      "field": "glyphGroups[4].widthSum",
+      "expected": 64,
+      "actual": 65.73,
+      "delta": 1.73
     },
     {
       "bucket": "charGeometry",
@@ -578,8 +448,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[5].x",
       "expected": 316.96,
-      "actual": 298.67,
-      "delta": -18.29
+      "actual": 307.32,
+      "delta": -9.64
     },
     {
       "bucket": "charGeometry",
@@ -588,8 +458,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[5].widthSum",
       "expected": 19.81,
-      "actual": 21.33,
-      "delta": 1.52
+      "actual": 21.91,
+      "delta": 2.1
     },
     {
       "bucket": "charGeometry",
@@ -598,8 +468,18 @@
       "pageIndex": 0,
       "field": "glyphGroups[6].x",
       "expected": 336.77,
-      "actual": 320,
-      "delta": -16.77
+      "actual": 329.23,
+      "delta": -7.54
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
+      "field": "glyphGroups[6].widthSum",
+      "expected": 213.33,
+      "actual": 219.1,
+      "delta": 5.77
     },
     {
       "bucket": "charGeometry",
@@ -608,8 +488,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[7].x",
       "expected": 550.1,
-      "actual": 533.33,
-      "delta": -16.77
+      "actual": 548.32,
+      "delta": -1.78
     },
     {
       "bucket": "charGeometry",
@@ -618,8 +498,8 @@
       "pageIndex": 0,
       "field": "glyphGroups[7].widthSum",
       "expected": 8.16,
-      "actual": 8.79,
-      "delta": 0.63
+      "actual": 9.37,
+      "delta": 1.21
     },
     {
       "bucket": "charGeometry",
@@ -628,8 +508,18 @@
       "pageIndex": 0,
       "field": "glyphGroups[8].x",
       "expected": 558.27,
-      "actual": 542.12,
-      "delta": -16.15
+      "actual": 557.69,
+      "delta": -0.58
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|79:29|TextLine|main|root|8f4fd7c8",
+      "pageIndex": 0,
+      "field": "glyphGroups[8].widthSum",
+      "expected": 42.67,
+      "actual": 43.24,
+      "delta": 0.57
     },
     {
       "bucket": "charGeometry",
@@ -680,114 +570,6 @@
       "expected": 291.56,
       "actual": 292.74,
       "delta": 1.18
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|250:28|TextLine|main|root|7d3a8276",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|278:28|TextLine|main|root|3e568ec4",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|337:26|TextLine|main|root|e5633e91",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|363:28|TextLine|main|root|c7fcdbce",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|391:19|TextLine|main|root|5f3be655",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|533:29|TextLine|main|root|54c056de",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": true,
-      "actual": false
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|250:30|TextLine|main|root|9312d16f",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|280:26|TextLine|main|root|296d1c51",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|337:27|TextLine|main|root|8b6c1750",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|364:29|TextLine|main|root|a603b26c",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|393:17|TextLine|main|root|d1920dcc",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
-    },
-    {
-      "bucket": "structural",
-      "entity": "line",
-      "id": "line|533:28|TextLine|main|root|4ccf9066",
-      "pageIndex": 1,
-      "field": "presence",
-      "expected": false,
-      "actual": true
     }
   ]
 }

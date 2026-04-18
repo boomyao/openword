@@ -34,7 +34,10 @@ test("resolveWpsRemoteFamily keeps direct manifest families and alias families",
 });
 
 test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", () => {
-  expect(resolveWpsRenderFamily("宋体")).toBe("华文宋体");
+  expect(resolveWpsRenderFamily("宋体")).toBe("宋体");
+  expect(resolveWpsRenderFamily("SimSun")).toBe("SimSun");
+  expect(resolveWpsRenderFamily("新宋体")).toBe("新宋体");
+  expect(resolveWpsRenderFamily("NSimSun")).toBe("NSimSun");
   expect(resolveWpsRenderFamily("Symbol")).toBe("Kingsoft Sign");
   expect(resolveWpsRenderFamily("等线")).toBe("汉仪中等线KW");
   expect(resolveWpsRenderFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");

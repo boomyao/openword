@@ -1,0 +1,61 @@
+{
+  "source": "https://www.kdocs.cn/l/cfvh7KPet62z",
+  "capturedAt": "2026-04-17",
+  "viewport": { "width": 794, "height": 1123 },
+  "pageCount": 2,
+  "virtualScroll": {
+    "pitch": 1141,
+    "firstTop": 7,
+    "scrollerSelector": "scroll ancestor of .canvas-unit with overflowY auto/scroll"
+  },
+  "pages": [
+    {
+      "pageIdx": 0,
+      "canvasUnitStyleTop": 7,
+      "svgBytes": 7347,
+      "rect": { "x": 460, "y": 86, "width": 794, "height": 1123 },
+      "textCount": 14,
+      "contentTransform": "translate(120, 96)",
+      "defaultFontFamily": "华文宋体",
+      "defaultFontSize": 21.333333333333332,
+      "timesBlocks": ["1", "2", "3", "4"],
+      "contentSummary": "公证文书常用表格及参考格式说明 + 4-item numbered intro"
+    },
+    {
+      "pageIdx": 1,
+      "canvasUnitStyleTop": 1148,
+      "svgBytes": 2500,
+      "rect": { "x": 460, "y": 86, "width": 794, "height": 1123 },
+      "textCount": 2,
+      "contentTransform": "translate(120, 96)",
+      "defaultFontFamily": "华文宋体",
+      "defaultFontSize": 21.333333333333332,
+      "contentSummary": "五、委托书（单人版）... 十一、声明书（无血缘关系，离婚）"
+    }
+  ],
+  "svgStructure": {
+    "root": "svg.text-page[width=794][height=1123][viewBox='0 0 794 1123']",
+    "layers": [
+      "g#background",
+      "g#header-footer > g#page-corner (4 path elements, L-shaped marks)",
+      "g#main > g#mainpages > g[transform='translate(120,96)'] > g#main-content > g[transform='translate(0,Y)']*",
+      "g#custom-mark",
+      "g#uilcontrol",
+      "g#uilcatalog",
+      "g#wmk",
+      "g#ink",
+      "g#compare"
+    ],
+    "textPattern": "multi-value x/y attributes; CJK runs use default font-family='华文宋体'; Latin digits interleaved via font-family='Times New Roman'",
+    "pageCornerPath": "non-dashed stroke=#0D0D0D1F, 24px corner brackets at inset (95.5, 95.5) from top-left"
+  },
+  "mainContentGroupYOffsets": {
+    "page0": [0, 166.4, 332.8, 499.2, 665.6, 832.0],
+    "page1": [0, 166.4]
+  },
+  "notes": [
+    "WPS virtual scroll: .canvas-unit nodes are REUSABLE slots; must match pages by style.top (pitch=1141), not array index.",
+    "Each content group is translate(0, Y) where Y accumulates by ~166.4 per paragraph block.",
+    "Line pitch within a group: 28.47 → 70.07 → 111.67 → 153.27 (≈ 41.6px = ~1.95 × fontSize)."
+  ]
+}

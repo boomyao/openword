@@ -1,0 +1,14 @@
+{
+  "sample": "edu-003",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-edu-003-sysu-document-processing-form.docx",
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 23238,
+      "pngBytes": 0
+    }
+  ]
+}

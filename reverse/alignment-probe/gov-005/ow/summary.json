@@ -1,0 +1,21 @@
+{
+  "sample": "gov-005",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx",
+  "pageCount": 2,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 58597,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 49895,
+      "pngBytes": 0
+    }
+  ]
+}

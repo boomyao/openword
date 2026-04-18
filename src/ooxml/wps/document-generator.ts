@@ -578,7 +578,11 @@ function convertSettings(doc: DocumentIR): WpsSettings {
     if (raw["doNotExpandShiftReturn"] === true) settings.expandShiftReturn = false;
     if (raw["wrapTrailSpaces"] === true) settings.wrapTrailSpaces = true;
     if (raw["doNotSnapToGridInCell"] === true) settings.dontSnapTextToGridInTable = true;
-    if (raw["balanceSingleByteDoubleByteWidth"] === true) settings.bDiffSBMB = true;
+    // WPS runtime inverts: g.bDiffSBMB = !doc.settings.getDiffSBMB()
+    // (see app-ready-common.5fec8cd2.chunk.en-US.js:29012).
+    // Default (flag absent) → runtime true; flag present → runtime false.
+    settings.bDiffSBMB = raw["balanceSingleByteDoubleByteWidth"] !== true;
+    if (raw["useFELayout"] === true) settings.useFELayout = true;
   }
 
   return settings;

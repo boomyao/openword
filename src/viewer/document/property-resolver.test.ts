@@ -191,6 +191,50 @@ test("resolvePapx inherits widowControl from the default Normal style when a par
   expect(resolver.resolvePapx(0).widowControl).toBe(false);
 });
 
+test("resolvePapx inherits snapToGrid from the default Normal style when a paragraph has no explicit base style", () => {
+  const normalStyle = {
+    id: 0,
+    family: 1,
+    name: "Normal",
+    props: {
+      papx: {
+        snapToGrid: false,
+      },
+      chpx: {},
+    },
+  };
+  const resolver = new PropertyResolver({
+    text: "A",
+    styles: [normalStyle],
+    theme: {},
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById(id: number) {
+      return id === 0 ? normalStyle : undefined;
+    },
+    getNormalStyle() {
+      return normalStyle;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+
+  expect(resolver.resolvePapx(0).snapToGrid).toBe(false);
+});
+
 test("resolvePapx normalizes negative direct auto line spacing without inheriting the style rule", () => {
   const resolver = new PropertyResolver({
     text: "A",

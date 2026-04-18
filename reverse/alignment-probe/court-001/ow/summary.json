@@ -1,0 +1,35 @@
+{
+  "sample": "court-001",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-court-001-guarantee-insurance-complaint.docx",
+  "pageCount": 4,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 29860,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 30738,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 2,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 22075,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 3,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 15073,
+      "pngBytes": 0
+    }
+  ]
+}

@@ -9,7 +9,7 @@
  * - Text styling and effects
  */
 
-import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutWatermark } from "../types";
+import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutTableRowHost, LayoutWatermark } from "../types";
 import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
@@ -61,8 +61,12 @@ const INLINE_OBJECT_PLACEHOLDER_FILL = "#f5f5f5";
 const INLINE_OBJECT_PLACEHOLDER_STROKE = "#808080";
 const INLINE_OBJECT_PLACEHOLDER_TEXT = "#4d4d4d";
 
+function isWhitespaceChar(char: string): boolean {
+  return char === " " || char === "\u00a0" || char === "\u3000";
+}
+
 function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean {
-  return run.chars.some((char) => char === " ");
+  return run.chars.some(isWhitespaceChar);
 }
 
 function shouldSkipInvisibleSpaceRun(run: import("./svg-text-run").TextRun): boolean {
@@ -76,6 +80,10 @@ function shouldSkipInvisibleSpaceRun(run: import("./svg-text-run").TextRun): boo
     !run.shadingPattern &&
     run.charBorderType === 0 &&
     run.revisionType === null;
+}
+
+function isAllWhitespace(run: import("./svg-text-run").TextRun): boolean {
+  return run.chars.length > 0 && run.chars.every(isWhitespaceChar);
 }
 
 function getRevisionColor(author: string | null): string {
@@ -441,8 +449,17 @@ export function renderPageToString(page: LayoutPage): string {
   //   → para-border (10) → main-content (13) → embed (15)
   //   → revision-lines (18) → table-border (24) → columnline (25) → line-numbering (26)
 
+  const hasStructuredTableDecorations = page.tableHosts?.some((host) =>
+    (host.shadings && host.shadings.length > 0)
+    || (host.borders && host.borders.length > 0)
+    || host.cells.some((cell) =>
+      (cell.shadings && cell.shadings.length > 0)
+      || (cell.borders && cell.borders.length > 0),
+    ),
+  ) ?? false;
+
   // Table cell shading (WPS cell-shd layer, behind text)
-  if (page.tableShading) {
+  if (page.tableShading && !hasStructuredTableDecorations) {
     for (const shd of page.tableShading) {
       parts.push(shd);
     }
@@ -453,7 +470,7 @@ export function renderPageToString(page: LayoutPage): string {
   if (page.headerLines && page.headerLines.length > 0) {
     renderMarginBandLines(parts, page.headerLines);
   }
-  renderLinesWithTransforms(parts, page.lines);
+  renderLinesWithTableHosts(parts, page.lines, page.tableHosts);
   if (page.footerLines && page.footerLines.length > 0) {
     renderMarginBandLines(parts, page.footerLines);
   }
@@ -481,7 +498,7 @@ export function renderPageToString(page: LayoutPage): string {
   }
 
   // Table border lines (WPS table-border layer, ABOVE text — index 24)
-  if (page.tableBorders) {
+  if (page.tableBorders && !hasStructuredTableDecorations) {
     for (const border of page.tableBorders) {
       parts.push(border);
     }
@@ -521,6 +538,137 @@ export function renderPageToString(page: LayoutPage): string {
  *   tbRl: translate(cellX+cellW, cellY) rotate(90)
  *   btLr: translate(cellX, cellY+cellH) rotate(-90)
  */
+function renderLinesWithTableHosts(
+  parts: string[],
+  lines: LayoutLine[],
+  tableHosts: LayoutTableRowHost[] | undefined,
+): void {
+  if (!tableHosts || tableHosts.length === 0) {
+    renderLinesWithTransforms(parts, lines);
+    return;
+  }
+
+  const hostsById = new Map<string, LayoutTableRowHost>();
+  for (const host of tableHosts) {
+    hostsById.set(host.id, host);
+  }
+
+  const renderedHostIds = new Set<string>();
+  for (const line of lines) {
+    const hostId = line.tableHostId;
+    if (hostId && hostsById.has(hostId)) {
+      if (!renderedHostIds.has(hostId)) {
+        renderTableHostToString(parts, hostsById.get(hostId)!);
+        renderedHostIds.add(hostId);
+      }
+      continue;
+    }
+    renderLineToString(parts, line);
+  }
+
+  for (const host of tableHosts) {
+    if (!renderedHostIds.has(host.id)) {
+      renderTableHostToString(parts, host);
+    }
+  }
+}
+
+function sanitizeSvgIdPart(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]+/g, "-");
+}
+
+function localizeSvgFragment(fragment: string, offsetLeft: number, offsetTop: number): string {
+  return fragment.replace(
+    /\b(x|x1|x2|cx|y|y1|y2|cy)="([0-9.\-]+)"/g,
+    (_match, attr: string, rawValue: string) => {
+      const numeric = Number(rawValue);
+      if (!Number.isFinite(numeric)) {
+        return `${attr}="${rawValue}"`;
+      }
+      const shifted = attr.startsWith("x") || attr === "cx"
+        ? numeric - offsetLeft
+        : numeric - offsetTop;
+      return `${attr}="${shifted.toFixed(2)}"`;
+    },
+  );
+}
+
+function localizeTableCellLine(
+  line: LayoutLine,
+  offsetLeft: number,
+  offsetTop: number,
+): LayoutLine {
+  return {
+    ...line,
+    rect: {
+      ...line.rect,
+      left: line.rect.left - offsetLeft,
+      top: line.rect.top - offsetTop,
+    },
+    cellTransform: line.cellTransform
+      ? {
+          ...line.cellTransform,
+          cellX: line.cellTransform.cellX - offsetLeft,
+          cellY: line.cellTransform.cellY - offsetTop,
+        }
+      : undefined,
+    autoNum: line.autoNum
+      ? {
+          ...line.autoNum,
+          xPositions: line.autoNum.xPositions.map((x) => x - offsetLeft),
+        }
+      : undefined,
+  };
+}
+
+function renderTableHostToString(parts: string[], host: LayoutTableRowHost): void {
+  parts.push(
+    `<g data-ow-table-host="row" data-ow-table-row="${host.rowIndex}" transform="translate(${host.rect.left.toFixed(2)}, ${host.rect.top.toFixed(2)})">`,
+  );
+  if (host.shadings) {
+    for (const shading of host.shadings) {
+      parts.push(localizeSvgFragment(shading, host.rect.left, host.rect.top));
+    }
+  }
+  for (const cell of host.cells) {
+    const localLeft = cell.rect.left - host.rect.left;
+    const localTop = cell.rect.top - host.rect.top;
+    parts.push(
+      `<g data-ow-table-cell="${cell.cellIndex}" transform="translate(${localLeft.toFixed(2)}, ${localTop.toFixed(2)})">`,
+    );
+    const clipRect = cell.clipRect ?? cell.rect;
+    const clipId = `table-cell-clip-${sanitizeSvgIdPart(host.id)}-${cell.cellIndex}`;
+    parts.push(
+      `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
+      `<rect x="${(clipRect.left - cell.rect.left).toFixed(2)}" y="${(clipRect.top - cell.rect.top).toFixed(2)}" width="${clipRect.width.toFixed(2)}" height="${clipRect.height.toFixed(2)}"/>` +
+      `</clipPath></defs>`,
+    );
+    if (cell.shadings) {
+      for (const shading of cell.shadings) {
+        parts.push(localizeSvgFragment(shading, cell.rect.left, cell.rect.top));
+      }
+    }
+    parts.push(`<g clip-path="url(#${clipId})">`);
+    const localizedLines = cell.lines.map((line) =>
+      localizeTableCellLine(line, cell.rect.left, cell.rect.top),
+    );
+    renderLinesWithTransforms(parts, localizedLines);
+    parts.push(`</g>`);
+    if (cell.borders) {
+      for (const border of cell.borders) {
+        parts.push(localizeSvgFragment(border, cell.rect.left, cell.rect.top));
+      }
+    }
+    parts.push(`</g>`);
+  }
+  if (host.borders) {
+    for (const border of host.borders) {
+      parts.push(localizeSvgFragment(border, host.rect.left, host.rect.top));
+    }
+  }
+  parts.push(`</g>`);
+}
+
 function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
   let i = 0;
   while (i < lines.length) {
@@ -540,12 +688,40 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
       if (next.cellTransform &&
           next.cellTransform.cellX === ct.cellX &&
           next.cellTransform.cellY === ct.cellY &&
-          next.cellTransform.type === ct.type) {
+          next.cellTransform.type === ct.type &&
+          next.cellTransform.mode === ct.mode) {
         groupLines.push(next);
         j++;
       } else {
         break;
       }
+    }
+
+    if (ct.mode === "transpose") {
+      const stackTop = Math.min(...groupLines.map((groupLine) => groupLine.rect.top));
+      const stackBottom = Math.max(...groupLines.map((groupLine) => groupLine.rect.top + groupLine.rect.height));
+      const stackHeight = Math.max(0, stackBottom - stackTop);
+      const centeredLeftOffset = groupLines.length > 1
+        ? Math.max(0, (ct.cellH - stackHeight) / 2)
+        : 0;
+
+      for (const groupLine of groupLines) {
+        const localTop = groupLines.length === 1 && (groupLine.beforeSpace ?? 0) <= 0
+          ? groupLine.rect.left
+          : groupLine.rect.top;
+        renderLineToString(parts, {
+          ...groupLine,
+          rect: {
+            ...groupLine.rect,
+            left: ct.cellX + centeredLeftOffset + groupLine.rect.left,
+            top: ct.cellY + localTop,
+          },
+          cellTransform: undefined,
+        });
+      }
+
+      i = j;
+      continue;
     }
 
     // Emit SVG <g> with rotation transform
@@ -651,8 +827,12 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
 
   const runs = batchGlyphs(line, renderGlyphs);
 
-  for (const run of runs) {
+  for (let runIndex = 0; runIndex < runs.length; runIndex += 1) {
+    const run = runs[runIndex]!;
     if (shouldSkipInvisibleSpaceRun(run)) continue;
+
+    const isTailWhitespaceRun = isAllWhitespace(run)
+      && !runs.slice(runIndex + 1).some((next) => next.chars.some((char) => !isWhitespaceChar(char)));
 
     // Character shading background (rPr w:shd, rendered before highlight)
     if (run.shadingColor || run.shadingPattern) {
@@ -690,13 +870,15 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
     const textContent = escapeXml(run.chars.join(""));
 
-    if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
+    if (!isTailWhitespaceRun) {
+      if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
 
-    // WPS SVG text emission keeps the main text node plain even when classic
-    // run-effect flags such as shadow/outline/emboss/imprint are present.
-    parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
+      // WPS SVG text emission keeps the main text node plain even when classic
+      // run-effect flags such as shadow/outline/emboss/imprint are present.
+      parts.push(`<text ${attrs.join(" ")}>${textContent}</text>`);
 
-    if (needScale) parts.push(`</g>`);
+      if (needScale) parts.push(`</g>`);
+    }
 
     // Underline
     if (run.underline) {
@@ -1494,6 +1676,21 @@ function renderFloatingShapeContentToString(
     pushBody(`<rect x="${shape.x.toFixed(2)}" y="${shape.y.toFixed(2)}" width="${shape.width.toFixed(2)}" height="${shape.height.toFixed(2)}" fill="${fillAttr}"${strokeAttr}/>`);
   }
 
+  const hasStructuredTableDecorations = shape.tableHosts?.some((host) =>
+    (host.shadings && host.shadings.length > 0)
+    || (host.borders && host.borders.length > 0)
+    || host.cells.some((cell) =>
+      (cell.shadings && cell.shadings.length > 0)
+      || (cell.borders && cell.borders.length > 0),
+    ),
+  ) ?? false;
+
+  if (shape.tableShading && !hasStructuredTableDecorations) {
+    for (const shading of shape.tableShading) {
+      pushBody(shading);
+    }
+  }
+
   if (shape.textLines && shape.textLines.length > 0) {
     const textRect = shape.textBoxRect ?? {
       x: shape.x,
@@ -1508,10 +1705,14 @@ function renderFloatingShapeContentToString(
       `</clipPath></defs>`,
     );
     pushBody(`<g clip-path="url(#${clipId})">`);
-    for (const line of shape.textLines) {
-      renderLineToString(bodyParts, line);
-    }
+    renderLinesWithTableHosts(bodyParts, shape.textLines, shape.tableHosts);
     pushBody(`</g>`);
+  }
+
+  if (shape.tableBorders && !hasStructuredTableDecorations) {
+    for (const border of shape.tableBorders) {
+      pushBody(border);
+    }
   }
 
   parts.push(...defsParts, ...bodyParts);

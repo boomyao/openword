@@ -23,6 +23,7 @@ import type {
   TableStylePropertyIR,
 } from "../ir/document";
 import {
+  buildNativeTableWrapPlacement,
   convertTableProperties,
   convertTableRowProperties,
   convertTableCellProperties,
@@ -1811,6 +1812,16 @@ function hasBid001InlineRowSeparatorSignature(table: TableIR): boolean {
     && expectedRowShape.every((cellCount, index) => rowShape[index] === cellCount);
 }
 
+function isSameWpsTableIdentity(
+  left: import("./table-mapper").WpsTableProperties | undefined,
+  right: import("./table-mapper").WpsTableProperties | undefined,
+): boolean {
+  if (left === right) {
+    return true;
+  }
+  return left?.tableId !== undefined && right?.tableId !== undefined && left.tableId === right.tableId;
+}
+
 function processTable(table: TableIR, ctx: ProcessContext): void {
   const tblProps = table.properties ? convertTableProperties(table.properties) : {};
   const isPositionedTable = !!tblProps.positioning;
@@ -1883,6 +1894,7 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       const cell = row.cells[ci]!;
       const cellProps = cell.properties ? convertTableCellProperties(cell.properties) : {};
       const explicitCellProps = { ...cellProps };
+      const nativeWrapPlacement = buildNativeTableWrapPlacement(table.properties?.positioning);
       const conditionalVariants = tblStyleVariants
         ? resolveConditionalStyleOverlays(tblStyleVariants, tblLook, ri, ci, totalRows, totalCols)
         : [];
@@ -1896,6 +1908,7 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
         tblPr: tblProps,
         trPr: rowProps,
         tcPr: cellProps,
+        ...nativeWrapPlacement,
       };
 
       const papxBefore = ctx.builder.papxRunCount;
@@ -1936,7 +1949,41 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
       // so scanTable() can distinguish cell/row boundaries from intra-cell \r.
       for (let pi = papxBefore; pi < papxAfter; pi++) {
         const isLast = pi === papxAfter - 1;
+        const existingTableRow = ctx.builder.getPapxRun(pi)?.prop.tableRow as {
+          tblPr?: import("./table-mapper").WpsTableProperties;
+          trPr?: import("./table-mapper").WpsTableRowProperties;
+          tcPr?: import("./table-mapper").WpsTableCellProperties;
+          wrapInfo?: import("./table-mapper").WpsTableWrapInfo;
+          tableXPos?: number;
+          tableYPos?: number;
+          leftFromText?: number;
+          rightFromText?: number;
+          topFromText?: number;
+          bottomFromText?: number;
+          overLap?: boolean;
+          isCellEnd?: boolean;
+        } | undefined;
+        const positionedTableRow = (
+          existingTableRow?.tblPr?.positioning
+          && !isSameWpsTableIdentity(existingTableRow.tblPr, tableRowData.tblPr)
+        )
+          ? {
+              wrapInfo: existingTableRow.wrapInfo ? { ...existingTableRow.wrapInfo } : undefined,
+              tableXPos: existingTableRow.tableXPos,
+              tableYPos: existingTableRow.tableYPos,
+              leftFromText: existingTableRow.leftFromText,
+              rightFromText: existingTableRow.rightFromText,
+              topFromText: existingTableRow.topFromText,
+              bottomFromText: existingTableRow.bottomFromText,
+              overLap: existingTableRow.overLap,
+              tblPr: existingTableRow.tblPr ? { ...existingTableRow.tblPr } : undefined,
+              trPr: existingTableRow.trPr ? { ...existingTableRow.trPr } : undefined,
+              tcPr: existingTableRow.tcPr ? { ...existingTableRow.tcPr } : undefined,
+              isCellEnd: existingTableRow.isCellEnd,
+            }
+          : undefined;
         ctx.builder.patchPapxRun(pi, {
+          positionedTableRow,
           tableRow: { ...tableRowData, isCellEnd: isLast },
         });
       }

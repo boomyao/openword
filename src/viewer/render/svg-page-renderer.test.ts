@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { renderPageToString } from "./svg-page-renderer";
 
-import type { LayoutLine, LayoutPage, ResolvedFont } from "../types";
+import type { LayoutLine, LayoutPage, LayoutTableRowHost, ResolvedFont } from "../types";
 
 const SONG_FONT: ResolvedFont = {
   family: "宋体",
@@ -509,6 +509,272 @@ test("renderPageToString clips textbox text to the inner textbox rect with a cli
   expect(svg).toContain('<rect x="18.00" y="24.00" width="54.00" height="28.00"/>');
   expect(svg).toContain('<g clip-path="url(#textbox-clip-0)">');
   expect(svg).not.toContain('overflow="hidden"><g transform="translate(-18.00, -24.00)">');
+});
+
+test("renderPageToString materializes transpose-mode table lines without wrapping them in a rotate group", () => {
+  const transposeLineA: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 4, top: 0, width: 16, height: 10 },
+    baseline: 8,
+    ascent: 6,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 100,
+      cellY: 50,
+      cellW: 30,
+      cellH: 40,
+    },
+  };
+  const transposeLineB: LayoutLine = {
+    ...transposeLineA,
+    range: { begin: 1, end: 2 },
+    rect: { left: 4, top: 10, width: 16, height: 10 },
+    glyphs: [
+      { position: 1, char: "乙", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: false,
+    isParaLast: true,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [transposeLineA, transposeLineB],
+  });
+
+  expect(svg).not.toContain('rotate(90)');
+  expect(svg).not.toContain('rotate(-90)');
+  expect(svg).toContain('x="114.00 " y="58.00 ">甲</text>');
+  expect(svg).toContain('x="114.00 " y="68.00 ">乙</text>');
+});
+
+test("renderPageToString renders structured table hosts as nested row and cell groups", () => {
+  const lineA: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 44, top: 30, width: 14, height: 20 },
+    baseline: 16,
+    ascent: 12,
+    descent: 4,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    tableHostId: "table:0:2:row:0:3000",
+  };
+  const lineB: LayoutLine = {
+    ...lineA,
+    range: { begin: 1, end: 2 },
+    rect: { left: 88, top: 30, width: 14, height: 20 },
+    glyphs: [
+      { position: 1, char: "乙", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+  };
+  const tableHost: LayoutTableRowHost = {
+    id: "table:0:2:row:0:3000",
+    rowIndex: 0,
+    range: { begin: 0, end: 2 },
+    rect: { left: 40, top: 30, width: 80, height: 20 },
+    shadings: ['<rect class="row-shd" x="40" y="30" width="80" height="20" fill="#eeeeee"/>'],
+    borders: ['<line class="row-border" x1="40" y1="50" x2="120" y2="50" stroke="#000000"/>'],
+    cells: [
+      {
+        cellIndex: 0,
+        rect: { left: 40, top: 30, width: 40, height: 20 },
+        clipRect: { left: 40, top: 30, width: 40, height: 20 },
+        shadings: ['<rect class="cell-shd" x="40" y="30" width="40" height="20" fill="#dddddd"/>'],
+        borders: ['<line class="cell-border" x1="80" y1="30" x2="80" y2="50" stroke="#111111"/>'],
+        lines: [lineA],
+      },
+      {
+        cellIndex: 1,
+        rect: { left: 84, top: 30, width: 36, height: 20 },
+        lines: [lineB],
+      },
+    ],
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [lineA, lineB],
+    tableHosts: [tableHost],
+  });
+
+  expect(svg).toContain('data-ow-table-host="row"');
+  expect(svg).toContain('data-ow-table-row="0"');
+  expect(svg).toContain('transform="translate(40.00, 30.00)"');
+  expect(svg).toContain('data-ow-table-cell="0"');
+  expect(svg).toContain('data-ow-table-cell="1"');
+  expect(svg).toContain('class="row-shd"');
+  expect(svg).toContain('class="row-border"');
+  expect(svg).toContain('class="cell-shd"');
+  expect(svg).toContain('class="cell-border"');
+  expect(svg).toContain('clipPath id="table-cell-clip-table-0-2-row-0-3000-0"');
+  expect(svg.match(/>甲<\/text>/g)?.length).toBe(1);
+  expect(svg.match(/>乙<\/text>/g)?.length).toBe(1);
+});
+
+test("renderPageToString renders textbox-hosted table shading and borders inside the shape", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 12,
+      width: 80,
+      height: 60,
+      fillColor: "#ffffff",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+      tableShading: ['<rect class="tb-shd" x="18" y="24" width="24" height="12" fill="#eeeeee"/>'],
+      tableBorders: ['<line class="tb-border" x1="18" y1="36" x2="72" y2="36" stroke="#000000"/>'],
+      textBoxRect: { x: 18, y: 24, width: 54, height: 28 },
+      tableHosts: [{
+        id: "textbox:0:row:0",
+        rowIndex: 0,
+        range: { begin: 0, end: 2 },
+        rect: { left: 18, top: 24, width: 54, height: 20 },
+        cells: [{
+          cellIndex: 0,
+          rect: { left: 18, top: 24, width: 54, height: 20 },
+          lines: [{
+            range: { begin: 0, end: 2 },
+            rect: { left: 18, top: 24, width: 54, height: 20 },
+            baseline: 16,
+            ascent: 12,
+            descent: 4,
+            glyphs: [
+              { position: 0, char: "内", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+              { position: 1, char: "文", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+            ],
+            isParaFirst: true,
+            isParaLast: true,
+            alignment: 0,
+            beforeSpace: 0,
+            afterSpace: 0,
+            isTableLine: true,
+            tableHostId: "textbox:0:row:0",
+          }],
+        }],
+      }],
+      textLines: [{
+        range: { begin: 0, end: 2 },
+        rect: { left: 18, top: 24, width: 54, height: 20 },
+        baseline: 16,
+        ascent: 12,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "内", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "文", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+        isTableLine: true,
+        tableHostId: "textbox:0:row:0",
+      }],
+    }],
+  });
+
+  expect(svg).toContain('class="tb-shd"');
+  expect(svg).toContain('class="tb-border"');
+  expect(svg).toContain('data-ow-table-host="row"');
+  expect(svg).toContain('>内文</text>');
+});
+
+test("renderPageToString materializes transpose-mode textbox table lines inside floating shapes", () => {
+  const transposeLineA: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 4, top: 0, width: 16, height: 10 },
+    baseline: 8,
+    ascent: 6,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 100,
+      cellY: 50,
+      cellW: 30,
+      cellH: 40,
+    },
+  };
+  const transposeLineB: LayoutLine = {
+    ...transposeLineA,
+    range: { begin: 1, end: 2 },
+    rect: { left: 4, top: 10, width: 16, height: 10 },
+    glyphs: [
+      { position: 1, char: "乙", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: false,
+    isParaLast: true,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 180,
+    contentRect: { left: 0, top: 0, width: 220, height: 180 },
+    lines: [],
+    floatingShapes: [{
+      x: 10,
+      y: 12,
+      width: 140,
+      height: 120,
+      fillColor: "#ffffff",
+      strokeColor: "#000000",
+      strokeWidth: 1,
+      zOrder: 1,
+      behindText: false,
+      textBoxRect: { x: 18, y: 24, width: 110, height: 90 },
+      textLines: [transposeLineA, transposeLineB],
+    }],
+  });
+
+  expect(svg).not.toContain('rotate(90)');
+  expect(svg).not.toContain('rotate(-90)');
+  expect(svg).toContain('<g clip-path="url(#textbox-clip-0)">');
+  expect(svg).toContain('x="114.00 " y="58.00 ">甲</text>');
+  expect(svg).toContain('x="114.00 " y="68.00 ">乙</text>');
 });
 
 test("renderPageToString renders header and footer lines without clipping or opacity", () => {

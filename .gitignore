@@ -41,3 +41,4 @@ fixtures/font-metrics-cache/
 
 # One-off experiments (not tracked)
 scratch/
+.delegate/

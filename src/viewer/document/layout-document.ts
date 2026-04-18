@@ -46,6 +46,7 @@ export class LayoutDocument {
   readonly subdocMap: WpsSubdocMap;
   readonly backgroundColor?: string;
   readonly docDefaultChpx: Partial<WpsChpxPropBag>;
+  private syntheticPureTextTableRowEnds?: number[];
 
   constructor(output: WpsDocumentOutput) {
     this.text = output.textContent.text;
@@ -183,6 +184,84 @@ export class LayoutDocument {
       }
     }
     return {};
+  }
+
+  /**
+   * Map a raw flattened-text position into WPS pure-text coordinates.
+   *
+   * WPS normalizes ordinary inline-table rows so each row contributes one extra
+   * hidden slot after the row-end mark. We do not materialize those slots in
+   * `textContent.text`, so exported geometry positions must be shifted here.
+   *
+   * Positioned tables and tables that already carry explicit hidden separators
+   * in the raw stream are excluded to avoid double-counting.
+   */
+  mapTextPositionToPureText(pos: number): number {
+    if (pos <= 0) {
+      return pos;
+    }
+
+    const rowEnds = this.getSyntheticPureTextTableRowEnds();
+    let lo = 0;
+    let hi = rowEnds.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((rowEnds[mid] ?? Number.POSITIVE_INFINITY) < pos) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return pos + lo;
+  }
+
+  private getSyntheticPureTextTableRowEnds(): number[] {
+    if (this.syntheticPureTextTableRowEnds) {
+      return this.syntheticPureTextTableRowEnds;
+    }
+
+    const rowEnds: number[] = [];
+    for (let pos = 0; pos < this.text.length; pos += 1) {
+      if (!this.shouldSynthesizeTableRowSeparatorAfter(pos)) {
+        continue;
+      }
+      rowEnds.push(pos);
+    }
+
+    this.syntheticPureTextTableRowEnds = rowEnds;
+    return rowEnds;
+  }
+
+  private shouldSynthesizeTableRowSeparatorAfter(pos: number): boolean {
+    if (this.text[pos] !== "\r") {
+      return false;
+    }
+
+    const tableRow = this.getPapxAt(pos).tableRow as {
+      tblPr?: { positioning?: unknown };
+      isCellEnd?: boolean;
+    } | undefined;
+    if (!tableRow?.isCellEnd) {
+      return false;
+    }
+    if (tableRow.tblPr?.positioning) {
+      return false;
+    }
+    if (this.isHiddenTrailingTableRangeMarker(pos + 1)) {
+      return false;
+    }
+    return true;
+  }
+
+  private isHiddenTrailingTableRangeMarker(pos: number): boolean {
+    if (pos < 0 || pos >= this.text.length || this.text[pos] !== "\b") {
+      return false;
+    }
+    if (this.getFloatingAnchorAt(pos)) {
+      return false;
+    }
+    const vanish = this.getChpxAt(pos).vanish;
+    return vanish === true || vanish === 1;
   }
 
   /** Get font name by index in the font table. */

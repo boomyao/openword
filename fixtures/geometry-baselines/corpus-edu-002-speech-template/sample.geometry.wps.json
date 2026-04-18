@@ -1,5 +1,6 @@
 {
   "sampleId": "corpus-edu-002-speech-template",
+  "sourcePath": "raw/docx/phase1/corpus-edu-002-speech-template.docx",
   "producer": "wps",
   "version": 1,
   "pageCount": 1,
@@ -38,28 +39,105 @@
               "dispOffsetX": 0,
               "widthSum": 36.67,
               "charCount": 1,
-              "text": "在"
+              "text": "在",
+              "widths": [
+                36.67
+              ],
+              "style": {
+                "fontSizeNormal": 440,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "方正小标宋简体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 18,
+                "fontNameEa": 18,
+                "fontNameComplex": 131079,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 195.36,
               "dispOffsetX": 0,
               "widthSum": 70.88,
               "charCount": 3,
-              "text": "XXX"
+              "text": "XXX",
+              "widths": [
+                21.18,
+                21.18,
+                28.52
+              ],
+              "style": {
+                "fontSizeNormal": 440,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 18,
+                "fontNameEa": 18,
+                "fontNameComplex": 131079,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 266.24,
               "dispOffsetX": 0,
               "widthSum": 176,
               "charCount": 6,
-              "text": "会议上的讲话"
+              "text": "会议上的讲话",
+              "widths": [
+                29.33,
+                29.33,
+                29.33,
+                29.33,
+                29.33,
+                29.33
+              ],
+              "style": {
+                "fontSizeNormal": 440,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "方正小标宋简体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 18,
+                "fontNameEa": 18,
+                "fontNameComplex": 131079,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 442.24,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 440,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 18,
+                "fontNameEa": 18,
+                "fontNameComplex": 131079,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -86,126 +164,443 @@
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "（"
+              "text": "（",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 116.02,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 2,
-              "text": "20"
+              "text": "20",
+              "widths": [
+                10.67,
+                10.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 137.36,
               "dispOffsetX": 0,
               "widthSum": 36.15,
               "charCount": 2,
-              "text": "XX"
+              "text": "XX",
+              "widths": [
+                15.41,
+                20.74
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 173.5,
               "dispOffsetX": 0,
               "widthSum": 26.67,
               "charCount": 1,
-              "text": "年"
+              "text": "年",
+              "widths": [
+                26.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 200.17,
               "dispOffsetX": 0,
               "widthSum": 20.74,
               "charCount": 1,
-              "text": "X"
+              "text": "X",
+              "widths": [
+                20.74
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 220.91,
               "dispOffsetX": 0,
               "widthSum": 26.67,
               "charCount": 1,
-              "text": "月"
+              "text": "月",
+              "widths": [
+                26.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 247.58,
               "dispOffsetX": 0,
               "widthSum": 20.74,
               "charCount": 1,
-              "text": "X"
+              "text": "X",
+              "widths": [
+                20.74
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 268.32,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "日"
+              "text": "日",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 289.65,
               "dispOffsetX": 0,
               "widthSum": 10.67,
               "charCount": 1,
-              "text": " "
+              "text": " ",
+              "widths": [
+                10.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 300.32,
               "dispOffsetX": 0,
               "widthSum": 30.81,
               "charCount": 2,
-              "text": "XX"
+              "text": "XX",
+              "widths": [
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 331.13,
               "dispOffsetX": 0,
               "widthSum": 5.93,
               "charCount": 1,
-              "text": ":"
+              "text": ":",
+              "widths": [
+                5.93
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 337.06,
               "dispOffsetX": 0,
               "widthSum": 30.81,
               "charCount": 2,
-              "text": "XX"
+              "text": "XX",
+              "widths": [
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 367.87,
               "dispOffsetX": 0,
               "widthSum": 6.82,
               "charCount": 1,
-              "text": "\t"
+              "text": "\t",
+              "widths": [
+                6.82
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 374.69,
               "dispOffsetX": 0,
               "widthSum": 42.67,
               "charCount": 2,
-              "text": "地点"
+              "text": "地点",
+              "widths": [
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 417.36,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "："
+              "text": "：",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 438.69,
               "dispOffsetX": 0,
               "widthSum": 46.22,
               "charCount": 3,
-              "text": "XXX"
+              "text": "XXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 484.91,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "）"
+              "text": "）",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪楷体KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 506.24,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -232,14 +627,50 @@
               "dispOffsetX": 0,
               "widthSum": 46.22,
               "charCount": 3,
-              "text": "XXX"
+              "text": "XXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 323.58,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 20,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -266,7 +697,24 @@
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -292,35 +740,126 @@
               "dispOffsetX": 0,
               "widthSum": 106.67,
               "charCount": 5,
-              "text": "尊敬的各位"
+              "text": "尊敬的各位",
+              "widths": [
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 106.67,
               "dispOffsetX": 0,
               "widthSum": 10.67,
               "charCount": 1,
-              "text": " "
+              "text": " ",
+              "widths": [
+                10.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 117.33,
               "dispOffsetX": 0,
               "widthSum": 30.81,
               "charCount": 2,
-              "text": "XX"
+              "text": "XX",
+              "widths": [
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 148.15,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "："
+              "text": "：",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 169.48,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -347,21 +886,77 @@
               "dispOffsetX": 0,
               "widthSum": 106.67,
               "charCount": 5,
-              "text": "大家上午好"
+              "text": "大家上午好",
+              "widths": [
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 149.33,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "！"
+              "text": "！",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 170.67,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -388,7 +983,59 @@
               "dispOffsetX": 0,
               "widthSum": 554.63,
               "charCount": 36,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -415,7 +1062,62 @@
               "dispOffsetX": 0,
               "widthSum": 600.84,
               "charCount": 39,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -442,7 +1144,62 @@
               "dispOffsetX": 0,
               "widthSum": 600.84,
               "charCount": 39,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -469,7 +1226,62 @@
               "dispOffsetX": 0,
               "widthSum": 600.84,
               "charCount": 39,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -496,21 +1308,85 @@
               "dispOffsetX": 0,
               "widthSum": 215.69,
               "charCount": 14,
-              "text": "XXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 215.69,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "。"
+              "text": "。",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 237.02,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -537,7 +1413,59 @@
               "dispOffsetX": 0,
               "widthSum": 554.63,
               "charCount": 36,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -564,7 +1492,62 @@
               "dispOffsetX": 0,
               "widthSum": 600.84,
               "charCount": 39,
-              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -591,21 +1574,83 @@
               "dispOffsetX": 0,
               "widthSum": 184.88,
               "charCount": 12,
-              "text": "XXXXXXXXXXXX"
+              "text": "XXXXXXXXXXXX",
+              "widths": [
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 184.88,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "。"
+              "text": "。",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "汉仪仿宋KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 206.21,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -632,7 +1677,24 @@
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -658,7 +1720,24 @@
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 22,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -684,49 +1763,191 @@
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "（"
+              "text": "（",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 119.13,
               "dispOffsetX": 0,
               "widthSum": 85.33,
               "charCount": 4,
-              "text": "正文排版"
+              "text": "正文排版",
+              "widths": [
+                21.33,
+                21.33,
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 204.47,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "："
+              "text": "：",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 225.8,
               "dispOffsetX": 0,
               "widthSum": 213.33,
               "charCount": 10,
-              "text": "参照通用文件排版格式"
+              "text": "参照通用文件排版格式",
+              "widths": [
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 439.13,
               "dispOffsetX": 0,
               "widthSum": 42.67,
               "charCount": 2,
-              "text": "要求"
+              "text": "要求",
+              "widths": [
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 481.8,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "）"
+              "text": "）",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 503.13,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -753,119 +1974,438 @@
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "（"
+              "text": "（",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 116.56,
               "dispOffsetX": 0,
               "widthSum": 42.67,
               "charCount": 2,
-              "text": "页码"
+              "text": "页码",
+              "widths": [
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 159.23,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "："
+              "text": "：",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 180.56,
               "dispOffsetX": 0,
               "widthSum": 12.28,
               "charCount": 1,
-              "text": "T"
+              "text": "T",
+              "widths": [
+                12.28
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 192.84,
               "dispOffsetX": 0,
               "widthSum": 40.29,
               "charCount": 4,
-              "text": "imes"
+              "text": "imes",
+              "widths": [
+                5.93,
+                16.59,
+                9.47,
+                8.3
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 233.13,
               "dispOffsetX": 0,
               "widthSum": 5.33,
               "charCount": 1,
-              "text": " "
+              "text": " ",
+              "widths": [
+                5.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 238.47,
               "dispOffsetX": 0,
               "widthSum": 15.41,
               "charCount": 1,
-              "text": "N"
+              "text": "N",
+              "widths": [
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 253.87,
               "dispOffsetX": 0,
               "widthSum": 24.88,
               "charCount": 2,
-              "text": "ew"
+              "text": "ew",
+              "widths": [
+                9.47,
+                15.41
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 278.75,
               "dispOffsetX": 0,
               "widthSum": 5.33,
               "charCount": 1,
-              "text": " "
+              "text": " ",
+              "widths": [
+                5.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 284.08,
               "dispOffsetX": 0,
               "widthSum": 14.23,
               "charCount": 1,
-              "text": "R"
+              "text": "R",
+              "widths": [
+                14.23
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 298.31,
               "dispOffsetX": 0,
               "widthSum": 47.4,
               "charCount": 4,
-              "text": "oman"
+              "text": "oman",
+              "widths": [
+                10.67,
+                16.59,
+                9.47,
+                10.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 345.71,
               "dispOffsetX": 0,
               "widthSum": 10.67,
               "charCount": 1,
-              "text": " "
+              "text": " ",
+              "widths": [
+                10.67
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 356.37,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 3,
-              "text": "小五号"
+              "text": "小五号",
+              "widths": [
+                21.33,
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 420.37,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "，"
+              "text": "，",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 441.71,
               "dispOffsetX": 0,
               "widthSum": 42.67,
               "charCount": 2,
-              "text": "居中"
+              "text": "居中",
+              "widths": [
+                21.33,
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 484.37,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
-              "text": "）"
+              "text": "）",
+              "widths": [
+                21.33
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "冬青黑体简体中文",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "highlightColor": "#ffff00",
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 505.71,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 320,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 6,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",
@@ -892,28 +2432,95 @@
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\u0003"
+              "text": "\u0003",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 180,
+                "font": {
+                  "fontFamily": "汉仪中等线KW",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 131079,
+                "fontNameEa": 131078,
+                "fontNameComplex": 131079,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 297.47,
               "dispOffsetX": 0,
               "widthSum": 6,
               "charCount": 1,
-              "text": "\u0013"
+              "text": "\u0013",
+              "widths": [
+                6
+              ],
+              "style": {
+                "fontSizeNormal": 180,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 131078,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "zh-CN"
+              }
             },
             {
               "x": 303.47,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\u0004"
+              "text": "\u0004",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 180,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 131078,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             },
             {
               "x": 303.47,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
-              "text": "\r"
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 180,
+                "font": {
+                  "fontFamily": "Times New Roman",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 0,
+                "fontNameEa": 131078,
+                "fontNameComplex": 0,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
             }
           ],
           "layoutType": "TextLine",

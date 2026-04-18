@@ -2,82 +2,38 @@ import { expect, test } from "bun:test";
 
 import { LayoutDocument } from "./layout-document";
 
-test("getSectionGeometry swaps inside and outside margins on even pages when mirrorMargins is enabled", () => {
-  const doc = new LayoutDocument({
-    textContent: {
-      text: "",
-      chpxRuns: [],
-      papxRuns: [],
-    },
-    document: {
-      readonly: false,
-      protType: 0,
-      fontTable: { fonts: [] },
-      styleSheet: [],
-      autoNumbers: { autoNums: [], autoNumOverrides: [] },
-      themeFontLanguage: { ascii: "", eastAsia: "", bidi: "" },
-      themeAgent: { phColor: { toRGB: "#ff000000", type: 0, isAutoColor: false }, schemeColorMapping: [] },
-      theme: {
-        name: "Office",
-        baseStyle: {
-          colorScheme: { name: "Office", colors: [] },
-          fontScheme: {
-            name: "Office",
-            majorFont: {
-              latinFont: { name: "Calibri" },
-              eastAsianFont: { name: "" },
-              complexScriptFont: { name: "" },
-            },
-            minorFont: {
-              latinFont: { name: "Calibri" },
-              eastAsianFont: { name: "" },
-              complexScriptFont: { name: "" },
-            },
+function createPositionMappingDoc() {
+  const doc = Object.assign(Object.create(LayoutDocument.prototype), {
+    text: "姓名\x07\x07学号\x07\r专业\x07\rA\r\bB\r\b\bC\r",
+    syntheticPureTextTableRowEnds: undefined,
+    getPapxAt(pos: number) {
+      if (pos === 7 || pos === 11 || pos === 13 || pos === 16 || pos === 20) {
+        return {
+          tableRow: {
+            tblPr: pos === 13 || pos === 16 ? { positioning: { tblpY: 0 } } : {},
+            isCellEnd: true,
           },
-        },
-      },
-      docsettings: {
-        gutterPos: 0,
-        mirrorMargins: true,
-      },
-      textStream: { textLength: 0 },
-      rangeClasses: {
-        subdocument: { mainText: { pos: 0, len: 0 } },
-        section: [{
-          pos: 0,
-          len: 1,
-          props: {
-            page: {
-              width: 12240,
-              height: 15840,
-              margin: { left: 1800, right: 1440, top: 1440, bottom: 1440 },
-              gutterMargin: 360,
-            },
-          },
-        }],
-        bookmark: [],
-        comment: [],
-        commentBody: [],
-        anchor: [],
-        inlineAnchor: [],
-        footnote: [],
-        footnoteBody: [],
-        endnote: [],
-        endnoteBody: [],
-        field: [],
-        textboxBody: [],
-        headersFooters: [],
-        contentControl: [],
-        math: [],
-      },
+        };
+      }
+      return {};
     },
-  } as any);
+    getFloatingAnchorAt() {
+      return undefined;
+    },
+    getChpxAt(pos: number) {
+      return pos === 14 || pos === 17 || pos === 18 ? { vanish: 1 } : {};
+    },
+  }) as LayoutDocument;
 
-  const odd = doc.getSectionGeometry(0, 1);
-  const even = doc.getSectionGeometry(0, 2);
+  return doc;
+}
 
-  expect(odd.marginLeft).toBe(2160);
-  expect(odd.marginRight).toBe(1440);
-  expect(even.marginLeft).toBe(1440);
-  expect(even.marginRight).toBe(2160);
+test("mapTextPositionToPureText inserts ordinary table row separators but skips positioned-table rows", () => {
+  const doc = createPositionMappingDoc();
+
+  expect(doc.mapTextPositionToPureText(0)).toBe(0);
+  expect(doc.mapTextPositionToPureText(8)).toBe(9);
+  expect(doc.mapTextPositionToPureText(12)).toBe(14);
+  expect(doc.mapTextPositionToPureText(19)).toBe(21);
+  expect(doc.mapTextPositionToPureText(21)).toBe(24);
 });

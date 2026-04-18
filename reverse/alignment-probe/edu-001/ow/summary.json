@@ -1,0 +1,28 @@
+{
+  "sample": "edu-001",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-edu-001-general-document-format.docx",
+  "pageCount": 3,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 8150,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 5355,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 2,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 12382,
+      "pngBytes": 0
+    }
+  ]
+}

@@ -1,14 +1,21 @@
 import { expect, test } from "bun:test";
 
 import { createDocumentIR } from "../../ooxml/import/doc-factory";
+import { importDocxFromZip } from "../../ooxml/import/document-importer";
+import { createNodeZipReader } from "../../ooxml/opc/node-zip-reader";
 import { convertDocumentIRToWps } from "../../ooxml/wps/convert";
-import { DocumentLayouter } from "./document-layouter";
+import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
+import { DocumentLayouter, type NestedPositionedHostPageEntry } from "./document-layouter";
 
 import { createLayoutDocument } from "../document/layout-document";
 import type { ResolvedPapx } from "../document/property-resolver";
 import type { LayoutFloatingShape, LayoutLine, FontMeasurer, ResolvedFont } from "../types";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels } from "../types";
+
+const GOV_005_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx";
+const EDU_004_SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-004-safety-board-template.docx";
+const BID_002_SAMPLE_DOCX = "raw/docx/phase1/corpus-bid-002-tax-bureau-canteen-procurement.docx";
 
 function createLayouter(): DocumentLayouter {
   return Object.create(DocumentLayouter.prototype) as DocumentLayouter;
@@ -832,16 +839,16 @@ test("calcSpaceBefore and calcSpaceAfter zero contextual spacing for adjacent pa
   expect(afterSpace).toBe(0);
 });
 
-test("calcSpaceBefore suppresses page-top spacing even when auto spacing is enabled", () => {
+test("calcSpaceBefore keeps page-top spacing in WPS web mode", () => {
   const layouter = createLayouter() as any;
   const papx = makePapx({
     paraMarginBefore: 120,
-    paraMarginBeforeAuto: true,
+    paraMarginBeforeAuto: false,
   });
 
   const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 0, 0);
 
-  expect(beforeSpace).toBe(0);
+  expect(beforeSpace).toBe(8);
 });
 
 test("calcRawSpaceBefore and calcRawSpaceAfter use the WPS 280tw auto-spacing default when merge is enabled", () => {
@@ -1584,6 +1591,37 @@ test("getMainFlowPaginationHeight uses adjusted page-bottom height for tall sing
   })).toBeCloseTo(27.248, 3);
 });
 
+test("getMainFlowPaginationHeight keeps first-line-indented body paragraphs at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        firstLineIndent: 480,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  line.glyphs = Array.from({ length: 10 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowPaginationHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(31.2, 3);
+});
+
 test("getMainFlowAdvanceHeight keeps the committed line box for multi-line or fixed-spacing paragraphs", () => {
   const layouter = createLayouter() as any;
   const multiLine = makeLine("A", 0);
@@ -1684,11 +1722,93 @@ test("getMainFlowAdvanceHeight uses adjusted height for visible auto paragraphs 
   })).toBeCloseTo(27.248, 3);
 });
 
+test("getMainFlowAdvanceHeight uses natural height for centered single-line auto-480 cover headings", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        lineSpacing: { rule: "auto", value: 480 },
+        keepNext: false,
+        keepLines: false,
+        pageBreakBefore: false,
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 83.2;
+  line.ascent = 45.6;
+  line.descent = 16.8;
+  line.baseline = 56;
+  line.alignment = 1;
+  line.glyphs = Array.from({ length: 7 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(62.4, 3);
+});
+
+test("getMainFlowAdvanceHeight keeps first-line-indented body paragraphs at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        firstLineIndent: 480,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  line.glyphs = Array.from({ length: 10 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(31.2, 3);
+});
+
 test("getMainFlowAdvanceHeight keeps standalone blank grid-snapped separators at full height", () => {
   const layouter = createLayouter() as any;
   layouter.doc = { text: "A\r\rB" };
   const blankLine = makeLine("A", 0);
   blankLine.range = { begin: 2, end: 3 };
+  blankLine.rect.height = 41.6;
+  blankLine.ascent = 28.45;
+  blankLine.descent = 7.88;
+  blankLine.baseline = 28.45;
+  blankLine.glyphs = [];
+
+  expect(layouter.getMainFlowAdvanceHeight(blankLine, blankLine.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(41.6, 2);
+});
+
+test("getMainFlowAdvanceHeight keeps full height for leading blank separators before visible content", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "\rA" };
+  const blankLine = makeLine("A", 0);
+  blankLine.range = { begin: 0, end: 1 };
   blankLine.rect.height = 41.6;
   blankLine.ascent = 28.45;
   blankLine.descent = 7.88;
@@ -2472,6 +2592,478 @@ test("resolveFloatingImages attaches paragraph-relative anchors to the next visi
   layouter.resolveFloatingImages([page]);
 
   expect(page.floatingShapes?.[0]?.y).toBe(500);
+});
+
+test("resolveFloatingImages uses the first table-line band's bottom for paragraph-relative anchors", () => {
+  const layouter = createLayouter() as any;
+  const anchorLine = {
+    ...makeLine("", 4, 500, 80),
+    isTableLine: true,
+    range: { begin: 4, end: 5 },
+    rect: { left: 80, top: 500, width: 120, height: 20 },
+  };
+
+  layouter.doc = {
+    text: "\bA\r\b\r",
+    rangeClasses: {
+      anchor: [
+        {
+          pos: 3,
+          len: 1,
+          shapeData: {
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            geometry2D: { preset: "rect" },
+          },
+          anchorData: {
+            horzRel: 0,
+            vertRel: 2,
+            horzAlign: 0,
+            vertAlign: 0,
+            relHorzPos: 0,
+            relVertPos: 0,
+            wrapMode: 3,
+            zorder: 1,
+          },
+        },
+      ],
+    },
+  };
+  layouter.buildSectionFirstPageMap = () => new Map();
+  layouter.getPageGeo = () => ({
+    pageWidth: 600,
+    pageHeight: 800,
+    marginLeft: 40,
+    marginRight: 40,
+    marginTop: 60,
+    marginBottom: 60,
+    contentWidth: 520,
+    contentHeight: 680,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthPx: 0,
+    columnCount: 1,
+    columnSpacePx: 0,
+    columnWidthPx: 520,
+    columnSeparator: false,
+    columnItemsPx: [],
+  });
+  layouter.getActualPageNumber = () => 1;
+
+  const page: any = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 600,
+    pageHeight: 800,
+    contentRect: { left: 40, top: 60, width: 520, height: 680 },
+    lines: [anchorLine],
+  };
+
+  layouter.resolveFloatingImages([page]);
+
+  expect(page.floatingShapes?.[0]?.y).toBe(520);
+});
+
+test("layoutAll routes pure-table textbox bodies through table layout", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const textboxShape = pages[0]?.floatingShapes?.find((shape) => shape.range?.pos === 918 && shape.range?.len === 271);
+
+  expect(textboxShape).toBeDefined();
+  expect(textboxShape?.textLines?.length).toBeGreaterThan(0);
+  expect(textboxShape?.textLines?.every((line) => line.isTableLine === true)).toBe(true);
+  expect(textboxShape?.tableBorders?.length).toBeGreaterThan(0);
+});
+
+test("layoutAll records paragraph-relative anchor context for gov-005 floating textbox shapes", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const textboxShape = pages[0]?.floatingShapes?.find((shape) => shape.range?.pos === 918 && shape.range?.len === 271);
+
+  expect(textboxShape?.anchorRange).toEqual({ pos: 127, len: 1 });
+  expect(textboxShape?.anchorContext).toEqual(expect.objectContaining({
+    vertRel: 2,
+    paragraphHasTextContent: false,
+    paragraphHasVisibleText: false,
+    paragraphEndsWithSectionBreak: true,
+    paragraphFollowsTable: true,
+    previousParagraphHasVisibleText: true,
+  }));
+});
+
+test("layoutAll distinguishes paragraph-relative anchor paragraph contexts in edu-004", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(EDU_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const allShapes = pages.flatMap((page) => page.floatingShapes ?? []);
+  const spacesTextbox = allShapes.find((shape) => shape.anchorRange?.pos === 0 && shape.textLines?.length);
+  const connector = allShapes.find((shape) => shape.anchorRange?.pos === 10 && !shape.textLines?.length);
+  const emptyTextbox = allShapes.find((shape) => shape.anchorRange?.pos === 29 && shape.textLines?.length);
+
+  expect(spacesTextbox?.anchorContext).toEqual(expect.objectContaining({
+    vertRel: 2,
+    paragraphHasTextContent: true,
+    paragraphHasVisibleText: false,
+    paragraphEndsWithSectionBreak: false,
+    paragraphFollowsTable: false,
+  }));
+  expect(connector?.anchorContext).toEqual(expect.objectContaining({
+    vertRel: 2,
+    paragraphHasTextContent: true,
+    paragraphHasVisibleText: true,
+    paragraphEndsWithSectionBreak: false,
+    paragraphFollowsTable: false,
+  }));
+  expect(emptyTextbox?.anchorContext).toEqual(expect.objectContaining({
+    vertRel: 2,
+    paragraphHasTextContent: false,
+    paragraphHasVisibleText: false,
+    paragraphEndsWithSectionBreak: false,
+    paragraphFollowsTable: false,
+    previousParagraphHasVisibleText: false,
+    nextParagraphHasVisibleText: false,
+  }));
+});
+
+test("layoutAll keeps bid-002 inline-object paragraph separators on compact paragraph-mark metrics", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const lines = pages[0]?.lines.filter((line) => line.range.begin >= 9 && line.range.begin <= 12);
+
+  expect(lines?.map((line) => [line.range.begin, line.range.end])).toEqual([
+    [9, 10],
+    [10, 12],
+    [12, 13],
+  ]);
+  expect(lines?.[0]?.rect.height).toBeCloseTo(27.73, 1);
+  expect(lines?.[1]?.rect.height).toBeCloseTo(206.07, 1);
+  expect(lines?.[1]?.baseHeight).toBeCloseTo(45.07, 1);
+  expect(lines?.[2]?.rect.height).toBeCloseTo(31.2, 1);
+});
+
+test("layoutAll collects nested positioned host entries for gov-005 page 0 without routing them into floating tables", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page = pages[0] as typeof pages[0] & { nestedPositionedHosts?: NestedPositionedHostPageEntry[] };
+
+  expect(page.nestedPositionedHosts).toBeDefined();
+  expect(page.nestedPositionedHosts?.length).toBeGreaterThanOrEqual(1);
+  expect(page.nestedPositionedHosts?.some((entry) =>
+    entry.pageIndex === 0
+    && entry.tableId === 1
+    && entry.rowIndex === 0
+    && entry.cellIndex === 0
+    && entry.innerTableId === 2
+    && entry.sidecar.startPos === 14
+    && entry.sidecar.endPos === 19,
+  )).toBe(true);
+});
+
+test("layoutAll propagates inner positioned table height onto gov-005 nested host page carriers in CSS px", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page = pages[0] as typeof pages[0] & { nestedPositionedHosts?: NestedPositionedHostPageEntry[] };
+  const entry = page.nestedPositionedHosts?.find((candidate) =>
+    candidate.pageIndex === 0
+    && candidate.tableId === 1
+    && candidate.rowIndex === 0
+    && candidate.cellIndex === 0
+    && candidate.innerTableId === 2,
+  );
+
+  expect(entry).toBeDefined();
+  expect(entry?.innerTableHeight).toBeDefined();
+  expect(entry?.innerTableHeight).toBeGreaterThan(0);
+  expect(entry?.innerTableHeight).toBe(entry?.sidecar.innerTableHeight);
+  expect(entry?.hostInnerRowGeometry).toBe(entry?.sidecar.hostInnerRowGeometry);
+  expect(entry?.hostInnerRowGeometry?.map((row) => row.docStartPos)).toEqual([14, 19, 20, 22, 24, 29]);
+});
+
+test("layoutAll leaves nested positioned host entries empty for a regular table page", () => {
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          pageWidthTwip: 9600,
+          pageHeightTwip: 14400,
+          marginTopTwip: 720,
+          marginRightTwip: 720,
+          marginBottomTwip: 720,
+          marginLeftTwip: 720,
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            properties: {
+              width: 9000,
+              widthType: "dxa",
+              layout: "fixed",
+            },
+            rows: [
+              {
+                properties: {},
+                cells: [
+                  {
+                    properties: {
+                      width: 9000,
+                      widthType: "dxa",
+                    },
+                    blocks: [
+                      {
+                        kind: "paragraph",
+                        text: "Regular table",
+                        runs: [{ kind: "run", text: "Regular table" }],
+                        properties: {},
+                        bookmarks: [],
+                        bookmarkEndIds: [],
+                        commentIds: [],
+                        footnoteIds: [],
+                        endnoteIds: [],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = new EstimationFontMeasurer();
+  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page = pages[0] as typeof pages[0] & { nestedPositionedHosts?: NestedPositionedHostPageEntry[] };
+
+  expect(page.nestedPositionedHosts ?? []).toEqual([]);
+});
+
+test("adjustLastExactBottomRowBands redistributes tail exact-bottom table rows with a shared band", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx: () => makePapx({
+      textAlign: 2,
+      lineSpacing: { rule: "auto", value: 240 },
+    }),
+  };
+
+  const makeTableLine = (position: number, top: number, height = 18.2): LayoutLine => ({
+    ...makeLine("\r", position, top, 0),
+    rect: { left: 0, top, width: 200, height },
+    baseline: 13.3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+  });
+
+  const bottomCell = (positions: number[]) => ({
+    startPos: positions[0] ?? 0,
+    endPos: (positions.at(-1) ?? 0) + 1,
+    widthPx: 200,
+    contentHeight: positions.length * 18.2,
+    lines: positions.map((position, index) => makeTableLine(position, 973.73 + 18.2 * index, index === positions.length - 1 ? 14 : 18.2)),
+    colIndex: 0,
+    gridSpan: 1,
+    rowSpan: 1,
+    isMergeContinue: false,
+    tcPr: {
+      rawVerticalAlign: "bottom",
+      vertAlign: 1,
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+  });
+
+  const row: TableRow = {
+    cells: [
+      bottomCell([887, 888, 893]),
+      { ...bottomCell([894, 895, 900, 901, 902]), colIndex: 2 },
+      { ...bottomCell([905, 906, 911, 912, 913]), colIndex: 6 },
+    ],
+    trPr: { height: { val: 918, hRule: "exact" } },
+    topPx: 975.05875,
+    heightPx: 61.86666666666666,
+  };
+  const table: Table = {
+    tblPr: {
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [row],
+    startPos: 0,
+    endPos: 0,
+    totalWidthPx: 600,
+    leftOffsetPx: 0,
+    columnWidthsPx: [200, 200, 200],
+  } as Table;
+  const page: LayoutPage = {
+    pageIndex: 1,
+    pageNum: 2,
+    sectionIndex: 0,
+    pageWidth: 794,
+    pageHeight: 1122.6666666666667,
+    contentRect: { left: 119.06666666666666, top: 81.6, width: 555.8666666666667, height: 1041.0666666666666 },
+    lines: [],
+  };
+
+  layouter.adjustLastExactBottomRowBands(table, row, 0, page);
+
+  const expectedBand = (twipsToPixels(918) - Math.max((4 / 8) * (96 / 72), 0.5) / 2) / 2;
+  const expectedFirstTop = page.contentRect.top + page.contentRect.height - Math.max((4 / 8) * (96 / 72), 0.5) / 2 - expectedBand * 5;
+
+  expect(row.cells[0]!.lines[0]!.rect.top).toBeCloseTo(expectedFirstTop, 6);
+  expect(row.cells[1]!.lines[0]!.rect.top).toBeCloseTo(expectedFirstTop, 6);
+  expect(row.cells[1]!.lines[4]!.rect.top + row.cells[1]!.lines[4]!.rect.height).toBeCloseTo(
+    expectedFirstTop + expectedBand * 5,
+    6,
+  );
+  expect(row.cells[1]!.lines[1]!.baseline).toBeCloseTo(expectedBand, 6);
+  expect(row.heightPx).toBeCloseTo(61.86666666666666, 6);
+});
+
+test("adjustPreLastAtLeastCenterRowBands upgrades a penultimate atLeast-center row to the tail shared band", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx: () => makePapx({
+      textAlign: 2,
+      lineSpacing: { rule: "auto", value: 240 },
+    }),
+  };
+
+  const makeTableLine = (position: number, top: number, height = 18.2): LayoutLine => ({
+    ...makeLine("\r", position, top, 0),
+    range: { begin: position, end: position + 5 },
+    rect: { left: 0, top, width: 200, height },
+    baseline: 13.3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+  });
+
+  const centerCell = (position: number, top: number) => ({
+    startPos: position,
+    endPos: position + 5,
+    widthPx: 200,
+    contentHeight: 18.86666666666671,
+    lines: [makeTableLine(position, top)],
+    colIndex: 0,
+    gridSpan: 1,
+    rowSpan: 1,
+    isMergeContinue: false,
+    tcPr: {
+      rawVerticalAlign: "center",
+      vertAlign: 1,
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+  });
+
+  const bottomCell = (positions: number[]) => ({
+    startPos: positions[0] ?? 0,
+    endPos: (positions.at(-1) ?? 0) + 1,
+    widthPx: 200,
+    contentHeight: positions.length * 30.433333333333334,
+    lines: positions.map((position, index) => ({
+      ...makeTableLine(position, 970.1666666666666 + 30.433333333333334 * index, 30.433333333333334),
+      baseline: 30.433333333333334,
+    })),
+    colIndex: 0,
+    gridSpan: 1,
+    rowSpan: 1,
+    isMergeContinue: false,
+    tcPr: {
+      rawVerticalAlign: "bottom",
+      vertAlign: 1,
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+  });
+
+  const prevRow: TableRow = {
+    cells: [
+      centerCell(854, 939.33),
+      { ...centerCell(859, 939.33), colIndex: 2 },
+      { ...centerCell(864, 939.33), colIndex: 6 },
+    ],
+    trPr: { height: { val: 468, hRule: "atLeast" } },
+    topPx: 939.9920833333335,
+    heightPx: 31.86666666666667,
+  };
+  const lastRow: TableRow = {
+    cells: [
+      bottomCell([887, 888, 893]),
+      { ...bottomCell([894, 895, 900, 901, 902]), colIndex: 2 },
+      { ...bottomCell([905, 906, 911, 912, 913]), colIndex: 6 },
+    ],
+    trPr: { height: { val: 918, hRule: "exact" } },
+    topPx: 971.85875,
+    heightPx: 61.86666666666666,
+  };
+  const table: Table = {
+    tblPr: {
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [prevRow, lastRow],
+    startPos: 0,
+    endPos: 0,
+    totalWidthPx: 600,
+    leftOffsetPx: 0,
+    columnWidthsPx: [200, 200, 200],
+  } as Table;
+
+  layouter.adjustPreLastAtLeastCenterRowBands(table, prevRow, 0, lastRow);
+
+  const expectedBand = 30.433333333333334;
+  const expectedShift = twipsToPixels(468) - expectedBand;
+
+  expect(prevRow.cells[0]!.lines[0]!.rect.top).toBeCloseTo(939.33 - expectedShift, 6);
+  expect(prevRow.cells[1]!.lines[0]!.rect.top).toBeCloseTo(939.33 - expectedShift, 6);
+  expect(prevRow.cells[2]!.lines[0]!.rect.height).toBeCloseTo(expectedBand, 6);
+  expect(prevRow.cells[1]!.lines[0]!.baseline).toBeCloseTo(expectedBand, 6);
+  expect(prevRow.heightPx).toBeCloseTo(31.86666666666667, 6);
 });
 
 test("layoutAll keeps positioned leading tables in render flow but exports them as floating-table candidates", () => {
@@ -3546,6 +4138,184 @@ test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
+test("splitTableRow keeps a two-line cell paragraph together instead of splitting it 1+1", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 41.6,
+    trPr: {},
+    cells: [{
+      lines: [
+        {
+          rect: { top: 990, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: true,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1010.8, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: false,
+          isParaLast: true,
+          cellTransform: undefined,
+        },
+      ],
+      contentHeight: 41.6,
+    }],
+  } as any;
+
+  expect(layouter.splitTableRow(row, 21)).toBeNull();
+});
+
+test("splitTableRow backs up to an earlier band to avoid orphaning the tail paragraph", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 124.8,
+    trPr: {},
+    cells: [{
+      lines: [
+        {
+          rect: { top: 990, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: true,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1010.8, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: false,
+          isParaLast: true,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1031.6, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: true,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1052.4, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: false,
+          isParaLast: true,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1073.2, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: true,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 1094, height: 20.8 },
+          baseline: 15.43,
+          ascent: 10.7,
+          descent: 4.64,
+          isParaFirst: false,
+          isParaLast: true,
+          cellTransform: undefined,
+        },
+      ],
+      contentHeight: 124.8,
+    }],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 110);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.heightPx).toBeCloseTo(83.2, 6);
+  expect(split!.head.cells[0].lines).toHaveLength(4);
+  expect(split!.tail.cells[0].lines).toHaveLength(2);
+  expect(split!.tail.cells[0].lines[0]!.rect.top).toBeCloseTo(1073.2, 6);
+});
+
+test("splitTableRow keeps the row together when only one table band fits before the break", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 62.4,
+    trPr: {},
+    cells: [
+      {
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 41.6,
+      },
+      {
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  expect(layouter.splitTableRow(row, 21)).toBeNull();
+});
+
 test("splitTableRow returns null when no line fully fits before the page boundary", () => {
   const layouter = createLayouter() as any;
   const row = {
@@ -3564,7 +4334,39 @@ test("splitTableRow returns null when no line fully fits before the page boundar
   expect(layouter.splitTableRow(row, 10)).toBeNull();
 });
 
-test("splitTableRow moves a tight auto-spaced table line when its WPS fit bottom crosses the split", () => {
+test("normalizeSplitTableRowTailFragment removes consumed top gap from continued cell content", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 200,
+    heightPx: 50,
+    cells: [
+      {
+        lines: [
+          { rect: { top: 200, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+          { rect: { top: 220, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        ],
+        contentHeight: 40,
+      },
+      {
+        lines: [
+          { rect: { top: 210, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+          { rect: { top: 230, height: 20 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        ],
+        contentHeight: 50,
+      },
+    ],
+  } as any;
+
+  layouter.normalizeSplitTableRowTailFragment(row);
+
+  expect(row.cells[0].lines[0]!.rect.top).toBe(200);
+  expect(row.cells[1].lines[0]!.rect.top).toBe(200);
+  expect(row.cells[1].lines[1]!.rect.top).toBe(220);
+  expect(row.cells[1].contentHeight).toBe(40);
+  expect(row.heightPx).toBe(40);
+});
+
+test("splitTableRow keeps a single-band tight auto-spaced row together when its WPS fit bottom crosses the split", () => {
   const layouter = createLayouter() as any;
   const row = {
     topPx: 990,
@@ -3593,9 +4395,7 @@ test("splitTableRow moves a tight auto-spaced table line when its WPS fit bottom
 
   const split = layouter.splitTableRow(row, 21);
 
-  expect(split).not.toBeNull();
-  expect(split.head.cells[0].lines).toHaveLength(1);
-  expect(split.tail.cells[0].lines).toHaveLength(1);
+  expect(split).toBeNull();
 });
 
 test("layoutAll breaks a grid-snapped auto line before its full line box overflows the page", () => {
@@ -4311,6 +5111,114 @@ test("layoutAll starts the next continuous section on a fresh page after a blank
   expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
   expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2]);
   expect(pages[2]!.lines.map((line) => line.range.begin)).toEqual([4]);
+});
+
+test("layoutAll starts a new page when a table is followed by boundary markers into the next section", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const tablePapx = {
+    tableRow: {
+      tblPr: {
+        width: { type: 1, width: 2000 },
+        layout: 1,
+        gridColumnsTwip: [1000, 1000],
+      },
+      trPr: {},
+      tcPr: {
+        width: { type: 1, width: 1000 },
+      },
+    },
+  };
+
+  layouter.doc = {
+    text: "A\x07B\r\b\fC\x07D\r",
+    settings: {},
+    sections: [],
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 10;
+    },
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        ...createPaginationTestSectionGeometry(),
+        breakType: sectionIndex === 0 ? 0 : 0,
+        contentHeight: 900,
+      };
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 6 ? 1 : 0;
+    },
+    getPapxAt(pos: number) {
+      if (pos === 1 || pos === 7) {
+        return tablePapx;
+      }
+      if (pos === 3 || pos === 9) {
+        return {
+          tableRow: {
+            ...tablePapx.tableRow,
+            isCellEnd: true,
+          },
+        };
+      }
+      return {};
+    },
+    getChpxAt() {
+      return {};
+    },
+    getFloatingAnchorAt() {
+      return undefined;
+    },
+  };
+  layouter.resolver = {
+    autoColorContext: {},
+    resolveChpx() {
+      return {
+        font: TEST_FONT,
+        color: "#000000",
+        underline: false,
+        underlineType: 0,
+        underlineColor: undefined,
+        strike: false,
+        doubleStrike: false,
+        vanish: false,
+        caps: false,
+        smallCaps: false,
+        scriptPos: 0,
+        spacing: 0,
+        characterScale: 100,
+        position: 0,
+        emphasisType: 0,
+        eastAsiaLanguage: "zh-CN",
+        highlightColor: undefined,
+        shadingColor: undefined,
+        shadingTexture: undefined,
+        shadingBackColor: undefined,
+        shadow: false,
+        outLine: false,
+        emboss: false,
+        imprint: false,
+        revisionType: null,
+        revisionAuthor: null,
+        borderType: 0,
+        borderColor: null,
+        borderSize: 0,
+        combine: false,
+        combineBrackets: 0,
+      };
+    },
+    resolvePapx() {
+      return normalPapx;
+    },
+  };
+  layouter.measurer = new EstimationFontMeasurer();
+  stubPaginationLayouter(layouter);
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0, 2]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([6, 8]);
 });
 
 test("shouldPreserveShortContinuousSectionHeight only matches short 3-column sections that never reached the last column", () => {
@@ -5299,6 +6207,122 @@ test("layoutAll reflows the previous paragraph when keepNext blocks the next par
     resolvePapx(pos: number) {
       if (pos < 2) return normalPapx;
       if (pos < 4) return keepNextPapx;
+      return normalPapx;
+    },
+  };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return { line: makeStubLine(0, 2, "A"), nextPos: 2, isParaEnd: true, isPageBreak: false };
+      }
+      if (pos === 2) {
+        return { line: makeStubLine(2, 4, "B"), nextPos: 4, isParaEnd: true, isPageBreak: false };
+      }
+      return { line: makeStubLine(4, 6, "C"), nextPos: 6, isParaEnd: true, isPageBreak: false };
+    },
+  };
+  layouter.preResolveWrapFloats = () => [];
+  layouter.calcWrapPlacement = (_wraps: unknown, _top: number, _bottom: number, left: number, right: number) => ({
+    left,
+    right,
+    skipToY: 0,
+  });
+  layouter.computeLineVerticalBands = (_lineTopAbs: number, line: LayoutLine) => ({
+    naturalHeight: line.rect.height,
+    targetHeight: line.rect.height,
+    baseline: line.baseline,
+    textTop: 0,
+    textBottom: line.rect.height,
+  });
+  layouter.calcSpaceBefore = () => 0;
+  layouter.calcRawSpaceAfter = () => 0;
+  layouter.calcSpaceAfter = () => 0;
+  layouter.applyBorders = () => {};
+  layouter.shouldSkipManualBreakLine = () => false;
+  layouter.getNoteReserveAddition = () => ({ noteIndices: [], height: 0 });
+  layouter.layoutFootnotes = () => {};
+  layouter.layoutEndnotes = () => {};
+  layouter.layoutHeadersFooters = () => {};
+  layouter.layoutLineNumbers = () => {};
+  layouter.resolveFloatingImages = () => {};
+  layouter.layoutPageBorders = () => {};
+  layouter.layoutColumnSeparators = () => {};
+  layouter.numState = {};
+
+  const pages = layouter.layoutAll();
+
+  expect(pages).toHaveLength(2);
+  expect(pages[0]!.lines.map((line) => line.range.begin)).toEqual([0]);
+  expect(pages[1]!.lines.map((line) => line.range.begin)).toEqual([2, 4]);
+});
+
+test("layoutAll keeps zero-after keepLines headings in the keepNext reflow chain", () => {
+  const layouter = createLayouter() as any;
+  const normalPapx = makePapx({ widowControl: false });
+  const keepHeadingPapx = makePapx({
+    widowControl: false,
+    keepNext: true,
+    keepLines: true,
+    paraMarginAfter: 0,
+  });
+  const templateLine = {
+    rect: { left: 40, top: 0, width: 120, height: 19.413333333333334 },
+    baseline: 13.706666666666667,
+    ascent: 12.6953125,
+    descent: 3.580729166666667,
+    measureAscent: 12.6953125,
+    measureDescent: 3.580729166666667,
+    glyphs: [{ position: 0, char: "A", x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+  const makeStubLine = (begin: number, end: number, char: string) => ({
+    ...structuredClone(templateLine),
+    range: { begin, end },
+    glyphs: [{ position: begin, char, x: 0, width: 10, font: TEST_FONT, color: "#000" }],
+  });
+
+  layouter.doc = {
+    text: "A\rB\rC\r",
+    settings: {},
+    rangeClasses: {},
+    backgroundColor: undefined,
+    getMainTextEnd() {
+      return 6;
+    },
+    getSectionGeometry() {
+      return {
+        pageWidth: 1800,
+        pageHeight: 2200,
+        marginLeft: 600,
+        marginRight: 600,
+        marginTop: 600,
+        marginBottom: 900,
+        contentWidth: 600,
+        contentHeight: 780,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+    getSectionIndex() {
+      return 0;
+    },
+    getPapxAt() {
+      return {};
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      if (pos < 2) return normalPapx;
+      if (pos < 4) return keepHeadingPapx;
       return normalPapx;
     },
   };

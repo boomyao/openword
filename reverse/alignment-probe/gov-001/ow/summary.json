@@ -1,0 +1,168 @@
+{
+  "sample": "gov-001",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-gov-001-admin-inspection-format.docx",
+  "pageCount": 23,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 3931,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 1,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 7396,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 2,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 9518,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 3,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 7411,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 4,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 3904,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 5,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 25338,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 6,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 7337,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 7,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 9290,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 8,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 11302,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 9,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 2906,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 10,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 3675,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 11,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 12036,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 12,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 1939,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 13,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 7610,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 14,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 2582,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 15,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 12157,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 16,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 7084,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 17,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 2103,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 18,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 12561,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 19,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 5834,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 20,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 1969,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 21,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 25573,
+      "pngBytes": 0
+    },
+    {
+      "pageIndex": 22,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 4258,
+      "pngBytes": 0
+    }
+  ]
+}

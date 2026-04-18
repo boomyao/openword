@@ -20,10 +20,10 @@
       },
       "lines": [
         {
-          "lineId": "line:0:textbox:54:12:TextLine:obj:0:textbox-shape:range:54:12:75ed7a7c",
+          "lineId": "line:0:textbox:53:12:TextLine:obj:0:textbox-shape:range:54:12:75ed7a7c",
           "pageIndex": 0,
           "range": {
-            "pos": 54,
+            "pos": 53,
             "len": 12
           },
           "rect": {
@@ -95,7 +95,7 @@
             "right": 745.73,
             "bottom": 71.81
           },
-          "baseline": 69.26,
+          "baseline": 69.27,
           "glyphGroups": [
             {
               "x": 0,
@@ -294,7 +294,7 @@
           "baseline": 503.37,
           "glyphGroups": [
             {
-              "x": 0,
+              "x": 348.87,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -320,7 +320,7 @@
           "baseline": 570.6,
           "glyphGroups": [
             {
-              "x": 0,
+              "x": 348.87,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -346,7 +346,7 @@
           "baseline": 633,
           "glyphGroups": [
             {
-              "x": 0,
+              "x": 348.87,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -357,10 +357,10 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:textbox:66:12:TextLine:obj:0:textbox-shape:range:66:12:75ed7a7c",
+          "lineId": "line:0:textbox:65:12:TextLine:obj:0:textbox-shape:range:66:12:75ed7a7c",
           "pageIndex": 0,
           "range": {
-            "pos": 66,
+            "pos": 65,
             "len": 12
           },
           "rect": {
@@ -576,7 +576,7 @@
         "len": 2
       },
       "anchorRange": {
-        "pos": 27,
+        "pos": 26,
         "len": 1
       },
       "wrapMode": "3"
@@ -617,7 +617,7 @@
         "len": 4
       },
       "anchorRange": {
-        "pos": 10,
+        "pos": 9,
         "len": 1
       },
       "wrapMode": "3"
@@ -637,7 +637,7 @@
         "len": 12
       },
       "anchorRange": {
-        "pos": 29,
+        "pos": 2,
         "len": 1
       },
       "wrapMode": "3",

@@ -472,6 +472,8 @@ export interface TablePositioningIR {
   rightFromTextTwip?: number;
   topFromTextTwip?: number;
   bottomFromTextTwip?: number;
+  /** Temporary placeholder until we recover explicit table overlap semantics. */
+  overlap?: boolean;
 }
 
 export interface TableRowPropertiesIR {

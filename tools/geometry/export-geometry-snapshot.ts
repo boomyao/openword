@@ -89,6 +89,7 @@ async function main(): Promise<void> {
     sampleId: getCorpusSampleId(args.docxPath),
     sourcePath: relative(REPO_ROOT, absoluteDocxPath),
     documentText: layoutDoc.text,
+    layoutDocument: layoutDoc,
   });
   const json = JSON.stringify(snapshot, null, 2);
 

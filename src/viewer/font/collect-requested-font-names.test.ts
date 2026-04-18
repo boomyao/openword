@@ -68,3 +68,23 @@ test("collectRequestedFontNames includes symbol and ruby font families outside t
     "黑体",
   ]);
 });
+
+test("collectRequestedFontNames preloads Arial for implicit western fallback runs", () => {
+  const names = collectRequestedFontNames({
+    fontTable: {
+      reservedFonts: [],
+      fonts: [
+        { name: "宋体" },
+        { name: "Calibri" },
+      ],
+    },
+    theme: undefined,
+    chpxRuns: [],
+  });
+
+  expect(names).toEqual([
+    "宋体",
+    "Calibri",
+    "Arial",
+  ]);
+});

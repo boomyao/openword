@@ -774,7 +774,41 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:main:304:1:TextLine:root:empty",
+          "lineId": "line:0:main:297:7:TableLine:root:0e363ef7",
+          "pageIndex": 0,
+          "range": {
+            "pos": 297,
+            "len": 7
+          },
+          "rect": {
+            "left": 112.53,
+            "top": 345.93,
+            "right": 208.53,
+            "bottom": 366.73
+          },
+          "baseline": 362.09,
+          "glyphGroups": [
+            {
+              "x": 10.8,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "采购项目名称"
+            },
+            {
+              "x": 106.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "0e363ef7",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:304:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 304,
@@ -782,79 +816,59 @@
           },
           "rect": {
             "left": 233.73,
-            "top": 351.24,
+            "top": 345.93,
             "right": 691.33,
-            "bottom": 378.42
+            "bottom": 387.53
           },
-          "baseline": 371.54,
+          "baseline": 373.44,
           "glyphGroups": [
             {
-              "x": 139.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:297:7:TextLine:root:0e363ef7",
-          "pageIndex": 0,
-          "range": {
-            "pos": 297,
-            "len": 7
-          },
-          "rect": {
-            "left": 101.73,
-            "top": 353.19,
-            "right": 219.33,
-            "bottom": 376.48
-          },
-          "baseline": 370.59,
-          "glyphGroups": [
-            {
-              "x": 18,
-              "dispOffsetX": 0,
-              "widthSum": 96,
-              "charCount": 6,
-              "text": "采购项目名称"
-            }
-          ],
-          "layoutType": "TextLine",
-          "textDigest": "0e363ef7",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:306:7:TextLine:root:dd3b1f9d",
+          "lineId": "line:0:main:306:7:TableLine:root:dd3b1f9d",
           "pageIndex": 0,
           "range": {
             "pos": 306,
             "len": 7
           },
           "rect": {
-            "left": 101.73,
-            "top": 391.65,
-            "right": 219.33,
-            "bottom": 414.95
+            "left": 112.53,
+            "top": 388.2,
+            "right": 208.53,
+            "bottom": 409
           },
-          "baseline": 409.05,
+          "baseline": 404.35,
           "glyphGroups": [
             {
-              "x": 18,
+              "x": 10.8,
               "dispOffsetX": 0,
               "widthSum": 96,
               "charCount": 6,
               "text": "采购申请单位"
+            },
+            {
+              "x": 106.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "dd3b1f9d",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:313:1:TextLine:root:empty",
+          "lineId": "line:0:main:313:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 313,
@@ -862,59 +876,85 @@
           },
           "rect": {
             "left": 233.73,
-            "top": 391.65,
+            "top": 388.2,
             "right": 691.33,
-            "bottom": 414.95
+            "bottom": 409
           },
-          "baseline": 409.05,
+          "baseline": 404.35,
           "glyphGroups": [
             {
-              "x": 139.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:315:5:TextLine:root:aa5e0e8e",
+          "lineId": "line:0:main:315:5:TableLine:root:aa5e0e8e",
           "pageIndex": 0,
           "range": {
             "pos": 315,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 422.87,
-            "right": 219.33,
-            "bottom": 446.16
+            "left": 128.53,
+            "top": 426.67,
+            "right": 192.53,
+            "bottom": 447.47
           },
-          "baseline": 440.27,
+          "baseline": 442.82,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "预算金额"
             },
             {
-              "x": 98,
+              "x": 90.8,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "aa5e0e8e",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:326:5:TextLine:root:e9526e2c",
+          "lineId": "line:0:main:325:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 325,
+            "len": 1
+          },
+          "rect": {
+            "left": 233.73,
+            "top": 426.67,
+            "right": 370.33,
+            "bottom": 447.47
+          },
+          "baseline": 442.82,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:326:5:TableLine:root:e9526e2c",
           "pageIndex": 0,
           "range": {
             "pos": 326,
@@ -922,26 +962,33 @@
           },
           "rect": {
             "left": 384.73,
-            "top": 434.51,
-            "right": 465,
-            "bottom": 457.81
+            "top": 426.67,
+            "right": 448.73,
+            "bottom": 447.47
           },
-          "baseline": 451.91,
+          "baseline": 442.82,
           "glyphGroups": [
             {
-              "x": 290.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "项目类别"
+            },
+            {
+              "x": 64,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "e9526e2c",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:331:18:TextLine:root:d499b774",
+          "lineId": "line:0:main:331:18:TableLine:root:d499b774",
           "pageIndex": 0,
           "range": {
             "pos": 331,
@@ -949,192 +996,206 @@
           },
           "rect": {
             "left": 479.4,
-            "top": 434.51,
-            "right": 691.33,
-            "bottom": 457.81
+            "top": 426.67,
+            "right": 687.4,
+            "bottom": 447.47
           },
-          "baseline": 451.91,
+          "baseline": 442.82,
           "glyphGroups": [
             {
-              "x": 384.87,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 400.87,
+              "x": 16,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "货物"
             },
             {
-              "x": 432.87,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 440.87,
+              "x": 56,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 448.87,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 456.87,
+              "x": 72,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 464.87,
+              "x": 80,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 480.87,
+              "x": 96,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "服务"
             },
             {
-              "x": 512.87,
+              "x": 128,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 520.87,
+              "x": 136,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 528.87,
+              "x": 144,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 536.87,
+              "x": 152,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 544.87,
+              "x": 160,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 560.87,
+              "x": 176,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "工程"
             },
             {
-              "x": 592.87,
+              "x": 208,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "d499b774",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:320:5:TextLine:root:31513ce0",
+          "lineId": "line:0:main:320:5:TableLine:root:31513ce0",
           "pageIndex": 0,
           "range": {
             "pos": 320,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 446.16,
-            "right": 219.33,
-            "bottom": 469.46
+            "left": 128.53,
+            "top": 447.47,
+            "right": 192.53,
+            "bottom": 468.27
           },
-          "baseline": 463.56,
+          "baseline": 463.62,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 50,
+              "x": 42.8,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "万元"
             },
             {
-              "x": 82,
+              "x": 74.8,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "）"
+            },
+            {
+              "x": 90.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "31513ce0",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:350:5:TextLine:root:6ff12b31",
+          "lineId": "line:0:main:350:5:TableLine:root:6ff12b31",
           "pageIndex": 0,
           "range": {
             "pos": 350,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 477.38,
-            "right": 219.33,
-            "bottom": 500.67
+            "left": 128.53,
+            "top": 470.18,
+            "right": 192.53,
+            "bottom": 490.98
           },
-          "baseline": 494.78,
+          "baseline": 486.33,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "调查方式"
+            },
+            {
+              "x": 90.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "6ff12b31",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:355:35:TextLine:root:3f29a48d",
+          "lineId": "line:0:main:355:35:TableLine:root:3f29a48d",
           "pageIndex": 0,
           "range": {
             "pos": 355,
@@ -1142,235 +1203,242 @@
           },
           "rect": {
             "left": 233.73,
-            "top": 477.38,
-            "right": 691.33,
-            "bottom": 500.67
+            "top": 470.18,
+            "right": 633.73,
+            "bottom": 490.98
           },
-          "baseline": 494.78,
+          "baseline": 486.33,
           "glyphGroups": [
             {
-              "x": 139.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 155.2,
+              "x": 16,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "论证"
             },
             {
-              "x": 187.2,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 195.2,
+              "x": 56,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 203.2,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 211.2,
+              "x": 72,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 219.2,
+              "x": 80,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 227.2,
+              "x": 88,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 235.2,
+              "x": 96,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 251.2,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "咨询"
             },
             {
-              "x": 283.2,
+              "x": 144,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 291.2,
+              "x": 152,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 299.2,
+              "x": 160,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 307.2,
+              "x": 168,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 315.2,
+              "x": 176,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 323.2,
+              "x": 184,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 331.2,
+              "x": 192,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 347.2,
+              "x": 208,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "问卷调查"
             },
             {
-              "x": 411.2,
+              "x": 272,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 419.2,
+              "x": 280,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 427.2,
+              "x": 288,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 435.2,
+              "x": 296,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 443.2,
+              "x": 304,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 451.2,
+              "x": 312,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 459.2,
+              "x": 320,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 475.2,
+              "x": 336,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "其他方式"
             },
             {
-              "x": 539.2,
+              "x": 400,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "3f29a48d",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:391:5:TextLine:root:be454f5b",
+          "lineId": "line:0:main:391:5:TableLine:root:be454f5b",
           "pageIndex": 0,
           "range": {
             "pos": 391,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 515.84,
-            "right": 219.33,
-            "bottom": 539.14
+            "left": 128.53,
+            "top": 508.65,
+            "right": 192.53,
+            "bottom": 529.45
           },
-          "baseline": 533.24,
+          "baseline": 524.8,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "调查主体"
+            },
+            {
+              "x": 90.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "be454f5b",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:396:26:TextLine:root:a1f6ebc1",
+          "lineId": "line:0:main:396:26:TableLine:root:a1f6ebc1",
           "pageIndex": 0,
           "range": {
             "pos": 396,
@@ -1378,315 +1446,388 @@
           },
           "rect": {
             "left": 233.73,
-            "top": 515.84,
-            "right": 691.33,
-            "bottom": 539.14
+            "top": 508.65,
+            "right": 553.73,
+            "bottom": 529.45
           },
-          "baseline": 533.24,
+          "baseline": 524.8,
           "glyphGroups": [
             {
-              "x": 139.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 155.2,
+              "x": 16,
               "dispOffsetX": 0,
               "widthSum": 96,
               "charCount": 6,
               "text": "采购申请单位"
             },
             {
-              "x": 251.2,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 259.2,
+              "x": 120,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 267.2,
+              "x": 128,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 275.2,
+              "x": 136,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 283.2,
+              "x": 144,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 291.2,
+              "x": 152,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 299.2,
+              "x": 160,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 307.2,
+              "x": 168,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 315.2,
+              "x": 176,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 323.2,
+              "x": 184,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 331.2,
+              "x": 192,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "□"
             },
             {
-              "x": 347.2,
+              "x": 208,
               "dispOffsetX": 0,
               "widthSum": 112,
               "charCount": 7,
               "text": "委托第三方机构"
             },
             {
-              "x": 459.2,
+              "x": 320,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "a1f6ebc1",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:423:5:TextLine:root:bce528df",
+          "lineId": "line:0:main:423:5:TableLine:root:bce528df",
           "pageIndex": 0,
           "range": {
             "pos": 423,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 547.06,
-            "right": 219.33,
-            "bottom": 570.35
+            "left": 128.53,
+            "top": 547.11,
+            "right": 192.53,
+            "bottom": 567.91
           },
-          "baseline": 564.46,
+          "baseline": 563.27,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "调查人员"
             },
             {
-              "x": 98,
+              "x": 90.8,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "bce528df",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:436:3:TextLine:root:83e2a17d",
+          "lineId": "line:0:main:436:3:TableLine:root:83e2a17d",
           "pageIndex": 0,
           "range": {
             "pos": 436,
             "len": 3
           },
           "rect": {
-            "left": 233.73,
-            "top": 554.31,
-            "right": 376.67,
-            "bottom": 577.61
+            "left": 289.2,
+            "top": 547.11,
+            "right": 321.2,
+            "bottom": 567.91
           },
-          "baseline": 571.71,
+          "baseline": 563.27,
           "glyphGroups": [
             {
-              "x": 194.67,
+              "x": 55.47,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
               "text": "姓名"
-            }
-          ],
-          "layoutType": "TextLine",
-          "textDigest": "83e2a17d",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:439:6:TextLine:root:13558097",
-          "pageIndex": 0,
-          "range": {
-            "pos": 439,
-            "len": 6
-          },
-          "rect": {
-            "left": 391.07,
-            "top": 554.31,
-            "right": 534,
-            "bottom": 577.61
-          },
-          "baseline": 571.71,
-          "glyphGroups": [
-            {
-              "x": 332,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "职务"
             },
             {
-              "x": 364,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "/"
-            },
-            {
-              "x": 372,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "职称"
-            }
-          ],
-          "layoutType": "TextLine",
-          "textDigest": "13558097",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:445:3:TextLine:root:5597ae04",
-          "pageIndex": 0,
-          "range": {
-            "pos": 445,
-            "len": 3
-          },
-          "rect": {
-            "left": 548.4,
-            "top": 554.31,
-            "right": 691.33,
-            "bottom": 577.61
-          },
-          "baseline": 571.71,
-          "glyphGroups": [
-            {
-              "x": 509.33,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "签名"
-            },
-            {
-              "x": 541.33,
+              "x": 87.47,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
+          "textDigest": "83e2a17d",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:439:6:TableLine:root:13558097",
+          "pageIndex": 0,
+          "range": {
+            "pos": 439,
+            "len": 6
+          },
+          "rect": {
+            "left": 426.53,
+            "top": 547.11,
+            "right": 498.53,
+            "bottom": 567.91
+          },
+          "baseline": 563.27,
+          "glyphGroups": [
+            {
+              "x": 35.47,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "职务"
+            },
+            {
+              "x": 67.47,
+              "dispOffsetX": 0,
+              "widthSum": 8,
+              "charCount": 1,
+              "text": "/"
+            },
+            {
+              "x": 75.47,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "职称"
+            },
+            {
+              "x": 107.47,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "13558097",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:445:3:TableLine:root:5597ae04",
+          "pageIndex": 0,
+          "range": {
+            "pos": 445,
+            "len": 3
+          },
+          "rect": {
+            "left": 603.87,
+            "top": 547.11,
+            "right": 635.87,
+            "bottom": 567.91
+          },
+          "baseline": 563.27,
+          "glyphGroups": [
+            {
+              "x": 55.47,
+              "dispOffsetX": 0,
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "签名"
+            },
+            {
+              "x": 87.47,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
           "textDigest": "5597ae04",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:428:8:TextLine:root:51102868",
+          "lineId": "line:0:main:428:8:TableLine:root:51102868",
           "pageIndex": 0,
           "range": {
             "pos": 428,
             "len": 8
           },
           "rect": {
-            "left": 101.73,
-            "top": 570.35,
-            "right": 219.33,
-            "bottom": 593.65
+            "left": 104.78,
+            "top": 567.91,
+            "right": 216.29,
+            "bottom": 588.71
           },
-          "baseline": 587.75,
+          "baseline": 584.07,
           "glyphGroups": [
             {
-              "x": 10.25,
+              "x": 3.05,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 26.25,
+              "x": 19.05,
               "dispOffsetX": 0,
               "widthSum": 52,
               "charCount": 3,
               "text": "不少于"
             },
             {
-              "x": 78.25,
+              "x": 71.05,
               "dispOffsetX": 0,
               "widthSum": 11.5,
               "charCount": 1,
               "text": "2"
             },
             {
-              "x": 89.75,
+              "x": 82.55,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "人"
             },
             {
-              "x": 105.75,
+              "x": 98.55,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "）"
+            },
+            {
+              "x": 114.55,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "51102868",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:452:1:TextLine:root:empty",
+          "lineId": "line:0:main:450:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 450,
+            "len": 1
+          },
+          "rect": {
+            "left": 233.73,
+            "top": 585.58,
+            "right": 376.67,
+            "bottom": 627.18
+          },
+          "baseline": 613.09,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:451:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 451,
+            "len": 1
+          },
+          "rect": {
+            "left": 391.07,
+            "top": 585.58,
+            "right": 534,
+            "bottom": 627.18
+          },
+          "baseline": 613.09,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:452:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 452,
@@ -1694,25 +1835,77 @@
           },
           "rect": {
             "left": 548.4,
-            "top": 590.84,
+            "top": 585.58,
             "right": 691.33,
-            "bottom": 618.01
+            "bottom": 627.18
           },
-          "baseline": 611.14,
+          "baseline": 613.09,
           "glyphGroups": [
             {
-              "x": 453.87,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:457:1:TextLine:root:empty",
+          "lineId": "line:0:main:455:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 455,
+            "len": 1
+          },
+          "rect": {
+            "left": 233.73,
+            "top": 627.85,
+            "right": 376.67,
+            "bottom": 669.45
+          },
+          "baseline": 655.36,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:456:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 456,
+            "len": 1
+          },
+          "rect": {
+            "left": 391.07,
+            "top": 627.85,
+            "right": 534,
+            "bottom": 669.45
+          },
+          "baseline": 655.36,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:457:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 457,
@@ -1720,25 +1913,77 @@
           },
           "rect": {
             "left": 548.4,
-            "top": 629.3,
+            "top": 627.85,
             "right": 691.33,
-            "bottom": 656.48
+            "bottom": 669.45
           },
-          "baseline": 649.6,
+          "baseline": 655.36,
           "glyphGroups": [
             {
-              "x": 453.87,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:462:1:TextLine:root:empty",
+          "lineId": "line:0:main:460:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 460,
+            "len": 1
+          },
+          "rect": {
+            "left": 233.73,
+            "top": 670.11,
+            "right": 376.67,
+            "bottom": 711.71
+          },
+          "baseline": 697.62,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:461:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 461,
+            "len": 1
+          },
+          "rect": {
+            "left": 391.07,
+            "top": 670.11,
+            "right": 534,
+            "bottom": 711.71
+          },
+          "baseline": 697.62,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:462:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 462,
@@ -1746,25 +1991,59 @@
           },
           "rect": {
             "left": 548.4,
-            "top": 667.77,
+            "top": 670.11,
             "right": 691.33,
-            "bottom": 694.95
+            "bottom": 711.71
           },
-          "baseline": 688.07,
+          "baseline": 697.62,
           "glyphGroups": [
             {
-              "x": 453.87,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:471:1:TextLine:root:empty",
+          "lineId": "line:0:main:464:7:TableLine:root:a77ad6ce",
+          "pageIndex": 0,
+          "range": {
+            "pos": 464,
+            "len": 7
+          },
+          "rect": {
+            "left": 112.53,
+            "top": 712.38,
+            "right": 208.53,
+            "bottom": 733.18
+          },
+          "baseline": 728.53,
+          "glyphGroups": [
+            {
+              "x": 10.8,
+              "dispOffsetX": 0,
+              "widthSum": 96,
+              "charCount": 6,
+              "text": "采购主要标的"
+            },
+            {
+              "x": 106.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "a77ad6ce",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:471:1:TableLine:root:empty",
           "pageIndex": 0,
           "range": {
             "pos": 471,
@@ -1772,78 +2051,25 @@
           },
           "rect": {
             "left": 233.73,
-            "top": 700.93,
+            "top": 712.38,
             "right": 691.33,
-            "bottom": 728.1
+            "bottom": 753.98
           },
-          "baseline": 721.23,
+          "baseline": 739.89,
           "glyphGroups": [
             {
-              "x": 139.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:464:7:TextLine:root:a77ad6ce",
-          "pageIndex": 0,
-          "range": {
-            "pos": 464,
-            "len": 7
-          },
-          "rect": {
-            "left": 101.73,
-            "top": 708.18,
-            "right": 219.33,
-            "bottom": 731.47
-          },
-          "baseline": 725.58,
-          "glyphGroups": [
-            {
-              "x": 18,
-              "dispOffsetX": 0,
-              "widthSum": 96,
-              "charCount": 6,
-              "text": "采购主要标的"
-            }
-          ],
-          "layoutType": "TextLine",
-          "textDigest": "a77ad6ce",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:486:1:TextLine:root:empty",
-          "pageIndex": 0,
-          "range": {
-            "pos": 486,
-            "len": 1
-          },
-          "rect": {
-            "left": 233.73,
-            "top": 739.39,
-            "right": 691.33,
-            "bottom": 766.57
-          },
-          "baseline": 759.69,
-          "glyphGroups": [
-            {
-              "x": 139.2,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r"
-            }
-          ],
-          "layoutType": "TextLine",
-          "source": "main"
-        },
-        {
-          "lineId": "line:0:main:473:8:TextLine:root:7163bb7a",
+          "lineId": "line:0:main:473:8:TableLine:root:7163bb7a",
           "pageIndex": 0,
           "range": {
             "pos": 473,
@@ -1851,55 +2077,88 @@
           },
           "rect": {
             "left": 101.73,
-            "top": 774.76,
-            "right": 219.33,
-            "bottom": 798.06
+            "top": 754.65,
+            "right": 221.73,
+            "bottom": 775.45
           },
-          "baseline": 792.16,
+          "baseline": 770.8,
           "glyphGroups": [
             {
-              "x": 7.2,
+              "x": 0,
               "dispOffsetX": 0,
               "widthSum": 112,
               "charCount": 7,
               "text": "采购项目的功能"
             },
             {
-              "x": 119.2,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
               "text": " "
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "7163bb7a",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:481:5:TextLine:root:455eafdb",
+          "lineId": "line:0:main:486:1:TableLine:root:empty",
+          "pageIndex": 0,
+          "range": {
+            "pos": 486,
+            "len": 1
+          },
+          "rect": {
+            "left": 233.73,
+            "top": 754.65,
+            "right": 691.33,
+            "bottom": 796.25
+          },
+          "baseline": 782.16,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main"
+        },
+        {
+          "lineId": "line:0:main:481:5:TableLine:root:455eafdb",
           "pageIndex": 0,
           "range": {
             "pos": 481,
             "len": 5
           },
           "rect": {
-            "left": 101.73,
-            "top": 798.06,
-            "right": 219.33,
-            "bottom": 821.35
+            "left": 128.53,
+            "top": 775.45,
+            "right": 192.53,
+            "bottom": 796.25
           },
-          "baseline": 815.46,
+          "baseline": 791.6,
           "glyphGroups": [
             {
-              "x": 34,
+              "x": 26.8,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "或者目标"
+            },
+            {
+              "x": 90.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
             }
           ],
-          "layoutType": "TextLine",
+          "layoutType": "TableLine",
           "textDigest": "455eafdb",
           "source": "main"
         },
@@ -1912,11 +2171,11 @@
           },
           "rect": {
             "left": 94.53,
-            "top": 857.06,
+            "top": 872.31,
             "right": 699.2,
-            "bottom": 898.66
+            "bottom": 913.91
           },
-          "baseline": 884.57,
+          "baseline": 899.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1960,11 +2219,11 @@
           },
           "rect": {
             "left": 94.53,
-            "top": 898.66,
+            "top": 913.91,
             "right": 699.2,
-            "bottom": 940.26
+            "bottom": 955.51
           },
-          "baseline": 926.17,
+          "baseline": 941.43,
           "glyphGroups": [
             {
               "x": 0,
@@ -2015,93 +2274,93 @@
           },
           "rect": {
             "left": 94.53,
-            "top": 940.26,
+            "top": 955.51,
             "right": 699.2,
-            "bottom": 961.06
+            "bottom": 976.31
           },
-          "baseline": 955.94,
+          "baseline": 971.2,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 14,
+              "x": 14.41,
               "dispOffsetX": 0,
-              "widthSum": 182,
+              "widthSum": 187.28,
               "charCount": 13,
               "text": "包括该类现有产品的技术水平"
             },
             {
-              "x": 196,
+              "x": 201.69,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 210,
+              "x": 216.1,
               "dispOffsetX": 0,
-              "widthSum": 56,
+              "widthSum": 57.63,
               "charCount": 4,
               "text": "工艺水平"
             },
             {
-              "x": 266,
+              "x": 273.72,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 280,
+              "x": 288.13,
               "dispOffsetX": 0,
-              "widthSum": 56,
+              "widthSum": 57.63,
               "charCount": 4,
               "text": "技术路线"
             },
             {
-              "x": 336,
+              "x": 345.76,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 350,
+              "x": 360.16,
               "dispOffsetX": 0,
-              "widthSum": 42,
+              "widthSum": 43.22,
               "charCount": 3,
               "text": "兼容性"
             },
             {
-              "x": 392,
+              "x": 403.38,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 406,
+              "x": 417.79,
               "dispOffsetX": 0,
-              "widthSum": 56,
+              "widthSum": 57.63,
               "charCount": 4,
               "text": "安全要求"
             },
             {
-              "x": 462,
+              "x": 475.41,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.41,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 476,
+              "x": 489.82,
               "dispOffsetX": 0,
-              "widthSum": 112,
+              "widthSum": 114.85,
               "charCount": 8,
               "text": "以及未来发展趋势"
             }
@@ -2119,11 +2378,11 @@
           },
           "rect": {
             "left": 94.53,
-            "top": 961.06,
+            "top": 976.31,
             "right": 699.2,
-            "bottom": 981.86
+            "bottom": 997.11
           },
-          "baseline": 976.74,
+          "baseline": 992,
           "glyphGroups": [
             {
               "x": 0,
@@ -2276,82 +2535,82 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.58,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 14,
+              "x": 14.58,
               "dispOffsetX": 0,
-              "widthSum": 196,
+              "widthSum": 204.08,
               "charCount": 14,
               "text": "包括该类产品潜在供应商的数量"
             },
             {
-              "x": 210,
+              "x": 218.66,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.58,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 224,
+              "x": 233.24,
               "dispOffsetX": 0,
-              "widthSum": 56,
+              "widthSum": 58.31,
               "charCount": 4,
               "text": "交付能力"
             },
             {
-              "x": 280,
+              "x": 291.54,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.58,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 287,
+              "x": 299.12,
               "dispOffsetX": 0,
-              "widthSum": 112,
+              "widthSum": 116.62,
               "charCount": 8,
               "text": "以及历史成交价格"
             },
             {
-              "x": 399,
+              "x": 415.74,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.58,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 413,
+              "x": 430.32,
               "dispOffsetX": 0,
-              "widthSum": 42,
+              "widthSum": 43.73,
               "charCount": 3,
               "text": "质保期"
             },
             {
-              "x": 455,
+              "x": 474.05,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.58,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 469,
+              "x": 488.63,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 102.04,
               "charCount": 7,
               "text": "售后服务情况等"
             },
             {
-              "x": 567,
+              "x": 590.67,
               "dispOffsetX": 0,
               "widthSum": 7,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 574,
+              "x": 597.67,
               "dispOffsetX": 0,
               "widthSum": 7,
               "charCount": 1,
@@ -2711,70 +2970,70 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 154,
+              "widthSum": 157.37,
               "charCount": 11,
               "text": "写清需求调查实施的方式"
             },
             {
-              "x": 154,
+              "x": 157.37,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.31,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 168,
+              "x": 171.67,
               "dispOffsetX": 0,
-              "widthSum": 70,
+              "widthSum": 71.53,
               "charCount": 5,
               "text": "调查的过程"
             },
             {
-              "x": 238,
+              "x": 243.21,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.31,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 245,
+              "x": 250.51,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 100.14,
               "charCount": 7,
               "text": "调查企业的信息"
             },
             {
-              "x": 343,
+              "x": 350.66,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.31,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 350,
+              "x": 357.96,
               "dispOffsetX": 0,
-              "widthSum": 126,
+              "widthSum": 128.76,
               "charCount": 9,
               "text": "需求调查要面向社会"
             },
             {
-              "x": 476,
+              "x": 486.72,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.31,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 483,
+              "x": 494.02,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 100.14,
               "charCount": 7,
               "text": "如面向市场主体"
             },
             {
-              "x": 581,
+              "x": 594.17,
               "dispOffsetX": 0,
-              "widthSum": 10.5,
+              "widthSum": 14,
               "charCount": 1,
               "text": "，"
             }
@@ -2925,77 +3184,77 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 182,
+              "widthSum": 182.79,
               "charCount": 13,
               "text": "调查结果与己方需求对应分析"
             },
             {
-              "x": 182,
+              "x": 182.79,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.06,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 189,
+              "x": 189.85,
               "dispOffsetX": 0,
-              "widthSum": 84,
+              "widthSum": 84.36,
               "charCount": 6,
               "text": "确定采购方向"
             },
             {
-              "x": 273,
+              "x": 274.21,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.06,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 280,
+              "x": 281.27,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 98.42,
               "charCount": 7,
               "text": "结论不使用较好"
             },
             {
-              "x": 378,
+              "x": 379.7,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.06,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 392,
+              "x": 393.76,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.06,
               "charCount": 1,
               "text": "差"
             },
             {
-              "x": 406,
+              "x": 407.82,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.06,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 413,
+              "x": 414.88,
               "dispOffsetX": 0,
-              "widthSum": 84,
+              "widthSum": 84.36,
               "charCount": 6,
               "text": "等模糊性词语"
             },
             {
-              "x": 497,
+              "x": 499.24,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.06,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 504,
+              "x": 506.3,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 98.36,
               "charCount": 7,
               "text": "要从实际需求出"
             }
@@ -3160,70 +3419,70 @@
             {
               "x": 6.57,
               "dispOffsetX": 0,
-              "widthSum": 3.07,
+              "widthSum": 3.23,
               "charCount": 1,
               "text": "."
             },
             {
-              "x": 9.63,
+              "x": 9.8,
               "dispOffsetX": 0,
-              "widthSum": 154,
+              "widthSum": 155.8,
               "charCount": 11,
               "text": "向社会调查发出的问询函"
             },
             {
-              "x": 163.63,
+              "x": 165.6,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.16,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 177.63,
+              "x": 179.76,
               "dispOffsetX": 0,
-              "widthSum": 112,
+              "widthSum": 113.31,
               "charCount": 8,
               "text": "函询企业的回复件"
             },
             {
-              "x": 289.63,
+              "x": 293.07,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 14.16,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 303.63,
+              "x": 307.23,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 99.15,
               "charCount": 7,
               "text": "问卷调查材料等"
             },
             {
-              "x": 401.63,
+              "x": 406.38,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.16,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 408.63,
+              "x": 413.54,
               "dispOffsetX": 0,
-              "widthSum": 98,
+              "widthSum": 99.15,
               "charCount": 7,
               "text": "如采用电询方式"
             },
             {
-              "x": 506.63,
+              "x": 512.69,
               "dispOffsetX": 0,
-              "widthSum": 7,
+              "widthSum": 7.16,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 513.63,
+              "x": 519.85,
               "dispOffsetX": 0,
-              "widthSum": 84,
+              "widthSum": 84.82,
               "charCount": 6,
               "text": "则提供电询记"
             }

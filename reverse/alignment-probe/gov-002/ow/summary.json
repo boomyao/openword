@@ -1,0 +1,14 @@
+{
+  "sample": "gov-002",
+  "docxPath": "/Users/boomyao/minipo/openword/raw/docx/phase1/corpus-gov-002-apostille-application-form.docx",
+  "pageCount": 1,
+  "pages": [
+    {
+      "pageIndex": 0,
+      "width": 794,
+      "height": 1123,
+      "svgBytes": 41994,
+      "pngBytes": 0
+    }
+  ]
+}

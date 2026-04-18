@@ -1,13 +1,16 @@
 import { expect, test } from "bun:test";
 
 import {
+  compensateBallotBoxAdvanceWidth,
   compensateHostedRegularMetrics,
+  compensateRequestedSongMetrics,
   compensateSyntheticItalicFallbackMetrics,
   compensateSyntheticBoldFallbackMetrics,
   deriveAdjustedWpsMetrics,
   deriveWpsScriptScale,
   deriveWpsTextMeasure,
   mapCodePointToGlyphIndex,
+  WpsWebFontMetricsMeasurer,
 } from "./wps-web-font-metrics-measurer";
 
 test("mapCodePointToGlyphIndex handles delta-only segments", () => {
@@ -191,6 +194,114 @@ test("compensateHostedRegularMetrics rebalances 华文宋体 regular baselines",
   expect(compensated.measureAscent).toBeCloseTo(19.6157, 3);
   expect(compensated.measureDescent).toBeCloseTo(4.2776, 3);
   expect(compensated.external).toBeCloseTo(3.584, 6);
+});
+
+test("compensateRequestedSongMetrics compresses 华文宋体 metrics for SimSun regular text", () => {
+  const compensated = compensateRequestedSongMetrics(
+    {
+      ascent: 21.930666666666667,
+      descent: 9.130666666666666,
+      height: 31.061333333333334,
+      measureAscent: 18.346666666666668,
+      measureDescent: 5.546666666666667,
+      external: 3.584,
+      emSize: 1000,
+    },
+    {
+      family: "SimSun",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "regular",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.measureAscent).toBeCloseTo(17.0833, 3);
+  expect(compensated.measureDescent).toBeCloseTo(3.9167, 3);
+  expect(compensated.external).toBeCloseTo(3.1667, 3);
+  expect(compensated.ascent).toBeCloseTo(20.25, 3);
+  expect(compensated.descent).toBeCloseTo(7.0833, 3);
+  expect(compensated.height).toBeCloseTo(27.3333, 3);
+});
+
+test("compensateBallotBoxAdvanceWidth widens ballot box glyphs for hosted CJK serif faces", () => {
+  expect(
+    compensateBallotBoxAdvanceWidth(
+      9.333333333333334,
+      "☐",
+      {
+        family: "汉仪仿宋KW",
+        sizePx: 18.666666666666668,
+        bold: false,
+        italic: false,
+      },
+      {
+        remoteFamily: "汉仪仿宋KW",
+        requestedStyle: "regular",
+        resolvedStyle: "regular",
+      },
+    ),
+  ).toBeCloseTo(15.5556, 4);
+
+  expect(
+    compensateBallotBoxAdvanceWidth(
+      9.333333333333334,
+      "□",
+      {
+        family: "汉仪仿宋KW",
+        sizePx: 18.666666666666668,
+        bold: false,
+        italic: false,
+      },
+      {
+        remoteFamily: "汉仪仿宋KW",
+        requestedStyle: "regular",
+        resolvedStyle: "regular",
+      },
+    ),
+  ).toBeCloseTo(15.5556, 4);
+
+  expect(
+    compensateBallotBoxAdvanceWidth(
+      9.333333333333334,
+      "甲",
+      {
+        family: "汉仪仿宋KW",
+        sizePx: 18.666666666666668,
+        bold: false,
+        italic: false,
+      },
+      {
+        remoteFamily: "汉仪仿宋KW",
+        requestedStyle: "regular",
+        resolvedStyle: "regular",
+      },
+    ),
+  ).toBeCloseTo(9.333333333333334, 6);
+});
+
+test("WpsWebFontMetricsMeasurer widens ballot box glyphs for local Founder Fangsong aliases", () => {
+  const measurer = new WpsWebFontMetricsMeasurer({
+    measureChar() {
+      return 9.333333333333334;
+    },
+    getFontMetrics() {
+      return { ascent: 8, descent: 2 };
+    },
+  });
+
+  expect(
+    measurer.measureChar("□", {
+      family: "方正仿宋_GB2312",
+      sizePx: 18.666666666666668,
+      bold: false,
+      italic: false,
+    }),
+  ).toBeCloseTo(15.5556, 4);
 });
 
 test("compensateSyntheticItalicFallbackMetrics rebalances 华文宋体 synthetic italic baselines", () => {

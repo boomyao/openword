@@ -187,6 +187,7 @@ export interface LayoutLine {
   /** Cell text direction transform for vertical text in table cells. */
   cellTransform?: {
     type: "tbRl" | "btLr";
+    mode?: "rotate" | "transpose";
     cellX: number;   // absolute cell left (CSS px)
     cellY: number;   // absolute cell top (CSS px)
     cellW: number;   // cell width (CSS px)
@@ -194,6 +195,8 @@ export interface LayoutLine {
   };
   /** True when this line originated from table cell layout. */
   isTableLine?: boolean;
+  /** Structured table-row host identifier for renderer/export consumers. */
+  tableHostId?: string;
   /** Floating positioned-table owner; excluded from top-level geometry line export. */
   floatingTableId?: string;
   // Auto-numbering (bullets/lists)
@@ -271,6 +274,7 @@ export interface LayoutFloatingImage {
   width: number;           // CSS px
   height: number;          // CSS px
   anchorRange?: { pos: number; len: number };
+  anchorContext?: LayoutFloatingAnchorContext;
   wrapMode?: number;
   imageDataUrl: string;
   zOrder: number;
@@ -318,6 +322,17 @@ export interface GradientStop {
   color: string;     // CSS color
 }
 
+export interface LayoutFloatingAnchorContext {
+  vertRel?: number;
+  horzRel?: number;
+  paragraphHasTextContent?: boolean;
+  paragraphHasVisibleText?: boolean;
+  paragraphEndsWithSectionBreak?: boolean;
+  paragraphFollowsTable?: boolean;
+  previousParagraphHasVisibleText?: boolean;
+  nextParagraphHasVisibleText?: boolean;
+}
+
 export interface LayoutFloatingShape {
   x: number;               // CSS px from page left
   y: number;               // CSS px from page top
@@ -325,6 +340,7 @@ export interface LayoutFloatingShape {
   height: number;          // CSS px
   range?: { pos: number; len: number };
   anchorRange?: { pos: number; len: number };
+  anchorContext?: LayoutFloatingAnchorContext;
   wrapMode?: number;
   fillColor?: string;      // solid fill color
   /** Gradient fill (linear or radial). */
@@ -340,6 +356,12 @@ export interface LayoutFloatingShape {
   behindText: boolean;
   /** Lines from textbox body text (if this shape is a textbox). */
   textLines?: LayoutLine[];
+  /** Structured table row hosts for textbox tables. */
+  tableHosts?: LayoutTableRowHost[];
+  /** Table cell shading SVG emitted by a textbox-hosted table layout. */
+  tableShading?: string[];
+  /** Table border SVG emitted by a textbox-hosted table layout. */
+  tableBorders?: string[];
   /** Inner textbox layout rect after padding (used for text clipping). */
   textBoxRect?: { x: number; y: number; width: number; height: number };
   /** Shape rotation in degrees (from a:xfrm rot). */
@@ -396,6 +418,44 @@ export interface LayoutFloatingTable {
   zOrder: number;
 }
 
+export interface LayoutTableCellPage {
+  cellIndex: number;
+  rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+  clipRect?: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+  shadings?: string[];
+  borders?: string[];
+  lines: LayoutLine[];
+}
+
+export interface LayoutTableRowHost {
+  id: string;
+  rowIndex: number;
+  range: {
+    begin: number;
+    end: number;
+  };
+  rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+  shadings?: string[];
+  borders?: string[];
+  cells: LayoutTableCellPage[];
+  floatingTableId?: string;
+}
+
 export interface LayoutPage {
   pageIndex: number;
   sectionIndex: number;
@@ -416,6 +476,8 @@ export interface LayoutPage {
   floatingImages?: LayoutFloatingImage[];
   floatingShapes?: LayoutFloatingShape[];
   floatingTables?: LayoutFloatingTable[];
+  /** Structured table row hosts for nested row/cell rendering. */
+  tableHosts?: LayoutTableRowHost[];
   tableShading?: string[];   // SVG cell shading elements (behind text, WPS cell-shd layer)
   tableBorders?: string[];   // SVG table border elements (above text, WPS table-border layer)
   /** Footnote lines rendered at the bottom of the page. */

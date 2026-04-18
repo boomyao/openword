@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 
-import { convertTableCellProperties, convertTableProperties } from "./table-mapper";
+import {
+  buildNativeTableWrapPlacement,
+  convertTableCellProperties,
+  convertTableProperties,
+} from "./table-mapper";
 
 test("table border conversion follows the WPS thin/thick compound enum order", () => {
   const tableProps = convertTableProperties({
@@ -38,6 +42,34 @@ test("convertTableCellProperties preserves diagonal borders", () => {
   });
 });
 
+test("convertTableCellProperties maps OOXML vertical align values to WPS import codes", () => {
+  expect(convertTableCellProperties({ verticalAlign: "top" })).toMatchObject({
+    rawVerticalAlign: "top",
+    vertAlign: 0,
+  });
+  expect(convertTableCellProperties({ verticalAlign: "center" })).toMatchObject({
+    rawVerticalAlign: "center",
+    vertAlign: 1,
+  });
+  expect(convertTableCellProperties({ verticalAlign: "bottom" })).toMatchObject({
+    rawVerticalAlign: "bottom",
+    vertAlign: 1,
+  });
+  expect(convertTableCellProperties({ verticalAlign: "both" })).toMatchObject({
+    rawVerticalAlign: "both",
+    vertAlign: 1,
+  });
+});
+
+test("convertTableCellProperties normalizes explicit cell shading fill to CSS hex", () => {
+  expect(convertTableCellProperties({ shading: "FFFFFF" })).toMatchObject({
+    shading: "#FFFFFF",
+  });
+  expect(convertTableCellProperties({ shading: "#abcdef" })).toMatchObject({
+    shading: "#abcdef",
+  });
+});
+
 test("convertTableProperties preserves positioned table metadata", () => {
   const tableProps = convertTableProperties({
     positioning: {
@@ -65,5 +97,53 @@ test("convertTableProperties preserves positioned table metadata", () => {
     rightFromText: 240,
     topFromText: 60,
     bottomFromText: 120,
+  });
+});
+
+test("buildNativeTableWrapPlacement normalizes tblpPr into WPS wrap placement sentinels", () => {
+  expect(buildNativeTableWrapPlacement({
+    tblpXSpec: "center",
+    tblpYSpec: "top",
+    horzAnchor: "margin",
+    vertAnchor: "page",
+    leftFromTextTwip: 180,
+    rightFromTextTwip: 240,
+    topFromTextTwip: 60,
+    bottomFromTextTwip: 120,
+  })).toEqual({
+    wrapInfo: {
+      mode: 0,
+      horiAnchor: 0,
+      vertAnchor: 1,
+    },
+    tableXPos: 32770,
+    tableYPos: 32769,
+    leftFromText: 180,
+    rightFromText: 240,
+    topFromText: 60,
+    bottomFromText: 120,
+    overLap: true,
+  });
+
+  expect(buildNativeTableWrapPlacement({
+    tblpXTwip: -170,
+    tblpYTwip: -725,
+    horzAnchor: "page",
+    vertAnchor: "text",
+    leftFromTextTwip: 180,
+    rightFromTextTwip: 180,
+  })).toEqual({
+    wrapInfo: {
+      mode: 0,
+      horiAnchor: 1,
+      vertAnchor: 2,
+    },
+    tableXPos: -170,
+    tableYPos: -725,
+    leftFromText: 180,
+    rightFromText: 180,
+    topFromText: undefined,
+    bottomFromText: undefined,
+    overLap: true,
   });
 });

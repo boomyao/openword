@@ -200,6 +200,8 @@ export interface WpsPapxPropBag {
   paraType?: number;
   picTextFrame?: unknown;
   tableRow?: unknown;
+  /** Preserved inner positioned-table row metadata when an outer cell patches over tableRow. */
+  positionedTableRow?: unknown;
   revision?: WpsRevisionData;
   paraId?: number;
 }
@@ -670,10 +672,19 @@ export interface WpsSettings {
   wrapTrailSpaces?: boolean;
   /** Compat: don't snap text to grid in table cells. */
   dontSnapTextToGridInTable?: boolean;
-  /** Compat: balance single-byte and double-byte character widths. */
+  /**
+   * Runtime SBMB (single-byte/multi-byte) flag consumed by measurers / gap
+   * formulas. WPS computes this at runtime as `!getDiffSBMB()` where
+   * `getDiffSBMB()` returns the raw `<w:balanceSingleByteDoubleByteWidth/>`
+   * compat bit. So:
+   *   - docx flag absent (common default) → runtime `bDiffSBMB = true`
+   *   - docx flag present                 → runtime `bDiffSBMB = false`
+   */
   bDiffSBMB?: boolean;
   /** Compat: don't use Asian break rules in character grid. */
   noUseAsianBreakRulesInCharGrid?: boolean;
+  /** Compat: use Far East layout rules (affects whitespace measurer gating). */
+  useFELayout?: boolean;
 }
 
 // ---------------------------------------------------------------------------

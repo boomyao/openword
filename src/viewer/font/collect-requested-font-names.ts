@@ -59,5 +59,9 @@ export function collectRequestedFontNames(source: LayoutFontSourceLike): string[
     addIfPresent(names, run.prop.rubyData?.rubyFontFamily);
   }
 
+  // Font resolution can synthesize Arial for western fallback runs and
+  // placeholder-only paragraphs even when the OOXML never enumerates it.
+  addIfPresent(names, "Arial");
+
   return [...names];
 }

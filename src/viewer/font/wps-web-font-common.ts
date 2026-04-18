@@ -108,6 +108,20 @@ export function resolveWpsRenderFamily(requestedName: string): string | undefine
   const normalized = normalizeWpsRequestedName(requestedName);
   if (!normalized) return undefined;
 
+  // Keep Song-family request names intact for layout/rendering. The hosted font
+  // loader still aliases them onto WPS CDN faces, but preserving the OOXML
+  // family lets the metrics layer distinguish SimSun/NSimSun from STSong.
+  if (
+    normalized === "SimSun"
+    || normalized === "宋体"
+    || normalized === "NSimSun"
+    || normalized === "新宋体"
+    || normalized === "STSong"
+    || normalized === "华文宋体"
+  ) {
+    return normalized;
+  }
+
   const knownFamily = resolveKnownWpsRemoteFamily(normalized);
   if (knownFamily) return knownFamily;
 
