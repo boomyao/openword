@@ -32,6 +32,7 @@ export const WPS_WEB_FONTS_MANIFEST_URL = `${WPS_WEB_FONTS_BASE_URL}/wps-fonts.j
 
 export const WPS_WEB_FONT_METRICS_BASE_URL = "https://multiapp2-cache-weboffice.wpscdn.cn/app/weboffice-static/font-metrics-wps/fontmetrics";
 export const WPS_WEB_FONT_METRICS_MANIFEST_URL = `${WPS_WEB_FONT_METRICS_BASE_URL}/fontmetrics.json`;
+export const WPS_SYSTEM_SONG_RENDER_FAMILY = "STSong";
 
 const EXPECTED_SYSTEM_FONT_NAMES = new Set([
   "Arial",
@@ -41,6 +42,15 @@ const EXPECTED_SYSTEM_FONT_NAMES = new Set([
   "Cambria",
   "Georgia",
   "Times New Roman",
+]);
+
+const SONG_FAMILY_NAMES = new Set([
+  "SimSun",
+  "宋体",
+  "NSimSun",
+  "新宋体",
+  "STSong",
+  "华文宋体",
 ]);
 
 /**
@@ -90,6 +100,12 @@ export function resolveKnownWpsRemoteFamily(requestedName: string): string | und
   const normalized = normalizeWpsRequestedName(requestedName);
   if (!normalized) return undefined;
   return REMOTE_FONT_ALIASES.get(normalized);
+}
+
+export function isWpsSongFamily(requestedName: string): boolean {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return false;
+  return SONG_FAMILY_NAMES.has(normalized);
 }
 
 function isMacPlatform(): boolean {

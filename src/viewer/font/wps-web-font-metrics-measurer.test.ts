@@ -10,6 +10,7 @@ import {
   deriveWpsScriptScale,
   deriveWpsTextMeasure,
   mapCodePointToGlyphIndex,
+  resolvePreferredSystemSongFallbackMetrics,
   WpsWebFontMetricsMeasurer,
 } from "./wps-web-font-metrics-measurer";
 
@@ -163,6 +164,41 @@ test("compensateSyntheticBoldFallbackMetrics rebalances sans CJK fallback baseli
   expect(compensated.measureAscent).toBeCloseTo(39.5669, 4);
   expect(compensated.measureDescent).toBeCloseTo(9.7131, 4);
   expect(compensated.external).toBeCloseTo(7.392, 6);
+});
+
+test("resolvePreferredSystemSongFallbackMetrics uses system STSong metrics for synthetic bold Song text", () => {
+  const result = resolvePreferredSystemSongFallbackMetrics(
+    {
+      measureChar() {
+        return 24;
+      },
+      getFontMetrics(font) {
+        expect(font.family).toBe("STSong");
+        return { ascent: 20.64, descent: 3.36 };
+      },
+    },
+    {
+      family: "宋体",
+      sizePx: 24,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(result).toEqual({
+    ascent: 20.64,
+    descent: 3.36,
+    height: 24,
+    measureAscent: 20.64,
+    measureDescent: 3.36,
+    external: 0,
+    emSize: 24,
+  });
 });
 
 test("compensateHostedRegularMetrics rebalances 华文宋体 regular baselines", () => {

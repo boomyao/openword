@@ -7,12 +7,11 @@ import { convertDocumentIRToWps } from "../../src/ooxml/wps/convert";
 import { createXmldomXmlParser } from "../../src/ooxml/xml/xmldom-parser";
 import { createLayoutDocument } from "../../src/viewer/document/layout-document";
 import { collectRequestedFontNames } from "../../src/viewer/font/collect-requested-font-names";
+import { createNodeWpsFontMeasurer } from "../../src/viewer/font/node-wps-font-measurer";
 import {
   preloadWpsWebFontMetricsForRequestedNames,
-  WpsWebFontMetricsMeasurer,
 } from "../../src/viewer/font/wps-web-font-metrics-measurer";
 import { DocumentLayouter } from "../../src/viewer/layout/document-layouter";
-import { EstimationFontMeasurer } from "../../src/viewer/measurement/canvas-measurer";
 import { renderPageToString } from "../../src/viewer/render/svg-page-renderer";
 import type { LayoutPage } from "../../src/viewer/types";
 import { getCorpusSampleId } from "../../src/corpus/sample-id";
@@ -121,10 +120,9 @@ async function validateEntries(entries: CorpusEntry[]): Promise<ValidationResult
 
       await preloadWpsWebFontMetricsForRequestedNames(requestedFontNames);
 
-      const fallback = new EstimationFontMeasurer();
-      fallback.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
-
-      const measurer = new WpsWebFontMetricsMeasurer(fallback);
+      const measurer = await createNodeWpsFontMeasurer({
+        fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+      });
       const layouter = new DocumentLayouter(layoutDoc, measurer);
       const pages = layouter.layoutAll();
 

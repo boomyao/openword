@@ -399,6 +399,66 @@ test("diffGeometrySnapshots tolerates minor x drift on centered table title glyp
   expect(report.mismatches.filter((item) => item.bucket === "charGeometry")).toHaveLength(0);
 });
 
+test("diffGeometrySnapshots normalizes long spacer runs inside table lines without dropping visible glyph checks", () => {
+  const expectedLine = {
+    ...makeSnapshot().pages[0]!.lines[0]!,
+    range: { pos: 133, len: 20 },
+    rect: { left: 212.67, top: 431.6, right: 420, bottom: 452.4 },
+    baseline: 447.03,
+    layoutType: "TableLine" as const,
+    textDigest: "spacer-line",
+    source: "main" as const,
+    glyphGroups: [
+      { x: 28, dispOffsetX: 0, widthSum: 42, text: "本人申", charCount: 3 },
+      { x: 70, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 77, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 84, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 91, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 98, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 105, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 112, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 119, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+      { x: 126, dispOffsetX: 0, widthSum: 28, text: "完成", charCount: 2 },
+      { x: 154, dispOffsetX: 0, widthSum: 14, text: "。", charCount: 1 },
+      { x: 168, dispOffsetX: 0, widthSum: 28, text: "准许", charCount: 2 },
+    ],
+  };
+  const actualLine = {
+    ...expectedLine,
+    glyphGroups: [
+      { x: 28, dispOffsetX: 0, widthSum: 42.9, text: "本人申", charCount: 3 },
+      { x: 70.9, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 78.2, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 85.5, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 92.8, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 100.1, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 107.4, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 114.7, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 122, dispOffsetX: 0, widthSum: 7.3, text: " ", charCount: 1 },
+      { x: 129.3, dispOffsetX: 0, widthSum: 28.6, text: "完成", charCount: 2 },
+      { x: 157.9, dispOffsetX: 0, widthSum: 8.7, text: "。", charCount: 1 },
+      { x: 166.6, dispOffsetX: 0, widthSum: 28.6, text: "准许", charCount: 2 },
+    ],
+  };
+  const expected = makeSnapshot({
+    pages: [
+      { ...makeSnapshot().pages[0]!, lines: [expectedLine] },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      { ...makeSnapshot().pages[0]!, lines: [actualLine] },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.charGeometryMismatchCount).toBe(0);
+  expect(report.mismatches.filter((item) => item.bucket === "charGeometry")).toHaveLength(0);
+});
+
 test("diffGeometrySnapshots weak-matches empty header lines and visual floating art without stable ids", () => {
   const expected = makeSnapshot({
     pages: [

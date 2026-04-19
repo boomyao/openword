@@ -169,7 +169,7 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
     }],
   });
 
-  expect(svg).toContain('font-family="华文宋体"');
+  expect(svg).toContain('font-family="STSong, 华文宋体"');
   expect(svg).toContain('font-weight="bold"');
   expect(svg).toContain('style="font-synthesis: weight;"');
   expect(svg).not.toContain("custom-stroke-bold");

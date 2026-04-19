@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import {
   isExpectedWpsSystemFont,
+  isWpsSongFamily,
   resolveKnownWpsRemoteFamily,
   resolveWpsRemoteFamily,
   resolveWpsRenderFamily,
@@ -41,6 +42,14 @@ test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", 
   expect(resolveWpsRenderFamily("Symbol")).toBe("Kingsoft Sign");
   expect(resolveWpsRenderFamily("等线")).toBe("汉仪中等线KW");
   expect(resolveWpsRenderFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
+});
+
+test("isWpsSongFamily recognizes Song-family aliases without rewriting them", () => {
+  expect(isWpsSongFamily("宋体")).toBe(true);
+  expect(isWpsSongFamily("SimSun")).toBe(true);
+  expect(isWpsSongFamily("STSong")).toBe(true);
+  expect(isWpsSongFamily("华文宋体")).toBe(true);
+  expect(isWpsSongFamily("微软雅黑")).toBe(false);
 });
 
 test("isExpectedWpsSystemFont marks western office fonts as system-managed", () => {

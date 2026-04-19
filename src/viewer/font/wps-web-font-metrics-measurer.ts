@@ -6,11 +6,13 @@ import {
   WPS_WEB_FONT_METRICS_BASE_URL,
   WPS_WEB_FONT_METRICS_MANIFEST_URL,
   getWpsFaceStylePreference,
+  isWpsSongFamily,
   normalizeWpsFaceStyle,
   normalizeWpsRequestedName,
   resolveKnownWpsRemoteFamily,
   resolveDesiredWpsFaceStyle,
   resolveWpsRemoteFamily,
+  WPS_SYSTEM_SONG_RENDER_FAMILY,
   type WpsWebFaceStyle,
   type WpsWebFontMetricsEntry,
 } from "./wps-web-font-common";
@@ -613,6 +615,56 @@ function rebalanceMetricsToTargetAscentRatio(
   };
 }
 
+function deriveFallbackDetailedMetrics(
+  fallback: FontMeasurer,
+  font: ResolvedFont,
+): DetailedFontMetrics | undefined {
+  const detailed = fallback.getDetailedFontMetrics?.(font);
+  if (detailed) {
+    return detailed;
+  }
+
+  const basic = fallback.getFontMetrics(font);
+  if (!Number.isFinite(basic.ascent) || !Number.isFinite(basic.descent)) {
+    return undefined;
+  }
+
+  const height = Math.max(0, basic.ascent + basic.descent);
+  return {
+    ascent: basic.ascent,
+    descent: basic.descent,
+    height,
+    measureAscent: basic.ascent,
+    measureDescent: basic.descent,
+    external: Math.max(0, height - basic.ascent - basic.descent),
+    emSize: font.sizePx,
+  };
+}
+
+export function resolvePreferredSystemSongFallbackMetrics(
+  fallback: FontMeasurer,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
+): DetailedFontMetrics | undefined {
+  if (match.remoteFamily !== "华文宋体") {
+    return undefined;
+  }
+  if (!isWpsSongFamily(font.family)) {
+    return undefined;
+  }
+  if (match.requestedStyle !== "bold" && match.requestedStyle !== "bold-italic") {
+    return undefined;
+  }
+  if (match.resolvedStyle !== "regular" && match.resolvedStyle !== "italic") {
+    return undefined;
+  }
+
+  return deriveFallbackDetailedMetrics(fallback, {
+    ...font,
+    family: WPS_SYSTEM_SONG_RENDER_FAMILY,
+  });
+}
+
 export function compensateHostedRegularMetrics(
   metrics: DetailedFontMetrics,
   font: ResolvedFont,
@@ -746,11 +798,14 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     let result: DetailedFontMetrics | undefined;
     const match = getLoadedFaceMatchForFont(font);
     if (match) {
-      result = scaleDetailedMetrics(match.face.detailedMetrics, font.sizePx);
-      result = compensateRequestedSongMetrics(result, font, match);
-      result = compensateHostedRegularMetrics(result, font, match);
-      result = compensateSyntheticItalicFallbackMetrics(result, font, match);
-      result = compensateSyntheticBoldFallbackMetrics(result, font, match);
+      result = resolvePreferredSystemSongFallbackMetrics(this.fallback, font, match);
+      if (!result) {
+        result = scaleDetailedMetrics(match.face.detailedMetrics, font.sizePx);
+        result = compensateRequestedSongMetrics(result, font, match);
+        result = compensateHostedRegularMetrics(result, font, match);
+        result = compensateSyntheticItalicFallbackMetrics(result, font, match);
+        result = compensateSyntheticBoldFallbackMetrics(result, font, match);
+      }
     } else {
       result = this.fallback.getDetailedFontMetrics?.(font);
     }

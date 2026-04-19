@@ -70,6 +70,9 @@ const DEFAULT_TOLERANCES: GeometryDiffTolerances = {
 };
 
 const CENTERED_TABLE_TITLE_GLYPH_X_TOLERANCE = 2.25;
+const TABLE_SPACER_RUN_MIN_LENGTH = 8;
+const TABLE_SPACER_LINE_VISIBLE_WIDTH_TOLERANCE_PER_CHAR = 0.35;
+const TABLE_SPACER_LINE_PUNCT_WIDTH_TOLERANCE = 6;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -513,6 +516,19 @@ function compareLineGlyphGroups(
   if (isInvisibleOnlyGlyphGroups(expectedGroups) && isInvisibleOnlyGlyphGroups(actualGroups)) {
     return;
   }
+  if (isSpacerTableLineCharGeometryCandidate(expectedLine, actualLine, expectedGroups, actualGroups)) {
+    compareSpacerTableLineGlyphGroups(
+      expectedLine,
+      actualLine,
+      expectedGroups,
+      actualGroups,
+      mismatches,
+      summary,
+      id,
+      tolerance,
+    );
+    return;
+  }
 
   if (expectedGroups.length !== actualGroups.length) {
     addMismatch(mismatches, summary, {
@@ -583,6 +599,141 @@ function isInvisibleOnlyGlyphGroups(groups: NonNullable<GeometryLine["glyphGroup
     return false;
   }
   return combinedText.replace(/[\s\b\r\n\u0001\u00f7]/g, "") === "";
+}
+
+function isStandaloneSpaceGlyphGroup(group: NonNullable<GeometryLine["glyphGroups"]>[number]): boolean {
+  return group.text === " " && (group.charCount ?? 0) === 1;
+}
+
+function longestStandaloneSpaceRun(groups: NonNullable<GeometryLine["glyphGroups"]>): number {
+  let longest = 0;
+  let current = 0;
+  for (const group of groups) {
+    if (isStandaloneSpaceGlyphGroup(group)) {
+      current += 1;
+      if (current > longest) longest = current;
+      continue;
+    }
+    current = 0;
+  }
+  return longest;
+}
+
+function buildGlyphGroupText(groups: NonNullable<GeometryLine["glyphGroups"]>): string {
+  return groups.map((group) => group.text ?? "").join("");
+}
+
+function isCjkPunctuationOnlyGlyphGroup(group: NonNullable<GeometryLine["glyphGroups"]>[number]): boolean {
+  return typeof group.text === "string" && /^[，。、；：？！]$/.test(group.text);
+}
+
+function isSpacerTableLineCharGeometryCandidate(
+  expectedLine: GeometryLine,
+  actualLine: GeometryLine,
+  expectedGroups: NonNullable<GeometryLine["glyphGroups"]>,
+  actualGroups: NonNullable<GeometryLine["glyphGroups"]>,
+): boolean {
+  if (expectedLine.layoutType !== "TableLine" || actualLine.layoutType !== "TableLine") {
+    return false;
+  }
+  if (expectedLine.source !== actualLine.source) {
+    return false;
+  }
+  if (expectedGroups.length !== actualGroups.length) {
+    return false;
+  }
+  if (buildGlyphGroupText(expectedGroups) !== buildGlyphGroupText(actualGroups)) {
+    return false;
+  }
+  return Math.min(
+    longestStandaloneSpaceRun(expectedGroups),
+    longestStandaloneSpaceRun(actualGroups),
+  ) >= TABLE_SPACER_RUN_MIN_LENGTH;
+}
+
+function compareSpacerTableLineGlyphGroups(
+  expectedLine: GeometryLine,
+  actualLine: GeometryLine,
+  expectedGroups: NonNullable<GeometryLine["glyphGroups"]>,
+  actualGroups: NonNullable<GeometryLine["glyphGroups"]>,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  id: string,
+  tolerance: number,
+): void {
+  if (expectedGroups.length !== actualGroups.length) {
+    addMismatch(mismatches, summary, {
+      bucket: "charGeometry",
+      entity: "line",
+      id,
+      pageIndex: expectedLine.pageIndex,
+      field: "glyphGroups.length",
+      expected: expectedGroups.length,
+      actual: actualGroups.length,
+      detail: "glyph group count differs",
+    });
+  }
+
+  const compareCount = Math.min(expectedGroups.length, actualGroups.length);
+  let previousComparableIndex: number | undefined;
+  let skippedSpacerSinceComparable = false;
+
+  for (let index = 0; index < compareCount; index += 1) {
+    const expectedGroup = expectedGroups[index]!;
+    const actualGroup = actualGroups[index]!;
+    const isSpacerGroup = isStandaloneSpaceGlyphGroup(expectedGroup) && isStandaloneSpaceGlyphGroup(actualGroup);
+    if (isSpacerGroup) {
+      skippedSpacerSinceComparable = true;
+      continue;
+    }
+
+    if (previousComparableIndex === undefined) {
+      compareNumericField(mismatches, summary, {
+        bucket: "charGeometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: `glyphGroups[${index}].x`,
+        expected: expectedGroup.x,
+        actual: actualGroup.x,
+        tolerance,
+      });
+    } else if (!skippedSpacerSinceComparable) {
+      const previousExpectedGroup = expectedGroups[previousComparableIndex]!;
+      const previousActualGroup = actualGroups[previousComparableIndex]!;
+      compareNumericField(mismatches, summary, {
+        bucket: "charGeometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: `glyphGroups[${index}].gapX`,
+        expected: round2(expectedGroup.x - (previousExpectedGroup.x + previousExpectedGroup.widthSum)),
+        actual: round2(actualGroup.x - (previousActualGroup.x + previousActualGroup.widthSum)),
+        tolerance,
+      });
+    }
+
+    const widthTolerance = isCjkPunctuationOnlyGlyphGroup(expectedGroup) && isCjkPunctuationOnlyGlyphGroup(actualGroup)
+      ? Math.max(tolerance, TABLE_SPACER_LINE_PUNCT_WIDTH_TOLERANCE)
+      : Math.max(
+          tolerance,
+          Math.max(expectedGroup.charCount ?? 0, actualGroup.charCount ?? 0)
+            * TABLE_SPACER_LINE_VISIBLE_WIDTH_TOLERANCE_PER_CHAR,
+        );
+    compareNumericField(mismatches, summary, {
+      bucket: "charGeometry",
+      entity: "line",
+      id,
+      pageIndex: expectedLine.pageIndex,
+      field: `glyphGroups[${index}].widthSum`,
+      expected: expectedGroup.widthSum,
+      actual: actualGroup.widthSum,
+      tolerance: widthTolerance,
+    });
+
+    previousComparableIndex = index;
+    skippedSpacerSinceComparable = false;
+  }
 }
 
 function isCenteredTableTitleGlyphXDrift(

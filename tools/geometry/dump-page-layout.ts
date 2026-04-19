@@ -8,13 +8,12 @@ import { convertDocumentIRToWps } from "../../src/ooxml/wps/convert";
 import { createXmldomXmlParser } from "../../src/ooxml/xml/xmldom-parser";
 import { createLayoutDocument } from "../../src/viewer/document/layout-document";
 import { collectRequestedFontNames } from "../../src/viewer/font/collect-requested-font-names";
+import { createNodeWpsFontMeasurer } from "../../src/viewer/font/node-wps-font-measurer";
 import {
   preloadWpsWebFontMetricsForRequestedNames,
-  WpsWebFontMetricsMeasurer,
 } from "../../src/viewer/font/wps-web-font-metrics-measurer";
 import { DocumentLayouter } from "../../src/viewer/layout/document-layouter";
 import { getPageBottomAdjBottom } from "../../src/viewer/layout/page-bottom";
-import { EstimationFontMeasurer } from "../../src/viewer/measurement/canvas-measurer";
 
 const filePath = Bun.argv[2] ?? "raw/docx/phase1/corpus-edu-001-general-document-format.docx";
 
@@ -26,8 +25,7 @@ const layoutDoc = createLayoutDocument(wpsOutput);
 const requestedFonts = collectRequestedFontNames(layoutDoc);
 
 await preloadWpsWebFontMetricsForRequestedNames(requestedFonts);
-const fallback = new EstimationFontMeasurer();
-const measurer = new WpsWebFontMetricsMeasurer(fallback);
+const measurer = await createNodeWpsFontMeasurer();
 const layouter = new DocumentLayouter(layoutDoc, measurer);
 const pages = layouter.layoutAll();
 

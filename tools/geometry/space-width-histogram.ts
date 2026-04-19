@@ -16,11 +16,10 @@ import { createXmldomXmlParser } from "../../src/ooxml/xml/xmldom-parser";
 import { createLayoutDocument } from "../../src/viewer/document/layout-document";
 import { PropertyResolver } from "../../src/viewer/document/property-resolver";
 import { collectRequestedFontNames } from "../../src/viewer/font/collect-requested-font-names";
+import { createNodeWpsFontMeasurer } from "../../src/viewer/font/node-wps-font-measurer";
 import {
   preloadWpsWebFontMetricsForRequestedNames,
-  WpsWebFontMetricsMeasurer,
 } from "../../src/viewer/font/wps-web-font-metrics-measurer";
-import { EstimationFontMeasurer } from "../../src/viewer/measurement/canvas-measurer";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 const BASELINES = join(REPO_ROOT, "fixtures/geometry-baselines");
@@ -104,9 +103,9 @@ for (const dirName of sampleDirs) {
   const layoutDoc = createLayoutDocument(wpsOutput);
   const requested = collectRequestedFontNames(layoutDoc);
   await preloadWpsWebFontMetricsForRequestedNames(requested);
-  const fallback = new EstimationFontMeasurer();
-  fallback.setFontMetricsLookup((n) => layoutDoc.getFontMetricsByName(n));
-  const measurer = new WpsWebFontMetricsMeasurer(fallback);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
   const resolver = new PropertyResolver(layoutDoc);
 
   const wpsLines = collectLines(wps);

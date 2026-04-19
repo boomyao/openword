@@ -10,7 +10,7 @@
  */
 
 import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutTableRowHost, LayoutWatermark } from "../types";
-import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
+import { isWpsSongFamily, resolveWpsRenderFamily, WPS_SYSTEM_SONG_RENDER_FAMILY } from "../font/wps-web-font-common";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
 import { SVG_NS, XLINK_NS, escapeXml, fixFontFamilyName } from "./svg-utils";
@@ -93,7 +93,11 @@ function getRevisionColor(author: string | null): string {
   return REVISION_COLORS[hash % REVISION_COLORS.length]!;
 }
 
-function getRenderFontFamilyName(fontFamily: string): string {
+function getRenderFontFamilyName(font: { family: string; bold?: boolean }): string {
+  const fontFamily = font.family;
+  if (font.bold && isWpsSongFamily(fontFamily)) {
+    return fixFontFamilyName(`${WPS_SYSTEM_SONG_RENDER_FAMILY}, ${resolveWpsRenderFamily(fontFamily) ?? fontFamily}`);
+  }
   if (SYMBOL_FONT_FAMILIES.has(fontFamily)) {
     return fixFontFamilyName(fontFamily);
   }
@@ -851,7 +855,10 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     const effectiveFill = revColor ?? run.fill;
 
     const attrs: string[] = [];
-    attrs.push(`font-family="${escapeXml(getRenderFontFamilyName(run.fontFamily))}"`);
+    attrs.push(`font-family="${escapeXml(getRenderFontFamilyName({
+      family: run.fontFamily,
+      bold: run.fontWeight !== "normal",
+    }))}"`);
     attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
     if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
     if (run.fontWeight !== "normal") attrs.push(`font-weight="${run.fontWeight}"`);
@@ -951,7 +958,10 @@ function renderAutoNumToString(parts: string[], line: LayoutLine): void {
   if (chars.length === 0) return;
 
   const attrs: string[] = [];
-  attrs.push(`font-family="${escapeXml(getRenderFontFamilyName(num.fontFamily))}"`);
+  attrs.push(`font-family="${escapeXml(getRenderFontFamilyName({
+    family: num.fontFamily,
+    bold: num.fontWeight !== "normal",
+  }))}"`);
   attrs.push(`font-size="${toFixFontSize(num.fontSizePx)}"`);
   if (num.fontStyle !== "normal") attrs.push(`font-style="${num.fontStyle}"`);
   if (num.fontWeight !== "normal") attrs.push(`font-weight="${num.fontWeight}"`);
@@ -1008,7 +1018,7 @@ function renderRubyAnnotationToString(
   }
 
   parts.push(
-    `<text font-family="${escapeXml(getRenderFontFamilyName(ruby.fontFamily))}" font-size="${toFixFontSize(ruby.fontSizePx)}" ` +
+    `<text font-family="${escapeXml(getRenderFontFamilyName({ family: ruby.fontFamily }))}" font-size="${toFixFontSize(ruby.fontSizePx)}" ` +
     `fill="${ruby.color}" text-anchor="${textAnchor}"${textLengthAttr} ` +
     `x="${rubyX.toFixed(2)} " y="${rubyY.toFixed(2)} ">${escapeXml(ruby.text)}</text>`
   );
@@ -1037,7 +1047,7 @@ function renderCombineZoneToString(
     const weight = sub.font.bold ? "bold" : "normal";
     const style = sub.font.italic ? "italic" : "normal";
     const fontSynthesis = buildFontSynthesisStyle(weight, style);
-    return `font-family="${escapeXml(getRenderFontFamilyName(sub.font.family))}" font-size="${toFixFontSize(sub.font.sizePx)}"${sub.font.bold ? ' font-weight="bold"' : ""}${sub.font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${sub.color}" x="${xStr}" y="${yStr}"`;
+    return `font-family="${escapeXml(getRenderFontFamilyName(sub.font))}" font-size="${toFixFontSize(sub.font.sizePx)}"${sub.font.bold ? ' font-weight="bold"' : ""}${sub.font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${sub.color}" x="${xStr}" y="${yStr}"`;
   };
 
   const buildBracketAttrs = (font: typeof zone.bracketFont, x: number, y: number, color: string) => {
@@ -1045,7 +1055,7 @@ function renderCombineZoneToString(
     const weight = font.bold ? "bold" : "normal";
     const style = font.italic ? "italic" : "normal";
     const fontSynthesis = buildFontSynthesisStyle(weight, style);
-    return `font-family="${escapeXml(getRenderFontFamilyName(font.family))}" font-size="${toFixFontSize(font.sizePx)}"${font.bold ? ' font-weight="bold"' : ""}${font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${color}" x="${x.toFixed(2)} " y="${y.toFixed(2)} "`;
+    return `font-family="${escapeXml(getRenderFontFamilyName(font))}" font-size="${toFixFontSize(font.sizePx)}"${font.bold ? ' font-weight="bold"' : ""}${font.italic ? ' font-style="italic"' : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} fill="${color}" x="${x.toFixed(2)} " y="${y.toFixed(2)} "`;
   };
 
   const bracketOffset = zone.leftBracket && zone.bracketFont ? zone.bracketFont.sizePx * 0.6 : 0;
@@ -1145,7 +1155,10 @@ function renderTabLeaderToString(
   const fontSynthesis = buildFontSynthesisStyle(fontWeight, fontStyle);
 
   parts.push(
-    `<text font-family="${escapeXml(getRenderFontFamilyName(fontFamily))}" font-size="${toFixFontSize(fontSize)}"${fontWeight !== "normal" ? ` font-weight="${fontWeight}"` : ""}${fontStyle !== "normal" ? ` font-style="${fontStyle}"` : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} ` +
+    `<text font-family="${escapeXml(getRenderFontFamilyName({
+      family: fontFamily,
+      bold: fontWeight !== "normal",
+    }))}" font-size="${toFixFontSize(fontSize)}"${fontWeight !== "normal" ? ` font-weight="${fontWeight}"` : ""}${fontStyle !== "normal" ? ` font-style="${fontStyle}"` : ""}${fontSynthesis ? ` style="${fontSynthesis}"` : ""} ` +
     `fill="${color}" x="${xPositions.join("")}" y="${yStr}">${escapeXml(chars.join(""))}</text>`
   );
 }
