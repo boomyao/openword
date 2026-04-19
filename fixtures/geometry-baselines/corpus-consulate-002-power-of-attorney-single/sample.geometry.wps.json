@@ -2,7 +2,8 @@
   "sampleId": "corpus-consulate-002-power-of-attorney-single",
   "sourcePath": "raw/docx/phase1/corpus-consulate-002-power-of-attorney-single.docx",
   "producer": "wps",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 1,
   "pages": [
     {
@@ -33,6 +34,7 @@
             "bottom": 87.86
           },
           "baseline": 80.92,
+          "ascent": 24.19,
           "glyphGroups": [
             {
               "x": 218.33,
@@ -368,6 +370,7 @@
             "bottom": 102.99
           },
           "baseline": 100.39,
+          "ascent": 11.2,
           "glyphGroups": [
             {
               "x": 0,
@@ -412,6 +415,7 @@
             "bottom": 837.2
           },
           "baseline": 831.33,
+          "ascent": 9.34,
           "glyphGroups": [
             {
               "x": 0,
@@ -455,6 +459,7 @@
             "bottom": 878.8
           },
           "baseline": 865.17,
+          "ascent": 18.67,
           "glyphGroups": [
             {
               "x": 0,
@@ -1315,6 +1320,7 @@
             "bottom": 920.4
           },
           "baseline": 906.77,
+          "ascent": 18.67,
           "glyphGroups": [
             {
               "x": 0,
@@ -1358,6 +1364,7 @@
             "bottom": 962
           },
           "baseline": 948.39,
+          "ascent": 20.16,
           "glyphGroups": [
             {
               "x": 340,
@@ -1877,6 +1884,7 @@
             "bottom": 1003.6
           },
           "baseline": 989.99,
+          "ascent": 20.16,
           "glyphGroups": [
             {
               "x": 0,

@@ -451,6 +451,138 @@ test("layoutSubdocFlow uses renderable header flow metrics for visible text foll
   expect(flow.lines[1]!.baseline).toBeCloseTo(11.04, 2);
 });
 
+test("layoutSubdocFlow uses regular Song detailed metrics when synthetic bold header fallback is too short", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "A\r\r", settings: {} };
+  layouter.lineBreaker = {
+    breakLine(pos: number) {
+      if (pos === 0) {
+        return {
+          line: {
+            ...makeLine("A", 0),
+            glyphs: [
+              {
+                position: 0,
+                char: "委",
+                x: 0,
+                width: 24,
+                font: { family: "华文宋体", sizePx: 24, bold: true, italic: false },
+                color: "#000000",
+              },
+            ],
+            range: { begin: 0, end: 2 },
+            rect: { left: 0, top: 0, width: 100, height: 27.6 },
+            ascent: 20.64,
+            descent: 3.36,
+            measureAscent: 20.64,
+            measureDescent: 3.36,
+          },
+          nextPos: 2,
+          isParaEnd: true,
+          isPageBreak: false,
+        };
+      }
+      return {
+        line: {
+          ...makeLine("", 2),
+          range: { begin: 2, end: 3 },
+          rect: { left: 0, top: 0, width: 100, height: 34.944 },
+          glyphs: [],
+          ascent: 10.86,
+          descent: 2.54,
+          measureAscent: 10.86,
+          measureDescent: 2.54,
+        },
+        nextPos: 3,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.resolver = {
+    resolvePapx(pos: number) {
+      if (pos >= 2) {
+        return makePapx({
+          lineSpacing: { rule: "auto", value: 240 },
+          snapToGrid: true,
+        });
+      }
+      return makePapx({
+        lineSpacing: { rule: "auto", value: 240 },
+        snapToGrid: true,
+      });
+    },
+    resolveChpx(pos: number) {
+      if (pos >= 2) {
+        return {
+          font: { family: "Arial", sizePx: 12, bold: false, italic: false },
+          color: "#000000",
+        };
+      }
+      return {
+        font: { family: "华文宋体", sizePx: 24, bold: true, italic: false },
+        color: "#000000",
+      };
+    },
+  };
+  layouter.measurer = {
+    measureChar() {
+      return 10;
+    },
+    getFontMetrics(font: ResolvedFont) {
+      if (font.family === "Arial") {
+        return { ascent: 9.6, descent: 2.4 };
+      }
+      return { ascent: 20.64, descent: 3.36 };
+    },
+    getDetailedFontMetrics(font: ResolvedFont) {
+      if (font.family === "华文宋体" && !font.bold) {
+        return {
+          ascent: 26.0996736,
+          descent: 8.8443264,
+          height: 34.944,
+          measureAscent: 22.0676736,
+          measureDescent: 4.8123264,
+        };
+      }
+      return undefined;
+    },
+  };
+  layouter.applyBorders = () => {};
+
+  const flow = layouter.layoutSubdocFlow(
+    0,
+    3,
+    100,
+    56.73333333333333,
+    0,
+    undefined,
+    0,
+    {
+      pageWidth: 800,
+      pageHeight: 1000,
+      marginLeft: 50,
+      marginRight: 50,
+      marginTop: 60,
+      marginBottom: 70,
+      contentWidth: 700,
+      contentHeight: 870,
+      gridHeightTw: 312,
+      gridSnapMode: 1,
+      gridCharWidthTw: 0,
+      columnCount: 1,
+      columnSpaceTw: 0,
+      columnSeparator: false,
+      breakType: 0,
+    },
+    { renderableHeaderFlow: true },
+  );
+
+  expect(flow.lines[0]!.rect.height).toBeCloseTo(30.91, 2);
+  expect(flow.lines[0]!.baseline).toBeCloseTo(24.73, 2);
+  expect(flow.lines[1]!.rect.top).toBeCloseTo(87.64, 1);
+});
+
 test("layoutLineNumbers skips paragraphs with suppressLineNumbers", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {

@@ -48,6 +48,7 @@ import {
 import { computeRenderGlyphGeometry } from "../line-md";
 import { renderHorizontalBorder, renderVerticalBorder } from "../render/svg-borders";
 import { resolveShading } from "../../ooxml/wps/shading-texture";
+import { isWpsSongFamily } from "../font/wps-web-font-common";
 import {
   getFloatingAnchorVerticalOffsetPx,
   rectFromBox,
@@ -3080,6 +3081,49 @@ export class DocumentLayouter {
     };
   }
 
+  private resolveRenderableHeaderFlowMeasuredMetrics(
+    line: LayoutLine,
+  ): {
+    ascent: number;
+    descent: number;
+    measureAscent: number;
+    measureDescent: number;
+  } | null {
+    const songGlyph = line.glyphs.find((glyph) =>
+      glyph.font.bold
+      && isWpsSongFamily(glyph.font.family)
+      && glyph.char.trim().length > 0
+    );
+    if (!songGlyph) {
+      return null;
+    }
+
+    const fallbackDetailed = this.measurer.getDetailedFontMetrics?.({
+      ...songGlyph.font,
+      bold: false,
+    });
+    if (!fallbackDetailed) {
+      return null;
+    }
+
+    const currentMeasuredHeight =
+      (line.measureAscent ?? line.ascent) +
+      (line.measureDescent ?? line.descent);
+    const fallbackMeasuredHeight =
+      fallbackDetailed.measureAscent +
+      fallbackDetailed.measureDescent;
+    if (!(fallbackMeasuredHeight > currentMeasuredHeight + 0.5)) {
+      return null;
+    }
+
+    return {
+      ascent: fallbackDetailed.measureAscent,
+      descent: fallbackDetailed.measureDescent,
+      measureAscent: fallbackDetailed.measureAscent,
+      measureDescent: fallbackDetailed.measureDescent,
+    };
+  }
+
   private retargetRenderableHeaderFlowEmptyLine(line: LayoutLine): void {
     const paraMarkPos = Math.max(line.range.begin, line.range.end - 1);
     const metrics = this.resolveMeasuredFontMetrics(this.resolver.resolveChpx(paraMarkPos).font);
@@ -3102,12 +3146,16 @@ export class DocumentLayouter {
       return null;
     }
 
+    const headerMeasuredMetrics = line.glyphs.length > 0
+      ? this.resolveRenderableHeaderFlowMeasuredMetrics(line)
+      : null;
     const measuredHeight =
-      (line.measureAscent ?? line.ascent) +
-      (line.measureDescent ?? line.descent);
+      (headerMeasuredMetrics?.measureAscent ?? line.measureAscent ?? line.ascent) +
+      (headerMeasuredMetrics?.measureDescent ?? line.measureDescent ?? line.descent);
     const targetHeight = measuredHeight * 1.15;
     const baseline = targetHeight * 0.8;
-    const textTop = Math.max(lineTop, lineTop + baseline - (line.measureAscent ?? line.ascent));
+    const measureAscent = headerMeasuredMetrics?.measureAscent ?? line.measureAscent ?? line.ascent;
+    const textTop = Math.max(lineTop, lineTop + baseline - measureAscent);
     const textBottom = Math.max(textTop, textTop + measuredHeight);
 
     return {
