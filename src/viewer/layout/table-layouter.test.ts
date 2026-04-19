@@ -3319,6 +3319,38 @@ test("layoutTableRow honors OOXML raw vertical alignment when WPS import code is
   expect(bottomCell.lines[0]!.rect.top - topCell.lines[0]!.rect.top).toBeCloseTo(remainingGap, 4);
 });
 
+test("layoutTable preserves raw vertical alignment for vertically merged cells", () => {
+  const exactRow = { val: 600, hRule: "exact" as const };
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { rawVerticalAlign: "center", vertAlign: 1, vertMerge: 1 }, trPr: exactRow },
+        { text: "B", trPr: exactRow },
+      ],
+      [
+        { text: "", tcPr: { vertMerge: 2 }, trPr: exactRow },
+        { text: "C", trPr: exactRow },
+      ],
+    ],
+    {
+      gridColumnsTwip: [1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  const laidOut = layoutTable(table, doc, resolver, measurer, 0, 0, 240);
+  const mergedCell = table.rows[0]!.cells[0]!;
+  const peerCell = table.rows[0]!.cells[1]!;
+  const availableHeight = table.rows[0]!.heightPx + table.rows[1]!.heightPx;
+  const remainingGap = availableHeight - mergedCell.contentHeight;
+
+  expect(laidOut.tableHosts[0]!.cells[0]!.rect.height).toBeCloseTo(availableHeight, 4);
+  expect(remainingGap).toBeGreaterThan(0);
+  expect(mergedCell.lines[0]!.rect.top - peerCell.lines[0]!.rect.top).toBeCloseTo(remainingGap / 2, 4);
+});
+
 test("layoutTableRow keeps outer paragraphs around a nested table after cloning the outer table props", () => {
   const originalOuterTblPr: WpsTableProperties = {
     tableId: 1,
