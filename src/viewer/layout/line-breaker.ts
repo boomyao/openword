@@ -541,6 +541,22 @@ export class LineBreaker {
       origWidths.push(originalWidth);
       minWidths.push(minWidth);
     };
+    const computeTrailingTailCompressionReserve = (): number => {
+      let reserve = 0;
+      for (let index = glyphs.length - 1; index >= 0; index -= 1) {
+        const glyph = glyphs[index]!;
+        const renderWidth = glyph.renderWidth;
+        if (
+          renderWidth === undefined
+          || renderWidth <= glyph.width
+          || !TAIL_COMPRESS_PUNC.has(glyph.char)
+        ) {
+          break;
+        }
+        reserve += renderWidth - glyph.width;
+      }
+      return reserve;
+    };
     const applyDeferredBreak = (): void => {
       glyphs.length = lastBreakGlyphCount;
       origWidths.length = lastBreakGlyphCount;
@@ -1089,23 +1105,28 @@ export class LineBreaker {
       // WPS (line 2892): RTL disables space overflow (isRTL → s=false).
       const isSpaceOrTab = char === SPACE || char === TAB;
       const canSpaceExceed = isSpaceOrTab && !isRTL;
+      const occupiedX = currentX + computeTrailingTailCompressionReserve();
+      const originalCharWidth = charWidth;
+      const originalCharRenderWidth = charRenderWidth;
+      let usedLineTailWidth = false;
       const canUseLineTailWidth = !isSpaceOrTab
         && charLineTailWidth !== undefined
         && charLineTailWidth < charWidth
-        && currentX + charLineTailWidth <= effectiveWidth + LINE_FIT_EPSILON;
+        && occupiedX + charLineTailWidth <= effectiveWidth + LINE_FIT_EPSILON;
 
-      if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON && canUseLineTailWidth) {
+      if (occupiedX + charWidth > effectiveWidth + LINE_FIT_EPSILON && canUseLineTailWidth) {
+        usedLineTailWidth = true;
         charRenderWidth = charRenderWidth ?? charWidth;
         charWidth = charLineTailWidth!;
       }
 
       // Check if character fits
-      if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0 && !canSpaceExceed) {
+      if (occupiedX + charWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0 && !canSpaceExceed) {
         // WPS line compression on overflow (doc_viewupdater He.doCompress, line 2415):
         // calcInitSpacing / doCompress: spaces → CJK punctuation → other chars.
         // Savings are derived from width - minWidth, and the "other" bucket only
         // gets half of that remaining range.
-        const overflowAmount = currentX + charWidth - effectiveWidth;
+        const overflowAmount = occupiedX + charWidth - effectiveWidth;
 
         // Scan existing glyphs and classify into 3 tiers (WPS calcInitSpacing, line 2341)
         let spaceMax = 0;
@@ -1123,6 +1144,8 @@ export class LineBreaker {
           const g = glyphs[gi]!;
           const compression = hasTabSegments && g.char === SPACE
             ? { tier: 0 as const, capacity: g.width }
+            : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+              ? { tier: getCompressionTier(g.char), capacity: 0 }
             : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
           if (compression.tier === 0) spaceMax += compression.capacity;
           else if (compression.tier === 1) puncMax += compression.capacity;
@@ -1134,6 +1157,8 @@ export class LineBreaker {
             if (g.char !== SPACE && g.char !== FULL_WIDTH_SPACE) continue;
             const compression = g.char === SPACE
               ? { tier: 0 as const, capacity: g.width }
+              : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+                ? { tier: getCompressionTier(g.char), capacity: 0 }
               : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.tier === 0) {
               spaceMax += compression.capacity;
@@ -1158,6 +1183,8 @@ export class LineBreaker {
             const isCompressibleTabSpace = hasTabSegments && g.char === SPACE;
             const compression = isCompressibleTabSpace
               ? { tier: 0 as const, capacity: g.width }
+              : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+                ? { tier: getCompressionTier(g.char), capacity: 0 }
               : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.capacity <= 0) continue;
 
@@ -1179,8 +1206,17 @@ export class LineBreaker {
           }
           currentX = this.recomputeGlyphXs(glyphs, gapBefore);
         }
+        const occupiedAfterCompression = currentX + computeTrailingTailCompressionReserve();
+        if (
+          usedLineTailWidth
+          && occupiedAfterCompression + originalCharWidth <= effectiveWidth + LINE_FIT_EPSILON
+        ) {
+          usedLineTailWidth = false;
+          charWidth = originalCharWidth;
+          charRenderWidth = originalCharRenderWidth;
+        }
         // Re-check if character now fits after compression
-        if (currentX + charWidth > effectiveWidth + LINE_FIT_EPSILON) {
+        if (occupiedAfterCompression + charWidth > effectiveWidth + LINE_FIT_EPSILON) {
           // WPS hanging punctuation (app-ready-common isHangPunc, line 14608):
           // Allow certain punctuation to extend past the right margin.
           // Controlled by papx.overflowPunct (default: true = allow hanging).

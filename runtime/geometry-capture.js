@@ -613,13 +613,18 @@
 
     const rect = localizeRect(rectAbs, options.pageOrigin);
     const layoutType = inferLineLayoutType(line, options.isTableLine);
+    const ascent = asNumber(line?.ascent);
+    const descent = asNumber(line?.descent);
+    const baseline = getLineBaselineLocal(line, options.containerRect, options.pageOrigin);
 
     return {
       lineId: buildLineId(options.pageIndex, options.source, range, layoutType, options.hostPath),
       pageIndex: options.pageIndex,
       range,
       rect,
-      baseline: getLineBaselineLocal(line, options.containerRect, options.pageOrigin),
+      baseline,
+      ascent: ascent != null ? round2(ascent) : undefined,
+      descent: descent != null ? round2(descent) : undefined,
       glyphGroups: extractLineGlyphGroups(line, rawText),
       layoutType,
       hostPath: options.hostPath,
@@ -650,6 +655,56 @@
     return captured;
   }
 
+  function getCapturedLineContentRect(line) {
+    if (!line?.textDigest || !line?.rect) {
+      return null;
+    }
+    if (typeof line.baseline !== "number" || typeof line.ascent !== "number") {
+      return line.rect;
+    }
+    const descent = typeof line.descent === "number"
+      ? line.descent
+      : Math.max(0, line.rect.bottom - line.baseline);
+    const top = round2(line.baseline - line.ascent);
+    const bottom = round2(line.baseline + descent);
+    return {
+      left: line.rect.left,
+      top,
+      right: line.rect.right,
+      bottom: Math.max(top, bottom),
+    };
+  }
+
+  function unionCapturedLineContentRects(lines) {
+    const rects = (Array.isArray(lines) ? lines : [])
+      .map((line) => getCapturedLineContentRect(line))
+      .filter(Boolean);
+    if (rects.length === 0) {
+      return undefined;
+    }
+    return rectFromLTRB(
+      Math.min.apply(null, rects.map((rect) => rect.left)),
+      Math.min.apply(null, rects.map((rect) => rect.top)),
+      Math.max.apply(null, rects.map((rect) => rect.right)),
+      Math.max.apply(null, rects.map((rect) => rect.bottom)),
+    );
+  }
+
+  function unionCapturedLineRects(lines) {
+    const rects = (Array.isArray(lines) ? lines : [])
+      .map((line) => normalizeRect(line?.rect))
+      .filter(Boolean);
+    if (rects.length === 0) {
+      return undefined;
+    }
+    return rectFromLTRB(
+      Math.min.apply(null, rects.map((rect) => rect.left)),
+      Math.min.apply(null, rects.map((rect) => rect.top)),
+      Math.max.apply(null, rects.map((rect) => rect.right)),
+      Math.max.apply(null, rects.map((rect) => rect.bottom)),
+    );
+  }
+
   function getTableCellContainerRect(line, cell, containerRect) {
     const lineRect = normalizeRect(line?.rect);
     const cellRect = normalizeRect(cell?.rect);
@@ -663,6 +718,16 @@
       containerRect.left + lineRect.left + (cellRect?.left ?? 0),
       containerRect.top + lineRect.top + (cellRect?.top ?? 0),
     );
+  }
+
+  function getTableCellAlignedContainerRect(line, cell, containerRect) {
+    const baseRect = getTableCellContainerRect(line, cell, containerRect);
+    if (!baseRect) {
+      return null;
+    }
+    const offsetX = asNumber(cell?.cell2page_offset?.x) || 0;
+    const offsetY = asNumber(cell?.cell2page_offset?.y) || 0;
+    return translateRect(baseRect, offsetX, offsetY);
   }
 
   function extractCellBorder(cell) {
@@ -697,7 +762,7 @@
 
     const captured = [];
     tableCells.forEach((cell) => {
-      const cellContainerRect = getTableCellContainerRect(line, cell, options.containerRect);
+      const cellContainerRect = getTableCellAlignedContainerRect(line, cell, options.containerRect);
       if (!cellContainerRect) {
         return;
       }
@@ -715,6 +780,209 @@
     });
 
     return captured;
+  }
+
+  function inferRangeFromLines(lines) {
+    if (!Array.isArray(lines) || lines.length === 0) {
+      return null;
+    }
+
+    let begin = Number.POSITIVE_INFINITY;
+    let end = Number.NEGATIVE_INFINITY;
+    lines.forEach((line) => {
+      const range = normalizeRange(line?.range || line);
+      if (!range) {
+        return;
+      }
+      begin = Math.min(begin, range.pos);
+      end = Math.max(end, range.pos + range.len);
+    });
+
+    if (!Number.isFinite(begin) || !Number.isFinite(end)) {
+      return null;
+    }
+    return {
+      pos: begin,
+      len: Math.max(0, end - begin),
+    };
+  }
+
+  function getTableHostAbsoluteRect(line, containerRect) {
+    return getLineAbsoluteRect(line, containerRect);
+  }
+
+  function getTableCellAbsoluteRect(line, cell, containerRect) {
+    const hostRectAbs = getTableHostAbsoluteRect(line, containerRect);
+    const cellRect = normalizeRect(cell?.rect);
+    if (!hostRectAbs || !cellRect) {
+      return null;
+    }
+    return translateRect(cellRect, hostRectAbs.left, hostRectAbs.top);
+  }
+
+  function getTableCellClipAbsoluteRect(line, cell, containerRect) {
+    const hostRectAbs = getTableHostAbsoluteRect(line, containerRect);
+    const cellRect = normalizeRect(cell?.rect);
+    const cellPageRect = normalizeRect(cell?.cell_page?.rect);
+    if (!hostRectAbs || !cellRect || !cellPageRect) {
+      return null;
+    }
+    return translateRect(
+      cellPageRect,
+      hostRectAbs.left + cellRect.left,
+      hostRectAbs.top + cellRect.top,
+    );
+  }
+
+  function buildTableHostId(pageIndex, source, range, rowIndex, hostPath) {
+    return [
+      "table-host",
+      pageIndex,
+      source || "main",
+      makeRangeToken(range) || `${rowIndex}`,
+      hostPath || "root",
+    ].join(":");
+  }
+
+  function captureTableHost(line, options, rowOrdinal) {
+    const tableCells = Array.isArray(line?.tablecells)
+      ? line.tablecells.filter((cell) => normalizeRect(cell?.rect) && cell?.cell_page)
+      : [];
+    if (tableCells.length === 0) {
+      return { tableHost: null, nestedTableHosts: [] };
+    }
+
+    const hostRectAbs = getTableHostAbsoluteRect(line, options.containerRect);
+    if (!hostRectAbs) {
+      return { tableHost: null, nestedTableHosts: [] };
+    }
+
+    const rowIndex =
+      Number.isInteger(line?.rowIndex) ? line.rowIndex
+        : Number.isInteger(line?._rowIndex) ? line._rowIndex
+          : rowOrdinal;
+    const hostRange = normalizeRange(line?.range || line);
+    const tableHostId = buildTableHostId(
+      options.pageIndex,
+      options.source,
+      hostRange,
+      rowIndex,
+      options.hostPath,
+    );
+    const cells = [];
+    const nestedTableHosts = [];
+
+    tableCells.forEach((cell, cellOrdinal) => {
+      const cellIndex =
+        Number.isInteger(cell?.cellIndex) ? cell.cellIndex
+          : Number.isInteger(cell?.cell_page?.cellIndex) ? cell.cell_page.cellIndex
+            : cellOrdinal;
+      const cellRectAbs = getTableCellAbsoluteRect(line, cell, options.containerRect);
+      if (!cellRectAbs) {
+        return;
+      }
+      const cellClipRectAbs = getTableCellClipAbsoluteRect(line, cell, options.containerRect);
+      const cellRange =
+        normalizeRange(cell?.cell_page?.bodyRange) ||
+        normalizeRange(cell?.cell_page?.packRange) ||
+        inferRangeFromLines(cell?.cell_page?.lines);
+      const rawText = getRawTextByRange(options.textStream, cellRange);
+      const cellContainerRect = getTableCellContainerRect(line, cell, options.containerRect);
+      const alignedCellContainerRect = getTableCellAlignedContainerRect(line, cell, options.containerRect);
+      const capturedCellLines = cellContainerRect
+        ? captureLinesFromContainer(cell?.cell_page?.lines || [], {
+            pageIndex: options.pageIndex,
+            source: options.source,
+            hostPath: options.hostPath,
+            containerRect: cellContainerRect,
+            pageOrigin: options.pageOrigin,
+            isTableLine: true,
+            textStream: options.textStream,
+            cellBorder: extractCellBorder(cell),
+          })
+        : [];
+      const capturedAlignedCellLines = alignedCellContainerRect
+        ? captureLinesFromContainer(cell?.cell_page?.lines || [], {
+            pageIndex: options.pageIndex,
+            source: options.source,
+            hostPath: options.hostPath,
+            containerRect: alignedCellContainerRect,
+            pageOrigin: options.pageOrigin,
+            isTableLine: true,
+            textStream: options.textStream,
+            cellBorder: extractCellBorder(cell),
+          })
+        : [];
+      if (alignedCellContainerRect) {
+        nestedTableHosts.push.apply(nestedTableHosts, captureTableHostsFromContainer(cell?.cell_page?.lines || [], {
+          pageIndex: options.pageIndex,
+          source: options.source,
+          hostPath: options.hostPath,
+          containerRect: alignedCellContainerRect,
+          pageOrigin: options.pageOrigin,
+          textStream: options.textStream,
+        }));
+      }
+
+      cells.push({
+        tableCellId: `${tableHostId}:cell:${cellIndex}`,
+        pageIndex: options.pageIndex,
+        cellIndex,
+        range: cellRange || undefined,
+        rect: localizeRect(cellRectAbs, options.pageOrigin),
+        clipRect: cellClipRectAbs ? localizeRect(cellClipRectAbs, options.pageOrigin) : undefined,
+        lineBoxRect: unionCapturedLineRects(capturedAlignedCellLines),
+        contentRect: unionCapturedLineContentRects(capturedCellLines),
+        textDigest: buildTextDigest(normalizeVisibleText(rawText || "")) || undefined,
+        lineCount: Array.isArray(cell?.cell_page?.lines) ? cell.cell_page.lines.length : undefined,
+      });
+    });
+
+    return {
+      tableHost: {
+        tableHostId,
+        pageIndex: options.pageIndex,
+        rowIndex,
+        source: options.source,
+        hostPath: options.hostPath,
+        range: hostRange || undefined,
+        rect: localizeRect(hostRectAbs, options.pageOrigin),
+        cells: cells.sort((left, right) => left.cellIndex - right.cellIndex),
+      },
+      nestedTableHosts,
+    };
+  }
+
+  function compareCapturedTableHosts(left, right) {
+    if (left.pageIndex !== right.pageIndex) {
+      return left.pageIndex - right.pageIndex;
+    }
+    if (left.rect.top !== right.rect.top) {
+      return left.rect.top - right.rect.top;
+    }
+    if (left.rowIndex !== right.rowIndex) {
+      return left.rowIndex - right.rowIndex;
+    }
+    return left.tableHostId.localeCompare(right.tableHostId, "en");
+  }
+
+  function captureTableHostsFromContainer(lines, options) {
+    if (!Array.isArray(lines) || !options.containerRect) {
+      return [];
+    }
+
+    const captured = [];
+    lines.forEach((line, rowOrdinal) => {
+      const hostCapture = captureTableHost(line, options, rowOrdinal);
+      if (hostCapture.tableHost) {
+        captured.push(hostCapture.tableHost);
+      }
+      if (hostCapture.nestedTableHosts.length > 0) {
+        captured.push.apply(captured, hostCapture.nestedTableHosts);
+      }
+    });
+
+    return captured.sort(compareCapturedTableHosts);
   }
 
   function makeRangeToken(range) {
@@ -896,7 +1164,7 @@
     const kind = inferShapeKind(shape);
     const rectAbs = getShapeAbsoluteRect(shape);
     if (!rectAbs) {
-      return { object: null, textboxLines: [] };
+      return { object: null, textboxLines: [], textboxTableHosts: [] };
     }
 
     const range =
@@ -941,6 +1209,17 @@
             textStream,
           })
         : [];
+    const textboxTableHosts =
+      kind === "textbox-shape" && Array.isArray(shape?.textbox_page?.lines)
+        ? captureTableHostsFromContainer(shape.textbox_page.lines, {
+            pageIndex,
+            source: "textbox",
+            hostPath: objectId,
+            containerRect: getTextboxContainerRect(shape),
+            pageOrigin,
+            textStream,
+          })
+        : [];
 
     if (textboxLines.length > 0) {
       object.textDigest = buildTextDigest(
@@ -951,7 +1230,7 @@
       ) || undefined;
     }
 
-    return { object, textboxLines };
+    return { object, textboxLines, textboxTableHosts };
   }
 
   function captureEmbedShapeObject(entry, pageIndex, pageOrigin, usedIds) {
@@ -1054,6 +1333,7 @@
     const objects = [];
     const objectRefs = [];
     const textboxLines = [];
+    const tableHosts = [];
 
     const shapeArray = Array.isArray(page?.shapeArray) ? page.shapeArray : [];
     shapeArray.forEach((shape) => {
@@ -1063,6 +1343,7 @@
         objectRefs.push({ objectId: captured.object.objectId });
       }
       textboxLines.push.apply(textboxLines, captured.textboxLines);
+      tableHosts.push.apply(tableHosts, captured.textboxTableHosts);
     });
 
     const embedShapeValues = page?.embed_shape_map && typeof page.embed_shape_map === "object"
@@ -1090,6 +1371,13 @@
         isTableLine: !!page.header.isInTable,
         textStream,
       }));
+      tableHosts.push.apply(tableHosts, captureTableHostsFromContainer(page.header.lines, {
+        pageIndex,
+        source: "header",
+        containerRect: headerRect,
+        pageOrigin,
+        textStream,
+      }));
     }
 
     const packs = Array.isArray(page?.mainpages) ? page.mainpages : [];
@@ -1101,6 +1389,13 @@
         containerRect: packRect,
         pageOrigin,
         isTableLine: !!pack?.isInTable,
+        textStream,
+      }));
+      tableHosts.push.apply(tableHosts, captureTableHostsFromContainer(pack?.lines || [], {
+        pageIndex,
+        source: "main",
+        containerRect: packRect,
+        pageOrigin,
         textStream,
       }));
     });
@@ -1115,10 +1410,18 @@
         isTableLine: !!page.footer.isInTable,
         textStream,
       }));
+      tableHosts.push.apply(tableHosts, captureTableHostsFromContainer(page.footer.lines, {
+        pageIndex,
+        source: "footer",
+        containerRect: footerRect,
+        pageOrigin,
+        textStream,
+      }));
     }
 
     lines.push.apply(lines, textboxLines);
     lines.sort(compareLines);
+    tableHosts.sort(compareCapturedTableHosts);
 
     return {
       pageIndex,
@@ -1127,6 +1430,7 @@
       mainRange: inferPageMainRange(page),
       lines,
       objects: dedupedRefs,
+      tableHosts: tableHosts.length > 0 ? tableHosts : undefined,
       _objects: dedupedObjects,
     };
   }

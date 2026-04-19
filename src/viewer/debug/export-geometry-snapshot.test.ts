@@ -148,6 +148,7 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for main f
       {
         cellIndex: 1,
         rect: { left: 56, top: 40, width: 36, height: 10 },
+        clipRect: { left: 60, top: 42, width: 28, height: 6 },
         lines: [lineB],
       },
     ],
@@ -176,6 +177,37 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for main f
     "line:0:main:11:1:TableLine:root:dc611e94",
   ]);
   expect(snapshot.pages[0]?.lines.every((line) => line.layoutType === "TableLine")).toBe(true);
+  expect(snapshot.pages[0]?.tableHosts).toMatchObject([{
+    tableHostId: "table-host:0:main:10:2:root",
+    pageIndex: 0,
+    rowIndex: 0,
+    source: "main",
+    range: { pos: 10, len: 2 },
+    rect: { left: 12, top: 40, right: 92, bottom: 50 },
+    cells: [
+      {
+        tableCellId: "table-host:0:main:10:2:root:cell:0",
+        cellIndex: 0,
+        range: { pos: 10, len: 1 },
+        rect: { left: 12, top: 40, right: 52, bottom: 50 },
+        lineBoxRect: { left: 12, top: 40, right: 20, bottom: 50 },
+        contentRect: { left: 12, top: 40, right: 20, bottom: 50 },
+        lineCount: 1,
+        textDigest: expect.any(String),
+      },
+      {
+        tableCellId: "table-host:0:main:10:2:root:cell:1",
+        cellIndex: 1,
+        range: { pos: 11, len: 1 },
+        rect: { left: 56, top: 40, right: 92, bottom: 50 },
+        clipRect: { left: 60, top: 42, right: 88, bottom: 48 },
+        lineBoxRect: { left: 68, top: 40, right: 76, bottom: 50 },
+        contentRect: { left: 68, top: 40, right: 76, bottom: 50 },
+        lineCount: 1,
+        textDigest: expect.any(String),
+      },
+    ],
+  }]);
 });
 
 test("classifyFloatingAnchorNormalizationKind only flags paragraph-relative anchor contexts", () => {
@@ -265,6 +297,8 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for textbo
   const textboxLine = makeLine(200, 203, 66, "Box");
   textboxLine.isTableLine = true;
   textboxLine.tableHostId = "textbox:row:0";
+  textboxLine.rect.left = 50;
+  textboxLine.rect.width = 24;
   const floatingShape: LayoutFloatingShape = {
     x: 50,
     y: 60,
@@ -310,6 +344,24 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for textbo
 
   expect(snapshot.pages[0]?.lines.at(-1)?.hostPath).toBe("obj:0:textbox-shape:range:200:3");
   expect(snapshot.pages[0]?.lines.at(-1)?.layoutType).toBe("TableLine");
+  expect(snapshot.pages[0]?.tableHosts).toMatchObject([{
+    tableHostId: "table-host:0:textbox:200:3:obj:0:textbox-shape:range:200:3",
+    pageIndex: 0,
+    rowIndex: 0,
+    source: "textbox",
+    hostPath: "obj:0:textbox-shape:range:200:3",
+    range: { pos: 200, len: 3 },
+    rect: { left: 50, top: 66, right: 90, bottom: 76 },
+    cells: [{
+      tableCellId: "table-host:0:textbox:200:3:obj:0:textbox-shape:range:200:3:cell:0",
+      cellIndex: 0,
+      range: { pos: 200, len: 3 },
+      rect: { left: 50, top: 66, right: 90, bottom: 76 },
+      contentRect: { left: 50, top: 66, right: 74, bottom: 76 },
+      lineCount: 1,
+      textDigest: expect.any(String),
+    }],
+  }]);
 });
 
 test("exportGeometrySnapshotFromPages synthesizes floating-image objects from inline-object-only main lines", () => {

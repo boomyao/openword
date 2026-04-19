@@ -161,6 +161,21 @@ function createFormulaPunctuationMeasurer(): FontMeasurer {
   };
 }
 
+function createUniformCjkPunctuationMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === " ") return 7;
+      return 14;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 10,
+        descent: 4,
+      };
+    },
+  };
+}
+
 function createSizeDrivenMeasurer(): FontMeasurer {
   return {
     measureChar() {
@@ -455,6 +470,55 @@ test("breakLine does not over-compress punctuation to keep a following CJK char 
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲甲甲，");
   expect(result.nextPos).toBe(4);
+});
+
+test("breakLine does not spend tail-compressed sentence punctuation width on the next CJK word", () => {
+  const text = "甲  甲。乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "TestCJK",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createUniformCjkPunctuationMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 49, 0, 0, false, DEFAULT_PAPX);
+  const lineText = result.line.glyphs.map((glyph) => glyph.char).join("");
+  const tailSentenceStop = result.line.glyphs.at(-1);
+
+  expect(lineText).toBe("甲  甲。");
+  expect(result.nextPos).toBe(5);
+  expect(tailSentenceStop).toMatchObject({
+    char: "。",
+    width: 7,
+    renderWidth: 14,
+  });
+});
+
+test("breakLine still lets later CJK glyphs use width saved by earlier overflow-compressed punctuation", () => {
+  const text = "甲甲甲，甲甲甲，甲甲甲；甲甲甲甲\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "TestCJK",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createUniformCjkPunctuationMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 261.66666666666663, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲甲甲，甲甲甲，甲甲甲；甲甲甲甲");
+  expect(result.nextPos).toBe(text.length);
 });
 
 test("breakLine wraps CJK text at character boundaries even when wordWrap is disabled", () => {

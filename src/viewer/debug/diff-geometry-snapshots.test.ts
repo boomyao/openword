@@ -1,7 +1,43 @@
 import { expect, test } from "bun:test";
 
-import type { GeometrySnapshot } from "./export-geometry-snapshot";
+import type { GeometrySnapshot, GeometryTableHost } from "./export-geometry-snapshot";
 import { diffGeometrySnapshots } from "./diff-geometry-snapshots";
+
+function makeTableHost(overrides?: Partial<GeometryTableHost>): GeometryTableHost {
+  return {
+    tableHostId: "table-host:0:main:10:4:root",
+    pageIndex: 0,
+    rowIndex: 0,
+    source: "main",
+    range: { pos: 10, len: 4 },
+    rect: { left: 12, top: 40, right: 92, bottom: 70 },
+    cells: [
+      {
+        tableCellId: "table-host:0:main:10:4:root:cell:0",
+        pageIndex: 0,
+        cellIndex: 0,
+        range: { pos: 10, len: 2 },
+        rect: { left: 12, top: 40, right: 52, bottom: 70 },
+        lineBoxRect: { left: 18, top: 44, right: 44, bottom: 64 },
+        contentRect: { left: 18, top: 46, right: 44, bottom: 60 },
+        lineCount: 1,
+        textDigest: "aaa",
+      },
+      {
+        tableCellId: "table-host:0:main:10:4:root:cell:1",
+        pageIndex: 0,
+        cellIndex: 1,
+        range: { pos: 12, len: 2 },
+        rect: { left: 52, top: 40, right: 92, bottom: 70 },
+        lineBoxRect: { left: 58, top: 44, right: 84, bottom: 64 },
+        contentRect: { left: 58, top: 46, right: 84, bottom: 60 },
+        lineCount: 1,
+        textDigest: "bbb",
+      },
+    ],
+    ...overrides,
+  };
+}
 
 function makeSnapshot(overrides?: Partial<GeometrySnapshot>): GeometrySnapshot {
   return {
@@ -79,6 +115,211 @@ test("diffGeometrySnapshots returns ok for identical snapshots", () => {
     charGeometryMismatchCount: 0,
     weakMatchCount: 0,
   });
+});
+
+test("diffGeometrySnapshots compares table host and cell geometry when available", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          rect: { left: 12, top: 44, right: 92, bottom: 74 },
+          cells: [
+            makeTableHost().cells[0]!,
+            {
+              ...makeTableHost().cells[1]!,
+              rect: { left: 52, top: 44, right: 96, bottom: 74 },
+              lineBoxRect: { left: 58, top: 50, right: 88, bottom: 68 },
+            },
+          ],
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableHost",
+    field: "rect.top",
+  }));
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "rect.right",
+  }));
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "lineBoxRect.top",
+  }));
+});
+
+test("diffGeometrySnapshots falls back to contentRect when lineBoxRect is unavailable", () => {
+  const expectedHost = makeTableHost({
+    cells: makeTableHost().cells.map((cell) => ({
+      ...cell,
+      lineBoxRect: undefined,
+    })),
+  });
+  const actualHost = makeTableHost({
+    cells: [
+      {
+        ...makeTableHost().cells[0]!,
+        lineBoxRect: undefined,
+        contentRect: { left: 18, top: 49, right: 44, bottom: 63 },
+      },
+      {
+        ...makeTableHost().cells[1]!,
+        lineBoxRect: undefined,
+      },
+    ],
+  });
+
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [expectedHost],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [actualHost],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "contentRect.top",
+  }));
+});
+
+test("diffGeometrySnapshots ignores charGeometry drift for invisible-only glyph lines", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            lineId: "line:blank",
+            pageIndex: 0,
+            range: { pos: 10, len: 4 },
+            rect: { left: 12, top: 20, right: 40, bottom: 30 },
+            baseline: 27,
+            glyphGroups: [
+              { x: 28, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+              { x: 35, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
+            ],
+            layoutType: "TableLine",
+            source: "main",
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            lineId: "line:blank",
+            pageIndex: 0,
+            range: { pos: 10, len: 4 },
+            rect: { left: 12, top: 20, right: 40, bottom: 30 },
+            baseline: 27,
+            glyphGroups: [
+              { x: 0, dispOffsetX: 0, widthSum: 7, text: " ", charCount: 1 },
+              { x: 7, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
+            ],
+            layoutType: "TableLine",
+            source: "main",
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches.filter((item) => item.bucket === "charGeometry")).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots weak-matches table hosts by row index when row ranges drift", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          tableHostId: "table-host:0:main:11:4:root",
+          range: { pos: 11, len: 4 },
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.structuralMismatchCount).toBe(0);
+  expect(report.summary.weakMatchCount).toBeGreaterThanOrEqual(1);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "weak-match",
+    entity: "tableHost",
+    field: "match-strategy",
+  }));
+});
+
+test("diffGeometrySnapshots skips table host comparison when one snapshot lacks table host data", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot();
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.structuralMismatchCount).toBe(0);
+  expect(report.summary.geometryMismatchCount).toBe(0);
+  expect(report.mismatches.filter((item) => item.entity === "tableHost" || item.entity === "tableCell")).toHaveLength(0);
 });
 
 test("diffGeometrySnapshots reports charGeometry mismatches when glyph group widths differ", () => {

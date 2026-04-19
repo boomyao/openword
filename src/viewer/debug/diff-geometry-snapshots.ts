@@ -3,6 +3,8 @@ import type {
   GeometryObject,
   GeometryPage,
   GeometrySnapshot,
+  GeometryTableCell,
+  GeometryTableHost,
 } from "./export-geometry-snapshot";
 
 export interface GeometryDiffReport {
@@ -22,7 +24,7 @@ export interface GeometryDiffReport {
 
 export interface GeometryMismatch {
   bucket: "structural" | "page-anchor" | "geometry" | "charGeometry" | "weak-match";
-  entity: "page" | "line" | "object" | "section";
+  entity: "page" | "line" | "object" | "section" | "tableHost" | "tableCell";
   id: string;
   pageIndex?: number;
   field: string;
@@ -38,6 +40,7 @@ export interface GeometryDiffTolerances {
   lineBaseline: number;
   glyphGroupMetrics: number;
   objectRectEdges: number;
+  tableRectEdges: number;
 }
 
 interface MatchDescriptor {
@@ -63,6 +66,7 @@ const DEFAULT_TOLERANCES: GeometryDiffTolerances = {
   lineBaseline: 0.75,
   glyphGroupMetrics: 0.5,
   objectRectEdges: 1,
+  tableRectEdges: 1,
 };
 
 const CENTERED_TABLE_TITLE_GLYPH_X_TOLERANCE = 2.25;
@@ -191,6 +195,40 @@ function collectObjects(snapshot: GeometrySnapshot): GeometryObject[] {
   return snapshot.objects ?? [];
 }
 
+function buildTableHostMatchDescriptor(host: GeometryTableHost): MatchDescriptor {
+  const parts = [
+    "tableHost",
+    host.source ?? "main",
+    host.hostPath ?? "root",
+  ];
+  const rangeToken = formatRange(host.range);
+  if (rangeToken) {
+    parts.push(`range:${rangeToken}`);
+    return {
+      key: parts.join("|"),
+      strength: "range",
+    };
+  }
+  return {
+    key: [
+      ...parts,
+      `row:${host.rowIndex}`,
+      round2(host.rect.top),
+      round2(host.rect.left),
+    ].join("|"),
+    strength: "rect",
+  };
+}
+
+function buildTableHostFallbackKey(host: GeometryTableHost): string {
+  return [
+    "tableHost",
+    host.source ?? "main",
+    host.hostPath ?? "root",
+    `row:${host.rowIndex}`,
+  ].join("|");
+}
+
 function buildLineFallbackKey(line: GeometryLine): string | undefined {
   if (!line.textDigest) return undefined;
   return [
@@ -264,6 +302,17 @@ function compareIndexedObjects(left: IndexedMatch<GeometryObject>, right: Indexe
   const rightRangePos = right.item.range?.pos ?? right.item.anchorRange?.pos ?? Number.POSITIVE_INFINITY;
   if (leftRangePos !== rightRangePos) return leftRangePos - rightRangePos;
   return left.item.objectId.localeCompare(right.item.objectId, "en");
+}
+
+function compareIndexedTableHosts(left: IndexedMatch<GeometryTableHost>, right: IndexedMatch<GeometryTableHost>): number {
+  if (left.item.pageIndex !== right.item.pageIndex) return left.item.pageIndex - right.item.pageIndex;
+  if (left.item.rowIndex !== right.item.rowIndex) return left.item.rowIndex - right.item.rowIndex;
+  if (left.item.rect.top !== right.item.rect.top) return left.item.rect.top - right.item.rect.top;
+  if (left.item.rect.left !== right.item.rect.left) return left.item.rect.left - right.item.rect.left;
+  const leftRangePos = left.item.range?.pos ?? Number.POSITIVE_INFINITY;
+  const rightRangePos = right.item.range?.pos ?? Number.POSITIVE_INFINITY;
+  if (leftRangePos !== rightRangePos) return leftRangePos - rightRangePos;
+  return left.item.tableHostId.localeCompare(right.item.tableHostId, "en");
 }
 
 function pairFallbackEntries<T>(
@@ -461,6 +510,9 @@ function compareLineGlyphGroups(
   if (!expectedGroups || !actualGroups) {
     return;
   }
+  if (isInvisibleOnlyGlyphGroups(expectedGroups) && isInvisibleOnlyGlyphGroups(actualGroups)) {
+    return;
+  }
 
   if (expectedGroups.length !== actualGroups.length) {
     addMismatch(mismatches, summary, {
@@ -509,6 +561,28 @@ function compareLineGlyphGroups(
       tolerance,
     });
   }
+}
+
+function isInvisibleOnlyGlyphGroups(groups: NonNullable<GeometryLine["glyphGroups"]>): boolean {
+  if (groups.length === 0) {
+    return false;
+  }
+  let combinedText = "";
+  let sawText = false;
+  for (const group of groups) {
+    if (typeof group.text !== "string") {
+      if ((group.charCount ?? 0) > 0) {
+        return false;
+      }
+      continue;
+    }
+    combinedText += group.text;
+    sawText = true;
+  }
+  if (!sawText) {
+    return false;
+  }
+  return combinedText.replace(/[\s\b\r\n\u0001\u00f7]/g, "") === "";
 }
 
 function isCenteredTableTitleGlyphXDrift(
@@ -847,6 +921,335 @@ function compareObjects(
   }
 }
 
+function compareTableCells(
+  expectedHost: GeometryTableHost,
+  actualHost: GeometryTableHost,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  tolerances: GeometryDiffTolerances,
+  hostId: string,
+): void {
+  const expectedByIndex = new Map<number, GeometryTableCell[]>();
+  const actualByIndex = new Map<number, GeometryTableCell[]>();
+
+  for (const cell of expectedHost.cells) {
+    const bucket = expectedByIndex.get(cell.cellIndex);
+    if (bucket) bucket.push(cell);
+    else expectedByIndex.set(cell.cellIndex, [cell]);
+  }
+  for (const cell of actualHost.cells) {
+    const bucket = actualByIndex.get(cell.cellIndex);
+    if (bucket) bucket.push(cell);
+    else actualByIndex.set(cell.cellIndex, [cell]);
+  }
+
+  for (const [cellIndex, items] of expectedByIndex) {
+    if (items.length > 1) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableCell",
+        id: `${hostId}|cell:${cellIndex}`,
+        pageIndex: expectedHost.pageIndex,
+        field: "duplicate-expected-cell-index",
+        expected: items.length,
+        actual: 1,
+      });
+    }
+  }
+  for (const [cellIndex, items] of actualByIndex) {
+    if (items.length > 1) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableCell",
+        id: `${hostId}|cell:${cellIndex}`,
+        pageIndex: expectedHost.pageIndex,
+        field: "duplicate-actual-cell-index",
+        expected: 1,
+        actual: items.length,
+      });
+    }
+  }
+
+  const cellIndexes = new Set([...expectedByIndex.keys(), ...actualByIndex.keys()]);
+  for (const cellIndex of [...cellIndexes].sort((left, right) => left - right)) {
+    const expectedCell = expectedByIndex.get(cellIndex)?.[0];
+    const actualCell = actualByIndex.get(cellIndex)?.[0];
+    const cellId = `${hostId}|cell:${cellIndex}`;
+    if (!expectedCell || !actualCell) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableCell",
+        id: cellId,
+        pageIndex: expectedHost.pageIndex,
+        field: "presence",
+        expected: Boolean(expectedCell),
+        actual: Boolean(actualCell),
+      });
+      continue;
+    }
+
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: "rect.left",
+      expected: expectedCell.rect.left,
+      actual: actualCell.rect.left,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: "rect.top",
+      expected: expectedCell.rect.top,
+      actual: actualCell.rect.top,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: "rect.right",
+      expected: expectedCell.rect.right,
+      actual: actualCell.rect.right,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: "rect.bottom",
+      expected: expectedCell.rect.bottom,
+      actual: actualCell.rect.bottom,
+      tolerance: tolerances.tableRectEdges,
+    });
+    const compareLineBoxRect =
+      expectedCell.lineBoxRect !== undefined &&
+      actualCell.lineBoxRect !== undefined;
+    const contentFieldPrefix = compareLineBoxRect ? "lineBoxRect" : "contentRect";
+    const expectedContentRect = compareLineBoxRect ? expectedCell.lineBoxRect : expectedCell.contentRect;
+    const actualContentRect = compareLineBoxRect ? actualCell.lineBoxRect : actualCell.contentRect;
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: `${contentFieldPrefix}.left`,
+      expected: expectedContentRect?.left,
+      actual: actualContentRect?.left,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: `${contentFieldPrefix}.top`,
+      expected: expectedContentRect?.top,
+      actual: actualContentRect?.top,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: `${contentFieldPrefix}.right`,
+      expected: expectedContentRect?.right,
+      actual: actualContentRect?.right,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableCell",
+      id: cellId,
+      pageIndex: expectedCell.pageIndex,
+      field: `${contentFieldPrefix}.bottom`,
+      expected: expectedContentRect?.bottom,
+      actual: actualContentRect?.bottom,
+      tolerance: tolerances.tableRectEdges,
+    });
+  }
+}
+
+function comparePageTableHosts(
+  expectedPage: GeometryPage,
+  actualPage: GeometryPage,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  tolerances: GeometryDiffTolerances,
+): void {
+  if (!Array.isArray(expectedPage.tableHosts) || !Array.isArray(actualPage.tableHosts)) {
+    return;
+  }
+
+  const expectedIndex = buildGroupedIndex(expectedPage.tableHosts, buildTableHostMatchDescriptor);
+  const actualIndex = buildGroupedIndex(actualPage.tableHosts, buildTableHostMatchDescriptor);
+
+  for (const [key, items] of expectedIndex) {
+    if (items.length > 1) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableHost",
+        id: key,
+        pageIndex: expectedPage.pageIndex,
+        field: "duplicate-expected-table-host-key",
+        expected: items.length,
+        actual: 1,
+      });
+    }
+  }
+  for (const [key, items] of actualIndex) {
+    if (items.length > 1) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableHost",
+        id: key,
+        pageIndex: actualPage.pageIndex,
+        field: "duplicate-actual-table-host-key",
+        expected: 1,
+        actual: items.length,
+      });
+    }
+  }
+
+  const matchedPairs: MatchedPair<GeometryTableHost>[] = [];
+  const unmatchedExpected: IndexedMatch<GeometryTableHost>[] = [];
+  const unmatchedActual: IndexedMatch<GeometryTableHost>[] = [];
+  const keys = new Set([...expectedIndex.keys(), ...actualIndex.keys()]);
+  for (const key of [...keys].sort()) {
+    const expectedEntries = [...(expectedIndex.get(key) ?? [])].sort(compareIndexedTableHosts);
+    const actualEntries = [...(actualIndex.get(key) ?? [])].sort(compareIndexedTableHosts);
+    const matchCount = Math.min(expectedEntries.length, actualEntries.length);
+    for (let index = 0; index < matchCount; index += 1) {
+      matchedPairs.push({
+        expected: expectedEntries[index]!,
+        actual: actualEntries[index]!,
+      });
+    }
+    unmatchedExpected.push(...expectedEntries.slice(matchCount));
+    unmatchedActual.push(...actualEntries.slice(matchCount));
+  }
+
+  const fallback = pairFallbackEntries(
+    unmatchedExpected,
+    unmatchedActual,
+    buildTableHostFallbackKey,
+    compareIndexedTableHosts,
+  );
+
+  for (const pair of [...matchedPairs, ...fallback.matches]) {
+    const expectedHost = pair.expected.item;
+    const actualHost = pair.actual.item;
+    const id = pair.fallbackKey ?? pair.expected.descriptor.key;
+
+    if (pair.fallbackKey) {
+      addMismatch(mismatches, summary, {
+        bucket: "weak-match",
+        entity: "tableHost",
+        id,
+        pageIndex: expectedHost.pageIndex,
+        field: "match-strategy",
+        expected: pair.expected.descriptor.key,
+        actual: pair.actual.descriptor.key,
+        detail: "matched by source/hostPath/rowIndex after range mismatch",
+      });
+    }
+
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableHost",
+      id,
+      pageIndex: expectedHost.pageIndex,
+      field: "rect.left",
+      expected: expectedHost.rect.left,
+      actual: actualHost.rect.left,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableHost",
+      id,
+      pageIndex: expectedHost.pageIndex,
+      field: "rect.top",
+      expected: expectedHost.rect.top,
+      actual: actualHost.rect.top,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableHost",
+      id,
+      pageIndex: expectedHost.pageIndex,
+      field: "rect.right",
+      expected: expectedHost.rect.right,
+      actual: actualHost.rect.right,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableHost",
+      id,
+      pageIndex: expectedHost.pageIndex,
+      field: "rect.bottom",
+      expected: expectedHost.rect.bottom,
+      actual: actualHost.rect.bottom,
+      tolerance: tolerances.tableRectEdges,
+    });
+
+    compareTableCells(expectedHost, actualHost, mismatches, summary, tolerances, id);
+  }
+
+  for (const entry of fallback.unmatchedExpected) {
+    addMismatch(mismatches, summary, {
+      bucket: "structural",
+      entity: "tableHost",
+      id: entry.descriptor.key,
+      pageIndex: entry.item.pageIndex,
+      field: "presence",
+      expected: true,
+      actual: false,
+    });
+  }
+  for (const entry of fallback.unmatchedActual) {
+    addMismatch(mismatches, summary, {
+      bucket: "structural",
+      entity: "tableHost",
+      id: entry.descriptor.key,
+      pageIndex: entry.item.pageIndex,
+      field: "presence",
+      expected: false,
+      actual: true,
+    });
+  }
+}
+
+function compareTableHosts(
+  expected: GeometrySnapshot,
+  actual: GeometrySnapshot,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  tolerances: GeometryDiffTolerances,
+): void {
+  const expectedPages = buildPageMap(expected);
+  const actualPages = buildPageMap(actual);
+  const pageIndexes = new Set([...expectedPages.keys(), ...actualPages.keys()]);
+
+  for (const pageIndex of [...pageIndexes].sort((left, right) => left - right)) {
+    const expectedPage = expectedPages.get(pageIndex);
+    const actualPage = actualPages.get(pageIndex);
+    if (!expectedPage || !actualPage) {
+      continue;
+    }
+    comparePageTableHosts(expectedPage, actualPage, mismatches, summary, tolerances);
+  }
+}
+
 export function diffGeometrySnapshots(
   expected: GeometrySnapshot,
   actual: GeometrySnapshot,
@@ -867,6 +1270,7 @@ export function diffGeometrySnapshots(
   comparePages(expected, actual, mismatches, summary, resolvedTolerances);
   compareLines(expected, actual, mismatches, summary, resolvedTolerances);
   compareObjects(expected, actual, mismatches, summary, resolvedTolerances);
+  compareTableHosts(expected, actual, mismatches, summary, resolvedTolerances);
 
   return {
     sampleId: actual.sampleId || expected.sampleId,

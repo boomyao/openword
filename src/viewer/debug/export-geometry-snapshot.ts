@@ -161,6 +161,7 @@ export interface GeometryPage {
   mainRange?: Range;
   lines: GeometryLine[];
   objects: GeometryObjectRef[];
+  tableHosts?: GeometryTableHost[];
 }
 
 export interface GeometryLine {
@@ -169,6 +170,8 @@ export interface GeometryLine {
   range: Range;
   rect: Rect;
   baseline?: number;
+  ascent?: number;
+  descent?: number;
   glyphGroups?: GeometryGlyphGroup[];
   layoutType?: "TextLine" | "TableLine" | string;
   policy?: string;
@@ -200,6 +203,30 @@ export interface GeometryObject {
   textDigest?: string;
 }
 
+export interface GeometryTableHost {
+  tableHostId: string;
+  pageIndex: number;
+  rowIndex: number;
+  source?: GeometryLine["source"];
+  hostPath?: string;
+  range?: Range;
+  rect: Rect;
+  cells: GeometryTableCell[];
+}
+
+export interface GeometryTableCell {
+  tableCellId: string;
+  pageIndex: number;
+  cellIndex: number;
+  range?: Range;
+  rect: Rect;
+  clipRect?: Rect;
+  lineBoxRect?: Rect;
+  contentRect?: Rect;
+  textDigest?: string;
+  lineCount?: number;
+}
+
 export interface ExportGeometrySnapshotOptions {
   sampleId: string;
   sourcePath?: string;
@@ -214,6 +241,7 @@ interface PageObjectBundle {
   refs: GeometryObjectRef[];
   objects: GeometryObject[];
   textboxLines: GeometryLine[];
+  textboxTableHosts: GeometryTableHost[];
 }
 
 interface RectBounds {
@@ -1545,6 +1573,86 @@ function collectGeometryLinesFromTableHosts(
   return geometryLines;
 }
 
+function collectGeometryTableHostsFromLayoutHosts(
+  pageIndex: number,
+  tableHosts: LayoutTableRowHost[] | undefined,
+  source: GeometryLine["source"],
+  documentText: string | undefined,
+  layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"],
+  hostPath?: string,
+): GeometryTableHost[] {
+  if (!tableHosts || tableHosts.length === 0) {
+    return [];
+  }
+
+  const sortedHosts = [...tableHosts].sort((left, right) => {
+    if (left.rect.top !== right.rect.top) return left.rect.top - right.rect.top;
+    if (left.rowIndex !== right.rowIndex) return left.rowIndex - right.rowIndex;
+    return left.id.localeCompare(right.id, "en");
+  });
+
+  return sortedHosts.map((host) => {
+    const hostRange = mapRangeByEndpoints(
+      { pos: host.range.begin, len: Math.max(0, host.range.end - host.range.begin) },
+      layoutDocument,
+    );
+    const tableHostId = [
+      "table-host",
+      pageIndex,
+      source ?? "main",
+      formatRangeToken(hostRange) ?? `${host.rowIndex}`,
+      hostPath ?? "root",
+    ].join(":");
+    const cells = [...host.cells]
+      .sort((left, right) => left.cellIndex - right.cellIndex)
+      .map((cell) => {
+        const cellGeometryLines = collectGeometryLinesFromLayoutLines(
+          pageIndex,
+          cell.lines,
+          source,
+          documentText,
+          layoutDocument,
+          hostPath,
+        );
+        const cellRange = mapRangeByEndpoints(
+          inferHostCellRange(cell.lines),
+          layoutDocument,
+        );
+        const cellTextDigest = buildTextDigest(
+          normalizeVisibleText(
+            cell.lines
+              .map((line) => extractRawLineText(line, documentText) ?? extractLineText(line))
+              .join(""),
+          ),
+        ) || undefined;
+        return {
+          tableCellId: `${tableHostId}:cell:${cell.cellIndex}`,
+          pageIndex,
+          cellIndex: cell.cellIndex,
+          range: cellRange,
+          rect: toRect(cell.rect.left, cell.rect.top, cell.rect.width, cell.rect.height),
+          clipRect: cell.clipRect
+            ? toRect(cell.clipRect.left, cell.clipRect.top, cell.clipRect.width, cell.clipRect.height)
+            : undefined,
+          lineBoxRect: unionGeometryLineRects(cellGeometryLines),
+          contentRect: unionGeometryLineContentRects(cellGeometryLines),
+          textDigest: cellTextDigest,
+          lineCount: cell.lines.length,
+        };
+      });
+    return {
+      tableHostId,
+      pageIndex,
+      rowIndex: host.rowIndex,
+      source,
+      hostPath,
+      range: hostRange,
+      rect: toRect(host.rect.left, host.rect.top, host.rect.width, host.rect.height),
+      cells,
+    };
+  });
+}
+
 function toGeometryLine(
   pageIndex: number,
   line: LayoutLine,
@@ -1575,6 +1683,8 @@ function toGeometryLine(
     range,
     rect,
     baseline: resolveGeometryLineBaseline(line, rect, source, documentText, layoutDocument, previousLine),
+    ascent: round2(line.ascent),
+    descent: round2(line.descent),
     glyphGroups: buildGlyphGroups(line, xOriginLeft, documentText, layoutDocument),
     layoutType: line.isTableLine || line.cellTransform ? "TableLine" : "TextLine",
     hostPath,
@@ -1586,6 +1696,65 @@ function toGeometryLine(
 function formatRangeToken(range: Range | undefined): string | undefined {
   if (!range) return undefined;
   return `${range.pos}:${range.len}`;
+}
+
+function inferHostCellRange(lines: LayoutLine[]): Range | undefined {
+  if (lines.length === 0) {
+    return undefined;
+  }
+  const begin = Math.min(...lines.map((line) => line.range.begin));
+  const end = Math.max(...lines.map((line) => line.range.end));
+  return {
+    pos: begin,
+    len: Math.max(0, end - begin),
+  };
+}
+
+function getGeometryLineContentRect(line: GeometryLine): Rect | undefined {
+  if (!line.textDigest) {
+    return undefined;
+  }
+  if (line.baseline === undefined || line.ascent === undefined) {
+    return line.rect;
+  }
+  const top = round2(line.baseline - line.ascent);
+  const bottom = round2(line.baseline + (line.descent ?? Math.max(0, line.rect.bottom - line.baseline)));
+  return {
+    left: line.rect.left,
+    top,
+    right: line.rect.right,
+    bottom: Math.max(top, bottom),
+  };
+}
+
+function unionGeometryLineContentRects(lines: GeometryLine[]): Rect | undefined {
+  const rects = lines
+    .map((line) => getGeometryLineContentRect(line))
+    .filter((rect): rect is Rect => !!rect);
+  if (rects.length === 0) {
+    return undefined;
+  }
+  return {
+    left: round2(Math.min(...rects.map((rect) => rect.left))),
+    top: round2(Math.min(...rects.map((rect) => rect.top))),
+    right: round2(Math.max(...rects.map((rect) => rect.right))),
+    bottom: round2(Math.max(...rects.map((rect) => rect.bottom))),
+  };
+}
+
+function unionGeometryLineRects(lines: GeometryLine[]): Rect | undefined {
+  const rects = lines
+    .map((line) => line.rect)
+    .filter((rect): rect is Rect => !!rect);
+  if (rects.length === 0) {
+    return undefined;
+  }
+  return {
+    left: round2(Math.min(...rects.map((rect) => rect.left))),
+    top: round2(Math.min(...rects.map((rect) => rect.top))),
+    right: round2(Math.max(...rects.map((rect) => rect.right))),
+    bottom: round2(Math.max(...rects.map((rect) => rect.bottom))),
+  };
 }
 
 function buildObjectId(
@@ -1929,6 +2098,7 @@ function collectPageObjects(
   const refs: GeometryObjectRef[] = [];
   const objects: GeometryObject[] = [];
   const textboxLines: GeometryLine[] = [];
+  const textboxTableHosts: GeometryTableHost[] = [];
   const usedObjectIds = new Set<string>();
   const floatingAnchorPositions = collectFloatingAnchorPositions(page);
 
@@ -2091,6 +2261,16 @@ function collectPageObjects(
       textDigest,
     });
     if (shape.textLines && shape.textLines.length > 0) {
+      if (shape.tableHosts && shape.tableHosts.length > 0) {
+        textboxTableHosts.push(...collectGeometryTableHostsFromLayoutHosts(
+          page.pageIndex,
+          shape.tableHosts,
+          "textbox",
+          documentText,
+          layoutDocument,
+          objectId,
+        ));
+      }
       const collected = shape.tableHosts && shape.tableHosts.length > 0
         ? collectGeometryLinesFromTableHosts(
             page.pageIndex,
@@ -2123,7 +2303,7 @@ function collectPageObjects(
     }
   });
 
-  return { refs, objects, textboxLines };
+  return { refs, objects, textboxLines, textboxTableHosts };
 }
 
 function collectPageLines(
@@ -2260,6 +2440,16 @@ export function exportGeometrySnapshotFromPages(
       options.documentText,
       options.layoutDocument,
     );
+    const pageTableHosts = [
+      ...collectGeometryTableHostsFromLayoutHosts(
+        page.pageIndex,
+        page.tableHosts,
+        "main",
+        options.documentText,
+        options.layoutDocument,
+      ),
+      ...pageObjectBundle.textboxTableHosts,
+    ];
     geometryPages.push({
       pageIndex: page.pageIndex,
       pageNum: page.pageIndex + 1,
@@ -2267,6 +2457,7 @@ export function exportGeometrySnapshotFromPages(
       mainRange: mapRangeByEndpoints(inferPageMainRange(page), options.layoutDocument),
       lines: pageLines,
       objects: pageObjectBundle.refs,
+      tableHosts: pageTableHosts.length > 0 ? pageTableHosts : undefined,
     });
     objects.push(...pageObjectBundle.objects);
   }
