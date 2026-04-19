@@ -17,8 +17,14 @@
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  buildRenderedTableBorderSegmentEvalExpression,
+  buildRenderedTableCellRectEvalExpression,
+  mergeRenderedTableBorderSegmentsIntoSnapshot,
+  mergeRenderedTableCellRectsIntoSnapshot,
+} from "./browser-rendered-table-cell-rects";
 
-const BROWSER_WS_FILE = join(
+const DEFAULT_BROWSER_WS_FILE = join(
   process.env.HOME!,
   "Library/Application Support/Google/Chrome/DevToolsActivePort",
 );
@@ -50,12 +56,21 @@ function parseArgs() {
 }
 
 function getBrowserWsUrl(): string {
-  if (!existsSync(BROWSER_WS_FILE)) {
+  const overrideWsUrl = process.env.OPENWORD_CHROME_BROWSER_WS_URL?.trim();
+  if (overrideWsUrl) {
+    return overrideWsUrl;
+  }
+  const browserWsFile =
+    process.env.OPENWORD_CHROME_DEVTOOLS_ACTIVE_PORT?.trim()
+    || (process.env.OPENWORD_CHROME_USER_DATA_DIR?.trim()
+      ? join(process.env.OPENWORD_CHROME_USER_DATA_DIR.trim(), "DevToolsActivePort")
+      : DEFAULT_BROWSER_WS_FILE);
+  if (!existsSync(browserWsFile)) {
     throw new Error(
-      "Chrome DevToolsActivePort not found. Is Chrome running with --remote-debugging-port=9222?",
+      `Chrome DevToolsActivePort not found at ${browserWsFile}. Is Chrome running with --remote-debugging-port on the selected user-data-dir?`,
     );
   }
-  const lines = readFileSync(BROWSER_WS_FILE, "utf-8").trim().split("\n");
+  const lines = readFileSync(browserWsFile, "utf-8").trim().split("\n");
   const port = lines[0];
   const path = lines[1];
   return `ws://127.0.0.1:${port}${path}`;
@@ -191,26 +206,25 @@ async function main() {
   );
   console.log(`Capture script status: ${alreadyLoaded}`);
 
-  // 5. Inject capture script if needed
-  if (alreadyLoaded !== "object") {
-    console.log("Injecting geometry-capture.js...");
-    const scriptPath = resolve(
-      import.meta.dir,
-      "../../runtime/geometry-capture.js",
-    );
-    const scriptCode = readFileSync(scriptPath, "utf-8");
-    await evaluateInPage(browserWs, sessionId, scriptCode);
+  // 5. Always inject the latest capture script so runtime standard changes
+  // take effect even if the page already has an older helper attached.
+  console.log("Injecting geometry-capture.js...");
+  const scriptPath = resolve(
+    import.meta.dir,
+    "../../runtime/geometry-capture.js",
+  );
+  const scriptCode = readFileSync(scriptPath, "utf-8");
+  await evaluateInPage(browserWs, sessionId, scriptCode);
 
-    const check = await evaluateInPage(
-      browserWs,
-      sessionId,
-      "typeof window.__DOC_VIEWUPDATER_GEOMETRY__",
-    );
-    if (check !== "object") {
-      throw new Error(`Injection failed, got: ${check}`);
-    }
-    console.log("Capture script injected successfully.");
+  const check = await evaluateInPage(
+    browserWs,
+    sessionId,
+    "typeof window.__DOC_VIEWUPDATER_GEOMETRY__",
+  );
+  if (check !== "object") {
+    throw new Error(`Injection failed, got: ${check}`);
   }
+  console.log("Capture script injected successfully.");
 
   // 6. Run capture
   const captureMethod = fast ? "exportJSON" : "exportJSONWhenSettled";
@@ -231,6 +245,20 @@ async function main() {
 
   // 7. Validate the snapshot
   const snapshot = JSON.parse(jsonString);
+  const renderedCellRects = await evaluateInPage(
+    browserWs,
+    sessionId,
+    buildRenderedTableCellRectEvalExpression(snapshot.pages),
+    true,
+  );
+  mergeRenderedTableCellRectsIntoSnapshot(snapshot, renderedCellRects);
+  const renderedBorderSegments = await evaluateInPage(
+    browserWs,
+    sessionId,
+    buildRenderedTableBorderSegmentEvalExpression(snapshot.pages),
+    true,
+  );
+  mergeRenderedTableBorderSegmentsIntoSnapshot(snapshot, renderedBorderSegments);
   console.log(`Captured: ${snapshot.pageCount} pages, sampleId=${snapshot.sampleId}`);
 
   // 8. Save to fixture
@@ -244,7 +272,7 @@ async function main() {
     throw new Error(`Fixture directory not found: ${fixtureDir}`);
   }
 
-  writeFileSync(outPath, jsonString + "\n", "utf-8");
+  writeFileSync(outPath, JSON.stringify(snapshot, null, 2) + "\n", "utf-8");
   console.log(`Saved to: ${outPath}`);
   console.log(`Pages: ${snapshot.pageCount}`);
 

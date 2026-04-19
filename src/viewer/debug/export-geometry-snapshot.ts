@@ -57,6 +57,9 @@ export type FloatingAnchorNormalizationKind =
   | "paragraph-relative-empty-standalone"
   | "paragraph-relative-empty-section-closing";
 
+const TAIL_PUNC_STR = "!%),.:;>?]}\u00A2\u00A8\u00B0\u00B7\u02C7\u02C9\u2015\u2016\u2019\u201D\u2026\u2030\u2032\u2033\u203A\u2103\u2236\u3001\u3002\u3003\u3005\u3009\u300B\u300D\u300F\u3011\u3015\u3017\u301E\uFE36\uFE3A\uFE3E\uFE40\uFE44\uFE5A\uFE5C\uFE5E\uFF01\uFF02\uFF05\uFF07\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF40\uFF5C\uFF5D\uFF5E\uFFE0";
+const TAIL_COMPRESS_PUNC = new Set(TAIL_PUNC_STR.split(""));
+
 function isNestedPositionedHostLine(line: LayoutLine): boolean {
   return (line as NestedPositionedHostExportLine).isNestedPositionedHost === true;
 }
@@ -162,6 +165,7 @@ export interface GeometryPage {
   lines: GeometryLine[];
   objects: GeometryObjectRef[];
   tableHosts?: GeometryTableHost[];
+  tableBorderSegments?: GeometryBorderSegment[];
 }
 
 export interface GeometryLine {
@@ -221,10 +225,18 @@ export interface GeometryTableCell {
   range?: Range;
   rect: Rect;
   clipRect?: Rect;
+  renderedTextRect?: Rect;
   lineBoxRect?: Rect;
   contentRect?: Rect;
   textDigest?: string;
   lineCount?: number;
+}
+
+export interface GeometryBorderSegment {
+  axis: "horizontal" | "vertical";
+  start: number;
+  end: number;
+  cross: number;
 }
 
 export interface ExportGeometrySnapshotOptions {
@@ -265,6 +277,97 @@ const TRANSPOSE_GROUP_BASELINE_DESCENT_BIAS = 0.8;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function sortGeometryBorderSegments(
+  left: GeometryBorderSegment,
+  right: GeometryBorderSegment,
+): number {
+  if (left.axis !== right.axis) {
+    return left.axis.localeCompare(right.axis, "en");
+  }
+  if (left.cross !== right.cross) {
+    return left.cross - right.cross;
+  }
+  if (left.start !== right.start) {
+    return left.start - right.start;
+  }
+  return left.end - right.end;
+}
+
+function normalizeGeometryBorderSegment(
+  axis: GeometryBorderSegment["axis"],
+  start: number,
+  end: number,
+  cross: number,
+): GeometryBorderSegment | undefined {
+  const normalizedStart = round2(Math.min(start, end));
+  const normalizedEnd = round2(Math.max(start, end));
+  const normalizedCross = round2(cross);
+  if (!(normalizedEnd > normalizedStart)) {
+    return undefined;
+  }
+  return {
+    axis,
+    start: normalizedStart,
+    end: normalizedEnd,
+    cross: normalizedCross,
+  };
+}
+
+function collectGeometryBorderSegmentsFromSvgFragments(
+  fragments: string[] | undefined,
+): GeometryBorderSegment[] | undefined {
+  if (!fragments || fragments.length === 0) {
+    return undefined;
+  }
+
+  const segments: GeometryBorderSegment[] = [];
+  const seen = new Set<string>();
+  const linePattern = /<line\b[^>]*\bx1="([^"]+)"[^>]*\by1="([^"]+)"[^>]*\bx2="([^"]+)"[^>]*\by2="([^"]+)"/g;
+  for (const fragment of fragments) {
+    let match: RegExpExecArray | null;
+    while ((match = linePattern.exec(fragment)) !== null) {
+      const x1 = Number.parseFloat(match[1] ?? "");
+      const y1 = Number.parseFloat(match[2] ?? "");
+      const x2 = Number.parseFloat(match[3] ?? "");
+      const y2 = Number.parseFloat(match[4] ?? "");
+      if (
+        !Number.isFinite(x1)
+        || !Number.isFinite(y1)
+        || !Number.isFinite(x2)
+        || !Number.isFinite(y2)
+      ) {
+        continue;
+      }
+      const isHorizontal = Math.abs(y1 - y2) <= 0.01;
+      const isVertical = Math.abs(x1 - x2) <= 0.01;
+      if (!isHorizontal && !isVertical) {
+        continue;
+      }
+      const segment = isHorizontal
+        ? normalizeGeometryBorderSegment("horizontal", x1, x2, y1)
+        : normalizeGeometryBorderSegment("vertical", y1, y2, x1);
+      if (!segment) {
+        continue;
+      }
+      const key = [
+        segment.axis,
+        segment.start,
+        segment.end,
+        segment.cross,
+      ].join(":");
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      segments.push(segment);
+    }
+  }
+
+  return segments.length > 0
+    ? segments.sort(sortGeometryBorderSegments)
+    : undefined;
 }
 
 function fnv1a32(text: string): string {
@@ -715,11 +818,27 @@ function resolveGeometryLineBaseline(
 
 function getGlyphRight(line: LayoutLine): number | undefined {
   if (line.glyphs.length === 0) return undefined;
-  return Math.max(
+  const renderRight = Math.max(
     ...line.glyphs.map((glyph) =>
       glyph.x + (glyph.renderWidth ?? glyph.objectWidth ?? glyph.width)
     ),
   );
+  const trailingVisibleGlyph = [...line.glyphs].reverse().find((glyph) => {
+    const char = glyph.char;
+    return char !== "\r" && char !== "\n" && char !== "\b" && char !== "\u0001" && char !== "\u00f7";
+  });
+  if (
+    line.isTableLine
+    && trailingVisibleGlyph
+    && TAIL_COMPRESS_PUNC.has(trailingVisibleGlyph.char)
+    && (trailingVisibleGlyph.renderWidth ?? trailingVisibleGlyph.objectWidth ?? trailingVisibleGlyph.width)
+      > trailingVisibleGlyph.width
+  ) {
+    return Math.max(
+      ...line.glyphs.map((glyph) => glyph.x + getGlyphAdvanceWidth(glyph)),
+    );
+  }
+  return renderRight;
 }
 
 function getGlyphBounds(line: LayoutLine): RectBounds | undefined {
@@ -898,6 +1017,7 @@ function buildGlyphGroups(
     | (GeometryGlyphGroup & {
       class: GeometryGlyphClass;
       styleKey: string;
+      advanceRight: number;
       right: number;
     })
     | undefined;
@@ -915,6 +1035,7 @@ function buildGlyphGroups(
     ].join("\u0001");
     const dispOffsetX = getGlyphDisplayOffsetX(line, glyphIndex);
     const nominalX = renderGlyph.x - glyphOriginLeft - dispOffsetX;
+    const nominalAdvanceRight = nominalX + getGlyphAdvanceWidth(glyph);
     const nominalRight = nominalX + getRenderGlyphAdvanceWidth(glyph, renderGlyph);
 
     const canMerge = currentGroup &&
@@ -931,12 +1052,14 @@ function buildGlyphGroups(
         text: char || undefined,
         class: groupClass,
         styleKey,
+        advanceRight: nominalAdvanceRight,
         right: nominalRight,
       };
       glyphGroups.push(currentGroup);
       continue;
     }
 
+    currentGroup.advanceRight = Math.max(currentGroup.advanceRight, nominalAdvanceRight);
     currentGroup.right = Math.max(currentGroup.right, nominalRight);
     currentGroup.widthSum = currentGroup.right - currentGroup.x;
     currentGroup.charCount = (currentGroup.charCount ?? 0) + 1;
@@ -969,14 +1092,15 @@ function buildGlyphGroups(
       });
     } else if (lastGroup.class !== "control" || lastGroup.text !== normalizedTrailingBreak) {
       glyphGroups.push({
-        x: lastGroup.right,
+        x: lastGroup.advanceRight,
         dispOffsetX: 0,
         widthSum: 0,
         charCount: 1,
         text: normalizedTrailingBreak,
         class: "control",
         styleKey: "",
-        right: lastGroup.right,
+        advanceRight: lastGroup.advanceRight,
+        right: lastGroup.advanceRight,
       });
     }
   }
@@ -992,7 +1116,7 @@ function buildGlyphGroups(
     return undefined;
   }
 
-  return glyphGroups.map(({ class: _class, styleKey: _styleKey, right: _right, ...group }) => ({
+  return glyphGroups.map(({ class: _class, styleKey: _styleKey, advanceRight: _advanceRight, right: _right, ...group }) => ({
     ...group,
     x: round2(group.x),
     dispOffsetX: round2(group.dispOffsetX),
@@ -1604,8 +1728,9 @@ function collectGeometryTableHostsFromLayoutHosts(
       hostPath ?? "root",
     ].join(":");
     const cells = [...host.cells]
+      .filter((cell) => cell.isMergeContinue !== true)
       .sort((left, right) => left.cellIndex - right.cellIndex)
-      .map((cell) => {
+      .map((cell, exportedCellIndex) => {
         const cellGeometryLines = collectGeometryLinesFromLayoutLines(
           pageIndex,
           cell.lines,
@@ -1625,12 +1750,13 @@ function collectGeometryTableHostsFromLayoutHosts(
               .join(""),
           ),
         ) || undefined;
+        const exportedCellHeight = Math.min(cell.rect.height, host.rect.height);
         return {
-          tableCellId: `${tableHostId}:cell:${cell.cellIndex}`,
+          tableCellId: `${tableHostId}:cell:${exportedCellIndex}`,
           pageIndex,
-          cellIndex: cell.cellIndex,
+          cellIndex: exportedCellIndex,
           range: cellRange,
-          rect: toRect(cell.rect.left, cell.rect.top, cell.rect.width, cell.rect.height),
+          rect: toRect(cell.rect.left, cell.rect.top, cell.rect.width, exportedCellHeight),
           clipRect: cell.clipRect
             ? toRect(cell.clipRect.left, cell.clipRect.top, cell.clipRect.width, cell.clipRect.height)
             : undefined,
@@ -2458,6 +2584,7 @@ export function exportGeometrySnapshotFromPages(
       lines: pageLines,
       objects: pageObjectBundle.refs,
       tableHosts: pageTableHosts.length > 0 ? pageTableHosts : undefined,
+      tableBorderSegments: collectGeometryBorderSegmentsFromSvgFragments(page.tableBorders),
     });
     objects.push(...pageObjectBundle.objects);
   }

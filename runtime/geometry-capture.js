@@ -966,6 +966,335 @@
     return left.tableHostId.localeCompare(right.tableHostId, "en");
   }
 
+  function compareBorderSegments(left, right) {
+    if (left.axis !== right.axis) {
+      return left.axis < right.axis ? -1 : 1;
+    }
+    if (left.cross !== right.cross) {
+      return left.cross - right.cross;
+    }
+    if (left.start !== right.start) {
+      return left.start - right.start;
+    }
+    return left.end - right.end;
+  }
+
+  function normalizeBorderSegment(axis, start, end, cross) {
+    const normalizedStart = round2(Math.min(start, end));
+    const normalizedEnd = round2(Math.max(start, end));
+    const normalizedCross = round2(cross);
+    if (!(normalizedEnd > normalizedStart)) {
+      return null;
+    }
+    return {
+      axis: axis,
+      start: normalizedStart,
+      end: normalizedEnd,
+      cross: normalizedCross,
+    };
+  }
+
+  function pushBorderSegment(segments, seen, axis, start, end, cross) {
+    const segment = normalizeBorderSegment(axis, start, end, cross);
+    if (!segment) {
+      return;
+    }
+    const key = [segment.axis, segment.start, segment.end, segment.cross].join(":");
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    segments.push(segment);
+  }
+
+  function buildHostIntervalSet(host) {
+    const rect = normalizeRect(host?.rect);
+    if (!rect) {
+      return { visible: [], gaps: [] };
+    }
+    const visible = (Array.isArray(host?.cells) ? host.cells : [])
+      .map((cell) => normalizeRect(cell?.rect))
+      .filter(Boolean)
+      .sort(function(left, right) {
+        if (left.left !== right.left) {
+          return left.left - right.left;
+        }
+        return left.right - right.right;
+      })
+      .map(function(cellRect) {
+        return { start: round2(cellRect.left), end: round2(cellRect.right) };
+      });
+
+    const gaps = [];
+    let cursor = round2(rect.left);
+    visible.forEach(function(interval) {
+      if (interval.start - cursor > 0.01) {
+        gaps.push({ start: cursor, end: interval.start });
+      }
+      cursor = Math.max(cursor, interval.end);
+    });
+    if (round2(rect.right) - cursor > 0.01) {
+      gaps.push({ start: cursor, end: round2(rect.right) });
+    }
+
+    return { visible: visible, gaps: gaps };
+  }
+
+  function sameInterval(left, right) {
+    return !!left
+      && !!right
+      && Math.abs(left.start - right.start) <= 0.75
+      && Math.abs(left.end - right.end) <= 0.75;
+  }
+
+  function hasMatchingInterval(intervals, target) {
+    return intervals.some(function(interval) {
+      return sameInterval(interval, target);
+    });
+  }
+
+  function nearlyEqual(a, b, tolerance) {
+    return Math.abs(a - b) <= tolerance;
+  }
+
+  function addApproxUnique(values, value, tolerance) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return;
+    }
+    if (values.some(function(candidate) {
+      return nearlyEqual(candidate, value, tolerance);
+    })) {
+      return;
+    }
+    values.push(round2(value));
+  }
+
+  function findApproxAnchor(values, target, tolerance) {
+    for (let index = 0; index < values.length; index += 1) {
+      if (nearlyEqual(values[index], target, tolerance)) {
+        return values[index];
+      }
+    }
+    return null;
+  }
+
+  function buildTableBorderAnchorSet(tableHosts) {
+    const horizontal = [];
+    const vertical = [];
+
+    (Array.isArray(tableHosts) ? tableHosts : []).forEach(function(host) {
+      const hostRect = normalizeRect(host?.rect);
+      if (!hostRect) {
+        return;
+      }
+      addApproxUnique(horizontal, hostRect.top, 0.75);
+      addApproxUnique(horizontal, hostRect.bottom, 0.75);
+      addApproxUnique(vertical, hostRect.left, 0.75);
+      addApproxUnique(vertical, hostRect.right, 0.75);
+
+      if (!Array.isArray(host.cells)) {
+        return;
+      }
+      host.cells.forEach(function(cell) {
+        const cellRect = normalizeRect(cell?.rect);
+        if (!cellRect) {
+          return;
+        }
+        addApproxUnique(horizontal, cellRect.top, 0.75);
+        addApproxUnique(horizontal, cellRect.bottom, 0.75);
+        addApproxUnique(vertical, cellRect.left, 0.75);
+        addApproxUnique(vertical, cellRect.right, 0.75);
+      });
+    });
+
+    return { horizontal: horizontal, vertical: vertical };
+  }
+
+  function parseSimpleSvgPathSegment(pathData) {
+    if (typeof pathData !== "string" || pathData.length === 0) {
+      return null;
+    }
+    const match = pathData.match(/M\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+L\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/i);
+    if (!match) {
+      return null;
+    }
+    return {
+      x1: Number(match[1]),
+      y1: Number(match[2]),
+      x2: Number(match[3]),
+      y2: Number(match[4]),
+    };
+  }
+
+  function transformSvgPoint(svg, matrix, x, y) {
+    if (!svg || !matrix || typeof svg.createSVGPoint !== "function") {
+      return null;
+    }
+    const point = svg.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    const transformed = point.matrixTransform(matrix);
+    return {
+      x: round2(transformed.x),
+      y: round2(transformed.y),
+    };
+  }
+
+  function extractSvgBorderSegments(svg, tableHosts) {
+    if (
+      !(svg instanceof globalThis.SVGSVGElement) ||
+      !Array.isArray(tableHosts) ||
+      tableHosts.length === 0
+    ) {
+      return undefined;
+    }
+
+    const anchors = buildTableBorderAnchorSet(tableHosts);
+    const elements = svg.querySelectorAll?.('path[stroke="#000000"], line[stroke="#000000"]');
+    if (!elements || elements.length === 0) {
+      return undefined;
+    }
+
+    const segments = [];
+    const seen = new Set();
+
+    elements.forEach(function(element) {
+      let rawSegment = null;
+      if (element instanceof globalThis.SVGPathElement) {
+        rawSegment = parseSimpleSvgPathSegment(element.getAttribute("d"));
+      } else if (element instanceof globalThis.SVGLineElement) {
+        rawSegment = {
+          x1: Number(element.getAttribute("x1")),
+          y1: Number(element.getAttribute("y1")),
+          x2: Number(element.getAttribute("x2")),
+          y2: Number(element.getAttribute("y2")),
+        };
+      }
+      if (!rawSegment) {
+        return;
+      }
+
+      const matrix = typeof element.getCTM === "function" ? element.getCTM() : null;
+      const start = transformSvgPoint(svg, matrix, rawSegment.x1, rawSegment.y1);
+      const end = transformSvgPoint(svg, matrix, rawSegment.x2, rawSegment.y2);
+      if (!start || !end) {
+        return;
+      }
+
+      if (nearlyEqual(start.y, end.y, 0.6)) {
+        const cross = findApproxAnchor(anchors.horizontal, round2((start.y + end.y) / 2), 0.9);
+        if (cross == null) {
+          return;
+        }
+        const segStart = round2(Math.min(start.x, end.x));
+        const segEnd = round2(Math.max(start.x, end.x));
+        if (segEnd - segStart < 8) {
+          return;
+        }
+        pushBorderSegment(segments, seen, "horizontal", segStart, segEnd, cross);
+        return;
+      }
+
+      if (nearlyEqual(start.x, end.x, 0.6)) {
+        const cross = findApproxAnchor(anchors.vertical, round2((start.x + end.x) / 2), 0.9);
+        if (cross == null) {
+          return;
+        }
+        const segStart = round2(Math.min(start.y, end.y));
+        const segEnd = round2(Math.max(start.y, end.y));
+        if (segEnd - segStart < 8) {
+          return;
+        }
+        pushBorderSegment(segments, seen, "vertical", segStart, segEnd, cross);
+      }
+    });
+
+    return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
+  }
+
+  function captureTableBorderSegmentsFromSvg(pageIndex, tableHosts) {
+    const svgs = globalThis.document?.querySelectorAll?.("svg.text-page");
+    const svg = svgs?.[pageIndex];
+    return extractSvgBorderSegments(svg, tableHosts);
+  }
+
+  function areHostsInSameTableFlow(left, right) {
+    if (!left || !right) {
+      return false;
+    }
+    if ((left.source || "main") !== (right.source || "main")) {
+      return false;
+    }
+    if ((left.hostPath || "root") !== (right.hostPath || "root")) {
+      return false;
+    }
+    return Math.abs(left.rect.left - right.rect.left) <= 1
+      && Math.abs(left.rect.right - right.rect.right) <= 1;
+  }
+
+  function findNextRelatedHost(hosts, currentIndex) {
+    const current = hosts[currentIndex];
+    if (!current) {
+      return null;
+    }
+    for (let index = currentIndex + 1; index < hosts.length; index += 1) {
+      const candidate = hosts[index];
+      if (!candidate) {
+        continue;
+      }
+      if (candidate.rowIndex <= current.rowIndex) {
+        continue;
+      }
+      if (!areHostsInSameTableFlow(current, candidate)) {
+        continue;
+      }
+      if (candidate.rowIndex !== current.rowIndex + 1) {
+        continue;
+      }
+      return candidate;
+    }
+    return null;
+  }
+
+  function inferTableBorderSegmentsFromHosts(tableHosts) {
+    if (!Array.isArray(tableHosts) || tableHosts.length === 0) {
+      return undefined;
+    }
+
+    const sortedHosts = tableHosts.slice().sort(compareCapturedTableHosts);
+    const segments = [];
+    const seen = new Set();
+
+    sortedHosts.forEach(function(host, index) {
+      const hostRect = normalizeRect(host?.rect);
+      if (!hostRect) {
+        return;
+      }
+      const hostIntervals = buildHostIntervalSet(host);
+      const nextHost = findNextRelatedHost(sortedHosts, index);
+      const nextIntervals = nextHost ? buildHostIntervalSet(nextHost) : { visible: [], gaps: [] };
+
+      hostIntervals.visible.forEach(function(interval) {
+        pushBorderSegment(segments, seen, "horizontal", interval.start, interval.end, hostRect.top);
+        if (!hasMatchingInterval(nextIntervals.gaps, interval)) {
+          pushBorderSegment(segments, seen, "horizontal", interval.start, interval.end, hostRect.bottom);
+        }
+        pushBorderSegment(segments, seen, "vertical", hostRect.top, hostRect.bottom, interval.start);
+        pushBorderSegment(segments, seen, "vertical", hostRect.top, hostRect.bottom, interval.end);
+      });
+
+      hostIntervals.gaps.forEach(function(interval) {
+        pushBorderSegment(segments, seen, "vertical", hostRect.top, hostRect.bottom, interval.start);
+        pushBorderSegment(segments, seen, "vertical", hostRect.top, hostRect.bottom, interval.end);
+        if (!hasMatchingInterval(nextIntervals.gaps, interval)) {
+          pushBorderSegment(segments, seen, "horizontal", interval.start, interval.end, hostRect.bottom);
+        }
+      });
+    });
+
+    return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
+  }
+
   function captureTableHostsFromContainer(lines, options) {
     if (!Array.isArray(lines) || !options.containerRect) {
       return [];
@@ -1431,6 +1760,9 @@
       lines,
       objects: dedupedRefs,
       tableHosts: tableHosts.length > 0 ? tableHosts : undefined,
+      tableBorderSegments:
+        captureTableBorderSegmentsFromSvg(pageIndex, tableHosts) ||
+        inferTableBorderSegmentsFromHosts(tableHosts),
       _objects: dedupedObjects,
     };
   }

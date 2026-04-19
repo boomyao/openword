@@ -8,11 +8,13 @@ import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
 import { DocumentLayouter, type NestedPositionedHostPageEntry } from "./document-layouter";
 
 import { createLayoutDocument } from "../document/layout-document";
+import { createNodeWpsFontMeasurer } from "../font/node-wps-font-measurer";
 import type { ResolvedPapx } from "../document/property-resolver";
 import type { LayoutFloatingShape, LayoutLine, FontMeasurer, ResolvedFont } from "../types";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels } from "../types";
 
+const GOV_004_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-004-medical-dual-channel-application.docx";
 const GOV_005_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx";
 const EDU_004_SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-004-safety-board-template.docx";
 const BID_002_SAMPLE_DOCX = "raw/docx/phase1/corpus-bid-002-tax-bureau-canteen-procurement.docx";
@@ -2679,6 +2681,208 @@ test("layoutAll routes pure-table textbox bodies through table layout", async ()
   expect(textboxShape?.textLines?.length).toBeGreaterThan(0);
   expect(textboxShape?.textLines?.every((line) => line.isTableLine === true)).toBe(true);
   expect(textboxShape?.tableBorders?.length).toBeGreaterThan(0);
+});
+
+test("layoutAll finalizes vertically merged main-flow table hosts after continuation rows are laid out", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const mergedRestartHost = pages[0]?.tableHosts?.find((host) => host.rowIndex === 15);
+  const mergedRestartCell = mergedRestartHost?.cells[0];
+  const continuationTailHost = pages[0]?.tableHosts?.find((host) => host.rowIndex === 19);
+
+  expect(mergedRestartCell).toBeDefined();
+  expect(mergedRestartCell?.isMergeContinue).toBe(false);
+  expect((mergedRestartCell?.rect.top ?? 0) + (mergedRestartCell?.rect.height ?? 0)).toBeCloseTo(
+    (continuationTailHost?.rect.top ?? 0) + (continuationTailHost?.rect.height ?? 0),
+    6,
+  );
+  expect(mergedRestartCell?.lines[0]?.rect.top ?? 0).toBeGreaterThan(
+    pages[0]?.tableHosts?.find((host) => host.rowIndex === 17)?.rect.top ?? 0,
+  );
+});
+
+test("layoutAll suppresses trailing boundary-only table lines for gov-004 single-paragraph rows", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const trailingRowHost = pages[1]?.tableHosts?.find((host) => host.rowIndex === 25);
+
+  expect(trailingRowHost).toBeDefined();
+  expect(trailingRowHost?.cells[0]?.lines).toHaveLength(1);
+  expect(trailingRowHost?.rect.height ?? 0).toBeCloseTo(30.8, 1);
+  expect(trailingRowHost?.cells[0]?.lines[0]?.range.end).toBe(trailingRowHost?.range.end);
+  expect(layoutDoc.text.slice(
+    trailingRowHost?.cells[0]?.lines[0]?.range.begin ?? 0,
+    trailingRowHost?.cells[0]?.lines[0]?.range.end ?? 0,
+  ).endsWith("\r")).toBe(true);
+});
+
+test("layoutAll rebalances bottom-aligned Song auto240 table baselines for gov-004 signature cells", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const findTableLineByText = (pageIndex: number, text: string, occurrence = 0) => {
+    const lines = pages[pageIndex]?.tableHosts
+      ?.flatMap((host) => host.cells.flatMap((cell) => cell.lines))
+      .filter((line) => layoutDoc.text.slice(line.range.begin, line.range.end) === text);
+    return lines?.[occurrence];
+  };
+  const signatureLine = findTableLineByText(0, "签名：           签章：\r");
+  const stampLine = findTableLineByText(0, "                （盖章）\r");
+  const pharmacyStampLine = findTableLineByText(1, "                               （盖章）\r");
+
+  expect(signatureLine?.baseline).toBeCloseTo(17.84016, 4);
+  expect(stampLine?.baseline).toBeCloseTo(17.84016, 4);
+  expect(pharmacyStampLine?.baseline).toBeCloseTo(17.84016, 4);
+  expect(signatureLine?.renderBaselineOverride).toBeCloseTo(16.16, 2);
+  expect(stampLine?.renderBaselineOverride).toBeCloseTo(16.16, 2);
+  expect(pharmacyStampLine?.renderBaselineOverride).toBeCloseTo(16.16, 2);
+});
+
+test("layoutAll uses ascent as the render baseline for the gov-004 application date row", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const applicationDateLine = pages[0]?.tableHosts
+    ?.flatMap((host) => host.cells.flatMap((cell) => cell.lines))
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end) === "申请时间：    年   月   日\r");
+
+  expect(applicationDateLine).toBeDefined();
+  expect(applicationDateLine?.baseline).toBeCloseTo(16.16, 2);
+  expect(applicationDateLine?.renderBaselineOverride).toBeCloseTo(applicationDateLine?.ascent ?? 0, 4);
+});
+
+test("layoutAll keeps the bold gov-004 table title on the centered auto240 baseline", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const titleLine = pages[0]?.tableHosts
+    ?.find((host) => host.rowIndex === 1)
+    ?.cells[0]?.lines[0];
+
+  expect(titleLine).toBeDefined();
+  expect(layoutDoc.text.slice(titleLine!.range.begin, titleLine!.range.end)).toBe("武汉市基本医疗保险“双通道”用药申请表\r");
+  expect(titleLine?.rect.top).toBeCloseTo(126.2, 4);
+  expect(titleLine?.baseline).toBeCloseTo(29.44, 4);
+});
+
+test("layoutAll pushes centered Song auto240 gov-004 table labels down to the visual middle", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const findNormalizedTableLine = (pageIndex: number, normalizedText: string, occurrence = 0) => {
+    const lines = pages[pageIndex]?.tableHosts
+      ?.flatMap((host) => host.cells.flatMap((cell) => cell.lines))
+      .filter((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\s\r\x07]+/g, "") === normalizedText);
+    return lines?.[occurrence];
+  };
+
+  const nameLine = findNormalizedTableLine(0, "姓名");
+  const hospitalOpinionLine = findNormalizedTableLine(0, "定点医院意见");
+  const basisLine = findNormalizedTableLine(0, "用药依据");
+
+  expect(nameLine?.baseline).toBeCloseTo(16.64, 4);
+  expect(nameLine?.rect.height).toBeCloseTo(20.8, 4);
+  expect(nameLine?.rect.top).toBeCloseTo(212.3333333333, 4);
+
+  expect(hospitalOpinionLine?.baseline).toBeCloseTo(16.64, 4);
+  expect(hospitalOpinionLine?.rect.height).toBeCloseTo(20.8, 4);
+  expect(hospitalOpinionLine?.rect.top).toBeCloseTo(759.0666666667, 4);
+
+  expect(basisLine?.baseline).toBeCloseTo(16.64, 4);
+  expect(basisLine?.rect.height).toBeCloseTo(20.8, 4);
+  expect(basisLine?.rect.top).toBeCloseTo(645.7333333333, 4);
+});
+
+test("layoutAll keeps centered Song auto240 gov-004 label rows on the WPS row grid", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page0Hosts = pages[0]?.tableHosts ?? [];
+  const rowHeights = new Map(page0Hosts.map((host) => [host.rowIndex, host.rect.height]));
+  const rowTops = new Map(page0Hosts.map((host) => [host.rowIndex, host.rect.top]));
+
+  expect(rowHeights.get(6)).toBeCloseTo(42.2666666667, 4);
+  expect(rowHeights.get(7)).toBeCloseTo(42.2666666667, 4);
+  expect(rowHeights.get(13)).toBeCloseTo(42.2666666667, 4);
+  expect(rowHeights.get(14)).toBeCloseTo(42.2666666667, 4);
+
+  expect(rowTops.get(13)).toBeCloseTo(543.2666666667, 4);
+  expect(rowTops.get(14)).toBeCloseTo(585.5333333333, 4);
+  expect(rowTops.get(15)).toBeCloseTo(627.8, 4);
+  expect(rowTops.get(18)).toBeCloseTo(797.8, 4);
+});
+
+test("layoutAll keeps the bottom border of the gov-004 vertically merged opinion cell", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_004_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const mergedRestartHost = pages[0]?.tableHosts?.find((host) => host.rowIndex === 15);
+  const mergedTailHost = pages[0]?.tableHosts?.find((host) => host.rowIndex === 19);
+
+  expect(mergedRestartHost?.borders).not.toContain(
+    '<line x1="112.80" y1="684.47" x2="225.53" y2="684.47" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(mergedTailHost?.borders).toContain(
+    '<line x1="112.80" y1="911.13" x2="225.53" y2="911.13" stroke="#000000" stroke-width="0.67"/>',
+  );
 });
 
 test("layoutAll records paragraph-relative anchor context for gov-005 floating textbox shapes", async () => {

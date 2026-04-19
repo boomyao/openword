@@ -175,6 +175,39 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
   expect(svg).not.toContain("custom-stroke-bold");
 });
 
+test("renderPageToString prefers system Song rendering for regular CJK runs", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 220, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 4 },
+      rect: { left: 0, top: 0, width: 180, height: 28 },
+      baseline: 22,
+      ascent: 18,
+      descent: 4,
+      glyphs: [..."工作单位"].map((char, index) => ({
+        position: index,
+        char,
+        x: index * 18,
+        width: 18,
+        font: SONG_FONT,
+        color: "#231F20",
+      })),
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('font-family="STSong, 宋体"');
+  expect(svg).not.toContain('font-synthesis: weight');
+});
+
 test("renderPageToString marks italic CJK runs for style synthesis", () => {
   const svg = renderPageToString({
     pageIndex: 0,
@@ -204,7 +237,7 @@ test("renderPageToString marks italic CJK runs for style synthesis", () => {
     }],
   });
 
-  expect(svg).toContain('font-family="华文宋体"');
+  expect(svg).toContain('font-family="STSong, 华文宋体"');
   expect(svg).toContain('font-style="italic"');
   expect(svg).toContain('style="font-synthesis: style;"');
 });

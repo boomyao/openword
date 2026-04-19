@@ -1098,14 +1098,14 @@ test("breakLine uses punctuation minWidth compression before dropping the last d
   expect(result.nextPos).toBe(9);
 });
 
-test("breakLine does not use ideographic-comma overflow compression to keep an extra CJK glyph", () => {
+test("breakLine uses ideographic-comma overflow compression to keep an extra CJK glyph when it is the only available tail-punctuation capacity", () => {
   const text = "1、甲甲甲\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
 
   const result = lineBreaker.breakLine(0, text.length, 85, 0, 0, false, DEFAULT_PAPX);
 
-  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("1、甲甲");
-  expect(result.nextPos).toBe(4);
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("1、甲甲甲");
+  expect(result.nextPos).toBe(text.length);
 });
 
 test("breakLine keeps zh-CN opening double quote at full width without kerning-triggered overflow", () => {

@@ -18,6 +18,7 @@ function makeTableHost(overrides?: Partial<GeometryTableHost>): GeometryTableHos
         cellIndex: 0,
         range: { pos: 10, len: 2 },
         rect: { left: 12, top: 40, right: 52, bottom: 70 },
+        renderedTextRect: { left: 18, top: 46, right: 44, bottom: 62 },
         lineBoxRect: { left: 18, top: 44, right: 44, bottom: 64 },
         contentRect: { left: 18, top: 46, right: 44, bottom: 60 },
         lineCount: 1,
@@ -29,6 +30,7 @@ function makeTableHost(overrides?: Partial<GeometryTableHost>): GeometryTableHos
         cellIndex: 1,
         range: { pos: 12, len: 2 },
         rect: { left: 52, top: 40, right: 92, bottom: 70 },
+        renderedTextRect: { left: 58, top: 46, right: 84, bottom: 62 },
         lineBoxRect: { left: 58, top: 44, right: 84, bottom: 64 },
         contentRect: { left: 58, top: 46, right: 84, bottom: 60 },
         lineCount: 1,
@@ -122,7 +124,12 @@ test("diffGeometrySnapshots compares table host and cell geometry when available
     pages: [
       {
         ...makeSnapshot().pages[0]!,
-        tableHosts: [makeTableHost()],
+        tableHosts: [makeTableHost({
+          cells: makeTableHost().cells.map((cell) => ({
+            ...cell,
+            renderedTextRect: undefined,
+          })),
+        })],
       },
       makeSnapshot().pages[1]!,
     ],
@@ -134,9 +141,13 @@ test("diffGeometrySnapshots compares table host and cell geometry when available
         tableHosts: [makeTableHost({
           rect: { left: 12, top: 44, right: 92, bottom: 74 },
           cells: [
-            makeTableHost().cells[0]!,
+            {
+              ...makeTableHost().cells[0]!,
+              renderedTextRect: undefined,
+            },
             {
               ...makeTableHost().cells[1]!,
+              renderedTextRect: undefined,
               rect: { left: 52, top: 44, right: 96, bottom: 74 },
               lineBoxRect: { left: 58, top: 50, right: 88, bottom: 68 },
             },
@@ -167,10 +178,248 @@ test("diffGeometrySnapshots compares table host and cell geometry when available
   }));
 });
 
+test("diffGeometrySnapshots prefers renderedTextRect over lineBoxRect for table cells", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          cells: [
+            {
+              ...makeTableHost().cells[0]!,
+              renderedTextRect: { left: 18, top: 50, right: 44, bottom: 66 },
+              lineBoxRect: { left: 18, top: 44, right: 44, bottom: 64 },
+            },
+            makeTableHost().cells[1]!,
+          ],
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "renderedTextRect.top",
+  }));
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "lineBoxRect.top",
+  }));
+});
+
+test("diffGeometrySnapshots requires renderedTextRect when either snapshot provides it", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          cells: makeTableHost().cells.map((cell) => ({
+            ...cell,
+            renderedTextRect: undefined,
+          })),
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "tableCell",
+    field: "renderedTextRect.presence",
+  }));
+});
+
+test("diffGeometrySnapshots ignores table line baseline when both cells provide renderedTextRect", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            lineId: "line:table-cell",
+            pageIndex: 0,
+            range: { pos: 10, len: 2 },
+            rect: { left: 18, top: 46, right: 44, bottom: 62 },
+            baseline: 58,
+            glyphGroups: [
+              { x: 18, dispOffsetX: 0, widthSum: 26, text: "姓名", charCount: 2 },
+            ],
+            layoutType: "TableLine",
+            textDigest: "aaa",
+            source: "main",
+          },
+        ],
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            lineId: "line:table-cell",
+            pageIndex: 0,
+            range: { pos: 10, len: 2 },
+            rect: { left: 18, top: 46, right: 44, bottom: 62 },
+            baseline: 61,
+            glyphGroups: [
+              { x: 18, dispOffsetX: 0, widthSum: 26, text: "姓名", charCount: 2 },
+            ],
+            layoutType: "TableLine",
+            textDigest: "aaa",
+            source: "main",
+          },
+        ],
+        tableHosts: [makeTableHost()],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "line",
+    field: "baseline",
+  }));
+  expect(report.summary.geometryMismatchCount).toBe(0);
+});
+
+test("diffGeometrySnapshots compares page-level table border segments when available", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 40 },
+          { axis: "vertical", start: 40, end: 70, cross: 52 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 40 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "tableBorder",
+    field: "presence",
+  }));
+});
+
+test("diffGeometrySnapshots tolerance-matches near-identical table border segments", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 40 },
+          { axis: "vertical", start: 40, end: 70, cross: 52 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12.4, end: 52.5, cross: 40.3 },
+          { axis: "vertical", start: 40.2, end: 70.6, cross: 51.6 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots treats split-vs-merged contiguous table border segments as equivalent", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 32, cross: 40 },
+          { axis: "horizontal", start: 32, end: 52, cross: 40 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 40 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches).toHaveLength(0);
+});
+
 test("diffGeometrySnapshots falls back to contentRect when lineBoxRect is unavailable", () => {
   const expectedHost = makeTableHost({
     cells: makeTableHost().cells.map((cell) => ({
       ...cell,
+      renderedTextRect: undefined,
       lineBoxRect: undefined,
     })),
   });
@@ -178,11 +427,13 @@ test("diffGeometrySnapshots falls back to contentRect when lineBoxRect is unavai
     cells: [
       {
         ...makeTableHost().cells[0]!,
+        renderedTextRect: undefined,
         lineBoxRect: undefined,
         contentRect: { left: 18, top: 49, right: 44, bottom: 63 },
       },
       {
         ...makeTableHost().cells[1]!,
+        renderedTextRect: undefined,
         lineBoxRect: undefined,
       },
     ],

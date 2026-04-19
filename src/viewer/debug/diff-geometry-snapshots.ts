@@ -1,4 +1,5 @@
 import type {
+  GeometryBorderSegment,
   GeometryLine,
   GeometryObject,
   GeometryPage,
@@ -24,7 +25,7 @@ export interface GeometryDiffReport {
 
 export interface GeometryMismatch {
   bucket: "structural" | "page-anchor" | "geometry" | "charGeometry" | "weak-match";
-  entity: "page" | "line" | "object" | "section" | "tableHost" | "tableCell";
+  entity: "page" | "line" | "object" | "section" | "tableHost" | "tableCell" | "tableBorder";
   id: string;
   pageIndex?: number;
   field: string;
@@ -194,6 +195,72 @@ function collectLines(snapshot: GeometrySnapshot): GeometryLine[] {
   return snapshot.pages.flatMap((page) => page.lines);
 }
 
+function normalizeLineSource(source: GeometryLine["source"] | GeometryTableHost["source"]): string {
+  return source ?? "main";
+}
+
+function normalizeHostPath(hostPath: string | undefined): string {
+  return hostPath ?? "root";
+}
+
+function rangesOverlap(
+  left: GeometryLine["range"] | GeometryTableCell["range"] | undefined,
+  right: GeometryLine["range"] | GeometryTableCell["range"] | undefined,
+): boolean {
+  if (!left || !right) {
+    return false;
+  }
+  const leftEnd = left.pos + left.len;
+  const rightEnd = right.pos + right.len;
+  return left.pos < rightEnd && right.pos < leftEnd;
+}
+
+function findRenderedTextRectTableCell(
+  snapshot: GeometrySnapshot,
+  line: GeometryLine,
+): GeometryTableCell | undefined {
+  if (line.layoutType !== "TableLine") {
+    return undefined;
+  }
+  const page = snapshot.pages.find((entry) => entry.pageIndex === line.pageIndex);
+  if (!page?.tableHosts?.length) {
+    return undefined;
+  }
+  const lineSource = normalizeLineSource(line.source);
+  const lineHostPath = normalizeHostPath(line.hostPath);
+  for (const host of page.tableHosts) {
+    if (normalizeLineSource(host.source) !== lineSource) {
+      continue;
+    }
+    if (normalizeHostPath(host.hostPath) !== lineHostPath) {
+      continue;
+    }
+    const matchedCell = host.cells.find((cell) => (
+      cell.renderedTextRect !== undefined
+      && rangesOverlap(cell.range, line.range)
+    ));
+    if (matchedCell) {
+      return matchedCell;
+    }
+  }
+  return undefined;
+}
+
+function shouldCompareLineBaseline(
+  expectedSnapshot: GeometrySnapshot,
+  actualSnapshot: GeometrySnapshot,
+  expectedLine: GeometryLine,
+  actualLine: GeometryLine,
+): boolean {
+  if (expectedLine.layoutType !== "TableLine" || actualLine.layoutType !== "TableLine") {
+    return true;
+  }
+  return !(
+    findRenderedTextRectTableCell(expectedSnapshot, expectedLine)
+    && findRenderedTextRectTableCell(actualSnapshot, actualLine)
+  );
+}
+
 function collectObjects(snapshot: GeometrySnapshot): GeometryObject[] {
   return snapshot.objects ?? [];
 }
@@ -316,6 +383,99 @@ function compareIndexedTableHosts(left: IndexedMatch<GeometryTableHost>, right: 
   const rightRangePos = right.item.range?.pos ?? Number.POSITIVE_INFINITY;
   if (leftRangePos !== rightRangePos) return leftRangePos - rightRangePos;
   return left.item.tableHostId.localeCompare(right.item.tableHostId, "en");
+}
+
+function buildTableBorderDescriptor(
+  segment: GeometryBorderSegment,
+): MatchDescriptor {
+  return {
+    key: [
+      "tableBorder",
+      segment.axis,
+      round2(segment.cross),
+      round2(segment.start),
+      round2(segment.end),
+    ].join("|"),
+    strength: "rect",
+  };
+}
+
+function compareTableBorderSegments(left: GeometryBorderSegment, right: GeometryBorderSegment): number {
+  if (left.axis !== right.axis) {
+    return left.axis.localeCompare(right.axis, "en");
+  }
+  if (left.cross !== right.cross) return left.cross - right.cross;
+  if (left.start !== right.start) return left.start - right.start;
+  return left.end - right.end;
+}
+
+function findBestTableBorderMatch(
+  expectedSegment: GeometryBorderSegment,
+  actualSegments: GeometryBorderSegment[],
+  usedIndices: Set<number>,
+  tolerance: number,
+): number {
+  const matchTolerance = Math.max(tolerance, 1);
+  let bestIndex = -1;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let index = 0; index < actualSegments.length; index += 1) {
+    if (usedIndices.has(index)) {
+      continue;
+    }
+    const actualSegment = actualSegments[index]!;
+    if (actualSegment.axis !== expectedSegment.axis) {
+      continue;
+    }
+    const crossDelta = Math.abs(actualSegment.cross - expectedSegment.cross);
+    const startDelta = Math.abs(actualSegment.start - expectedSegment.start);
+    const endDelta = Math.abs(actualSegment.end - expectedSegment.end);
+    if (crossDelta > matchTolerance || startDelta > matchTolerance || endDelta > matchTolerance) {
+      continue;
+    }
+    const score = crossDelta * 4 + startDelta + endDelta;
+    if (score < bestScore) {
+      bestScore = score;
+      bestIndex = index;
+    }
+  }
+
+  return bestIndex;
+}
+
+function normalizeTableBorderSegmentsForDiff(
+  segments: GeometryBorderSegment[],
+  tolerance: number,
+): GeometryBorderSegment[] {
+  const sorted = segments.slice().sort(compareTableBorderSegments);
+  if (sorted.length <= 1) {
+    return sorted;
+  }
+
+  const normalized: GeometryBorderSegment[] = [];
+  let current = { ...sorted[0]! };
+
+  for (let index = 1; index < sorted.length; index += 1) {
+    const next = sorted[index]!;
+    if (
+      current.axis === next.axis &&
+      Math.abs(current.cross - next.cross) <= tolerance &&
+      next.start <= current.end + tolerance
+    ) {
+      current = {
+        axis: current.axis,
+        cross: round2((current.cross + next.cross) / 2),
+        start: Math.min(current.start, next.start),
+        end: Math.max(current.end, next.end),
+      };
+      continue;
+    }
+    normalized.push(current);
+    current = { ...next };
+  }
+
+  normalized.push(current);
+  return normalized;
 }
 
 function pairFallbackEntries<T>(
@@ -876,16 +1036,18 @@ function compareLines(
       actual: actualLine.rect.bottom,
       tolerance: tolerances.lineTopBottom,
     });
-    compareNumericField(mismatches, summary, {
-      bucket: "geometry",
-      entity: "line",
-      id,
-      pageIndex: expectedLine.pageIndex,
-      field: "baseline",
-      expected: expectedLine.baseline,
-      actual: actualLine.baseline,
-      tolerance: tolerances.lineBaseline,
-    });
+    if (shouldCompareLineBaseline(expected, actual, expectedLine, actualLine)) {
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "baseline",
+        expected: expectedLine.baseline,
+        actual: actualLine.baseline,
+        tolerance: tolerances.lineBaseline,
+      });
+    }
     compareLineGlyphGroups(
       expectedLine,
       actualLine,
@@ -1179,12 +1341,42 @@ function compareTableCells(
       actual: actualCell.rect.bottom,
       tolerance: tolerances.tableRectEdges,
     });
+    const hasExpectedRenderedTextRect = expectedCell.renderedTextRect !== undefined;
+    const hasActualRenderedTextRect = actualCell.renderedTextRect !== undefined;
+    if (hasExpectedRenderedTextRect !== hasActualRenderedTextRect) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableCell",
+        id: cellId,
+        pageIndex: expectedCell.pageIndex,
+        field: "renderedTextRect.presence",
+        expected: hasExpectedRenderedTextRect,
+        actual: hasActualRenderedTextRect,
+      });
+      continue;
+    }
+    const compareRenderedTextRect =
+      hasExpectedRenderedTextRect &&
+      hasActualRenderedTextRect;
     const compareLineBoxRect =
+      !compareRenderedTextRect &&
       expectedCell.lineBoxRect !== undefined &&
       actualCell.lineBoxRect !== undefined;
-    const contentFieldPrefix = compareLineBoxRect ? "lineBoxRect" : "contentRect";
-    const expectedContentRect = compareLineBoxRect ? expectedCell.lineBoxRect : expectedCell.contentRect;
-    const actualContentRect = compareLineBoxRect ? actualCell.lineBoxRect : actualCell.contentRect;
+    const contentFieldPrefix = compareRenderedTextRect
+      ? "renderedTextRect"
+      : compareLineBoxRect
+        ? "lineBoxRect"
+        : "contentRect";
+    const expectedContentRect = compareRenderedTextRect
+      ? expectedCell.renderedTextRect
+      : compareLineBoxRect
+        ? expectedCell.lineBoxRect
+        : expectedCell.contentRect;
+    const actualContentRect = compareRenderedTextRect
+      ? actualCell.renderedTextRect
+      : compareLineBoxRect
+        ? actualCell.lineBoxRect
+        : actualCell.contentRect;
     compareNumericField(mismatches, summary, {
       bucket: "geometry",
       entity: "tableCell",
@@ -1224,6 +1416,99 @@ function compareTableCells(
       expected: expectedContentRect?.bottom,
       actual: actualContentRect?.bottom,
       tolerance: tolerances.tableRectEdges,
+    });
+  }
+}
+
+function comparePageTableBorders(
+  expectedPage: GeometryPage,
+  actualPage: GeometryPage,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  tolerances: GeometryDiffTolerances,
+): void {
+  if (!Array.isArray(expectedPage.tableBorderSegments) || !Array.isArray(actualPage.tableBorderSegments)) {
+    return;
+  }
+
+  const expectedSegments = normalizeTableBorderSegmentsForDiff(
+    expectedPage.tableBorderSegments,
+    tolerances.tableRectEdges,
+  );
+  const actualSegments = normalizeTableBorderSegmentsForDiff(
+    actualPage.tableBorderSegments,
+    tolerances.tableRectEdges,
+  );
+  const usedActualIndices = new Set<number>();
+
+  for (const expectedSegment of expectedSegments) {
+    const id = buildTableBorderDescriptor(expectedSegment).key;
+    const actualIndex = findBestTableBorderMatch(
+      expectedSegment,
+      actualSegments,
+      usedActualIndices,
+      tolerances.tableRectEdges,
+    );
+    if (actualIndex < 0) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "tableBorder",
+        id,
+        pageIndex: expectedPage.pageIndex,
+        field: "presence",
+        expected: 1,
+        actual: 0,
+      });
+      continue;
+    }
+    usedActualIndices.add(actualIndex);
+
+    const actualSegment = actualSegments[actualIndex]!;
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableBorder",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "cross",
+      expected: expectedSegment.cross,
+      actual: actualSegment.cross,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableBorder",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "start",
+      expected: expectedSegment.start,
+      actual: actualSegment.start,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "tableBorder",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "end",
+      expected: expectedSegment.end,
+      actual: actualSegment.end,
+      tolerance: tolerances.tableRectEdges,
+    });
+  }
+
+  for (let index = 0; index < actualSegments.length; index += 1) {
+    if (usedActualIndices.has(index)) {
+      continue;
+    }
+    const actualSegment = actualSegments[index]!;
+    addMismatch(mismatches, summary, {
+      bucket: "structural",
+      entity: "tableBorder",
+      id: buildTableBorderDescriptor(actualSegment).key,
+      pageIndex: actualPage.pageIndex,
+      field: "presence",
+      expected: 0,
+      actual: 1,
     });
   }
 }
@@ -1398,6 +1683,7 @@ function compareTableHosts(
       continue;
     }
     comparePageTableHosts(expectedPage, actualPage, mismatches, summary, tolerances);
+    comparePageTableBorders(expectedPage, actualPage, mismatches, summary, tolerances);
   }
 }
 

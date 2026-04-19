@@ -8,20 +8,41 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const BROWSER_WS_FILE = join(
+const DEFAULT_BROWSER_WS_FILE = join(
   process.env.HOME!,
   "Library/Application Support/Google/Chrome/DevToolsActivePort",
 );
 
 let nextId = 1;
 
+function resolveBrowserWsFile(): string {
+  const overrideWsUrl = process.env.OPENWORD_CHROME_BROWSER_WS_URL?.trim();
+  if (overrideWsUrl) {
+    return "";
+  }
+  const overrideFile = process.env.OPENWORD_CHROME_DEVTOOLS_ACTIVE_PORT?.trim();
+  if (overrideFile) {
+    return overrideFile;
+  }
+  const overrideUserDataDir = process.env.OPENWORD_CHROME_USER_DATA_DIR?.trim();
+  if (overrideUserDataDir) {
+    return join(overrideUserDataDir, "DevToolsActivePort");
+  }
+  return DEFAULT_BROWSER_WS_FILE;
+}
+
 export function getBrowserWsUrl(): string {
-  if (!existsSync(BROWSER_WS_FILE)) {
+  const overrideWsUrl = process.env.OPENWORD_CHROME_BROWSER_WS_URL?.trim();
+  if (overrideWsUrl) {
+    return overrideWsUrl;
+  }
+  const browserWsFile = resolveBrowserWsFile();
+  if (!existsSync(browserWsFile)) {
     throw new Error(
-      "Chrome DevToolsActivePort not found. Is Chrome running with --remote-debugging-port=9222?",
+      `Chrome DevToolsActivePort not found at ${browserWsFile}. Is Chrome running with --remote-debugging-port on the selected user-data-dir?`,
     );
   }
-  const lines = readFileSync(BROWSER_WS_FILE, "utf-8").trim().split("\n");
+  const lines = readFileSync(browserWsFile, "utf-8").trim().split("\n");
   return `ws://127.0.0.1:${lines[0]}${lines[1]}`;
 }
 

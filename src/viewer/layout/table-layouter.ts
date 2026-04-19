@@ -24,6 +24,7 @@ import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid, BaselineAlign } from "./line-spacing";
 import { getPageBottomAdjBottom } from "./page-bottom";
+import { isWpsSongFamily } from "../font/wps-web-font-common";
 import type {
   WpsTableProperties,
   WpsTableRowProperties,
@@ -256,6 +257,8 @@ const DEFAULT_AUTO_TABLE_WIDTH_TWIP = 8522;
 const DEFAULT_TABLE_PARAGRAPH_GRID_HEIGHT_TW = 240;
 const AUTO_DEFAULT_SPACING_TW = 280;
 const WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO = 0.7101;
+const WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO = 0.8577;
+const WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO = 0.7769230769230769;
 
 function getCellGridSpan(tcPr: WpsTableCellProperties): number {
   return Math.max(tcPr.gridSpan ?? 1, 1);
@@ -375,6 +378,7 @@ export function buildTableRowHost(
 
       cells.push({
         cellIndex: logicalCellIndex,
+        isMergeContinue: rawCells.length > 0 && rawCells.every((rawCell) => rawCell.isMergeContinue),
         rect: {
           left: currentLeft,
           top: row.topPx,
@@ -401,6 +405,7 @@ export function buildTableRowHost(
       const cellHeight = getTableHostCellHeight(table, row, cell);
       cells.push({
         cellIndex,
+        isMergeContinue: cell.isMergeContinue,
         rect: {
           left: currentLeft,
           top: row.topPx,
@@ -463,6 +468,26 @@ function isLastTableColumn(table: Table, cell: TableCell): boolean {
 
 function getCellBottomRowIndex(table: Table, rowIndex: number, cell: TableCell): number {
   return Math.min(table.rows.length - 1, rowIndex + Math.max(cell.rowSpan, 1) - 1);
+}
+
+function isLastVerticalMergeContinuationRow(
+  table: Table,
+  rowIndex: number,
+  cell: TableCell,
+): boolean {
+  if (!cell.isMergeContinue) {
+    return false;
+  }
+  const nextRow = table.rows[rowIndex + 1];
+  if (!nextRow) {
+    return true;
+  }
+  const cellEndCol = getCellColumnEnd(cell);
+  return !getOverlappingCells(nextRow, cell.colIndex, cellEndCol).some((candidate) =>
+    candidate.isMergeContinue
+    && candidate.colIndex === cell.colIndex
+    && getCellColumnEnd(candidate) === cellEndCol
+  );
 }
 
 function getGridColumnX(table: Table, tableLeft: number, columnIndex: number): number {
@@ -2675,6 +2700,41 @@ function resolveBlankTableLineMetrics(
   };
 }
 
+function isBoundaryOnlyTableLine(
+  line: LayoutLine,
+  doc: LayoutDocument,
+): boolean {
+  if (!isBlankTableLine(line) || line.range.end - line.range.begin !== 1) {
+    return false;
+  }
+  const boundaryChar = doc.text[line.range.begin];
+  return boundaryChar === "\r" || boundaryChar === "\x07" || boundaryChar === "\x0C";
+}
+
+function shouldSuppressTrailingBoundaryOnlyTableLine(
+  cell: TableCell,
+  doc: LayoutDocument,
+): boolean {
+  if (cell.lines.length < 2) {
+    return false;
+  }
+  const trailingLine = cell.lines[cell.lines.length - 1]!;
+  if (!isBoundaryOnlyTableLine(trailingLine, doc)) {
+    return false;
+  }
+  if (!cell.lines.slice(0, -1).some((line) => hasVisibleLineContent(line))) {
+    return false;
+  }
+  let boundaryCount = 0;
+  for (let pos = cell.startPos; pos < cell.endPos; pos += 1) {
+    const char = doc.text[pos];
+    if (char === "\r" || char === "\x0C" || char === "\b") {
+      boundaryCount += 1;
+    }
+  }
+  return boundaryCount === 1;
+}
+
 function shouldPreserveNaturalHeightForEmptyExactLine(
   line: Pick<LayoutLine, "glyphs">,
   papx: Pick<ResolvedPapx, "lineSpacing">,
@@ -2807,6 +2867,14 @@ function hasVisibleCjkGlyph(line: LayoutLine): boolean {
   });
 }
 
+function hasVisibleBoldGlyph(line: LayoutLine): boolean {
+  return line.glyphs.some((glyph) =>
+    !glyph.isInlineObject
+    && glyph.char.trim().length > 0
+    && glyph.font.bold,
+  );
+}
+
 function usesSingleRequestedFamily(
   requestedFamily: string | undefined,
   family: string,
@@ -2859,6 +2927,20 @@ function isAuto360MaskOrDateTableLine(line: LayoutLine): boolean {
   }
   const text = extractVisibleLineText(line);
   return text === "**" || /^\d{4}-\d{2}-\d{2}$/.test(text);
+}
+
+function isCenteredSongAuto240DateMaskTableLine(line: LayoutLine): boolean {
+  if (!line.isParaFirst || !line.isParaLast) {
+    return false;
+  }
+  if (line.glyphs.some((glyph) => glyph.isInlineObject)) {
+    return false;
+  }
+  const text = extractVisibleLineText(line);
+  return text.includes("时间")
+    && text.includes("年")
+    && text.includes("月")
+    && text.includes("日");
 }
 
 function shouldUseMeasuredAscentForShortAutoTableLine(
@@ -2926,6 +3008,31 @@ function rebalanceMetricsToAscentRatio(
   };
 }
 
+function normalizeMetricsToTargetHeight(
+  targetHeight: number,
+  targetAscentRatio: number,
+): BaselineMetrics {
+  if (!Number.isFinite(targetHeight) || targetHeight <= 0) {
+    return {
+      ascent: 0,
+      descent: 0,
+    };
+  }
+
+  const targetAscent = targetHeight * targetAscentRatio;
+  if (!Number.isFinite(targetAscent) || targetAscent <= 0 || targetAscent >= targetHeight) {
+    return {
+      ascent: targetHeight,
+      descent: 0,
+    };
+  }
+
+  return {
+    ascent: targetAscent,
+    descent: targetHeight - targetAscent,
+  };
+}
+
 function shouldPromoteSlashOnlyFangsongAuto261LineMetrics(
   line: LayoutLine,
   papx: ResolvedPapx,
@@ -2963,6 +3070,61 @@ function shouldRebalanceFangsongAuto261Baseline(
   return shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily);
 }
 
+function shouldRebalanceBottomAlignedSongAuto240Baseline(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return hasVisibleLineContent(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 3
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily);
+}
+
+function shouldNormalizeBottomAlignedRegularSongAuto240Metrics(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  gridMetrics?: TableLayoutGridMetrics,
+): boolean {
+  return shouldRebalanceBottomAlignedSongAuto240Baseline(line, papx, cell, requestedFamily)
+    && !hasVisibleBoldGlyph(line)
+    && !!gridMetrics
+    && gridMetrics.gridSnapMode > 0
+    && gridMetrics.gridHeightTw > 0;
+}
+
+function shouldUseCenteredSongAuto240FixedBottomAlign(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return hasVisibleLineContent(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && papx.textAlign === 2
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily);
+}
+
+function shouldUseCenteredSongAuto240MeasuredMetrics(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return shouldUseCenteredSongAuto240FixedBottomAlign(line, papx, cell, requestedFamily)
+    && !hasVisibleBoldGlyph(line);
+}
+
 function resolveWpsImpliedTableLineMetrics(
   line: LayoutLine,
   papx: ResolvedPapx,
@@ -2991,13 +3153,22 @@ function resolveWpsImpliedTableLineMetrics(
     };
   }
 
+  if (shouldUseCenteredSongAuto240MeasuredMetrics(line, papx, cell, requestedFamily)) {
+    naturalMetrics = {
+      ascent: line.measureAscent ?? line.ascent,
+      descent: line.measureDescent ?? line.descent,
+    };
+  }
+
   if (shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily)) {
     naturalMetrics = applyFontLevelCjkLeading(line);
   }
 
   const baselineMetrics = shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily)
     ? rebalanceMetricsToAscentRatio(naturalMetrics, WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO)
-    : naturalMetrics;
+    : shouldRebalanceBottomAlignedSongAuto240Baseline(line, papx, cell, requestedFamily)
+      ? rebalanceMetricsToAscentRatio(naturalMetrics, WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO)
+      : naturalMetrics;
 
   return { naturalMetrics, baselineMetrics };
 }
@@ -3012,7 +3183,7 @@ function computeTableLineVerticalBands(
   measurer: FontMeasurer,
   gridMetrics?: TableLayoutGridMetrics,
 ): { targetHeight: number; baseline: number } {
-  const { naturalMetrics, baselineMetrics } = resolveWpsImpliedTableLineMetrics(
+  let { naturalMetrics, baselineMetrics } = resolveWpsImpliedTableLineMetrics(
     line,
     papx,
     cell,
@@ -3057,6 +3228,17 @@ function computeTableLineVerticalBands(
     targetHeight = Math.max(targetHeight, gridSnappedMeasured);
   }
 
+  if (shouldNormalizeBottomAlignedRegularSongAuto240Metrics(line, papx, cell, requestedFamily, gridMetrics)) {
+    naturalMetrics = normalizeMetricsToTargetHeight(
+      targetHeight,
+      WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO,
+    );
+    baselineMetrics = rebalanceMetricsToAscentRatio(
+      naturalMetrics,
+      WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO,
+    );
+  }
+
   let baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
   if (
     hasVisibleLineContent(line)
@@ -3071,6 +3253,11 @@ function computeTableLineVerticalBands(
       : papx.textAlign === 1
         ? BaselineAlign.FixedTop
         : BaselineAlign.FixedBottom;
+  }
+  if (shouldUseCenteredSongAuto240FixedBottomAlign(line, papx, cell, requestedFamily) && hasVisibleBoldGlyph(line)) {
+    baseAlign = BaselineAlign.Middle;
+  } else if (shouldUseCenteredSongAuto240FixedBottomAlign(line, papx, cell, requestedFamily)) {
+    baseAlign = BaselineAlign.FixedBottom;
   }
   if (isAuto360MaskOrDateTableLine(line) && papx.lineSpacing?.rule === "auto" && papx.lineSpacing.value === 360) {
     baseAlign = BaselineAlign.FixedMiddle;
@@ -3102,6 +3289,49 @@ function shouldClampTableCellBottomForShortCenteredAutoLine(
     && papx.textAlign === 2
     && line.rect.height < line.ascent + line.descent
     && line.baseline < line.ascent;
+}
+
+function shouldClampTableCellBottomForBottomAlignedAutoLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+): boolean {
+  return hasVisibleLineContent(line)
+    && papx.lineSpacing?.rule === "auto"
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 3;
+}
+
+function shouldClampTableCellBottomForCenteredSongAutoLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing" | "textAlign">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return hasVisibleLineContent(line)
+    && !hasVisibleBoldGlyph(line)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && papx.textAlign === 2
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily);
+}
+
+function shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing" | "textAlign">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return hasVisibleLineContent(line)
+    && !hasVisibleBoldGlyph(line)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && papx.textAlign === 0
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily)
+    && isCenteredSongAuto240DateMaskTableLine(line);
 }
 
 function resolveCellContentInsetsForAxis(
@@ -3493,12 +3723,23 @@ export function layoutProjectedCellContent(
       }
 
       line.baseline = baseline;
+      if (shouldNormalizeBottomAlignedRegularSongAuto240Metrics(line, papx, cell, requestedFamily, gridMetrics)) {
+        line.renderBaselineOverride = targetHeight * WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO;
+      } else if (shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(line, papx, cell, requestedFamily)) {
+        line.renderBaselineOverride = line.ascent;
+      } else {
+        delete line.renderBaselineOverride;
+      }
       line.isTableLine = true;
       applyAlignment(line);
 
       lines.push(line);
       cellY += beforeSpace + targetHeight + afterSpace;
-      const contentBottom = shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+      const contentBottom = (
+        shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+        || shouldClampTableCellBottomForBottomAlignedAutoLine(line, papx, cell)
+        || shouldClampTableCellBottomForCenteredSongAutoLine(line, papx, cell, requestedFamily)
+      )
         ? line.rect.top + line.rect.height
         : getPageBottomAdjBottom(line);
       contentBottomPx = Math.max(contentBottomPx, contentBottom - cellTopPx);
@@ -3781,6 +4022,13 @@ function layoutCellContent(
       }
 
       line.baseline = baseline;
+      if (shouldNormalizeBottomAlignedRegularSongAuto240Metrics(line, papx, cell, requestedFamily, gridMetrics)) {
+        line.renderBaselineOverride = targetHeight * WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO;
+      } else if (shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(line, papx, cell, requestedFamily)) {
+        line.renderBaselineOverride = line.ascent;
+      } else {
+        delete line.renderBaselineOverride;
+      }
       line.isTableLine = true;
       const nestedPositionedHostSidecar = findNestedPositionedHostSidecarForLine(line, textLikeHostSidecars);
       if (nestedPositionedHostSidecar) {
@@ -3790,7 +4038,11 @@ function layoutCellContent(
 
       cell.lines.push(line);
       cellY += beforeSpace + targetHeight + afterSpace;
-      const contentBottom = shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+      const contentBottom = (
+        shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
+        || shouldClampTableCellBottomForBottomAlignedAutoLine(line, papx, cell)
+        || shouldClampTableCellBottomForCenteredSongAutoLine(line, papx, cell, requestedFamily)
+      )
         ? line.rect.top + line.rect.height
         : getPageBottomAdjBottom(line);
       contentBottomPx = Math.max(contentBottomPx, contentBottom - cellTopPx);
@@ -3805,6 +4057,17 @@ function layoutCellContent(
   resolver.autoColorContext.outerShadingColor = prevOuterShading;
   resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
   resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
+
+  if (shouldSuppressTrailingBoundaryOnlyTableLine(cell, doc)) {
+    const trailingLine = cell.lines.pop()!;
+    const previousLine = cell.lines[cell.lines.length - 1];
+    if (previousLine) {
+      previousLine.range.end = Math.max(previousLine.range.end, trailingLine.range.end);
+    }
+    const trailingAdvance = trailingLine.beforeSpace + trailingLine.rect.height + trailingLine.afterSpace;
+    cellY = Math.max(0, cellY - trailingAdvance);
+    contentBottomPx = Math.min(contentBottomPx, cellY);
+  }
 
   cell.contentHeight = topInsetPx + Math.max(cellY, contentBottomPx) + bottomInsetPx;
   return cell.contentHeight;
@@ -4059,8 +4322,30 @@ export function renderRowBorders(
     if (cell.isMergeContinue) {
       const lb = resolveCellBorder(cell.tcPr.borderLeft, isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV);
       const rb = resolveCellBorder(cell.tcPr.borderRight, isLastCol ? table.tblPr.borderRight : table.tblPr.borderInsideV);
+      const isLastMergeContinuationRow = isLastVerticalMergeContinuationRow(table, rowIndex, cell);
+      const cellBottomY = currentY + rowHeight;
+      const bb = isLastMergeContinuationRow
+        ? resolveCurrentBottomBorder(table, rowIndex, cell, isLastVisible)
+        : null;
       if (lb) pushBorderLine(borderLines, colX, currentY, colX, currentY + rowHeight, lb);
       if (rb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, currentY + rowHeight, rb);
+      if (bb) {
+        if (isLastVisible || rowIndex === table.rows.length - 1) {
+          pushBorderLine(borderLines, colX, cellBottomY, colX + cell.widthPx, cellBottomY, bb);
+        } else {
+          pushSharedHorizontalBorderSegments(
+            borderLines,
+            table,
+            tableLeft,
+            cell,
+            cellBottomY,
+            bb,
+            table.rows[rowIndex + 1],
+            rowIndex + 1,
+            resolveAdjacentTopBorder,
+          );
+        }
+      }
       colX += cell.widthPx;
       continue;
     }

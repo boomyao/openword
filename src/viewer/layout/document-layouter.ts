@@ -116,6 +116,36 @@ function splitCssColorAlpha(color: string | undefined): { color?: string; alpha?
   return { color };
 }
 
+function replaceSvgFragments(
+  existing: string[] | undefined,
+  stale: string[] | undefined,
+  fresh: string[] | undefined,
+): string[] | undefined {
+  let next = existing ? [...existing] : [];
+  if (stale && stale.length > 0 && next.length > 0) {
+    const staleCounts = new Map<string, number>();
+    for (const fragment of stale) {
+      staleCounts.set(fragment, (staleCounts.get(fragment) ?? 0) + 1);
+    }
+    next = next.filter((fragment) => {
+      const remaining = staleCounts.get(fragment) ?? 0;
+      if (remaining <= 0) {
+        return true;
+      }
+      if (remaining === 1) {
+        staleCounts.delete(fragment);
+      } else {
+        staleCounts.set(fragment, remaining - 1);
+      }
+      return false;
+    });
+  }
+  if (fresh && fresh.length > 0) {
+    next.push(...fresh);
+  }
+  return next.length > 0 ? next : undefined;
+}
+
 /** Section geometry in CSS px (converted from twips). */
 interface GeoPx {
   pageWidth: number;
@@ -842,6 +872,7 @@ export class DocumentLayouter {
                 borders: rowResult.borders,
               },
             ));
+            tableRowVisibilityByIndex.set(rowIndex, { firstVisible, lastVisible });
             for (const cell of rowToAppend.cells) {
               page.lines.push(...cell.lines);
               if (cell.nestedShadings && cell.nestedShadings.length > 0) {
@@ -866,6 +897,110 @@ export class DocumentLayouter {
           };
 
           const nestedPositionedHeightCache = new Map<number, number | undefined>();
+          const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
+          const finalizedMergedRowIndices = new Set<number>();
+          const tableRowVisibilityByIndex = new Map<number, { firstVisible: boolean; lastVisible: boolean }>();
+          const resolveMergedTableCellVertAlign = (tcPr: { rawVerticalAlign?: string; vertAlign?: number }): number => {
+            switch (tcPr.rawVerticalAlign) {
+              case "top":
+                return 0;
+              case "center":
+                return 2;
+              case "bottom":
+                return 3;
+              default:
+                return tcPr.vertAlign === 1 ? 0 : (tcPr.vertAlign ?? 0);
+            }
+          };
+          const finalizeResolvedMergedRow = (rowToFinalize: TableRow, rowIndex: number): void => {
+            const ownHeight = Math.max(0, rowToFinalize.heightPx - cellSpacingPx * 2);
+            let changed = false;
+
+            for (const cell of rowToFinalize.cells) {
+              if (cell.isMergeContinue || cell.rowSpan <= 1) {
+                continue;
+              }
+
+              const vertAlign = resolveMergedTableCellVertAlign(cell.tcPr);
+              if (vertAlign < 2) {
+                continue;
+              }
+
+              let mergedHeight = 0;
+              for (
+                let mergedRowIndex = rowIndex;
+                mergedRowIndex < rowIndex + cell.rowSpan && mergedRowIndex < table.rows.length;
+                mergedRowIndex += 1
+              ) {
+                mergedHeight += table.rows[mergedRowIndex]!.heightPx;
+              }
+              const finalAvailableHeight = Math.max(0, mergedHeight - cellSpacingPx * 2);
+              if (cell.contentHeight >= finalAvailableHeight) {
+                continue;
+              }
+
+              const initialGap = Math.max(0, ownHeight - cell.contentHeight);
+              const initialOffset = vertAlign === 2 ? initialGap / 2 : initialGap;
+              const finalGap = finalAvailableHeight - cell.contentHeight;
+              const finalOffset = vertAlign === 2 ? finalGap / 2 : finalGap;
+              const delta = finalOffset - initialOffset;
+              if (Math.abs(delta) <= 0.01) {
+                continue;
+              }
+
+              for (const line of cell.lines) {
+                line.rect.top += delta;
+              }
+              changed = true;
+            }
+
+            if (!page.tableHosts) {
+              return;
+            }
+
+            const tableLeftForPage = getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol));
+            const hostIndex = page.tableHosts.findIndex((host) => host.rowIndex === rowIndex && !host.floatingTableId);
+            if (hostIndex < 0) {
+              return;
+            }
+            const previousHost = page.tableHosts[hostIndex]!;
+            const rowVisibility = tableRowVisibilityByIndex.get(rowIndex) ?? {
+              firstVisible: rowIndex === 0,
+              lastVisible: false,
+            };
+            const rowResult = renderRowBorders(
+              rowToFinalize,
+              rowIndex,
+              table,
+              tableLeftForPage,
+              rowVisibility.firstVisible,
+              rowVisibility.lastVisible,
+            );
+            page.tableShading = replaceSvgFragments(page.tableShading, previousHost.shadings, rowResult.shadings);
+            page.tableBorders = replaceSvgFragments(page.tableBorders, previousHost.borders, rowResult.borders);
+            page.tableHosts[hostIndex] = buildTableRowHost(table, rowToFinalize, rowIndex, tableLeftForPage, {
+              shadings: rowResult.shadings,
+              borders: rowResult.borders,
+            });
+          };
+          const finalizeResolvedMergedRows = (maxLaidOutRowIndex: number): void => {
+            for (let candidateRowIndex = 0; candidateRowIndex <= maxLaidOutRowIndex; candidateRowIndex += 1) {
+              if (finalizedMergedRowIndices.has(candidateRowIndex)) {
+                continue;
+              }
+              const candidateRow = table.rows[candidateRowIndex]!;
+              const restartCells = candidateRow.cells.filter((cell) => !cell.isMergeContinue && cell.rowSpan > 1);
+              if (restartCells.length === 0) {
+                continue;
+              }
+              if (restartCells.some((cell) => candidateRowIndex + cell.rowSpan - 1 > maxLaidOutRowIndex)) {
+                continue;
+              }
+
+              finalizeResolvedMergedRow(candidateRow, candidateRowIndex);
+              finalizedMergedRowIndices.add(candidateRowIndex);
+            }
+          };
           while (ri < table.rows.length) {
             let row = table.rows[ri]!;
             const tblColLeft = getColumnLeftPx(geo, currentCol);
@@ -889,6 +1024,7 @@ export class DocumentLayouter {
               },
               nestedPositionedHeightCache,
             );
+            finalizeResolvedMergedRows(ri);
 
             while (true) {
               const remainingHeight = page.contentRect.height - currentY;
@@ -954,6 +1090,7 @@ export class DocumentLayouter {
                 },
                 nestedPositionedHeightCache,
               );
+              finalizeResolvedMergedRows(ri);
             }
 
             const isLastRow = ri === table.rows.length - 1;

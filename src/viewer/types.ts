@@ -163,6 +163,8 @@ export interface LayoutLine {
   descent: number;
   measureAscent?: number;   // pre-adjust ascent used by script positioning
   measureDescent?: number;  // pre-adjust descent used by script positioning
+  /** Optional SVG render-time baseline override in CSS px from line top. */
+  renderBaselineOverride?: number;
   glyphs: LayoutGlyph[];
   isParaFirst: boolean;
   isParaLast: boolean;
@@ -420,6 +422,7 @@ export interface LayoutFloatingTable {
 
 export interface LayoutTableCellPage {
   cellIndex: number;
+  isMergeContinue?: boolean;
   rect: {
     left: number;
     top: number;

@@ -208,6 +208,138 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for main f
       },
     ],
   }]);
+  expect(snapshot.pages[0]?.tableBorderSegments).toBeUndefined();
+});
+
+test("exportGeometrySnapshotFromPages exports page-level table border segments from SVG fragments", () => {
+  const line = makeLine(10, 11, 40, "甲");
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: { left: 10, top: 12, width: 80, height: 110 },
+    lines: [line],
+    tableBorders: [
+      '<line x1="12.00" y1="40.00" x2="52.00" y2="40.00" stroke="#000000" stroke-width="0.67"/>',
+      '<line x1="52.00" y1="40.00" x2="52.00" y2="60.00" stroke="#000000" stroke-width="0.67"/>',
+      '<line x1="12.00" y1="40.00" x2="52.00" y2="80.00" stroke="#000000" stroke-width="0.67"/>',
+    ],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-table-border-segments",
+  });
+
+  expect(snapshot.pages[0]?.tableBorderSegments).toEqual([
+    { axis: "horizontal", start: 12, end: 52, cross: 40 },
+    { axis: "vertical", start: 40, end: 60, cross: 52 },
+  ]);
+});
+
+test("exportGeometrySnapshotFromPages omits merge-continuation cells and renumbers visible table cells", () => {
+  const visibleLineA = makeLine(20, 21, 60, "甲");
+  visibleLineA.isTableLine = true;
+  visibleLineA.tableHostId = "table:20:30:row:1";
+  visibleLineA.rect.left = 48;
+  const visibleLineB = makeLine(21, 22, 60, "乙");
+  visibleLineB.isTableLine = true;
+  visibleLineB.tableHostId = "table:20:30:row:1";
+  visibleLineB.rect.left = 84;
+
+  const tableHost: LayoutTableRowHost = {
+    id: "table:20:30:row:1",
+    rowIndex: 1,
+    range: { begin: 20, end: 22 },
+    rect: { left: 12, top: 60, width: 96, height: 14 },
+    cells: [
+      {
+        cellIndex: 0,
+        isMergeContinue: true,
+        rect: { left: 12, top: 60, width: 28, height: 14 },
+        lines: [],
+      },
+      {
+        cellIndex: 1,
+        rect: { left: 44, top: 60, width: 28, height: 14 },
+        lines: [visibleLineA],
+      },
+      {
+        cellIndex: 2,
+        rect: { left: 80, top: 60, width: 28, height: 14 },
+        lines: [visibleLineB],
+      },
+    ],
+  };
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 140,
+    contentRect: { left: 10, top: 12, width: 100, height: 110 },
+    lines: [visibleLineA, visibleLineB],
+    tableHosts: [tableHost],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-table-host-merged",
+  });
+
+  expect(snapshot.pages[0]?.tableHosts).toMatchObject([{
+    tableHostId: "table-host:0:main:20:2:root",
+    cells: [
+      {
+        tableCellId: "table-host:0:main:20:2:root:cell:0",
+        cellIndex: 0,
+        range: { pos: 20, len: 1 },
+        rect: { left: 44, top: 60, right: 72, bottom: 74 },
+      },
+      {
+        tableCellId: "table-host:0:main:20:2:root:cell:1",
+        cellIndex: 1,
+        range: { pos: 21, len: 1 },
+        rect: { left: 80, top: 60, right: 108, bottom: 74 },
+      },
+    ],
+  }]);
+});
+
+test("exportGeometrySnapshotFromPages keeps merged restart cell rects pinned to the host row slot", () => {
+  const mergedLine = makeLine(30, 31, 120, "甲");
+  mergedLine.isTableLine = true;
+  mergedLine.tableHostId = "table:30:40:row:2";
+
+  const tableHost: LayoutTableRowHost = {
+    id: "table:30:40:row:2",
+    rowIndex: 2,
+    range: { begin: 30, end: 31 },
+    rect: { left: 12, top: 120, width: 80, height: 20 },
+    cells: [{
+      cellIndex: 0,
+      rect: { left: 12, top: 120, width: 40, height: 80 },
+      clipRect: { left: 12, top: 120, width: 40, height: 80 },
+      lines: [mergedLine],
+    }],
+  };
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 160,
+    contentRect: { left: 10, top: 12, width: 80, height: 136 },
+    lines: [mergedLine],
+    tableHosts: [tableHost],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-table-host-merged-rect",
+  });
+
+  expect(snapshot.pages[0]?.tableHosts?.[0]?.cells[0]).toMatchObject({
+    rect: { left: 12, top: 120, right: 52, bottom: 140 },
+    clipRect: { left: 12, top: 120, right: 52, bottom: 200 },
+  });
 });
 
 test("classifyFloatingAnchorNormalizationKind only flags paragraph-relative anchor contexts", () => {
@@ -980,6 +1112,71 @@ test("exportGeometrySnapshotFromPages uses render-width adjusted glyph advances 
     { x: 14, dispOffsetX: 0, widthSum: 4, charCount: 1, text: "/" },
     { x: 18, dispOffsetX: 0, widthSum: 14, charCount: 1, text: "否" },
   ]);
+});
+
+test("exportGeometrySnapshotFromPages anchors trailing control groups to the committed advance of compressed punctuation", () => {
+  const line = makeLine(0, 2, 40, "。");
+  line.rect.left = 30;
+  line.isTableLine = true;
+  line.glyphs[0]!.width = 7;
+  line.glyphs[0]!.renderWidth = 14;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 100,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-table-line-trailing-control-advance",
+    documentText: "。\r",
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups).toEqual([
+    { x: 0, dispOffsetX: 0, widthSum: 7, charCount: 1, text: "。" },
+    { x: 7, dispOffsetX: 0, widthSum: 0, charCount: 1, text: "\r" },
+  ]);
+});
+
+test("exportGeometrySnapshotFromPages uses the committed advance for trailing compressed tail punctuation in table line rects", () => {
+  const line = makeLine(0, 2, 40, "。");
+  line.rect.left = 30;
+  line.isTableLine = true;
+  line.glyphs[0]!.width = 7;
+  line.glyphs[0]!.renderWidth = 14;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 120,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 100,
+      height: 110,
+    },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-table-line-trailing-tail-rect",
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.rect).toEqual({
+    left: 30,
+    top: 40,
+    right: 37,
+    bottom: 50,
+  });
 });
 
 test("exportGeometrySnapshotFromPages uses the page content origin for centered table lines that start before it", () => {

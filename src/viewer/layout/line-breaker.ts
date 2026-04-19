@@ -172,9 +172,6 @@ function getCompressionTier(char: string): CompressionTier {
 }
 
 function getCompressionCapacity(char: string, width: number, minWidth: number): { tier: CompressionTier; capacity: number } {
-  if (char === "\u3001") {
-    return { tier: -1, capacity: 0 };
-  }
   const tier = getCompressionTier(char);
   const baseCapacity = Math.max(0, width - minWidth);
   if (tier < 0 || baseCapacity <= 0) return { tier, capacity: 0 };
@@ -220,6 +217,12 @@ function canCompressTailPunctuation(char: string, eastAsiaLanguage: string | und
 
 function isCompressiblePunctuation(char: string): boolean {
   return HEAD_COMPRESS_PUNC.has(char) || TAIL_COMPRESS_PUNC.has(char);
+}
+
+function isFarEastWordChar(char: string): boolean {
+  const code = char.codePointAt(0);
+  if (code === undefined) return false;
+  return isRealAsiaChar(code) && !HEAD_PUNC.has(char) && !TAIL_PUNC.has(char);
 }
 
 /**
@@ -1023,6 +1026,12 @@ export class LineBreaker {
           charLineTailWidth = charWidth;
         }
         // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
+        // Head-compress punctuation always exposes a half-width minWidth for
+        // later overflow compression. Only line-start punctuation consumes that
+        // narrower width immediately in normal flow.
+        if (canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
+          charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
+        }
         // Head compress: first char on line, if topline_punct enabled
         // WPS: lineHeaderWidth *= 0.5 → half-width at line start
         if (glyphs.length === 0 && papx.topLinePunct && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
@@ -1126,7 +1135,34 @@ export class LineBreaker {
         // calcInitSpacing / doCompress: spaces → CJK punctuation → other chars.
         // Savings are derived from width - minWidth, and the "other" bucket only
         // gets half of that remaining range.
-        const overflowAmount = occupiedX + charWidth - effectiveWidth;
+        let overflowAmount = occupiedX + charWidth - effectiveWidth;
+
+        // WPS `reAdjustSpace` only lets the current overflowing glyph spend its
+        // own width→minWidth range on the tail-punctuation path before the
+        // historical glyph pool is compressed.
+        if (
+          canCompressTailPunctuation(char, resolved.eastAsiaLanguage)
+          && charWidth > charMinWidth + LINE_FIT_EPSILON
+          && overflowAmount > LINE_FIT_EPSILON
+        ) {
+          const currentSave = Math.min(overflowAmount, charWidth - charMinWidth);
+          if (currentSave > 0) {
+            charRenderWidth = charRenderWidth ?? charWidth;
+            charWidth -= currentSave;
+            overflowAmount -= currentSave;
+          }
+        }
+
+        const previousVisibleGlyph = glyphs[glyphs.length - 1];
+        if (
+          overflowAmount > LINE_FIT_EPSILON
+          && previousVisibleGlyph
+          && isFarEastWordChar(char)
+          && isFarEastWordChar(previousVisibleGlyph.char)
+          && overflowAmount > previousVisibleGlyph.width * 0.5 + 2 / 3
+        ) {
+          break;
+        }
 
         // Scan existing glyphs and classify into 3 tiers (WPS calcInitSpacing, line 2341)
         let spaceMax = 0;
@@ -1166,7 +1202,7 @@ export class LineBreaker {
           }
         }
         const totalAvailable = spaceMax + puncMax + otherMax;
-        if (totalAvailable >= overflowAmount) {
+        if (overflowAmount <= LINE_FIT_EPSILON || totalAvailable >= overflowAmount) {
           // Distribute compression across tiers in priority order (WPS doCompress)
           let remaining = overflowAmount;
           const spaceCompress = Math.min(remaining, spaceMax);

@@ -95,7 +95,7 @@ function getRevisionColor(author: string | null): string {
 
 function getRenderFontFamilyName(font: { family: string; bold?: boolean }): string {
   const fontFamily = font.family;
-  if (font.bold && isWpsSongFamily(fontFamily)) {
+  if (isWpsSongFamily(fontFamily)) {
     return fixFontFamilyName(`${WPS_SYSTEM_SONG_RENDER_FAMILY}, ${resolveWpsRenderFamily(fontFamily) ?? fontFamily}`);
   }
   if (SYMBOL_FONT_FAMILIES.has(fontFamily)) {

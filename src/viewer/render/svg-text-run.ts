@@ -106,7 +106,7 @@ export function batchGlyphs(
 
     // All positions are already in CSS pixels
     const xPx = renderGlyph.x;
-    let yPx = line.rect.top + line.baseline;
+    let yPx = line.rect.top + (line.renderBaselineOverride ?? line.baseline);
     const measureAscent = glyph.measureAscent ?? line.measureAscent ?? line.ascent;
     const measureDescent = glyph.measureDescent ?? line.measureDescent ?? line.descent;
     const scriptScale = glyph.scriptScale ?? 0.6;
@@ -216,7 +216,7 @@ export function batchGlyphs(
         isRTL: isRTLGlyph,
         lineTop: line.rect.top,
         lineBottom: line.rect.top + line.rect.height,
-        lineBaseline: line.rect.top + line.baseline,
+        lineBaseline: line.rect.top + (line.renderBaselineOverride ?? line.baseline),
         lineDescent: line.descent,
         isFixedSpacing: !!line.isFixedSpacing,
       };

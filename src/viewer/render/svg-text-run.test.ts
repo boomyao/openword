@@ -104,3 +104,35 @@ test("batchGlyphs offsets superscript and subscript runs from glyph metrics, not
   expect(runs[1]?.scriptPos).toBe(-1);
   expect(runs[1]?.yPositions[0]).toBeCloseTo(21.6, 6);
 });
+
+test("batchGlyphs prefers renderBaselineOverride when present", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 12, top: 30, width: 40, height: 20.8 },
+    baseline: 17.84,
+    renderBaselineOverride: 16.16,
+    ascent: 17.4,
+    descent: 3.4,
+    glyphs: [
+      {
+        position: 0,
+        char: "签",
+        x: 0,
+        width: 16,
+        font: FONT,
+        color: "#000000",
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(1);
+  expect(runs[0]?.yPositions[0]).toBeCloseTo(46.16, 6);
+  expect(runs[0]?.lineBaseline).toBeCloseTo(46.16, 6);
+});
