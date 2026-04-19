@@ -2,6 +2,8 @@
 R128 pivot — edu-005 internship-application-form: TableLine vs TextLine mismatch
 ---
 
+> Historical note: this investigation captured an earlier structural mismatch stage and is kept only for traceability. It is not the current strict standard or the current diagnosis for `edu-005`.
+
 # Observation (R128, baseline 6919/2553/1956)
 
 `corpus-edu-005-internship-application-form`: 167 structural, 0 geometry, 0
@@ -442,4 +444,3 @@ apply A2+A3+A5 in exporter guarded on `isTableLine`. Bundle all five. Expect
 Blocker C's +2.19 px row top to still cost ~50-80 geometry issues — that's
 still unblocked. But the -158 structural win from R139 should re-materialize
 with much less geometry exposure.
-

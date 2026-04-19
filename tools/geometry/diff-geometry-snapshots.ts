@@ -2,7 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
 import { diffGeometrySnapshots } from "../../src/viewer/debug/diff-geometry-snapshots";
-import type { GeometrySnapshot } from "../../src/viewer/debug/export-geometry-snapshot";
+import {
+  assertCurrentStrictGeometrySnapshot,
+  type GeometrySnapshot,
+} from "../../src/viewer/debug/export-geometry-snapshot";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 
@@ -46,8 +49,10 @@ function parseArgs(argv: string[]): CliArgs {
   return { expectedPath, actualPath, outPath, stdout };
 }
 
-function readSnapshot(path: string): GeometrySnapshot {
-  return JSON.parse(readFileSync(path, "utf-8")) as GeometrySnapshot;
+function readSnapshot(path: string, label: string): GeometrySnapshot {
+  const snapshot = JSON.parse(readFileSync(path, "utf-8")) as GeometrySnapshot;
+  assertCurrentStrictGeometrySnapshot(snapshot, `${label} ${relative(REPO_ROOT, path)}`);
+  return snapshot;
 }
 
 function getDefaultOutputPath(expectedPath: string): string {
@@ -64,7 +69,10 @@ async function main(): Promise<void> {
 
   const expectedPath = resolve(REPO_ROOT, args.expectedPath);
   const actualPath = resolve(REPO_ROOT, args.actualPath);
-  const report = diffGeometrySnapshots(readSnapshot(expectedPath), readSnapshot(actualPath));
+  const report = diffGeometrySnapshots(
+    readSnapshot(expectedPath, "expected snapshot"),
+    readSnapshot(actualPath, "actual snapshot"),
+  );
   const json = JSON.stringify(report, null, 2);
 
   if (args.stdout) {

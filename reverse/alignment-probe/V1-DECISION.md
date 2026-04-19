@@ -1,5 +1,7 @@
 # V1-Recon 结论:NO-GO(原判)→ A 收敛 / B 部分收敛 / C 伪命题
 
+> 2026-04-19 注：本文档保留为阶段性侦查记录，不再代表当前严格对齐标准。当前判据请以 [strict-alignment-standard.md](/Users/boomyao/minipo/openword/analysis/issues/topics/strict-alignment-standard.md:1) 为准。
+
 - 决策日期:2026-04-17
 - 范围:phase1 16 个 corpus 样本对齐 WPS Web 非编辑态渲染
 - 方法:5 个样本做 WPS Web 直接对比 + 14 个样本做 OW 侧 + geometry baseline 审计

@@ -1,7 +1,15 @@
 import { expect, test } from "bun:test";
 
-import type { GeometrySnapshot, GeometryTableHost } from "./export-geometry-snapshot";
-import { diffGeometrySnapshots } from "./diff-geometry-snapshots";
+import {
+  GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+  GEOMETRY_STRICT_STANDARD_VERSION,
+  type GeometrySnapshot,
+  type GeometryTableHost,
+} from "./export-geometry-snapshot";
+import {
+  GEOMETRY_DIFF_REPORT_VERSION,
+  diffGeometrySnapshots,
+} from "./diff-geometry-snapshots";
 
 function makeTableHost(overrides?: Partial<GeometryTableHost>): GeometryTableHost {
   return {
@@ -45,7 +53,8 @@ function makeSnapshot(overrides?: Partial<GeometrySnapshot>): GeometrySnapshot {
   return {
     sampleId: "sample-001",
     producer: "openword",
-    version: 1,
+    version: GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+    standardVersion: GEOMETRY_STRICT_STANDARD_VERSION,
     pageCount: 2,
     pages: [
       {
@@ -107,6 +116,8 @@ test("diffGeometrySnapshots returns ok for identical snapshots", () => {
   const report = diffGeometrySnapshots(expected, expected);
 
   expect(report.ok).toBe(true);
+  expect(report.version).toBe(GEOMETRY_DIFF_REPORT_VERSION);
+  expect(report.standardVersion).toBe(GEOMETRY_STRICT_STANDARD_VERSION);
   expect(report.mismatches).toHaveLength(0);
   expect(report.summary).toEqual({
     pageCountExpected: 2,
@@ -604,7 +615,7 @@ test("diffGeometrySnapshots reports charGeometry mismatches when glyph group wid
   }));
 });
 
-test("diffGeometrySnapshots tolerates minor x drift on centered table title glyph groups", () => {
+test("diffGeometrySnapshots reports centered table title glyph x drift under strict mode", () => {
   const expected = makeSnapshot({
     pages: [
       {
@@ -646,11 +657,18 @@ test("diffGeometrySnapshots tolerates minor x drift on centered table title glyp
 
   const report = diffGeometrySnapshots(expected, actual);
 
-  expect(report.summary.charGeometryMismatchCount).toBe(0);
-  expect(report.mismatches.filter((item) => item.bucket === "charGeometry")).toHaveLength(0);
+  expect(report.summary.charGeometryMismatchCount).toBe(2);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].x",
+  }));
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[1].x",
+  }));
 });
 
-test("diffGeometrySnapshots normalizes long spacer runs inside table lines without dropping visible glyph checks", () => {
+test("diffGeometrySnapshots normalizes long filler-space runs inside table lines without dropping visible glyph checks", () => {
   const expectedLine = {
     ...makeSnapshot().pages[0]!.lines[0]!,
     range: { pos: 133, len: 20 },

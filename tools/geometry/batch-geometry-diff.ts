@@ -16,7 +16,11 @@ import { createNodeZipReader } from "../../src/ooxml/opc/node-zip-reader";
 import { convertDocumentIRToWps } from "../../src/ooxml/wps/convert";
 import { createXmldomXmlParser } from "../../src/ooxml/xml/xmldom-parser";
 import { createLayoutDocument } from "../../src/viewer/document/layout-document";
-import { exportGeometrySnapshotFromPages } from "../../src/viewer/debug/export-geometry-snapshot";
+import {
+  exportGeometrySnapshotFromPages,
+  isCurrentStrictGeometrySnapshot,
+  describeGeometrySnapshotStandard,
+} from "../../src/viewer/debug/export-geometry-snapshot";
 import { diffGeometrySnapshots } from "../../src/viewer/debug/diff-geometry-snapshots";
 import { collectRequestedFontNames } from "../../src/viewer/font/collect-requested-font-names";
 import { createNodeWpsFontMeasurer } from "../../src/viewer/font/node-wps-font-measurer";
@@ -75,6 +79,7 @@ let totalOk = 0;
 let totalGeometryMismatch = 0;
 let totalStructuralMismatch = 0;
 let totalCharGeometryMismatch = 0;
+let totalLegacySkipped = 0;
 const summaries: {
   sampleId: string;
   ok: boolean;
@@ -90,7 +95,12 @@ for (const dirName of baselineDirs) {
   if (!existsSync(wpsBaselinePath)) continue;
 
   totalBaselines++;
-  const wpsBaseline: GeometrySnapshot = JSON.parse(readFileSync(wpsBaselinePath, "utf-8"));
+  const wpsBaseline = JSON.parse(readFileSync(wpsBaselinePath, "utf-8")) as GeometrySnapshot;
+  if (!isCurrentStrictGeometrySnapshot(wpsBaseline)) {
+    totalLegacySkipped++;
+    console.log(`⊘ ${dirName}: skipped legacy baseline (${describeGeometrySnapshotStandard(wpsBaseline)})`);
+    continue;
+  }
   const sampleId = wpsBaseline.sampleId || dirName;
 
   // Find corpus file
@@ -163,6 +173,7 @@ console.log("\n=== GEOMETRY DIFF SUMMARY ===");
 console.log(`Baselines found: ${totalBaselines}`);
 console.log(`Corpus matched: ${totalMatched}`);
 console.log(`Geometry OK: ${totalOk} / ${totalMatched}`);
+console.log(`Legacy baselines skipped: ${totalLegacySkipped}`);
 console.log(`Structural mismatches: ${totalStructuralMismatch}`);
 console.log(`Geometry mismatches: ${totalGeometryMismatch}`);
 console.log(`CharGeometry mismatches: ${totalCharGeometryMismatch}`);

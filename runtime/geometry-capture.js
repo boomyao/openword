@@ -16,6 +16,8 @@
 
 (function attachDocViewupdaterGeometryCapture(globalThis) {
   const GEOMETRY_KEY = "__DOC_VIEWUPDATER_GEOMETRY__";
+  const GEOMETRY_SNAPSHOT_SCHEMA_VERSION = 2;
+  const GEOMETRY_STRICT_STANDARD_VERSION = "strict-2026-04-19";
 
   function findUpdater() {
     return (
@@ -2101,7 +2103,8 @@
       sampleId: options.sampleId || sanitizeSampleId(getDocumentTitle()),
       sourcePath: options.sourcePath || undefined,
       producer: "wps",
-      version: 1,
+      version: GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+      standardVersion: GEOMETRY_STRICT_STANDARD_VERSION,
       pageCount: Number.isInteger(view?.pageCount) ? view.pageCount : pages.length,
       pages,
       objects,

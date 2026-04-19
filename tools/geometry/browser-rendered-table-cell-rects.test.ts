@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import {
+  GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+  GEOMETRY_STRICT_STANDARD_VERSION,
+} from "../../src/viewer/debug/export-geometry-snapshot";
 
 import {
   captureTextRectsFromTextNode,
@@ -126,7 +130,8 @@ test("mergeRenderedTableCellRectsIntoSnapshot replaces per-cell rendered text re
   const snapshot = {
     sampleId: "sample",
     producer: "openword",
-    version: 1,
+    version: GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+    standardVersion: GEOMETRY_STRICT_STANDARD_VERSION,
     pageCount: 1,
     pages: [{
       pageIndex: 0,
@@ -172,7 +177,8 @@ test("mergeRenderedTableBorderSegmentsIntoSnapshot replaces page border segments
   const snapshot = {
     sampleId: "sample",
     producer: "openword",
-    version: 1,
+    version: GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+    standardVersion: GEOMETRY_STRICT_STANDARD_VERSION,
     pageCount: 1,
     pages: [{
       pageIndex: 0,

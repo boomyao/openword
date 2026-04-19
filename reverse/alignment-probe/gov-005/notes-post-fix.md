@@ -1,5 +1,7 @@
 # gov-005 — post-fix 对比笔记
 
+> Historical note: this is a phase-specific post-fix checkpoint, not the canonical current judgment for `gov-005`.
+
 - 源文档：`raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx`
 - WPS Web：`https://www.kdocs.cn/l/cinvKgm98IkC`
 - 捕获日期：2026-04-17
@@ -50,4 +52,3 @@ geometry diff 仍有残留，但已经不是原来的“画错了”：
 - `gov-005` 的原始 blocker 已被消除，**缺口 A 可以判定已修掉。**
 - 样本当前可以从“黑块 NO-GO”降级为“有 residual，但不再阻塞 V1 的 textbox/cell shading 正确性”。
 - 仍建议后续单独跟一下 checkbox 行与页 1 签章区的 `10~18 px` 几何 residual，但这已经不是本轮 blocker。
-

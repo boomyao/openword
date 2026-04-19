@@ -2,6 +2,8 @@
 gov-004 row-0 +2.19 px rect.top drift — Blocker C research notes
 ---
 
+> Historical note: this file records an earlier `gov-004` blocker hypothesis. The sample has since been re-aligned under the current strict standard, so keep this note only as reverse/debug history.
+
 ## Baseline (post-R141, 2026-04-14)
 
 Line `line|0:5|TableLine|main|root|c56af870` (first label cell `附件1：`):

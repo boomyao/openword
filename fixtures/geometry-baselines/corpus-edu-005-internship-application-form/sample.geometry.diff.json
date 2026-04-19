@@ -1,14 +1,81 @@
 {
   "sampleId": "corpus-edu-005",
-  "ok": true,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
+  "ok": false,
   "summary": {
     "pageCountExpected": 2,
     "pageCountActual": 2,
-    "structuralMismatchCount": 0,
+    "structuralMismatchCount": 6,
     "pageAnchorMismatchCount": 0,
-    "geometryMismatchCount": 0,
+    "geometryMismatchCount": 1,
     "charGeometryMismatchCount": 0,
     "weakMatchCount": 0
   },
-  "mismatches": []
+  "mismatches": [
+    {
+      "bucket": "geometry",
+      "entity": "tableCell",
+      "id": "tableHost|main|root|range:108:312|cell:1",
+      "pageIndex": 0,
+      "field": "renderedTextRect.right",
+      "expected": 684.67,
+      "actual": 688.11,
+      "delta": 3.44
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|177.47|158.4|1004.27",
+      "pageIndex": 0,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|102.2|95.5|429.5",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|691.53|96.5|429.5",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|102.2|96|428.33",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|177.47|96|428.33",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "bucket": "structural",
+      "entity": "tableBorder",
+      "id": "tableBorder|vertical|691.53|96|428.33",
+      "pageIndex": 1,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    }
+  ]
 }

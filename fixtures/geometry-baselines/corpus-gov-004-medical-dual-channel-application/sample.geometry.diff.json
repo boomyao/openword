@@ -1,5 +1,7 @@
 {
   "sampleId": "corpus-gov-004",
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "ok": true,
   "summary": {
     "pageCountExpected": 2,

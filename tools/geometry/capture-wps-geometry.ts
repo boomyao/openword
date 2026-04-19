@@ -17,6 +17,7 @@
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { assertCurrentStrictGeometrySnapshot } from "../../src/viewer/debug/export-geometry-snapshot";
 import {
   buildRenderedTableBorderSegmentEvalExpression,
   buildRenderedTableCellRectEvalExpression,
@@ -245,6 +246,7 @@ async function main() {
 
   // 7. Validate the snapshot
   const snapshot = JSON.parse(jsonString);
+  assertCurrentStrictGeometrySnapshot(snapshot, "captured WPS snapshot");
   const renderedCellRects = await evaluateInPage(
     browserWs,
     sessionId,

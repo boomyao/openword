@@ -57,6 +57,17 @@ export type FloatingAnchorNormalizationKind =
   | "paragraph-relative-empty-standalone"
   | "paragraph-relative-empty-section-closing";
 
+export const GEOMETRY_SNAPSHOT_SCHEMA_VERSION = 2 as const;
+export const GEOMETRY_STRICT_STANDARD_VERSION = "strict-2026-04-19" as const;
+export type GeometrySnapshotProducer = "openword" | "wps";
+
+type GeometrySnapshotVersionProbe = {
+  sampleId?: string;
+  producer?: unknown;
+  version?: unknown;
+  standardVersion?: unknown;
+};
+
 const TAIL_PUNC_STR = "!%),.:;>?]}\u00A2\u00A8\u00B0\u00B7\u02C7\u02C9\u2015\u2016\u2019\u201D\u2026\u2030\u2032\u2033\u203A\u2103\u2236\u3001\u3002\u3003\u3005\u3009\u300B\u300D\u300F\u3011\u3015\u3017\u301E\uFE36\uFE3A\uFE3E\uFE40\uFE44\uFE5A\uFE5C\uFE5E\uFF01\uFF02\uFF05\uFF07\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF40\uFF5C\uFF5D\uFF5E\uFFE0";
 const TAIL_COMPRESS_PUNC = new Set(TAIL_PUNC_STR.split(""));
 
@@ -149,8 +160,9 @@ function collectNestedPositionedHostObjects(
 export interface GeometrySnapshot {
   sampleId: string;
   sourcePath?: string;
-  producer: "openword";
-  version: 1;
+  producer: GeometrySnapshotProducer;
+  version: typeof GEOMETRY_SNAPSHOT_SCHEMA_VERSION;
+  standardVersion: typeof GEOMETRY_STRICT_STANDARD_VERSION;
   pageCount: number;
   pages: GeometryPage[];
   objects: GeometryObject[];
@@ -246,6 +258,45 @@ export interface ExportGeometrySnapshotOptions {
   layoutDocument?: (
     Pick<LayoutDocument, "getChpxAt" | "getChpxRunIndexAt" | "getPapxAt" | "getFontMetricsByName">
     & { mapTextPositionToPureText?: (pos: number) => number }
+  );
+}
+
+export function describeGeometrySnapshotStandard(
+  snapshot: GeometrySnapshotVersionProbe | null | undefined,
+): string {
+  if (!snapshot || typeof snapshot !== "object") {
+    return "missing snapshot payload";
+  }
+  const sampleId = typeof snapshot.sampleId === "string" ? snapshot.sampleId : "unknown-sample";
+  const producer = typeof snapshot.producer === "string" ? snapshot.producer : "unknown-producer";
+  const version = typeof snapshot.version === "number" ? snapshot.version : "missing";
+  const standardVersion = typeof snapshot.standardVersion === "string"
+    ? snapshot.standardVersion
+    : "missing";
+  return `${sampleId} producer=${producer} version=${version} standardVersion=${standardVersion}`;
+}
+
+export function isCurrentStrictGeometrySnapshot(
+  snapshot: GeometrySnapshotVersionProbe | null | undefined,
+): snapshot is GeometrySnapshot {
+  return Boolean(
+    snapshot
+      && snapshot.version === GEOMETRY_SNAPSHOT_SCHEMA_VERSION
+      && snapshot.standardVersion === GEOMETRY_STRICT_STANDARD_VERSION,
+  );
+}
+
+export function assertCurrentStrictGeometrySnapshot(
+  snapshot: GeometrySnapshotVersionProbe | null | undefined,
+  label = "geometry snapshot",
+): asserts snapshot is GeometrySnapshot {
+  if (isCurrentStrictGeometrySnapshot(snapshot)) {
+    return;
+  }
+  throw new Error(
+    `${label} is not usable as a strict baseline: ${describeGeometrySnapshotStandard(snapshot)}; `
+    + `expected version=${GEOMETRY_SNAPSHOT_SCHEMA_VERSION} `
+    + `standardVersion=${GEOMETRY_STRICT_STANDARD_VERSION}`,
   );
 }
 
@@ -2593,7 +2644,8 @@ export function exportGeometrySnapshotFromPages(
     sampleId: options.sampleId,
     sourcePath: options.sourcePath,
     producer: "openword",
-    version: 1,
+    version: GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+    standardVersion: GEOMETRY_STRICT_STANDARD_VERSION,
     pageCount: pages.length,
     pages: geometryPages,
     objects,

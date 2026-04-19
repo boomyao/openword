@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 
 import type { LayoutFloatingImage, LayoutFloatingShape, LayoutFloatingTable, LayoutLine, LayoutPage, LayoutTableRowHost } from "../types";
 import {
+  GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
+  GEOMETRY_STRICT_STANDARD_VERSION,
   classifyFloatingAnchorNormalizationKind,
   exportGeometrySnapshotFromPages,
   resolveFloatingAnchorNormalizationCandidate,
@@ -88,6 +90,8 @@ test("exportGeometrySnapshotFromPages exports page-local lines and floating obje
     sourcePath: "raw/docx/phase1/sample-001.docx",
   });
 
+  expect(snapshot.version).toBe(GEOMETRY_SNAPSHOT_SCHEMA_VERSION);
+  expect(snapshot.standardVersion).toBe(GEOMETRY_STRICT_STANDARD_VERSION);
   expect(snapshot.pageCount).toBe(1);
   expect(snapshot.pages[0]?.outerRect).toEqual({
     left: 0,
