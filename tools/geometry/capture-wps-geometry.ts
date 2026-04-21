@@ -180,6 +180,63 @@ async function evaluateInPage(
   return result.result?.value;
 }
 
+function buildSettledCaptureExpression(sample: string, sourcePath: string): string {
+  const options = JSON.stringify({
+    sampleId: sample,
+    sourcePath,
+  });
+  return `(() => {
+    const geometry = window.__DOC_VIEWUPDATER_GEOMETRY__;
+    const captureOptions = ${options};
+    const fallbackDelayMs = 35000;
+    const fallbackCapture = async () => {
+      try {
+        await geometry.waitForStableLayout({
+          timeoutMs: 12000,
+          pollMs: 250,
+          stableTicks: 3,
+        });
+      } catch {}
+      return geometry.exportJSON(captureOptions);
+    };
+    return Promise.race([
+      geometry.exportJSONWhenSettled(captureOptions),
+      new Promise((resolve) => {
+        setTimeout(async () => {
+          resolve(await fallbackCapture());
+        }, fallbackDelayMs);
+      }),
+    ]);
+  })()`;
+}
+
+function buildScrollToVirtualPageExpression(pageIndex: number, pageCount: number): string {
+  return `(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const workspace = document.getElementById("workspace");
+    if (!workspace) {
+      return false;
+    }
+    const maxScrollTop = Math.max(0, workspace.scrollHeight - workspace.clientHeight);
+    const targetScrollTop = ${pageCount} > 1 ? (maxScrollTop * ${pageIndex}) / (${pageCount} - 1) : 0;
+    workspace.scrollTop = targetScrollTop;
+    workspace.dispatchEvent(new Event("scroll", { bubbles: true }));
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await sleep(100);
+      const unit = document.querySelector(".canvas-unit");
+      if (!unit) {
+        continue;
+      }
+      const svg = unit.querySelector("svg.text-page");
+      if (svg && !unit.classList.contains("doc-pending-canvas-unit")) {
+        await sleep(250);
+        break;
+      }
+    }
+    return true;
+  })()`;
+}
+
 async function main() {
   const { url, sample, sourcePath, fast } = parseArgs();
   const urlFragment = new URL(url).pathname.split("/").pop()!;
@@ -233,10 +290,12 @@ async function main() {
   const jsonString = await evaluateInPage(
     browserWs,
     sessionId,
-    `window.__DOC_VIEWUPDATER_GEOMETRY__.${captureMethod}({
+    fast
+      ? `window.__DOC_VIEWUPDATER_GEOMETRY__.${captureMethod}({
       sampleId: ${JSON.stringify(sample)},
       sourcePath: ${JSON.stringify(sourcePath)},
-    })`,
+    })`
+      : buildSettledCaptureExpression(sample, sourcePath),
     !fast,
   );
 
@@ -247,19 +306,36 @@ async function main() {
   // 7. Validate the snapshot
   const snapshot = JSON.parse(jsonString);
   assertCurrentStrictGeometrySnapshot(snapshot, "captured WPS snapshot");
-  const renderedCellRects = await evaluateInPage(
-    browserWs,
-    sessionId,
-    buildRenderedTableCellRectEvalExpression(snapshot.pages),
-    true,
-  );
-  mergeRenderedTableCellRectsIntoSnapshot(snapshot, renderedCellRects);
-  const renderedBorderSegments = await evaluateInPage(
-    browserWs,
-    sessionId,
-    buildRenderedTableBorderSegmentEvalExpression(snapshot.pages),
-    true,
-  );
+  const renderedLineRects = [];
+  const renderedCellRects = [];
+  const renderedBorderSegments = [];
+  for (let pageIndex = 0; pageIndex < snapshot.pages.length; pageIndex += 1) {
+    await evaluateInPage(
+      browserWs,
+      sessionId,
+      buildScrollToVirtualPageExpression(pageIndex, snapshot.pages.length),
+      true,
+    );
+    const pageRects = await evaluateInPage(
+      browserWs,
+      sessionId,
+      buildRenderedTableCellRectEvalExpression([snapshot.pages[pageIndex]!]),
+      true,
+    );
+    renderedLineRects[pageIndex] = pageRects?.lineRects?.[0] ?? [];
+    renderedCellRects[pageIndex] = pageRects?.tableCellRects?.[0] ?? pageRects?.[0] ?? [];
+    const pageBorderSegments = await evaluateInPage(
+      browserWs,
+      sessionId,
+      buildRenderedTableBorderSegmentEvalExpression([snapshot.pages[pageIndex]!]),
+      true,
+    );
+    renderedBorderSegments[pageIndex] = pageBorderSegments?.[0];
+  }
+  mergeRenderedTableCellRectsIntoSnapshot(snapshot, {
+    lineRects: renderedLineRects,
+    tableCellRects: renderedCellRects,
+  });
   mergeRenderedTableBorderSegmentsIntoSnapshot(snapshot, renderedBorderSegments);
   console.log(`Captured: ${snapshot.pageCount} pages, sampleId=${snapshot.sampleId}`);
 

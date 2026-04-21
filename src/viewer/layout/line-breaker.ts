@@ -106,6 +106,12 @@ function computeFormCheckboxSizeTwips(
   return Math.max(0, (fieldData.size ?? 10) * 20);
 }
 
+function characterSpacingToPixels(spacing: number): number {
+  // WPS stores run spacing in half the line-breaker unit used by glyph width
+  // accumulation. Keep checkbox autosize and line measurement on the same scale.
+  return twipsToPixels(spacing * 2);
+}
+
 type CompressionTier = 0 | 1 | 2 | -1;
 
 function isWordSeparator(code: number): boolean {
@@ -589,6 +595,13 @@ export class LineBreaker {
       const char = text[pos]!;
       const code = char.charCodeAt(0);
 
+      if (char === "\b" && this.doc.getFloatingAnchorAt(pos)) {
+        // Floating-anchor placeholders affect empty-line metrics and anchor
+        // geometry, but they do not occupy inline width in WPS.
+        pos++;
+        continue;
+      }
+
       if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
         // \r = paragraph end, \x07 = cell-end mark, \f = section break replacing the
         // previous paragraph mark in the WPS text stream. All three terminate a paragraph.
@@ -848,7 +861,7 @@ export class LineBreaker {
           hyphenMinWidth *= scale;
         }
         if (resolved.spacing) {
-          const spacingPx = twipsToPixels(resolved.spacing);
+          const spacingPx = characterSpacingToPixels(resolved.spacing);
           hyphenWidth += spacingPx;
           hyphenMinWidth += spacingPx;
         }
@@ -1006,9 +1019,9 @@ export class LineBreaker {
           charLineHeaderWidth = charWidth;
           charLineTailWidth = charWidth;
         }
-        // Character spacing (twips → px) (WPS charSpacingMeasurer)
+        // Character spacing (stored half-unit → px) (WPS charSpacingMeasurer)
         if (resolved.spacing) {
-          const spacingPx = twipsToPixels(resolved.spacing);
+          const spacingPx = characterSpacingToPixels(resolved.spacing);
           charWidth += spacingPx;
           charMinWidth += spacingPx;
           charLineHeaderWidth = charWidth;

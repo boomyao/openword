@@ -4,6 +4,7 @@ import {
   isExpectedWpsSystemFont,
   isWpsSongFamily,
   resolveKnownWpsRemoteFamily,
+  resolveWpsHostedBoldRenderMode,
   resolveWpsRemoteFamily,
   resolveWpsRenderFamily,
 } from "./wps-web-font-common";
@@ -25,6 +26,7 @@ test("resolveKnownWpsRemoteFamily maps DengXian and YaHei families to hosted WPS
   expect(resolveKnownWpsRemoteFamily("DengXian Light")).toBe("汉仪中等线KW");
   expect(resolveKnownWpsRemoteFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
   expect(resolveKnownWpsRemoteFamily("Microsoft YaHei Light")).toBe("汉仪旗黑KW 55S");
+  expect(resolveKnownWpsRemoteFamily("方正仿宋_GB2312")).toBe("汉仪仿宋KW");
 });
 
 test("resolveWpsRemoteFamily keeps direct manifest families and alias families", () => {
@@ -39,6 +41,7 @@ test("resolveWpsRenderFamily keeps known public families for non-mac runtimes", 
   expect(resolveWpsRenderFamily("SimSun")).toBe("SimSun");
   expect(resolveWpsRenderFamily("新宋体")).toBe("新宋体");
   expect(resolveWpsRenderFamily("NSimSun")).toBe("NSimSun");
+  expect(resolveWpsRenderFamily("方正仿宋_GB2312")).toBe("汉仪仿宋KW");
   expect(resolveWpsRenderFamily("Symbol")).toBe("Kingsoft Sign");
   expect(resolveWpsRenderFamily("等线")).toBe("汉仪中等线KW");
   expect(resolveWpsRenderFamily("微软雅黑")).toBe("汉仪旗黑KW 55S");
@@ -58,4 +61,12 @@ test("isExpectedWpsSystemFont marks western office fonts as system-managed", () 
   expect(isExpectedWpsSystemFont("Cambria")).toBe(true);
   expect(isExpectedWpsSystemFont("Times New Roman")).toBe(true);
   expect(isExpectedWpsSystemFont("方正舒体")).toBe(false);
+});
+
+test("resolveWpsHostedBoldRenderMode marks hosted title families with lighter WPS bold rendering", () => {
+  expect(resolveWpsHostedBoldRenderMode("方正小标宋简体")).toBe("render-regular");
+  expect(resolveWpsHostedBoldRenderMode("FZXiaoBiaoSong-B05S")).toBe("render-regular");
+  expect(resolveWpsHostedBoldRenderMode("FZXBSJW--GB1-0")).toBe("render-regular");
+  expect(resolveWpsHostedBoldRenderMode("华文宋体")).toBe("default");
+  expect(resolveWpsHostedBoldRenderMode("微软雅黑")).toBe("default");
 });

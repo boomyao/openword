@@ -175,6 +175,83 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
   expect(svg).not.toContain("custom-stroke-bold");
 });
 
+test("renderPageToString honors renderBoldOverride for narrow title-family fixes", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 200,
+    contentRect: { left: 0, top: 0, width: 300, height: 200 },
+    lines: [{
+      range: { begin: 0, end: 2 },
+      rect: { left: 0, top: 0, width: 60, height: 27 },
+      baseline: 20.74,
+      ascent: 20.74,
+      descent: 6.26,
+      glyphs: [..."不动"].map((char, index) => ({
+        position: index,
+        char,
+        x: index * 25.4,
+        width: 25.4,
+        font: {
+          family: "方正小标宋简体",
+          sizePx: 23.33,
+          bold: true,
+          italic: false,
+        },
+        renderBoldOverride: false,
+        color: "#000000",
+      })),
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 1,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).not.toContain('font-weight="bold"');
+  expect(svg).not.toContain('font-synthesis: weight');
+});
+
+test("renderPageToString applies hosted WPS title-family bold render policy", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 200,
+    contentRect: { left: 0, top: 0, width: 300, height: 200 },
+    lines: [{
+      range: { begin: 0, end: 2 },
+      rect: { left: 0, top: 0, width: 60, height: 27 },
+      baseline: 20.74,
+      ascent: 20.74,
+      descent: 6.26,
+      glyphs: [..."不动"].map((char, index) => ({
+        position: index,
+        char,
+        x: index * 25.4,
+        width: 25.4,
+        font: {
+          family: "方正小标宋简体",
+          sizePx: 23.33,
+          bold: true,
+          italic: false,
+        },
+        color: "#000000",
+      })),
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 1,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).not.toContain('font-weight="bold"');
+  expect(svg).not.toContain('font-synthesis: weight');
+});
+
 test("renderPageToString prefers system Song rendering for regular CJK runs", () => {
   const svg = renderPageToString({
     pageIndex: 0,
@@ -591,8 +668,90 @@ test("renderPageToString materializes transpose-mode table lines without wrappin
 
   expect(svg).not.toContain('rotate(90)');
   expect(svg).not.toContain('rotate(-90)');
-  expect(svg).toContain('x="114.00 " y="58.00 ">甲</text>');
-  expect(svg).toContain('x="114.00 " y="68.00 ">乙</text>');
+  expect(svg).toContain('x="107.00 " y="58.00 ">甲</text>');
+  expect(svg).toContain('x="107.00 " y="68.00 ">乙</text>');
+});
+
+test("renderPageToString applies transpose-mode top offsets for vertical glyph columns", () => {
+  const transposeLine: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 4, top: 0, width: 28, height: 10 },
+    baseline: 8,
+    ascent: 6,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+      { position: 1, char: "乙", x: 14, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 100,
+      cellY: 50,
+      cellW: 30,
+      cellH: 40,
+      transposeTopOffsetPx: 5,
+    },
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [transposeLine],
+  });
+
+  expect(svg).toContain('x="110.00 " y="75.00 ">甲</text>');
+  expect(svg).toContain('x="110.00 " y="89.00 ">乙</text>');
+});
+
+test("renderPageToString applies transpose-mode top offsets for btLr glyph columns", () => {
+  const transposeLine: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 4, top: 0, width: 28, height: 10 },
+    baseline: 8,
+    ascent: 6,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "甲", x: 0, width: 10, font: SONG_FONT, color: "#000000" },
+      { position: 1, char: "乙", x: 14, width: 10, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "btLr",
+      mode: "transpose",
+      cellX: 100,
+      cellY: 50,
+      cellW: 30,
+      cellH: 40,
+      transposeTopOffsetPx: 5,
+    },
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 160,
+    contentRect: { left: 0, top: 0, width: 200, height: 160 },
+    lines: [transposeLine],
+  });
+
+  expect(svg).toContain('x="101.25 " y="62.00 ">甲</text>');
+  expect(svg).toContain('x="101.25 " y="76.00 ">乙</text>');
 });
 
 test("renderPageToString renders structured table hosts as nested row and cell groups", () => {
@@ -667,6 +826,53 @@ test("renderPageToString renders structured table hosts as nested row and cell g
   expect(svg).toContain('clipPath id="table-cell-clip-table-0-2-row-0-3000-0"');
   expect(svg.match(/>甲<\/text>/g)?.length).toBe(1);
   expect(svg.match(/>乙<\/text>/g)?.length).toBe(1);
+});
+
+test("renderPageToString does not double-localize table-cell lines that are already cell-local", () => {
+  const localizedLine: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 14.47, top: 4.4, width: 34.47, height: 16.3 },
+    baseline: 12.35,
+    ascent: 9.8,
+    descent: 2.55,
+    glyphs: [
+      { position: 0, char: "附", x: 3.23, width: 14, font: SONG_FONT, color: "#000000" },
+      { position: 1, char: "记", x: 17.23, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 1,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    tableHostId: "table:local:0",
+  };
+  const tableHost: LayoutTableRowHost = {
+    id: "table:local:0",
+    rowIndex: 0,
+    range: { begin: 0, end: 2 },
+    rect: { left: 94.13, top: 198.74, width: 127.8, height: 49.27 },
+    cells: [{
+      cellIndex: 0,
+      rect: { left: 94.13, top: 198.74, width: 127.8, height: 49.27 },
+      clipRect: { left: 94.13, top: 198.74, width: 127.8, height: 49.27 },
+      lines: [localizedLine],
+    }],
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 300,
+    pageHeight: 260,
+    contentRect: { left: 0, top: 0, width: 300, height: 260 },
+    lines: [localizedLine],
+    tableHosts: [tableHost],
+  });
+
+  expect(svg).toContain('x="17.70 31.70 "');
+  expect(svg).toContain('y="16.75 16.75 "');
+  expect(svg).toContain(">附记</text>");
 });
 
 test("renderPageToString renders textbox-hosted table shading and borders inside the shape", () => {
@@ -806,8 +1012,205 @@ test("renderPageToString materializes transpose-mode textbox table lines inside 
   expect(svg).not.toContain('rotate(90)');
   expect(svg).not.toContain('rotate(-90)');
   expect(svg).toContain('<g clip-path="url(#textbox-clip-0)">');
-  expect(svg).toContain('x="114.00 " y="58.00 ">甲</text>');
-  expect(svg).toContain('x="114.00 " y="68.00 ">乙</text>');
+  expect(svg).toContain('x="107.00 " y="58.00 ">甲</text>');
+  expect(svg).toContain('x="107.00 " y="68.00 ">乙</text>');
+});
+
+test("renderPageToString centers transpose-mode single-glyph columns using the visible glyph box", () => {
+  const transposeLineA: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 0.33, top: 122.58, width: 26.57, height: 16.46 },
+    baseline: 12.85,
+    ascent: 13.3,
+    descent: 4.9,
+    glyphs: [
+      { position: 0, char: "申", x: 6.28, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 0,
+    beforeSpace: 18.53,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 95.2,
+      cellY: 269.95,
+      cellW: 106.8,
+      cellH: 27.23,
+    },
+  };
+  const transposeLineB: LayoutLine = {
+    ...transposeLineA,
+    range: { begin: 1, end: 2 },
+    rect: { left: 0.33, top: 139.03, width: 26.57, height: 16.46 },
+    glyphs: [
+      { position: 1, char: "请", x: 6.28, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: false,
+    isParaLast: true,
+    beforeSpace: 0,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 240,
+    pageHeight: 360,
+    contentRect: { left: 0, top: 0, width: 240, height: 360 },
+    lines: [transposeLineA, transposeLineB],
+  });
+
+  expect(svg).toContain('x="135.31 " y="405.38 ">申</text>');
+  expect(svg).toContain('x="135.31 " y="421.83 ">请</text>');
+});
+
+test("renderPageToString can force packed transpose glyph columns for single-glyph line stacks", () => {
+  const transposeLineA: LayoutLine = {
+    range: { begin: 0, end: 1 },
+    rect: { left: 0.33, top: 10, width: 18, height: 16.46 },
+    baseline: 12.85,
+    ascent: 13.3,
+    descent: 4.9,
+    glyphs: [
+      { position: 0, char: "申", x: 6.28, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 100,
+      cellY: 50,
+      cellW: 30,
+      cellH: 40,
+      forceVerticalGlyphColumn: true,
+      transposeAdvanceBoxWidthPx: 20,
+      transposeTopOffsetPx: 5,
+    },
+  };
+  const transposeLineB: LayoutLine = {
+    ...transposeLineA,
+    range: { begin: 1, end: 2 },
+    rect: { left: 0.33, top: 26.46, width: 18, height: 16.46 },
+    glyphs: [
+      { position: 1, char: "请", x: 6.28, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: false,
+    isParaLast: true,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 240,
+    pageHeight: 200,
+    contentRect: { left: 0, top: 0, width: 240, height: 200 },
+    lines: [transposeLineA, transposeLineB],
+  });
+
+  expect(svg).toContain('x="105.00 " y="75.00 ">申</text>');
+  expect(svg).toContain('x="105.00 " y="89.00 ">请</text>');
+});
+
+test("renderPageToString flattens transpose-mode multi-glyph groups into a centered vertical glyph column", () => {
+  const transposeLineA: LayoutLine = {
+    range: { begin: 0, end: 3 },
+    rect: { left: 0.33, top: 65.17, width: 49.8, height: 18.2 },
+    baseline: 13.72,
+    ascent: 13.3,
+    descent: 4.9,
+    glyphs: [
+      { position: 0, char: "不", x: 3.9, width: 14, measureAscent: 11.18, measureDescent: 2.82, font: SONG_FONT, color: "#000000" },
+      { position: 1, char: "动", x: 17.9, width: 14, measureAscent: 11.18, measureDescent: 2.82, font: SONG_FONT, color: "#000000" },
+      { position: 2, char: "产", x: 31.9, width: 14, measureAscent: 11.18, measureDescent: 2.82, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "tbRl",
+      mode: "transpose",
+      cellX: 95.2,
+      cellY: 596.72,
+      cellW: 106.8,
+      cellH: 166.07,
+    },
+  };
+  const transposeLineB: LayoutLine = {
+    ...transposeLineA,
+    range: { begin: 3, end: 5 },
+    rect: { left: 0.33, top: 83.37, width: 49.8, height: 18.2 },
+    glyphs: [
+      { position: 3, char: "情", x: 10.9, width: 14, measureAscent: 11.18, measureDescent: 2.82, font: SONG_FONT, color: "#000000" },
+      { position: 4, char: "况", x: 24.9, width: 14, measureAscent: 11.18, measureDescent: 2.82, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: false,
+    isParaLast: true,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 240,
+    pageHeight: 960,
+    contentRect: { left: 0, top: 0, width: 240, height: 960 },
+    lines: [transposeLineA, transposeLineB],
+  });
+
+  expect(svg).toContain('x="139.50 " y="658.75 ">不</text>');
+  expect(svg).toContain('x="139.50 " y="672.75 ">动</text>');
+  expect(svg).toContain('x="139.50 " y="686.75 ">产</text>');
+  expect(svg).toContain('x="139.50 " y="700.75 ">情</text>');
+  expect(svg).toContain('x="139.50 " y="714.75 ">况</text>');
+});
+
+test("renderPageToString keeps btLr transpose marker columns anchored near the cell start", () => {
+  const transposeMarkerLine: LayoutLine = {
+    range: { begin: 0, end: 3 },
+    rect: { left: 0.33, top: 4.07, width: 75.6, height: 16.61 },
+    baseline: 12.92375,
+    ascent: 13.3,
+    descent: 4.9,
+    glyphs: [
+      { position: 0, char: "自", x: 23.8, width: 14, font: SONG_FONT, color: "#000000" },
+      { position: 1, char: "至", x: 37.8, width: 14, font: SONG_FONT, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 1,
+    beforeSpace: 3.73,
+    afterSpace: 0,
+    isTableLine: true,
+    cellTransform: {
+      type: "btLr",
+      mode: "transpose",
+      cellX: 577.7333333333333,
+      cellY: 839.8575716145832,
+      cellW: 156.13333333333333,
+      cellH: 76.26666666666667,
+    },
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 794,
+    pageHeight: 1123,
+    contentRect: { left: 0, top: 0, width: 794, height: 1123 },
+    lines: [transposeMarkerLine],
+  });
+
+  expect(svg).toContain('x="583.05 " y="871.51 ">自</text>');
+  expect(svg).toContain('x="583.05 " y="885.51 ">至</text>');
 });
 
 test("renderPageToString renders header and footer lines without clipping or opacity", () => {

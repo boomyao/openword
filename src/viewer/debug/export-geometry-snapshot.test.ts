@@ -670,7 +670,7 @@ test("exportGeometrySnapshotFromPages keeps page-relative textbox anchors as pas
   });
 });
 
-test("exportGeometrySnapshotFromPages keeps non-table textbox ranges as passthrough", () => {
+test("exportGeometrySnapshotFromPages normalizes non-table textbox ranges when a leading paragraph mark is present", () => {
   const textboxLine = makeLine(2, 5, 66, "Box");
   const floatingShape: LayoutFloatingShape = {
     x: 50,
@@ -707,7 +707,7 @@ test("exportGeometrySnapshotFromPages keeps non-table textbox ranges as passthro
 
   expect(snapshot.objects[0]).toMatchObject({
     kind: "textbox-shape",
-    range: { pos: 2, len: 3 },
+    range: { pos: 1, len: 3 },
   });
 });
 
@@ -1966,7 +1966,6 @@ test("exportGeometrySnapshotFromPages includes floating objects anchored at the 
 
 test("exportGeometrySnapshotFromPages normalizes textbox host ranges to include a leading paragraph mark", () => {
   const textboxLine = makeLine(200, 203, 60, "Box");
-  textboxLine.isTableLine = true;
 
   const page: LayoutPage = {
     pageIndex: 0,
@@ -2004,6 +2003,148 @@ test("exportGeometrySnapshotFromPages normalizes textbox host ranges to include 
   ]);
   expect(snapshot.objects[0]?.range).toEqual({ pos: 199, len: 3 });
   expect(snapshot.pages[0]?.lines[0]?.hostPath).toBe("obj:0:textbox-shape:range:199:3");
+});
+
+test("exportGeometrySnapshotFromPages keeps the first textbox table host on the leading boundary span", () => {
+  const textboxLine = makeLine(200, 203, 66, "Box");
+  textboxLine.isTableLine = true;
+  textboxLine.tableHostId = "textbox:row:0";
+  textboxLine.rect.left = 50;
+  textboxLine.rect.width = 24;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 80,
+      height: 110,
+    },
+    lines: [],
+    floatingShapes: [{
+      x: 50,
+      y: 60,
+      width: 40,
+      height: 24,
+      range: { pos: 200, len: 3 },
+      anchorRange: { pos: 104, len: 1 },
+      wrapMode: 0,
+      zOrder: 2,
+      behindText: false,
+      textLines: [textboxLine],
+      tableHosts: [{
+        id: "textbox:row:0",
+        rowIndex: 0,
+        range: { begin: 200, end: 203 },
+        rect: { left: 50, top: 66, width: 40, height: 10 },
+        cells: [{
+          cellIndex: 0,
+          rect: { left: 50, top: 66, width: 40, height: 10 },
+          lines: [textboxLine],
+        }],
+      }],
+    }],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-004-textbox-table-host-range",
+    documentText: "\r".padStart(200, "X") + "Box",
+  });
+
+  expect(snapshot.pages[0]?.tableHosts).toMatchObject([{
+    tableHostId: "table-host:0:textbox:199:3:obj:0:textbox-shape:range:199:3",
+    hostPath: "obj:0:textbox-shape:range:199:3",
+    range: { pos: 199, len: 3 },
+    cells: [{
+      tableCellId: "table-host:0:textbox:199:3:obj:0:textbox-shape:range:199:3:cell:0",
+      range: { pos: 200, len: 3 },
+    }],
+  }]);
+});
+
+test("exportGeometrySnapshotFromPages assigns shared textbox table boundary chars to the preceding host range", () => {
+  const firstLine = makeLine(200, 201, 66, "A");
+  firstLine.isTableLine = true;
+  firstLine.tableHostId = "textbox:row:0";
+  firstLine.rect.left = 50;
+  firstLine.rect.width = 16;
+
+  const secondLine = makeLine(202, 203, 78, "B");
+  secondLine.isTableLine = true;
+  secondLine.tableHostId = "textbox:row:1";
+  secondLine.rect.left = 50;
+  secondLine.rect.width = 16;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: {
+      left: 10,
+      top: 12,
+      width: 80,
+      height: 110,
+    },
+    lines: [],
+    floatingShapes: [{
+      x: 50,
+      y: 60,
+      width: 40,
+      height: 36,
+      range: { pos: 200, len: 4 },
+      anchorRange: { pos: 104, len: 1 },
+      wrapMode: 0,
+      zOrder: 2,
+      behindText: false,
+      textLines: [firstLine, secondLine],
+      tableHosts: [{
+        id: "textbox:row:0",
+        rowIndex: 0,
+        range: { begin: 200, end: 201 },
+        rect: { left: 50, top: 66, width: 40, height: 10 },
+        cells: [{
+          cellIndex: 0,
+          rect: { left: 50, top: 66, width: 40, height: 10 },
+          lines: [firstLine],
+        }],
+      }, {
+        id: "textbox:row:1",
+        rowIndex: 1,
+        range: { begin: 201, end: 203 },
+        rect: { left: 50, top: 78, width: 40, height: 10 },
+        cells: [{
+          cellIndex: 0,
+          rect: { left: 50, top: 78, width: 40, height: 10 },
+          lines: [secondLine],
+        }],
+      }],
+    }],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-004-textbox-table-shared-boundary-range",
+    documentText: "\r".padStart(200, "X") + "A\rB\r",
+  });
+
+  expect(snapshot.pages[0]?.tableHosts).toMatchObject([{
+    tableHostId: "table-host:0:textbox:199:2:obj:0:textbox-shape:range:199:4",
+    range: { pos: 199, len: 2 },
+    cells: [{
+      tableCellId: "table-host:0:textbox:199:2:obj:0:textbox-shape:range:199:4:cell:0",
+      range: { pos: 200, len: 1 },
+    }],
+  }, {
+    tableHostId: "table-host:0:textbox:202:2:obj:0:textbox-shape:range:199:4",
+    range: { pos: 202, len: 2 },
+    cells: [{
+      tableCellId: "table-host:0:textbox:202:2:obj:0:textbox-shape:range:199:4:cell:0",
+      range: { pos: 202, len: 1 },
+    }],
+  }]);
 });
 
 test("exportGeometrySnapshotFromPages synthesizes a leading host boundary line for pure-table textboxes", () => {

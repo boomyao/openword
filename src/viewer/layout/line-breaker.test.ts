@@ -972,6 +972,48 @@ test("breakLine prefers a real floating-anchor marker before borrowing earlier p
   expect(result.line.rect.height).toBe(30);
 });
 
+test("breakLine treats an anchor-plus-section-break paragraph as an empty control-only line", () => {
+  const text = "\b\f甲\r";
+  const doc = {
+    text,
+    settings: {},
+    getInlineAnchorsInRange() {
+      return [];
+    },
+    getFloatingAnchorAt(pos: number) {
+      return pos === 0 ? ({ pos, len: 1 } as any) : undefined;
+    },
+    getChpxAt() {
+      return {};
+    },
+    getPapxAt() {
+      return {};
+    },
+  } as unknown as LayoutDocument;
+  const resolver = {
+    resolveChpx(pos: number) {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: pos === 0 ? "Anchor" : "Body",
+          sizePx: pos === 0 ? 20 : 10,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver;
+
+  const lineBreaker = new LineBreaker(doc, resolver, createSizeDrivenMeasurer());
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.isParaEnd).toBe(true);
+  expect(result.nextPos).toBe(2);
+  expect(result.line.range).toEqual({ begin: 0, end: 2 });
+  expect(result.line.glyphs).toEqual([]);
+  expect(result.line.rect.height).toBe(30);
+});
+
 test("breakLine keeps empty subdocument lines inside their own subdocument range", () => {
   const text = "甲\r\r";
   const doc = {
@@ -1185,6 +1227,27 @@ test("breakLine does not reuse the pre-spacing tail width after character spacin
   );
 
   const result = lineBreaker.breakLine(0, text.length, 45, 0, 0, false, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲");
+  expect(result.nextPos).toBe(1);
+});
+
+test("breakLine applies doubled character spacing width to glyph advances", () => {
+  const text = "甲乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    {
+      resolveChpx(pos: number) {
+        if (pos === 1) {
+          return { ...DEFAULT_CHPX, spacing: 150 };
+        }
+        return DEFAULT_CHPX;
+      },
+    } as unknown as PropertyResolver,
+    createStubMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 58, 0, 0, false, DEFAULT_PAPX);
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲");
   expect(result.nextPos).toBe(1);

@@ -136,3 +136,95 @@ test("batchGlyphs prefers renderBaselineOverride when present", () => {
   expect(runs[0]?.yPositions[0]).toBeCloseTo(46.16, 6);
   expect(runs[0]?.lineBaseline).toBeCloseTo(46.16, 6);
 });
+
+test("batchGlyphs honors glyph renderBoldOverride for renderer-only title fixes", () => {
+  const boldFont: ResolvedFont = {
+    family: "方正小标宋简体",
+    sizePx: 23.33,
+    bold: true,
+    italic: false,
+  };
+  const line: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 0, top: 0, width: 60, height: 27 },
+    baseline: 20.74,
+    ascent: 20.74,
+    descent: 6.26,
+    glyphs: [
+      {
+        position: 0,
+        char: "不",
+        x: 0,
+        width: 25.4,
+        font: boldFont,
+        color: "#000000",
+        renderBoldOverride: false,
+      },
+      {
+        position: 1,
+        char: "动",
+        x: 25.4,
+        width: 25.4,
+        font: boldFont,
+        color: "#000000",
+        renderBoldOverride: false,
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 1,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(1);
+  expect(runs[0]?.fontWeight).toBe("normal");
+  expect(runs[0]?.isCJKBold).toBe(false);
+});
+
+test("batchGlyphs applies hosted WPS title-family bold render policy", () => {
+  const boldFont: ResolvedFont = {
+    family: "方正小标宋简体",
+    sizePx: 23.33,
+    bold: true,
+    italic: false,
+  };
+  const line: LayoutLine = {
+    range: { begin: 0, end: 2 },
+    rect: { left: 0, top: 0, width: 60, height: 27 },
+    baseline: 20.74,
+    ascent: 20.74,
+    descent: 6.26,
+    glyphs: [
+      {
+        position: 0,
+        char: "不",
+        x: 0,
+        width: 25.4,
+        font: boldFont,
+        color: "#000000",
+      },
+      {
+        position: 1,
+        char: "动",
+        x: 25.4,
+        width: 25.4,
+        font: boldFont,
+        color: "#000000",
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 1,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(1);
+  expect(runs[0]?.fontWeight).toBe("normal");
+  expect(runs[0]?.isCJKBold).toBe(false);
+});

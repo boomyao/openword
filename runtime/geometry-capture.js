@@ -100,6 +100,11 @@
     return text.replace(/[\b\r\n\u0001\u00f7]/g, "");
   }
 
+  function hasVisibleLineGlyphContent(line) {
+    return Array.isArray(line?.glyphs)
+      && line.glyphs.some((glyph) => glyph?.isInlineObject || (typeof glyph?.char === "string" && glyph.char.trim().length > 0));
+  }
+
   function normalizeLineRange(range, rawText) {
     if (!range || typeof rawText !== "string" || rawText.length === 0) {
       return range;
@@ -926,6 +931,7 @@
         }));
       }
 
+      const cellTextDigest = buildTextDigest(normalizeVisibleText(rawText || "")) || undefined;
       cells.push({
         tableCellId: `${tableHostId}:cell:${cellIndex}`,
         pageIndex: options.pageIndex,
@@ -935,8 +941,13 @@
         clipRect: cellClipRectAbs ? localizeRect(cellClipRectAbs, options.pageOrigin) : undefined,
         lineBoxRect: unionCapturedLineRects(capturedAlignedCellLines),
         contentRect: unionCapturedLineContentRects(capturedCellLines),
-        textDigest: buildTextDigest(normalizeVisibleText(rawText || "")) || undefined,
+        textDigest: cellTextDigest,
         lineCount: Array.isArray(cell?.cell_page?.lines) ? cell.cell_page.lines.length : undefined,
+        hasVisibleText:
+          !!cellTextDigest
+          || (Array.isArray(cell?.cell_page?.lines)
+            ? cell.cell_page.lines.some(hasVisibleLineGlyphContent)
+            : false),
       });
     });
 

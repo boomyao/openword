@@ -42,6 +42,26 @@ test("convertTableCellProperties preserves diagonal borders", () => {
   });
 });
 
+test("convertTableCellProperties preserves explicit none and nil cell borders", () => {
+  const cellProps = convertTableCellProperties({
+    borderTop: { type: "nil", size: 0, color: "auto", space: 0 },
+    borderRight: { type: "none", size: 0, color: "auto", space: 1 },
+  });
+
+  expect(cellProps.borderTop).toEqual({
+    type: 0,
+    size: 0,
+    color: "#000000",
+    space: 0,
+  });
+  expect(cellProps.borderRight).toEqual({
+    type: 0,
+    size: 0,
+    color: "#000000",
+    space: 1,
+  });
+});
+
 test("convertTableCellProperties maps OOXML vertical align values to WPS import codes", () => {
   expect(convertTableCellProperties({ verticalAlign: "top" })).toMatchObject({
     rawVerticalAlign: "top",

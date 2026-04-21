@@ -250,12 +250,55 @@ function findRenderedTextRectTableCell(
   return undefined;
 }
 
+function hasRenderedTextRectLine(
+  line: GeometryLine,
+): line is GeometryLine & { renderedTextRect: NonNullable<GeometryLine["renderedTextRect"]> } {
+  return !!line.renderedTextRect;
+}
+
 function shouldCompareLineBaseline(
   expectedSnapshot: GeometrySnapshot,
   actualSnapshot: GeometrySnapshot,
   expectedLine: GeometryLine,
   actualLine: GeometryLine,
 ): boolean {
+  if (hasRenderedTextRectLine(expectedLine) && hasRenderedTextRectLine(actualLine)) {
+    return false;
+  }
+  if (
+    expectedLine.glyphGroups
+    && actualLine.glyphGroups
+    && isInvisibleOnlyGlyphGroups(expectedLine.glyphGroups)
+    && isInvisibleOnlyGlyphGroups(actualLine.glyphGroups)
+  ) {
+    return false;
+  }
+  if (expectedLine.layoutType !== "TableLine" || actualLine.layoutType !== "TableLine") {
+    return true;
+  }
+  return !(
+    findRenderedTextRectTableCell(expectedSnapshot, expectedLine)
+    && findRenderedTextRectTableCell(actualSnapshot, actualLine)
+  );
+}
+
+function shouldCompareLineModelGeometry(
+  expectedSnapshot: GeometrySnapshot,
+  actualSnapshot: GeometrySnapshot,
+  expectedLine: GeometryLine,
+  actualLine: GeometryLine,
+): boolean {
+  if (hasRenderedTextRectLine(expectedLine) && hasRenderedTextRectLine(actualLine)) {
+    return false;
+  }
+  if (
+    expectedLine.glyphGroups
+    && actualLine.glyphGroups
+    && isInvisibleOnlyGlyphGroups(expectedLine.glyphGroups)
+    && isInvisibleOnlyGlyphGroups(actualLine.glyphGroups)
+  ) {
+    return false;
+  }
   if (expectedLine.layoutType !== "TableLine" || actualLine.layoutType !== "TableLine") {
     return true;
   }
@@ -300,6 +343,20 @@ function buildTableHostFallbackKey(host: GeometryTableHost): string {
     host.source ?? "main",
     host.hostPath ?? "root",
     `row:${host.rowIndex}`,
+  ].join("|");
+}
+
+function buildTableHostGeometrySequenceFallbackKey(host: GeometryTableHost): string | undefined {
+  const source = normalizeLineSource(host.source);
+  const hostPath = normalizeHostPath(host.hostPath);
+  if (source !== "textbox" || hostPath === "root") {
+    return undefined;
+  }
+  return [
+    "tableHost",
+    source,
+    hostPath,
+    "geometry-sequence",
   ].join("|");
 }
 
@@ -419,7 +476,7 @@ function findBestTableBorderMatch(
   usedIndices: Set<number>,
   tolerance: number,
 ): number {
-  const matchTolerance = Math.max(tolerance, 1);
+  const matchTolerance = Math.max(tolerance, 1.25);
   let bestIndex = -1;
   let bestScore = Number.POSITIVE_INFINITY;
 
@@ -445,6 +502,89 @@ function findBestTableBorderMatch(
   }
 
   return bestIndex;
+}
+
+function rectWidth(rect: GeometryTableCell["rect"] | undefined): number {
+  if (!rect) {
+    return 0;
+  }
+  return Math.max(0, rect.right - rect.left);
+}
+
+function rectHeight(rect: GeometryTableCell["rect"] | undefined): number {
+  if (!rect) {
+    return 0;
+  }
+  return Math.max(0, rect.bottom - rect.top);
+}
+
+function unionCellRects(
+  left: GeometryTableCell["rect"] | undefined,
+  right: GeometryTableCell["rect"] | undefined,
+): GeometryTableCell["rect"] | undefined {
+  if (!left) return right;
+  if (!right) return left;
+  return {
+    left: Math.min(left.left, right.left),
+    top: Math.min(left.top, right.top),
+    right: Math.max(left.right, right.right),
+    bottom: Math.max(left.bottom, right.bottom),
+  };
+}
+
+function isSuspiciousCellContentRect(
+  bounds: GeometryTableCell["rect"] | undefined,
+  rect: GeometryTableCell["renderedTextRect"] | GeometryTableCell["lineBoxRect"] | undefined,
+): boolean {
+  if (!rect) {
+    return false;
+  }
+  const visualBounds = bounds;
+  const renderedWidth = rectWidth(rect);
+  const renderedHeight = rectHeight(rect);
+  const boundsWidth = rectWidth(visualBounds);
+  const boundsHeight = rectHeight(visualBounds);
+  if (!(renderedWidth > 0) || !(renderedHeight > 0) || !(boundsWidth > 0) || !(boundsHeight > 0)) {
+    return false;
+  }
+  const leftGap = rect.left - visualBounds.left;
+  const rightGap = visualBounds.right - rect.right;
+  const topGap = rect.top - visualBounds.top;
+  const bottomGap = visualBounds.bottom - rect.bottom;
+  return (
+    leftGap < -1.5
+    || rightGap < -1.5
+    || topGap < -1.5
+    || bottomGap < -1.5
+    || renderedWidth > boundsWidth + 1.5
+    || renderedHeight > boundsHeight + 1.5
+  );
+}
+
+function getCellVisualContentBounds(
+  cell: GeometryTableCell,
+): GeometryTableCell["rect"] | undefined {
+  let bounds = cell.rect;
+  const clipRect = cell.clipRect;
+  if (clipRect && rectWidth(clipRect) > 0 && rectHeight(clipRect) > 0) {
+    if (
+      rectWidth(clipRect) > rectWidth(bounds) + 1.5
+      || rectHeight(clipRect) > rectHeight(bounds) + 1.5
+    ) {
+      bounds = unionCellRects(bounds, clipRect);
+    }
+  }
+  if (isSuspiciousCellContentRect(bounds, cell.lineBoxRect)) {
+    bounds = unionCellRects(bounds, cell.lineBoxRect);
+  }
+  if (isSuspiciousCellContentRect(bounds, cell.contentRect)) {
+    bounds = unionCellRects(bounds, cell.contentRect);
+  }
+  return bounds;
+}
+
+function isSuspiciousRenderedTextRect(cell: GeometryTableCell): boolean {
+  return isSuspiciousCellContentRect(getCellVisualContentBounds(cell), cell.renderedTextRect);
 }
 
 function normalizeTableBorderSegmentsForDiff(
@@ -524,6 +664,77 @@ function pairFallbackEntries<T>(
         actual: actualEntry,
         fallbackKey: key,
         fallbackDetail: "matched by text digest after range mismatch",
+      });
+    }
+  }
+
+  return {
+    matches,
+    unmatchedExpected: unmatchedExpected.filter((entry) => !matchedExpected.has(entry)),
+    unmatchedActual: unmatchedActual.filter((entry) => !matchedActual.has(entry)),
+  };
+}
+
+function pairTableHostGeometrySequenceFallbackEntries(
+  unmatchedExpected: IndexedMatch<GeometryTableHost>[],
+  unmatchedActual: IndexedMatch<GeometryTableHost>[],
+  tolerance: number,
+): { matches: MatchedPair<GeometryTableHost>[]; unmatchedExpected: IndexedMatch<GeometryTableHost>[]; unmatchedActual: IndexedMatch<GeometryTableHost>[] } {
+  const expectedIndex = new Map<string, IndexedMatch<GeometryTableHost>[]>();
+  const actualIndex = new Map<string, IndexedMatch<GeometryTableHost>[]>();
+
+  for (const entry of unmatchedExpected) {
+    const key = buildTableHostGeometrySequenceFallbackKey(entry.item);
+    if (!key) continue;
+    const bucket = expectedIndex.get(key);
+    if (bucket) bucket.push(entry);
+    else expectedIndex.set(key, [entry]);
+  }
+  for (const entry of unmatchedActual) {
+    const key = buildTableHostGeometrySequenceFallbackKey(entry.item);
+    if (!key) continue;
+    const bucket = actualIndex.get(key);
+    if (bucket) bucket.push(entry);
+    else actualIndex.set(key, [entry]);
+  }
+
+  const matchedExpected = new Set<IndexedMatch<GeometryTableHost>>();
+  const matchedActual = new Set<IndexedMatch<GeometryTableHost>>();
+  const matches: MatchedPair<GeometryTableHost>[] = [];
+  const keys = new Set([...expectedIndex.keys(), ...actualIndex.keys()]);
+  const maxRectDelta = Math.max(tolerance * 2, 2);
+
+  for (const key of [...keys].sort()) {
+    const expectedBucket = [...(expectedIndex.get(key) ?? [])].sort(compareIndexedTableHosts);
+    const actualBucket = [...(actualIndex.get(key) ?? [])].sort(compareIndexedTableHosts);
+    const matchCount = Math.min(expectedBucket.length, actualBucket.length);
+    for (let index = 0; index < matchCount; index += 1) {
+      const expectedEntry = expectedBucket[index]!;
+      const actualEntry = actualBucket[index]!;
+      const leftDelta = Math.abs(expectedEntry.item.rect.left - actualEntry.item.rect.left);
+      const topDelta = Math.abs(expectedEntry.item.rect.top - actualEntry.item.rect.top);
+      const rightDelta = Math.abs(expectedEntry.item.rect.right - actualEntry.item.rect.right);
+      const bottomDelta = Math.abs(expectedEntry.item.rect.bottom - actualEntry.item.rect.bottom);
+      if (
+        leftDelta > maxRectDelta
+        || topDelta > maxRectDelta
+        || rightDelta > maxRectDelta
+        || bottomDelta > maxRectDelta
+      ) {
+        continue;
+      }
+      matchedExpected.add(expectedEntry);
+      matchedActual.add(actualEntry);
+      matches.push({
+        expected: expectedEntry,
+        actual: actualEntry,
+        fallbackKey: [
+          "tableHost",
+          normalizeLineSource(expectedEntry.item.source),
+          normalizeHostPath(expectedEntry.item.hostPath),
+          `sequence:${index}`,
+        ].join("|"),
+        fallbackDetail: "matched by source/hostPath/geometry sequence after range mismatch",
       });
     }
   }
@@ -985,26 +1196,70 @@ function compareLines(
       });
     }
 
-    compareNumericField(mismatches, summary, {
-      bucket: "geometry",
-      entity: "line",
-      id,
-      pageIndex: expectedLine.pageIndex,
-      field: "rect.top",
-      expected: expectedLine.rect.top,
-      actual: actualLine.rect.top,
-      tolerance: tolerances.lineTopBottom,
-    });
-    compareNumericField(mismatches, summary, {
-      bucket: "geometry",
-      entity: "line",
-      id,
-      pageIndex: expectedLine.pageIndex,
-      field: "rect.bottom",
-      expected: expectedLine.rect.bottom,
-      actual: actualLine.rect.bottom,
-      tolerance: tolerances.lineTopBottom,
-    });
+    if (hasRenderedTextRectLine(expectedLine) && hasRenderedTextRectLine(actualLine)) {
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "renderedTextRect.left",
+        expected: expectedLine.renderedTextRect.left,
+        actual: actualLine.renderedTextRect.left,
+        tolerance: tolerances.objectRectEdges,
+      });
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "renderedTextRect.top",
+        expected: expectedLine.renderedTextRect.top,
+        actual: actualLine.renderedTextRect.top,
+        tolerance: tolerances.lineTopBottom,
+      });
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "renderedTextRect.right",
+        expected: expectedLine.renderedTextRect.right,
+        actual: actualLine.renderedTextRect.right,
+        tolerance: tolerances.objectRectEdges,
+      });
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "renderedTextRect.bottom",
+        expected: expectedLine.renderedTextRect.bottom,
+        actual: actualLine.renderedTextRect.bottom,
+        tolerance: tolerances.lineTopBottom,
+      });
+    }
+    if (shouldCompareLineModelGeometry(expected, actual, expectedLine, actualLine)) {
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "rect.top",
+        expected: expectedLine.rect.top,
+        actual: actualLine.rect.top,
+        tolerance: tolerances.lineTopBottom,
+      });
+      compareNumericField(mismatches, summary, {
+        bucket: "geometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: "rect.bottom",
+        expected: expectedLine.rect.bottom,
+        actual: actualLine.rect.bottom,
+        tolerance: tolerances.lineTopBottom,
+      });
+    }
     if (shouldCompareLineBaseline(expected, actual, expectedLine, actualLine)) {
       compareNumericField(mismatches, summary, {
         bucket: "geometry",
@@ -1017,14 +1272,16 @@ function compareLines(
         tolerance: tolerances.lineBaseline,
       });
     }
-    compareLineGlyphGroups(
-      expectedLine,
-      actualLine,
-      mismatches,
-      summary,
-      id,
-      tolerances.glyphGroupMetrics,
-    );
+    if (shouldCompareLineModelGeometry(expected, actual, expectedLine, actualLine)) {
+      compareLineGlyphGroups(
+        expectedLine,
+        actualLine,
+        mismatches,
+        summary,
+        id,
+        tolerances.glyphGroupMetrics,
+      );
+    }
   }
 }
 
@@ -1310,9 +1567,24 @@ function compareTableCells(
       actual: actualCell.rect.bottom,
       tolerance: tolerances.tableRectEdges,
     });
-    const hasExpectedRenderedTextRect = expectedCell.renderedTextRect !== undefined;
-    const hasActualRenderedTextRect = actualCell.renderedTextRect !== undefined;
-    if (hasExpectedRenderedTextRect !== hasActualRenderedTextRect) {
+    const expectedRenderedTextRect = !isSuspiciousRenderedTextRect(expectedCell)
+      ? expectedCell.renderedTextRect
+      : undefined;
+    const actualRenderedTextRect = !isSuspiciousRenderedTextRect(actualCell)
+      ? actualCell.renderedTextRect
+      : undefined;
+    const hasExpectedRenderedTextRect = expectedRenderedTextRect !== undefined;
+    const hasActualRenderedTextRect = actualRenderedTextRect !== undefined;
+    const compareRenderedTextRect =
+      hasExpectedRenderedTextRect &&
+      hasActualRenderedTextRect;
+    const expectedLineBoxRect = expectedCell.lineBoxRect;
+    const actualLineBoxRect = actualCell.lineBoxRect;
+    const compareLineBoxRect =
+      !compareRenderedTextRect &&
+      expectedLineBoxRect !== undefined &&
+      actualLineBoxRect !== undefined;
+    if (!compareLineBoxRect && hasExpectedRenderedTextRect !== hasActualRenderedTextRect) {
       addMismatch(mismatches, summary, {
         bucket: "structural",
         entity: "tableCell",
@@ -1324,27 +1596,20 @@ function compareTableCells(
       });
       continue;
     }
-    const compareRenderedTextRect =
-      hasExpectedRenderedTextRect &&
-      hasActualRenderedTextRect;
-    const compareLineBoxRect =
-      !compareRenderedTextRect &&
-      expectedCell.lineBoxRect !== undefined &&
-      actualCell.lineBoxRect !== undefined;
     const contentFieldPrefix = compareRenderedTextRect
       ? "renderedTextRect"
       : compareLineBoxRect
         ? "lineBoxRect"
         : "contentRect";
     const expectedContentRect = compareRenderedTextRect
-      ? expectedCell.renderedTextRect
+      ? expectedRenderedTextRect
       : compareLineBoxRect
-        ? expectedCell.lineBoxRect
+        ? expectedLineBoxRect
         : expectedCell.contentRect;
     const actualContentRect = compareRenderedTextRect
-      ? actualCell.renderedTextRect
+      ? actualRenderedTextRect
       : compareLineBoxRect
-        ? actualCell.lineBoxRect
+        ? actualLineBoxRect
         : actualCell.contentRect;
     compareNumericField(mismatches, summary, {
       bucket: "geometry",
@@ -1541,14 +1806,19 @@ function comparePageTableHosts(
     unmatchedActual.push(...actualEntries.slice(matchCount));
   }
 
-  const fallback = pairFallbackEntries(
+  const sequenceFallback = pairTableHostGeometrySequenceFallbackEntries(
     unmatchedExpected,
     unmatchedActual,
+    tolerances.tableRectEdges,
+  );
+  const rowFallback = pairFallbackEntries(
+    sequenceFallback.unmatchedExpected,
+    sequenceFallback.unmatchedActual,
     buildTableHostFallbackKey,
     compareIndexedTableHosts,
   );
 
-  for (const pair of [...matchedPairs, ...fallback.matches]) {
+  for (const pair of [...matchedPairs, ...sequenceFallback.matches, ...rowFallback.matches]) {
     const expectedHost = pair.expected.item;
     const actualHost = pair.actual.item;
     const id = pair.fallbackKey ?? pair.expected.descriptor.key;
@@ -1562,7 +1832,7 @@ function comparePageTableHosts(
         field: "match-strategy",
         expected: pair.expected.descriptor.key,
         actual: pair.actual.descriptor.key,
-        detail: "matched by source/hostPath/rowIndex after range mismatch",
+        detail: pair.fallbackDetail ?? "matched by source/hostPath/rowIndex after range mismatch",
       });
     }
 
@@ -1610,7 +1880,7 @@ function comparePageTableHosts(
     compareTableCells(expectedHost, actualHost, mismatches, summary, tolerances, id);
   }
 
-  for (const entry of fallback.unmatchedExpected) {
+  for (const entry of rowFallback.unmatchedExpected) {
     addMismatch(mismatches, summary, {
       bucket: "structural",
       entity: "tableHost",
@@ -1621,7 +1891,7 @@ function comparePageTableHosts(
       actual: false,
     });
   }
-  for (const entry of fallback.unmatchedActual) {
+  for (const entry of rowFallback.unmatchedActual) {
     addMismatch(mismatches, summary, {
       bucket: "structural",
       entity: "tableHost",

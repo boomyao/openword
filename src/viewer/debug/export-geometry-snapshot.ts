@@ -185,6 +185,7 @@ export interface GeometryLine {
   pageIndex: number;
   range: Range;
   rect: Rect;
+  renderedTextRect?: Rect;
   baseline?: number;
   ascent?: number;
   descent?: number;
@@ -242,6 +243,7 @@ export interface GeometryTableCell {
   contentRect?: Rect;
   textDigest?: string;
   lineCount?: number;
+  hasVisibleText?: boolean;
 }
 
 export interface GeometryBorderSegment {
@@ -1767,15 +1769,32 @@ function collectGeometryTableHostsFromLayoutHosts(
   });
 
   return sortedHosts.map((host) => {
-    const hostRange = mapRangeByEndpoints(
-      { pos: host.range.begin, len: Math.max(0, host.range.end - host.range.begin) },
-      layoutDocument,
-    );
+    const baseRawHostRange = { pos: host.range.begin, len: Math.max(0, host.range.end - host.range.begin) };
+    const rawHostRange = source === "textbox"
+      ? normalizeTextboxHostRange(baseRawHostRange, documentText)
+      : baseRawHostRange;
+    const hostRange = mapRangeByEndpoints(rawHostRange, layoutDocument);
+    const normalizedHostRange = (
+      source === "textbox"
+      && hostRange
+    )
+      ? (
+          host.rowIndex === 0
+            ? (
+                documentText
+                && host.range.end < documentText.length
+                && (documentText[host.range.end] === "\r" || isTextboxTableBoundaryChar(documentText[host.range.end]))
+              )
+              ? { pos: hostRange.pos, len: hostRange.len + 1 }
+              : hostRange
+            : { pos: hostRange.pos + 1, len: hostRange.len }
+        )
+      : hostRange;
     const tableHostId = [
       "table-host",
       pageIndex,
       source ?? "main",
-      formatRangeToken(hostRange) ?? `${host.rowIndex}`,
+      formatRangeToken(normalizedHostRange) ?? `${host.rowIndex}`,
       hostPath ?? "root",
     ].join(":");
     const cells = [...host.cells]
@@ -1790,10 +1809,8 @@ function collectGeometryTableHostsFromLayoutHosts(
           layoutDocument,
           hostPath,
         );
-        const cellRange = mapRangeByEndpoints(
-          inferHostCellRange(cell.lines),
-          layoutDocument,
-        );
+        const rawCellRange = inferHostCellRange(cell.lines);
+        const cellRange = mapRangeByEndpoints(rawCellRange, layoutDocument);
         const cellTextDigest = buildTextDigest(
           normalizeVisibleText(
             cell.lines
@@ -1815,6 +1832,7 @@ function collectGeometryTableHostsFromLayoutHosts(
           contentRect: unionGeometryLineContentRects(cellGeometryLines),
           textDigest: cellTextDigest,
           lineCount: cell.lines.length,
+          hasVisibleText: !!cellTextDigest || cell.lines.some(hasVisibleLineGlyphContent),
         };
       });
     return {
@@ -1823,7 +1841,7 @@ function collectGeometryTableHostsFromLayoutHosts(
       rowIndex: host.rowIndex,
       source,
       hostPath,
-      range: hostRange,
+      range: normalizedHostRange,
       rect: toRect(host.rect.left, host.rect.top, host.rect.width, host.rect.height),
       cells,
     };
@@ -1886,6 +1904,7 @@ function inferHostCellRange(lines: LayoutLine[]): Range | undefined {
     len: Math.max(0, end - begin),
   };
 }
+
 
 function getGeometryLineContentRect(line: GeometryLine): Rect | undefined {
   if (!line.textDigest) {
@@ -1972,23 +1991,14 @@ function normalizeTextboxHostRange(
   if (!range || !documentText || range.pos <= 0) {
     return range;
   }
-  if (documentText[range.pos - 1] !== "\r") {
+  const precedingChar = documentText[range.pos - 1];
+  if (precedingChar !== "\r" && !isTextboxTableBoundaryChar(precedingChar)) {
     return range;
   }
   return {
     pos: range.pos - 1,
     len: range.len,
   };
-}
-
-function shouldNormalizeTextboxHostRange(shape: LayoutFloatingShape): boolean {
-  if (!shape.textLines || shape.textLines.length === 0) {
-    return false;
-  }
-  if (shape.tableBorders && shape.tableBorders.length > 0) {
-    return true;
-  }
-  return shape.textLines.every((line) => line.isTableLine === true);
 }
 
 function findPreviousVisibleMainLine(page: LayoutPage, anchorPos: number): LayoutLine | undefined {
@@ -2399,7 +2409,7 @@ function collectPageObjects(
   shapeEntries.forEach(({ shape }, ordinal) => {
     const kind = shape.textLines && shape.textLines.length > 0 ? "textbox-shape" : "floating-shape";
     const baseRawRange = shape.range ?? resolveSyntheticFloatingArtRange(page, shape.anchorRange, floatingAnchorPositions);
-    const rawRange = kind === "textbox-shape" && shouldNormalizeTextboxHostRange(shape)
+    const rawRange = kind === "textbox-shape"
       ? normalizeTextboxHostRange(baseRawRange, documentText)
       : baseRawRange;
     const rawAnchorRange = shape.anchorRange;

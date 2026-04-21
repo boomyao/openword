@@ -26,6 +26,7 @@ export interface WpsWebFontMetricsEntry {
 }
 
 export type WpsWebFaceStyle = "regular" | "bold" | "italic" | "bold-italic";
+export type WpsHostedBoldRenderMode = "default" | "render-regular";
 
 export const WPS_WEB_FONTS_BASE_URL = "https://multiapp2-cache-weboffice.wpscdn.cn/app/weboffice-static/fonts";
 export const WPS_WEB_FONTS_MANIFEST_URL = `${WPS_WEB_FONTS_BASE_URL}/wps-fonts.json`;
@@ -53,6 +54,20 @@ const SONG_FAMILY_NAMES = new Set([
   "华文宋体",
 ]);
 
+// Reverse notes:
+// analysis/issues/gov/gov-005-title-weight-wps-sdk.md
+//
+// WPS does not appear to treat every hosted "logical bold" request as browser
+// default synthetic bold. For some hosted CJK title families, its final visual
+// output is lighter, and the reverse bundle also shows family-specific
+// bold-width compensation. Model that as a family-level render policy instead
+// of a document-specific patch.
+const HOSTED_BOLD_RENDER_MODE_BY_FAMILY = new Map<string, WpsHostedBoldRenderMode>([
+  ["方正小标宋简体", "render-regular"],
+  ["FZXiaoBiaoSong-B05S", "render-regular"],
+  ["FZXBSJW--GB1-0", "render-regular"],
+]);
+
 /**
  * Cross-name aliases observed in OOXML files and in WPS's own runtime tables.
  * The value is the public WPS web font family we can actually download.
@@ -61,6 +76,7 @@ const REMOTE_FONT_ALIASES = new Map<string, string>([
   ["FZXBSJW--GB1-0", "方正小标宋简体"],
   ["FZXiaoBiaoSong-B05S", "方正小标宋简体"],
   ["FangSong_GB2312", "汉仪仿宋KW"],
+  ["方正仿宋_GB2312", "汉仪仿宋KW"],
   ["仿宋", "汉仪仿宋KW"],
   ["仿宋_GB2312", "汉仪仿宋KW"],
   ["FangSong", "汉仪仿宋KW"],
@@ -106,6 +122,12 @@ export function isWpsSongFamily(requestedName: string): boolean {
   const normalized = normalizeWpsRequestedName(requestedName);
   if (!normalized) return false;
   return SONG_FAMILY_NAMES.has(normalized);
+}
+
+export function resolveWpsHostedBoldRenderMode(requestedName: string): WpsHostedBoldRenderMode {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return "default";
+  return HOSTED_BOLD_RENDER_MODE_BY_FAMILY.get(normalized) ?? "default";
 }
 
 function isMacPlatform(): boolean {

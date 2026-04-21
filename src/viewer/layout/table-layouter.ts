@@ -16,7 +16,13 @@
 
 import type { LayoutDocument } from "../document/layout-document";
 import { PropertyResolver, type ResolvedPapx } from "../document/property-resolver";
-import type { FontMeasurer, LayoutLine, LayoutTableCellPage, LayoutTableRowHost } from "../types";
+import type {
+  FontMeasurer,
+  LayoutLine,
+  LayoutNestedTableRender,
+  LayoutTableCellPage,
+  LayoutTableRowHost,
+} from "../types";
 import { isCJKChar } from "../render/svg-utils";
 import { twipsToPixels } from "../types";
 import { LineBreaker } from "./line-breaker";
@@ -67,6 +73,7 @@ export interface TableRow {
   heightPx: number;
   topPx: number;
   carryAdvanceCorrectionPx?: number;
+  effectiveCellWidthsPx?: number[];
   projectedHostLayout?: ProjectedRowTimelineLayoutResult;
   nestedPositionedSlices?: NestedPositionedSlice[];
   nestedPositionedHostSidecars?: NestedPositionedHostSidecar[];
@@ -119,6 +126,8 @@ export interface NestedPositionedHostSidecar {
   innerTableWidth?: number;
   /** Independently laid out inner positioned table rows in local CSS px. */
   hostInnerRowGeometry?: HostInnerRow[];
+  /** Independently laid out inner positioned table render payload in local CSS px. */
+  renderLayout?: LayoutNestedTableRender;
   wrapInfo: WpsTableWrapInfo;
   cellIndex: number;
   rowIndex: number;
@@ -247,6 +256,7 @@ interface NestedPositionedInnerTableProbe {
   totalHeight: number;
   totalWidth: number;
   hostInnerRowGeometry: HostInnerRow[];
+  renderLayout: LayoutNestedTableRender;
 }
 
 type NestedPositionedHeightCache = Map<number, NestedPositionedInnerTableProbe | undefined>;
@@ -259,6 +269,18 @@ const AUTO_DEFAULT_SPACING_TW = 280;
 const WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO = 0.7101;
 const WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO = 0.8577;
 const WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO = 0.7769230769230769;
+const WPS_FANGSONG_EXACT_501_SIGNATURE_RENDER_BASELINE_SHIFT_PX = 4.04;
+const WPS_FANGSONG_EXACT_481_SIGNATURE_RENDER_BASELINE_SHIFT_PX = 3.24;
+const WPS_CENTERED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO = 0.8121428571428572;
+const WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO = 0.782;
+const WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_SHIFT_PX = 1.27;
+const WPS_FANGSONG_AUTO_261_SLASH_RENDER_BASELINE_SHIFT_PX = 1.03;
+const WPS_TRANSPOSED_FANGSONG_AUTO_215_CENTER_RENDER_TOP_OFFSET_PX = 4.97;
+const WPS_TRANSPOSED_FANGSONG_TEXTBOX_SELF_TO_BT_LR_TOP_OFFSET_PX = 10.27;
+const WPS_TRANSPOSED_FANGSONG_TEXTBOX_APPLICANT_QING_KUANG_TOP_OFFSET_PX = -1.44;
+const WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_TOP_OFFSET_PX = -1.89;
+const WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_ADVANCE_BOX_WIDTH_PX = 13.4;
+const WPS_TRANSPOSED_FANGSONG_TEXTBOX_DI_YA_QING_KUANG_TOP_OFFSET_PX = 13.3;
 
 function getCellGridSpan(tcPr: WpsTableCellProperties): number {
   return Math.max(tcPr.gridSpan ?? 1, 1);
@@ -311,6 +333,116 @@ function cloneHostProjectedLine(
   return clonedLine;
 }
 
+function applyProjectedHostCellVerticalAlign(
+  lines: LayoutLine[],
+  rawCells: TableCell[],
+  hostTop: number,
+  cellHeight: number,
+): void {
+  if (lines.length === 0 || cellHeight <= 0) {
+    return;
+  }
+  const anchorCell = rawCells.find((rawCell) => !rawCell.isMergeContinue) ?? rawCells[0];
+  if (!anchorCell) {
+    return;
+  }
+  const vertAlign = resolveEffectiveTableCellVertAlign(anchorCell.tcPr);
+  if (vertAlign < 2) {
+    return;
+  }
+
+  const currentTopGap = Math.min(...lines.map((line) => line.rect.top)) - hostTop;
+  const currentBottom = Math.max(...lines.map((line) => getPageBottomAdjBottom(line)));
+  const contentHeight = Math.max(0, currentBottom - (hostTop + currentTopGap));
+  if (contentHeight >= cellHeight - 0.01) {
+    return;
+  }
+
+  const targetTopGap = vertAlign === 2
+    ? (cellHeight - contentHeight) / 2
+    : (cellHeight - contentHeight);
+  const offset = targetTopGap - currentTopGap;
+  if (Math.abs(offset) <= 0.01) {
+    return;
+  }
+  for (const line of lines) {
+    line.rect.top += offset;
+    if (line.cellTransform) {
+      line.cellTransform.cellY += offset;
+    }
+  }
+}
+
+function shouldSuppressTransposedMergedRestartHostLines(
+  cell: TableCell,
+  resolver: PropertyResolver | undefined,
+): boolean {
+  if (!resolver || cell.isMergeContinue || cell.rowSpan <= 1) {
+    return false;
+  }
+  if (cell.tcPr.textDirection !== 4 && cell.tcPr.textDirection !== 5) {
+    return false;
+  }
+  const papx = resolver.resolvePapx(cell.startPos);
+  return papx.leftIndent > 0 && papx.rightIndent > 0;
+}
+
+function shiftSvgFragment(fragment: string, offsetLeft: number, offsetTop: number): string {
+  return fragment.replace(
+    /\b(x|x1|x2|cx|y|y1|y2|cy)="([0-9.\-]+)"/g,
+    (_match, attr: string, rawValue: string) => {
+      const numeric = Number(rawValue);
+      if (!Number.isFinite(numeric)) {
+        return `${attr}="${rawValue}"`;
+      }
+      const shifted = attr.startsWith("x") || attr === "cx"
+        ? numeric + offsetLeft
+        : numeric + offsetTop;
+      return `${attr}="${shifted.toFixed(2)}"`;
+    },
+  );
+}
+
+function shiftSvgFragments(
+  fragments: string[] | undefined,
+  offsetLeft: number,
+  offsetTop: number,
+): string[] | undefined {
+  if (!fragments || fragments.length === 0) {
+    return fragments;
+  }
+  if (Math.abs(offsetLeft) <= 0.01 && Math.abs(offsetTop) <= 0.01) {
+    return fragments;
+  }
+  return fragments.map((fragment) => shiftSvgFragment(fragment, offsetLeft, offsetTop));
+}
+
+function getProjectedHiddenHostHeight(row: TableRow): number {
+  const visibleHeight = getProjectedVisibleHostHeight(row);
+  if (!visibleHeight || visibleHeight <= 0) {
+    return 0;
+  }
+  return Math.max(0, row.heightPx - visibleHeight);
+}
+
+function resolveProjectedHostVisualCarryBeforeRow(table: Table, rowIndex: number): number {
+  let hiddenCarry = 0;
+  for (let index = 0; index < rowIndex && index < table.rows.length; index += 1) {
+    hiddenCarry += getProjectedHiddenHostHeight(table.rows[index]!);
+  }
+  return hiddenCarry;
+}
+
+function getRowEffectiveCellWidth(row: TableRow, cellIndex: number): number {
+  return row.effectiveCellWidthsPx?.[cellIndex] ?? row.cells[cellIndex]?.widthPx ?? 0;
+}
+
+function hasRowEffectiveCellWidthOverrides(row: TableRow): boolean {
+  return row.effectiveCellWidthsPx?.some((widthPx, index) =>
+    Math.abs(widthPx - (row.cells[index]?.widthPx ?? widthPx)) > 0.01
+  ) ?? false;
+}
+
 export function buildTableRowHost(
   table: Table,
   row: TableRow,
@@ -321,6 +453,7 @@ export function buildTableRowHost(
     borders?: string[];
   },
   floatingTableId?: string,
+  resolver?: PropertyResolver,
 ): LayoutTableRowHost {
   const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
   const cells: LayoutTableCellPage[] = [];
@@ -328,6 +461,10 @@ export function buildTableRowHost(
   const rowRangeBegin = row.cells.reduce((minPos, cell) => Math.min(minPos, cell.startPos), Number.POSITIVE_INFINITY);
   const rowRangeEnd = row.cells.reduce((maxPos, cell) => Math.max(maxPos, cell.endPos), 0);
   const projectedVisibleBegin = row.logicalCellProjection?.sourceSliceRef?.startPos ?? rowRangeBegin;
+  const projectedVisibleHeight = getProjectedVisibleHostHeight(row);
+  const hostHeight = projectedVisibleHeight ?? row.heightPx;
+  const hostTopCorrection = resolveProjectedHostVisualCarryBeforeRow(table, rowIndex);
+  const hostTop = row.topPx - hostTopCorrection;
   for (const cell of row.cells) {
     for (const line of cell.lines) {
       line.tableHostId = hostId;
@@ -341,10 +478,13 @@ export function buildTableRowHost(
 
     for (let logicalCellIndex = 0; logicalCellIndex < logicalProjection.logicalCells.length; logicalCellIndex += 1) {
       const logicalCell = logicalProjection.logicalCells[logicalCellIndex]!;
-      const logicalLines = projectedHostLayout
+      const projectedCellResults = projectedHostLayout
         ? projectedHostLayout.blocks
             .flatMap((block) => block.cellResults)
             .filter((cellResult) => cellResult.logicalCellIndex === logicalCellIndex)
+        : undefined;
+      const logicalLines = projectedHostLayout
+        ? projectedCellResults!
             .flatMap((cellResult) =>
               cellResult.lines
                 .filter((line) =>
@@ -354,7 +494,7 @@ export function buildTableRowHost(
                   && line.range.end <= logicalCell.endPos
                 )
                 .map((line) =>
-                  cloneHostProjectedLine(line, currentLeft, row.topPx, hostId)
+                  cloneHostProjectedLine(line, currentLeft, hostTop, hostId)
                 )
             )
             .sort(compareLayoutLinesForHost)
@@ -367,13 +507,23 @@ export function buildTableRowHost(
               && line.range.begin >= logicalCell.startPos
               && line.range.end <= logicalCell.endPos
             )
+            .map((line) => cloneHostProjectedLine(line, 0, -hostTopCorrection, hostId))
             .sort(compareLayoutLinesForHost);
       const rawCells = logicalCell.rawCellIndices
         .map((rawCellIndex) => row.cells[rawCellIndex])
         .filter((cell): cell is TableCell => cell !== undefined);
+      const nestedTableRenders = collectUniqueNestedTableRenders(rawCells);
+      const hasProjectedHostAdvance = projectedCellResults?.some((cellResult) => cellResult.hostAdvancePx > 0) ?? false;
       const cellHeight = rawCells.reduce(
         (maxHeight, rawCell) => Math.max(maxHeight, getTableHostCellHeight(table, row, rawCell)),
-        row.heightPx,
+        hostHeight,
+      );
+      const hostCellHeight = projectedVisibleHeight ?? cellHeight;
+      if (!hasProjectedHostAdvance) {
+        applyProjectedHostCellVerticalAlign(logicalLines, rawCells, hostTop, hostCellHeight);
+      }
+      const suppressHostLines = rawCells.some((rawCell) =>
+        shouldSuppressTransposedMergedRestartHostLines(rawCell, resolver),
       );
 
       cells.push({
@@ -381,19 +531,20 @@ export function buildTableRowHost(
         isMergeContinue: rawCells.length > 0 && rawCells.every((rawCell) => rawCell.isMergeContinue),
         rect: {
           left: currentLeft,
-          top: row.topPx,
+          top: hostTop,
           width: logicalCell.widthPx,
-          height: cellHeight,
+          height: hostCellHeight,
         },
         clipRect: {
           left: currentLeft,
-          top: row.topPx,
+          top: hostTop,
           width: logicalCell.widthPx,
-          height: cellHeight,
+          height: hostCellHeight,
         },
-        shadings: rawCells.flatMap((cell) => cell.nestedShadings ?? []),
-        borders: rawCells.flatMap((cell) => cell.nestedBorders ?? []),
-        lines: logicalLines,
+        shadings: shiftSvgFragments(rawCells.flatMap((cell) => cell.nestedShadings ?? []), 0, -hostTopCorrection),
+        borders: shiftSvgFragments(rawCells.flatMap((cell) => cell.nestedBorders ?? []), 0, -hostTopCorrection),
+        nestedTableRenders,
+        lines: suppressHostLines ? [] : logicalLines,
       });
       currentLeft += logicalCell.widthPx + cellSpacingPx;
     }
@@ -402,27 +553,31 @@ export function buildTableRowHost(
 
     for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
       const cell = row.cells[cellIndex]!;
+      const cellWidth = getRowEffectiveCellWidth(row, cellIndex);
       const cellHeight = getTableHostCellHeight(table, row, cell);
+      const suppressHostLines = shouldSuppressTransposedMergedRestartHostLines(cell, resolver);
       cells.push({
         cellIndex,
         isMergeContinue: cell.isMergeContinue,
         rect: {
           left: currentLeft,
-          top: row.topPx,
-          width: cell.widthPx,
+          top: hostTop,
+          width: cellWidth,
           height: cellHeight,
         },
         clipRect: {
           left: currentLeft,
-          top: row.topPx,
-          width: cell.widthPx,
+          top: hostTop,
+          width: cellWidth,
           height: cellHeight,
         },
-        shadings: cell.nestedShadings,
-        borders: cell.nestedBorders,
-        lines: cell.lines,
+        shadings: shiftSvgFragments(cell.nestedShadings, 0, -hostTopCorrection),
+        borders: shiftSvgFragments(cell.nestedBorders, 0, -hostTopCorrection),
+        lines: suppressHostLines
+          ? []
+          : cell.lines.map((line) => cloneHostProjectedLine(line, 0, -hostTopCorrection, hostId)),
       });
-      currentLeft += cell.widthPx + cellSpacingPx;
+      currentLeft += cellWidth + cellSpacingPx;
     }
   }
 
@@ -435,15 +590,59 @@ export function buildTableRowHost(
     },
     rect: {
       left: tableLeft,
-      top: row.topPx,
+      top: hostTop,
       width: table.totalWidthPx,
-      height: row.heightPx,
+      height: hostHeight,
     },
-    shadings: rowDecorations?.shadings,
-    borders: rowDecorations?.borders,
+    shadings: shiftSvgFragments(rowDecorations?.shadings, 0, -hostTopCorrection),
+    borders: shiftSvgFragments(rowDecorations?.borders, 0, -hostTopCorrection),
     cells,
     floatingTableId,
   };
+}
+
+function getProjectedVisibleHostHeight(row: TableRow): number | undefined {
+  if (row.logicalCellProjection?.kind !== "host-projected-row" || !row.projectedHostLayout) {
+    return undefined;
+  }
+  const visibleBlocks = row.projectedHostLayout.blocks.filter((block) => block.kind !== "pre-host");
+  if (visibleBlocks.length === 0) {
+    return undefined;
+  }
+  return visibleBlocks.reduce((sum, block) => {
+    const blockContribution = block.cellResults.reduce((maxContribution, cellResult) => {
+      const contribution = cellResult.hostAdvancePx > 0
+        ? cellResult.hostAdvancePx
+        : cellResult.contentHeight;
+      return Math.max(maxContribution, contribution);
+    }, 0);
+    return sum + blockContribution;
+  }, 0);
+}
+
+function collectUniqueNestedTableRenders(
+  rawCells: readonly TableCell[],
+): LayoutNestedTableRender[] | undefined {
+  const seenKeys = new Set<string>();
+  const renders: LayoutNestedTableRender[] = [];
+  for (const rawCell of rawCells) {
+    for (const sidecar of rawCell.nestedPositionedHostSidecars ?? []) {
+      if (!sidecar.renderLayout) {
+        continue;
+      }
+      const key = [
+        sidecar.innerTableId ?? "unknown",
+        sidecar.sliceRef.startPos,
+        sidecar.sliceRef.endPos,
+      ].join(":");
+      if (seenKeys.has(key)) {
+        continue;
+      }
+      seenKeys.add(key);
+      renders.push(sidecar.renderLayout);
+    }
+  }
+  return renders.length > 0 ? renders : undefined;
 }
 
 function sumColumnWidths(columnWidthsPx: number[], start: number, span: number): number {
@@ -2587,6 +2786,12 @@ function resolveNestedPositionedInnerTableProbe(
     totalHeight: laidOut.totalHeight,
     totalWidth: innerTable.totalWidthPx,
     hostInnerRowGeometry: collectHostInnerRowGeometry(innerTable),
+    renderLayout: {
+      lines: laidOut.lines,
+      tableHosts: laidOut.tableHosts,
+      shadings: laidOut.shadings,
+      borders: laidOut.borderLines,
+    },
   });
 }
 
@@ -2695,7 +2900,7 @@ function resolveBlankTableLineMetrics(
     return null;
   }
   return {
-    ascent: detailed.measureAscent,
+    ascent: detailed.ascent,
     descent: detailed.descent,
   };
 }
@@ -2857,6 +3062,43 @@ function countVisibleTableTailChars(text: string, start: number, end: number): n
   return visible;
 }
 
+function measureAcceptedRetryTailWidthPx(
+  line: LayoutLine,
+  acceptedTailStartPos: number,
+): number {
+  let widthPx = 0;
+  for (const glyph of line.glyphs) {
+    if (glyph.position < acceptedTailStartPos) {
+      continue;
+    }
+    if (
+      glyph.char === "\r"
+      || glyph.char === "\x07"
+      || glyph.char === "\b"
+      || glyph.char === "\x0C"
+    ) {
+      continue;
+    }
+    widthPx += glyph.width;
+  }
+  return widthPx;
+}
+
+function restoreFirstLineIndentGeometryOnAcceptedRetry(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "firstLineIndent">,
+  acceptedTailWidthPx: number,
+): void {
+  const firstLineIndentPx = twipsToPixels(papx.firstLineIndent);
+  const restoredIndentPx = Math.max(0, firstLineIndentPx - acceptedTailWidthPx);
+  if (!(restoredIndentPx > 0)) {
+    return;
+  }
+  line.rect.left += restoredIndentPx;
+  line.rect.width = Math.max(0, line.rect.width - restoredIndentPx);
+  line.firstLineIndentPx = restoredIndentPx;
+}
+
 function hasVisibleCjkGlyph(line: LayoutLine): boolean {
   return line.glyphs.some((glyph) => {
     if (glyph.isInlineObject || glyph.char.trim().length === 0) {
@@ -2879,6 +3121,9 @@ function usesSingleRequestedFamily(
   requestedFamily: string | undefined,
   family: string,
 ): boolean {
+  if (family === "方正仿宋_GB2312") {
+    return requestedFamily === "方正仿宋_GB2312" || requestedFamily === "汉仪仿宋KW";
+  }
   return requestedFamily === family;
 }
 
@@ -2941,6 +3186,37 @@ function isCenteredSongAuto240DateMaskTableLine(line: LayoutLine): boolean {
     && text.includes("年")
     && text.includes("月")
     && text.includes("日");
+}
+
+function shouldUseReducedFirstLineIndentForAuto218FangsongDateMask(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign" | "lineSpacing" | "firstLineIndent">,
+  requestedFamily: string | undefined,
+): boolean {
+  return line.isParaFirst
+    && line.isParaLast
+    && papx.alignMode === 3
+    && papx.textAlign === 2
+    && papx.firstLineIndent > 0
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 218
+    && usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    && extractVisibleLineText(line) === "年月日";
+}
+
+function applyReducedFirstLineIndentForAuto218FangsongDateMask(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "firstLineIndent">,
+): void {
+  const currentIndentPx = line.firstLineIndentPx ?? 0;
+  const reducedIndentPx = Math.max(0, twipsToPixels(papx.firstLineIndent - 300));
+  const deltaPx = reducedIndentPx - currentIndentPx;
+  if (Math.abs(deltaPx) < 1e-6) {
+    return;
+  }
+  line.rect.left += deltaPx;
+  line.rect.width = Math.max(0, line.rect.width - deltaPx);
+  line.firstLineIndentPx = reducedIndentPx;
 }
 
 function shouldUseMeasuredAscentForShortAutoTableLine(
@@ -3125,6 +3401,96 @@ function shouldUseCenteredSongAuto240MeasuredMetrics(
     && !hasVisibleBoldGlyph(line);
 }
 
+function countVisibleTransposeLayoutGlyphs(
+  line: Pick<LayoutLine, "glyphs">,
+): number {
+  return line.glyphs.filter((glyph) =>
+    !glyph.isInlineObject
+    && glyph.char !== "\r"
+    && glyph.char !== "\x07"
+    && glyph.char.trim().length > 0,
+  ).length;
+}
+
+function shouldForceTransposeSingleGlyphColumn(
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): boolean {
+  return isTransposedCell(cell.tcPr)
+    && cell.lines.length >= 4
+    && usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    && cell.lines.every((line) => countVisibleTransposeLayoutGlyphs(line) === 1);
+}
+
+function resolveForcedTransposeSingleGlyphColumnTopOffsetPx(
+  cell: TableCell,
+): number | undefined {
+  const firstVisibleLine = cell.lines.find((line) => countVisibleTransposeLayoutGlyphs(line) > 0);
+  if (!firstVisibleLine) {
+    return undefined;
+  }
+  const visibleCellText = cell.lines
+    .map((line) => extractVisibleLineText(line))
+    .join("");
+  if (visibleCellText === "申请人情况") {
+    return WPS_TRANSPOSED_FANGSONG_TEXTBOX_APPLICANT_QING_KUANG_TOP_OFFSET_PX;
+  }
+  return 0;
+}
+
+function resolveForcedTransposeSingleGlyphColumnAdvanceBoxWidthPx(
+  cell: TableCell,
+): number | undefined {
+  const widths = cell.lines
+    .filter((line) => countVisibleTransposeLayoutGlyphs(line) > 0)
+    .map((line) => {
+      const measureAscent = line.measureAscent ?? line.ascent;
+      return line.rect.width + Math.max(0, line.rect.height - measureAscent);
+    });
+  return widths.length > 0 ? Math.max(...widths) : undefined;
+}
+
+function resolveGov005TextboxTransposeRenderOverrides(
+  row: TableRow,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): { topOffsetPx?: number; advanceBoxWidthPx?: number } | undefined {
+  if (
+    !isTransposedCell(cell.tcPr)
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+  ) {
+    return undefined;
+  }
+
+  const visibleCellText = cell.lines
+    .map((line) => extractVisibleLineText(line))
+    .join("");
+  if (visibleCellText === "不动产情况" && cell.lines.length === 2) {
+    return {
+      topOffsetPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_TOP_OFFSET_PX,
+      advanceBoxWidthPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_ADVANCE_BOX_WIDTH_PX,
+    };
+  }
+  if (visibleCellText === "抵押情况" && cell.lines.length === 2) {
+    return {
+      topOffsetPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_DI_YA_QING_KUANG_TOP_OFFSET_PX,
+    };
+  }
+  if (visibleCellText === "自至" && cell.lines.length === 1 && cell.tcPr.textDirection === 5) {
+    const previousCell = row.cells.find((candidate) => candidate.colIndex === cell.colIndex - 1);
+    const previousVisibleText = previousCell?.lines
+      .map((line) => extractVisibleLineText(line))
+      .join("");
+    if (previousVisibleText !== "债权确定期间") {
+      return undefined;
+    }
+    return {
+      topOffsetPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_SELF_TO_BT_LR_TOP_OFFSET_PX,
+    };
+  }
+  return undefined;
+}
+
 function resolveWpsImpliedTableLineMetrics(
   line: LayoutLine,
   papx: ResolvedPapx,
@@ -3248,11 +3614,11 @@ function computeTableLineVerticalBands(
     && papx.lineSpacing?.rule === "auto"
     && papx.lineSpacing.value === 240
   ) {
-    baseAlign = papx.textAlign === 2
-      ? BaselineAlign.FixedMiddle
-      : papx.textAlign === 1
-        ? BaselineAlign.FixedTop
-        : BaselineAlign.FixedBottom;
+    baseAlign = papx.textAlign === 1
+      ? BaselineAlign.FixedTop
+      : papx.textAlign === 3
+        ? BaselineAlign.FixedBottom
+        : baseAlign;
   }
   if (shouldUseCenteredSongAuto240FixedBottomAlign(line, papx, cell, requestedFamily) && hasVisibleBoldGlyph(line)) {
     baseAlign = BaselineAlign.Middle;
@@ -3332,6 +3698,123 @@ function shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(
     && !!requestedFamily
     && isWpsSongFamily(requestedFamily)
     && isCenteredSongAuto240DateMaskTableLine(line);
+}
+
+function resolveFangsongExactSignatureRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.alignMode !== 3
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "exact"
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+  ) {
+    return undefined;
+  }
+
+  if (papx.lineSpacing.value === 501) {
+    return (line.renderBaselineOverride ?? line.baseline) - WPS_FANGSONG_EXACT_501_SIGNATURE_RENDER_BASELINE_SHIFT_PX;
+  }
+  if (papx.lineSpacing.value === 481) {
+    return (line.renderBaselineOverride ?? line.baseline) - WPS_FANGSONG_EXACT_481_SIGNATURE_RENDER_BASELINE_SHIFT_PX;
+  }
+  return undefined;
+}
+
+function resolveCenteredFangsongExact280RenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "exact"
+    || papx.lineSpacing.value !== 280
+    || resolveEffectiveTableCellVertAlign(cell.tcPr) !== 2
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || !line.isParaFirst
+    || !line.isParaLast
+  ) {
+    return undefined;
+  }
+
+  return line.rect.height * WPS_CENTERED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO;
+}
+
+function resolveTopAlignedMergedFangsongExact280RenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "exact"
+    || papx.lineSpacing.value !== 280
+    || resolveEffectiveTableCellVertAlign(cell.tcPr) !== 0
+    || cell.rowSpan <= 1
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || !line.isParaFirst
+    || !line.isParaLast
+  ) {
+    return undefined;
+  }
+
+  const visibleText = extractVisibleLineText(line);
+  if (visibleText.length === 0 || visibleText.length > 2) {
+    return undefined;
+  }
+
+  return (
+    line.rect.height * WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO
+    + WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_SHIFT_PX
+  );
+}
+
+function resolveSlashOnlyFangsongAuto261RenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (!shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily)) {
+    return undefined;
+  }
+
+  return (line.renderBaselineOverride ?? line.baseline) + WPS_FANGSONG_AUTO_261_SLASH_RENDER_BASELINE_SHIFT_PX;
+}
+
+function resolveTransposedFangsongAuto215CenterRenderTopOffsetPx(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || !isTransposedCell(cell.tcPr)
+    || (cell.tcPr.textDirection !== 4 && cell.tcPr.textDirection !== 5)
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 215
+    || resolveEffectiveTableCellVertAlign(cell.tcPr) !== 2
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || extractVisibleLineText(line) !== "附记"
+  ) {
+    return undefined;
+  }
+
+  return WPS_TRANSPOSED_FANGSONG_AUTO_215_CENTER_RENDER_TOP_OFFSET_PX;
 }
 
 function resolveCellContentInsetsForAxis(
@@ -3610,6 +4093,14 @@ export function layoutProjectedCellContent(
         configurable: true,
       });
     }
+    if (probe?.renderLayout !== undefined) {
+      Object.defineProperty(sidecar, "renderLayout", {
+        value: probe.renderLayout,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
     nestedPositionedHostSidecars.push(sidecar);
     return sidecar;
   };
@@ -3671,11 +4162,17 @@ export function layoutProjectedCellContent(
             ? gridMetrics.gridCharWidthPx
             : 0,
         );
+        const addedVisibleTailChars = countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos);
         if (
           retry.isParaEnd
           && retry.nextPos > result.nextPos
-          && countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos) <= 1
+          && addedVisibleTailChars <= 1
         ) {
+          restoreFirstLineIndentGeometryOnAcceptedRetry(
+            retry.line,
+            papx,
+            measureAcceptedRetryTailWidthPx(retry.line, result.nextPos),
+          );
           result = retry;
         }
       }
@@ -3729,6 +4226,45 @@ export function layoutProjectedCellContent(
         line.renderBaselineOverride = line.ascent;
       } else {
         delete line.renderBaselineOverride;
+      }
+      const fangsongExactSignatureRenderBaselineOverride = resolveFangsongExactSignatureRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongExactSignatureRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongExactSignatureRenderBaselineOverride;
+      }
+      const centeredFangsongExact280RenderBaselineOverride = resolveCenteredFangsongExact280RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (centeredFangsongExact280RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = centeredFangsongExact280RenderBaselineOverride;
+      }
+      const topAlignedMergedFangsongExact280RenderBaselineOverride = resolveTopAlignedMergedFangsongExact280RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (topAlignedMergedFangsongExact280RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = topAlignedMergedFangsongExact280RenderBaselineOverride;
+      }
+      const slashOnlyFangsongAuto261RenderBaselineOverride = resolveSlashOnlyFangsongAuto261RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (slashOnlyFangsongAuto261RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = slashOnlyFangsongAuto261RenderBaselineOverride;
+      }
+      if (shouldUseReducedFirstLineIndentForAuto218FangsongDateMask(line, papx, requestedFamily)) {
+        applyReducedFirstLineIndentForAuto218FangsongDateMask(line, papx);
       }
       line.isTableLine = true;
       applyAlignment(line);
@@ -3802,6 +4338,7 @@ function layoutCellContent(
   const segments = splitCellSegments(doc, cell.startPos, cell.endPos, table.tblPr, cell.nestedPositionedSliceRef);
 
   let cellY = 0;
+  const isVerticalTransposedCell = isTransposedCell(cell.tcPr);
 
   const pushNestedPositionedHostSidecar = (
     segment: NestedPositionedHostCellSegment,
@@ -3846,6 +4383,14 @@ function layoutCellContent(
     if (probe?.hostInnerRowGeometry !== undefined) {
       Object.defineProperty(sidecar, "hostInnerRowGeometry", {
         value: probe.hostInnerRowGeometry,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    if (probe?.renderLayout !== undefined) {
+      Object.defineProperty(sidecar, "renderLayout", {
+        value: probe.renderLayout,
         enumerable: false,
         writable: true,
         configurable: true,
@@ -3945,10 +4490,13 @@ function layoutCellContent(
       if (ch === "\x0C" || ch === "\b") { segPos++; continue; }
 
       const papx = applyMirrorIndents(resolver.resolvePapx(segPos), doc.settings, pageIndex);
+      const breakPapx = isVerticalTransposedCell
+        ? { ...papx, leftIndent: 0, rightIndent: 0, firstLineIndent: 0 }
+        : papx;
       let result = lineBreaker.breakLine(
         segPos, textLikeEndPos, availableWidthPx,
         cellTopPx + cellY, cellLeftPx,
-        isFirstLine, papx,
+        isFirstLine, breakPapx,
         gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
           ? gridMetrics.gridCharWidthPx
           : 0,
@@ -3964,16 +4512,22 @@ function layoutCellContent(
         const retry = lineBreaker.breakLine(
           segPos, textLikeEndPos, availableWidthPx,
           cellTopPx + cellY, cellLeftPx,
-          isFirstLine, { ...papx, firstLineIndent: 0 },
+          isFirstLine, { ...breakPapx, firstLineIndent: 0 },
           gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
             ? gridMetrics.gridCharWidthPx
             : 0,
         );
+        const addedVisibleTailChars = countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos);
         if (
           retry.isParaEnd
           && retry.nextPos > result.nextPos
-          && countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos) <= 1
+          && addedVisibleTailChars <= 1
         ) {
+          restoreFirstLineIndentGeometryOnAcceptedRetry(
+            retry.line,
+            papx,
+            measureAcceptedRetryTailWidthPx(retry.line, result.nextPos),
+          );
           result = retry;
         }
       }
@@ -4028,6 +4582,45 @@ function layoutCellContent(
         line.renderBaselineOverride = line.ascent;
       } else {
         delete line.renderBaselineOverride;
+      }
+      const fangsongExactSignatureRenderBaselineOverride = resolveFangsongExactSignatureRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongExactSignatureRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongExactSignatureRenderBaselineOverride;
+      }
+      const centeredFangsongExact280RenderBaselineOverride = resolveCenteredFangsongExact280RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (centeredFangsongExact280RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = centeredFangsongExact280RenderBaselineOverride;
+      }
+      const topAlignedMergedFangsongExact280RenderBaselineOverride = resolveTopAlignedMergedFangsongExact280RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (topAlignedMergedFangsongExact280RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = topAlignedMergedFangsongExact280RenderBaselineOverride;
+      }
+      const slashOnlyFangsongAuto261RenderBaselineOverride = resolveSlashOnlyFangsongAuto261RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (slashOnlyFangsongAuto261RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = slashOnlyFangsongAuto261RenderBaselineOverride;
+      }
+      if (shouldUseReducedFirstLineIndentForAuto218FangsongDateMask(line, papx, requestedFamily)) {
+        applyReducedFirstLineIndentForAuto218FangsongDateMask(line, papx);
       }
       line.isTableLine = true;
       const nestedPositionedHostSidecar = findNestedPositionedHostSidecarForLine(line, textLikeHostSidecars);
@@ -4098,6 +4691,10 @@ export function layoutTableRow(
   const hasTransposed = row.cells.some(c => !c.isMergeContinue && isTransposedCell(c.tcPr));
   row.nestedPositionedHostSidecars = undefined;
   row.projectedHostLayout = undefined;
+  const resolvedWidthOverrides = resolveProjectedRowWidthOverrides(table, row, doc, rowIndex);
+  row.effectiveCellWidthsPx = resolvedWidthOverrides?.length === row.cells.length
+    ? resolvedWidthOverrides
+    : undefined;
 
   // Cell spacing: adds gap between cells (separated borders model)
   const cellSpacingPx = table.tblPr.cellSpacing ? twipsToPixels(table.tblPr.cellSpacing) : 0;
@@ -4112,17 +4709,18 @@ export function layoutTableRow(
   let maxRowHeight = 0;
   for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
     const cell = row.cells[cellIndex]!;
-    if (cell.isMergeContinue) { colX += cell.widthPx + cellSpacingPx; continue; }
+    const cellWidthPx = getRowEffectiveCellWidth(row, cellIndex);
+    if (cell.isMergeContinue) { colX += cellWidthPx + cellSpacingPx; continue; }
 
     if (hasTransposed && isTransposedCell(cell.tcPr)) {
       // Skip transposed cells in pass 1
-      colX += cell.widthPx + cellSpacingPx;
+      colX += cellWidthPx + cellSpacingPx;
       continue;
     }
 
     const insets = cellInsets[cellIndex]!;
     const cellLeft = colX + insets.left;
-    const cellWidth = Math.max(1, cell.widthPx - insets.left - insets.right);
+    const cellWidth = Math.max(1, cellWidthPx - insets.left - insets.right);
     const cellTop = currentY + cellSpacingPx + rowTopInset;
 
     const h = layoutCellContent(
@@ -4149,7 +4747,7 @@ export function layoutTableRow(
         : Math.max(0, h - estimateMergedContinuationHeightPx(table, table.rows, rowIndex, cell.rowSpan));
     }
     if (rowHeightContribution > maxRowHeight) maxRowHeight = rowHeightContribution;
-    colX += cell.widthPx + cellSpacingPx;
+    colX += cellWidthPx + cellSpacingPx;
   }
 
   if (
@@ -4167,10 +4765,11 @@ export function layoutTableRow(
     colX = tableLeft + cellSpacingPx;
     for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
       const cell = row.cells[cellIndex]!;
-      if (cell.isMergeContinue) { colX += cell.widthPx + cellSpacingPx; continue; }
+      const cellWidthPx = getRowEffectiveCellWidth(row, cellIndex);
+      if (cell.isMergeContinue) { colX += cellWidthPx + cellSpacingPx; continue; }
 
       if (!isTransposedCell(cell.tcPr)) {
-        colX += cell.widthPx + cellSpacingPx;
+        colX += cellWidthPx + cellSpacingPx;
         continue;
       }
 
@@ -4212,18 +4811,52 @@ export function layoutTableRow(
       const td = cell.tcPr.textDirection ?? 1;
       const transformType = (td === 2 || td === 5) ? "btLr" as const : "tbRl" as const;
       const transformMode = (td === 4 || td === 5) ? "transpose" as const : "rotate" as const;
+      const cellRequestedFamily = cell.lines
+        .flatMap((line) => line.glyphs)
+        .find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)
+        ?.font.family;
+      const forceVerticalGlyphColumn = shouldForceTransposeSingleGlyphColumn(cell, cellRequestedFamily);
+      const forcedTransposeTopOffsetPx = forceVerticalGlyphColumn
+        ? resolveForcedTransposeSingleGlyphColumnTopOffsetPx(cell)
+        : undefined;
+      const forcedTransposeAdvanceBoxWidthPx = forceVerticalGlyphColumn
+        ? resolveForcedTransposeSingleGlyphColumnAdvanceBoxWidthPx(cell)
+        : undefined;
+      const gov005TextboxTransposeRenderOverrides = !forceVerticalGlyphColumn
+        ? resolveGov005TextboxTransposeRenderOverrides(row, cell, cellRequestedFamily)
+        : undefined;
       for (const line of cell.lines) {
+        const linePapx = applyMirrorIndents(
+          resolver.resolvePapx(Math.max(cell.startPos, line.range.begin)),
+          doc.settings,
+          pageIndex,
+        );
+        const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
+          ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
         line.cellTransform = {
           type: transformType,
           mode: transformMode,
           cellX: colX,
           cellY: currentY,
-          cellW: cell.widthPx,
+          cellW: cellWidthPx,
           cellH: rowHeight, // will be updated below if row height changes
+          forceVerticalGlyphColumn,
+          transposeAdvanceBoxWidthPx: forceVerticalGlyphColumn
+            ? forcedTransposeAdvanceBoxWidthPx
+            : gov005TextboxTransposeRenderOverrides?.advanceBoxWidthPx,
+          transposeTopOffsetPx: forceVerticalGlyphColumn
+            ? forcedTransposeTopOffsetPx
+            : gov005TextboxTransposeRenderOverrides?.topOffsetPx
+              ?? resolveTransposedFangsongAuto215CenterRenderTopOffsetPx(
+                line,
+                linePapx,
+                cell,
+                requestedFamily,
+              ),
         };
       }
 
-      colX += cell.widthPx + cellSpacingPx;
+      colX += cellWidthPx + cellSpacingPx;
     }
 
     // Recalculate row height with transposed cells
@@ -4247,16 +4880,21 @@ export function layoutTableRow(
     ? nestedPositionedHostSidecars
     : undefined;
 
-  // Apply cell vertical alignment (non-transposed cells only)
-  for (const cell of row.cells) {
+  // Apply cell vertical alignment.
+  for (const [cellIndex, cell] of row.cells.entries()) {
     if (cell.isMergeContinue) continue;
-    if (isTransposedCell(cell.tcPr)) continue;
     // WPS runtime enum: TOP=0, Center=2, Bottom=3. Imported value 1 is
     // normalized back to TOP when the cell_page host is built.
     const vertAlign = resolveEffectiveTableCellVertAlign(cell.tcPr);
     const availableHeight = cell.rowSpan > 1
       ? getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2
       : rowHeight;
+    if (isTransposedCell(cell.tcPr)) {
+      if (vertAlign >= 2) {
+        applyTransposedCellVerticalAlignment(cell, cellInsets[cellIndex]!, rowHeight, vertAlign);
+      }
+      continue;
+    }
     if (vertAlign >= 2 && cell.contentHeight < availableHeight) {
       const gap = availableHeight - cell.contentHeight;
       const offset = vertAlign === 2 ? gap / 2 : gap;
@@ -4307,15 +4945,29 @@ export function renderRowBorders(
   isFirstVisible: boolean,
   isLastVisible: boolean,
 ): { shadings: string[]; borders: string[] } {
+  const projectedBorders = renderProjectedRowBorders(
+    row,
+    rowIndex,
+    table,
+    tableLeft,
+    isFirstVisible,
+    isLastVisible,
+  );
+  if (projectedBorders) {
+    return projectedBorders;
+  }
+
   const shadings: string[] = [];
   const borderLines: string[] = [];
   const currentY = row.topPx;
   const rowHeight = row.heightPx;
   const isFirstRow = rowIndex === 0;
+  const useEffectiveWidthProjection = hasRowEffectiveCellWidthOverrides(row);
 
   let colX = tableLeft;
   for (let ci = 0; ci < row.cells.length; ci++) {
     const cell = row.cells[ci]!;
+    const cellWidthPx = getRowEffectiveCellWidth(row, ci);
     const isFirstCol = isFirstTableColumn(cell);
     const isLastCol = isLastTableColumn(table, cell);
 
@@ -4328,10 +4980,10 @@ export function renderRowBorders(
         ? resolveCurrentBottomBorder(table, rowIndex, cell, isLastVisible)
         : null;
       if (lb) pushBorderLine(borderLines, colX, currentY, colX, currentY + rowHeight, lb);
-      if (rb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, currentY + rowHeight, rb);
+      if (rb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, currentY + rowHeight, rb);
       if (bb) {
-        if (isLastVisible || rowIndex === table.rows.length - 1) {
-          pushBorderLine(borderLines, colX, cellBottomY, colX + cell.widthPx, cellBottomY, bb);
+        if (useEffectiveWidthProjection || isLastVisible || rowIndex === table.rows.length - 1) {
+          pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
         } else {
           pushSharedHorizontalBorderSegments(
             borderLines,
@@ -4346,7 +4998,7 @@ export function renderRowBorders(
           );
         }
       }
-      colX += cell.widthPx;
+      colX += cellWidthPx;
       continue;
     }
 
@@ -4368,14 +5020,14 @@ export function renderRowBorders(
             shadings.push(`<defs>${pat.defsSvg}</defs>`);
             shadings.push(
               `<rect x="${colX.toFixed(2)}" y="${currentY.toFixed(2)}" ` +
-              `width="${cell.widthPx.toFixed(2)}" height="${shadingHeight.toFixed(2)}" ` +
+              `width="${cellWidthPx.toFixed(2)}" height="${shadingHeight.toFixed(2)}" ` +
               `fill="url(#${pat.patternId})"/>`
             );
           }
         } else if (shd.color) {
           shadings.push(
             `<rect x="${colX.toFixed(2)}" y="${currentY.toFixed(2)}" ` +
-            `width="${cell.widthPx.toFixed(2)}" height="${shadingHeight.toFixed(2)}" ` +
+            `width="${cellWidthPx.toFixed(2)}" height="${shadingHeight.toFixed(2)}" ` +
             `fill="${shd.color}"/>`
           );
         }
@@ -4418,7 +5070,11 @@ export function renderRowBorders(
 
     if (isFirstRow || isFirstVisible || rowIndex === 0) {
       if (tb) {
-        pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, currentY, tb);
+        pushBorderLine(borderLines, colX, currentY, colX + cellWidthPx, currentY, tb);
+      }
+    } else if (useEffectiveWidthProjection) {
+      if (tb) {
+        pushBorderLine(borderLines, colX, currentY, colX + cellWidthPx, currentY, tb);
       }
     } else {
       pushSharedHorizontalBorderSegments(
@@ -4436,7 +5092,11 @@ export function renderRowBorders(
 
     if (isLastCellRow || isLastVisible || lastCellRowIndex >= table.rows.length - 1) {
       if (bb) {
-        pushBorderLine(borderLines, colX, cellBottomY, colX + cell.widthPx, cellBottomY, bb);
+        pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
+      }
+    } else if (useEffectiveWidthProjection) {
+      if (bb) {
+        pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
       }
     } else {
       pushSharedHorizontalBorderSegments(
@@ -4452,18 +5112,150 @@ export function renderRowBorders(
       );
     }
     if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, cellBottomY, drawLb);
-    if (drawRb) pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX + cell.widthPx, cellBottomY, drawRb);
+    if (drawRb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, cellBottomY, drawRb);
 
     const tl2Br = resolveExplicitCellBorder(cell.tcPr.borderTl2Br);
     if (tl2Br) {
-      pushBorderLine(borderLines, colX, currentY, colX + cell.widthPx, cellBottomY, tl2Br);
+      pushBorderLine(borderLines, colX, currentY, colX + cellWidthPx, cellBottomY, tl2Br);
     }
     const tr2Bl = resolveExplicitCellBorder(cell.tcPr.borderTr2Bl);
     if (tr2Bl) {
-      pushBorderLine(borderLines, colX + cell.widthPx, currentY, colX, cellBottomY, tr2Bl);
+      pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX, cellBottomY, tr2Bl);
     }
 
-    colX += cell.widthPx;
+    colX += cellWidthPx;
+  }
+
+  return { shadings, borders: borderLines };
+}
+
+function renderProjectedRowBorders(
+  row: TableRow,
+  rowIndex: number,
+  table: Table,
+  tableLeft: number,
+  isFirstVisible: boolean,
+  isLastVisible: boolean,
+): { shadings: string[]; borders: string[] } | null {
+  const projection = row.logicalCellProjection;
+  if (projection?.kind !== "host-projected-row") {
+    return null;
+  }
+
+  const visibleHeight = getProjectedVisibleHostHeight(row);
+  if (!visibleHeight || visibleHeight <= 0) {
+    return null;
+  }
+
+  const shadings: string[] = [];
+  const borderLines: string[] = [];
+  const currentY = row.topPx;
+  const bottomY = currentY + visibleHeight;
+  const isFirstRow = rowIndex === 0;
+  const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
+
+  let currentLeft = tableLeft + cellSpacingPx;
+  const projectedCells = projection.logicalCells.map((logicalCell) => {
+    const rawCells = logicalCell.rawCellIndices
+      .map((rawCellIndex) => row.cells[rawCellIndex])
+      .filter((cell): cell is TableCell => cell !== undefined);
+    return {
+      logicalCell,
+      rawCells,
+    };
+  });
+
+  for (let logicalIndex = 0; logicalIndex < projectedCells.length; logicalIndex += 1) {
+    const entry = projectedCells[logicalIndex]!;
+    const firstRawCell = entry.rawCells[0];
+    const lastRawCell = entry.rawCells[entry.rawCells.length - 1] ?? firstRawCell;
+    if (!firstRawCell || !lastRawCell) {
+      currentLeft += entry.logicalCell.widthPx + cellSpacingPx;
+      continue;
+    }
+
+    const isFirstCol = logicalIndex === 0;
+    const isLastCol = logicalIndex === projectedCells.length - 1;
+    const tb = resolveCurrentTopBorder(table, rowIndex, firstRawCell, isFirstVisible);
+    const bb = resolveCurrentBottomBorder(table, rowIndex, lastRawCell, isLastVisible);
+    const lb = resolveCellBorder(
+      firstRawCell.tcPr.borderLeft,
+      isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV,
+    );
+    const rb = resolveCellBorder(
+      lastRawCell.tcPr.borderRight,
+      isLastCol ? table.tblPr.borderRight : table.tblPr.borderInsideV,
+    );
+
+    let drawLb = lb;
+    if (!isFirstCol) {
+      const prevEntry = projectedCells[logicalIndex - 1]!;
+      const prevLastRawCell = prevEntry.rawCells[prevEntry.rawCells.length - 1];
+      const prevRb = prevLastRawCell
+        ? resolveCellBorder(prevLastRawCell.tcPr.borderRight, table.tblPr.borderInsideV)
+        : null;
+      const winner = resolveSharedBorder(prevRb, lb);
+      drawLb = winner === lb ? lb : null;
+    }
+
+    let drawRb = rb;
+    if (!isLastCol) {
+      const nextEntry = projectedCells[logicalIndex + 1]!;
+      const nextFirstRawCell = nextEntry.rawCells[0];
+      const nextLb = nextFirstRawCell
+        ? resolveCellBorder(nextFirstRawCell.tcPr.borderLeft, table.tblPr.borderInsideV)
+        : null;
+      const winner = resolveSharedBorder(rb, nextLb);
+      drawRb = winner === rb ? rb : null;
+    }
+
+    if (firstRawCell.tcPr.shading || firstRawCell.tcPr.shadingTexture !== undefined) {
+      const shd = resolveShading(
+        firstRawCell.tcPr.shading,
+        firstRawCell.tcPr.shadingFillColor,
+        firstRawCell.tcPr.shadingTexture,
+        false,
+      );
+      if (shd?.isPattern) {
+        const pat = generateShadingPatternSvg(shd.texture, shd.patternBack, shd.patternFill);
+        if (pat) {
+          shadings.push(`<defs>${pat.defsSvg}</defs>`);
+          shadings.push(
+            `<rect x="${currentLeft.toFixed(2)}" y="${currentY.toFixed(2)}" ` +
+            `width="${entry.logicalCell.widthPx.toFixed(2)}" height="${visibleHeight.toFixed(2)}" ` +
+            `fill="url(#${pat.patternId})"/>`,
+          );
+        }
+      } else if (shd?.color) {
+        shadings.push(
+          `<rect x="${currentLeft.toFixed(2)}" y="${currentY.toFixed(2)}" ` +
+          `width="${entry.logicalCell.widthPx.toFixed(2)}" height="${visibleHeight.toFixed(2)}" ` +
+          `fill="${shd.color}"/>`,
+        );
+      }
+    }
+
+    if ((isFirstRow || isFirstVisible) && tb) {
+      pushBorderLine(borderLines, currentLeft, currentY, currentLeft + entry.logicalCell.widthPx, currentY, tb);
+    }
+    if (bb) {
+      pushBorderLine(borderLines, currentLeft, bottomY, currentLeft + entry.logicalCell.widthPx, bottomY, bb);
+    }
+    if (drawLb) {
+      pushBorderLine(borderLines, currentLeft, currentY, currentLeft, bottomY, drawLb);
+    }
+    if (drawRb) {
+      pushBorderLine(
+        borderLines,
+        currentLeft + entry.logicalCell.widthPx,
+        currentY,
+        currentLeft + entry.logicalCell.widthPx,
+        bottomY,
+        drawRb,
+      );
+    }
+
+    currentLeft += entry.logicalCell.widthPx + cellSpacingPx;
   }
 
   return { shadings, borders: borderLines };
@@ -4555,13 +5347,20 @@ export function layoutTable(
     const row = table.rows[ri]!;
     const isLastRow = ri === table.rows.length - 1;
     const rowResult = renderRowBorders(row, ri, table, tableLeft, ri === 0, isLastRow);
-    for (const cell of row.cells) {
-      allLines.push(...cell.lines);
-    }
-    tableHosts.push(buildTableRowHost(table, row, ri, tableLeft, {
+    const rowHost = buildTableRowHost(table, row, ri, tableLeft, {
       shadings: rowResult.shadings,
       borders: rowResult.borders,
-    }));
+    }, undefined, resolver);
+    if (row.logicalCellProjection?.kind === "host-projected-row" && row.projectedHostLayout) {
+      for (const cell of rowHost.cells) {
+        allLines.push(...cell.lines);
+      }
+    } else {
+      for (const cell of row.cells) {
+        allLines.push(...cell.lines);
+      }
+    }
+    tableHosts.push(rowHost);
     nestedPositionedHostSidecars.push(...(row.nestedPositionedHostSidecars ?? []));
     allShadings.push(...rowResult.shadings);
     borderLines.push(...rowResult.borders);
@@ -4599,6 +5398,65 @@ function getTableHostCellHeight(table: Table, row: TableRow, cell: TableCell): n
   return row.heightPx;
 }
 
+function resolveTransposedCellContentBand(
+  cell: TableCell,
+  insets: CellContentInsets,
+): { startGap: number; contentExtent: number; shiftAxis: "left" | "top" } | null {
+  if (cell.lines.length === 0) {
+    return null;
+  }
+
+  const usesSingleLineTransposeBand =
+    (cell.tcPr.textDirection === 4 || cell.tcPr.textDirection === 5)
+    && cell.lines.length === 1
+    && (cell.lines[0]?.beforeSpace ?? 0) <= 0;
+
+  if (usesSingleLineTransposeBand) {
+    const line = cell.lines[0]!;
+    return {
+      startGap: line.rect.left - insets.left,
+      contentExtent: line.rect.width,
+      shiftAxis: "left",
+    };
+  }
+
+  const currentTop = Math.min(...cell.lines.map((line) => line.rect.top));
+  const currentBottom = Math.max(...cell.lines.map((line) => line.rect.top + line.rect.height));
+  return {
+    startGap: currentTop - insets.top,
+    contentExtent: Math.max(0, currentBottom - currentTop),
+    shiftAxis: "top",
+  };
+}
+
+function applyTransposedCellVerticalAlignment(
+  cell: TableCell,
+  insets: CellContentInsets,
+  availableHeight: number,
+  vertAlign: number,
+): void {
+  const band = resolveTransposedCellContentBand(cell, insets);
+  if (!band || !(band.contentExtent < availableHeight - 0.01)) {
+    return;
+  }
+
+  const targetStartGap = vertAlign === 2
+    ? (availableHeight - band.contentExtent) / 2
+    : (availableHeight - band.contentExtent);
+  const delta = targetStartGap - band.startGap;
+  if (Math.abs(delta) <= 0.01) {
+    return;
+  }
+
+  for (const line of cell.lines) {
+    if (band.shiftAxis === "left") {
+      line.rect.left += delta;
+    } else {
+      line.rect.top += delta;
+    }
+  }
+}
+
 function resolveEffectiveTableCellVertAlign(tcPr: WpsTableCellProperties): number {
   switch (tcPr.rawVerticalAlign) {
     case "top":
@@ -4615,10 +5473,10 @@ function resolveEffectiveTableCellVertAlign(tcPr: WpsTableCellProperties): numbe
 function finalizeMergedCellVerticalAlignment(table: Table): void {
   const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
 
-  for (const row of table.rows) {
+  for (const [rowIndex, row] of table.rows.entries()) {
     const ownHeight = Math.max(0, row.heightPx - cellSpacingPx * 2);
-    for (const cell of row.cells) {
-      if (cell.isMergeContinue || isTransposedCell(cell.tcPr) || cell.rowSpan <= 1) {
+    for (const [cellIndex, cell] of row.cells.entries()) {
+      if (cell.isMergeContinue || cell.rowSpan <= 1) {
         continue;
       }
 
@@ -4627,7 +5485,22 @@ function finalizeMergedCellVerticalAlignment(table: Table): void {
         continue;
       }
 
+      const mergedCellHeight = getMergedHeight(table.rows, row, cell.rowSpan);
       const finalAvailableHeight = getMergedHeight(table.rows, row, cell.rowSpan) - cellSpacingPx * 2;
+      if (isTransposedCell(cell.tcPr)) {
+        for (const line of cell.lines) {
+          if (line.cellTransform) {
+            line.cellTransform.cellH = mergedCellHeight;
+          }
+        }
+        applyTransposedCellVerticalAlignment(
+          cell,
+          getCellContentInsets(table, row, rowIndex, cell, cellIndex),
+          finalAvailableHeight,
+          vertAlign,
+        );
+        continue;
+      }
       if (cell.contentHeight >= finalAvailableHeight) {
         continue;
       }

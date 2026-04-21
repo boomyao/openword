@@ -14,11 +14,17 @@ type RenderedCellRect = {
 type BrowserRenderedTableCellRects = RenderedCellRect[][][];
 
 type BrowserRenderedCellProbePage = {
+  lines?: Array<{
+    rect: { left: number; top: number; right: number; bottom: number };
+    textDigest?: string;
+  }>;
   tableHosts?: Array<{
     cells: Array<{
       rect: { left: number; top: number; right: number; bottom: number };
       clipRect?: { left: number; top: number; right: number; bottom: number };
       lineBoxRect?: { left: number; top: number; right: number; bottom: number };
+      contentRect?: { left: number; top: number; right: number; bottom: number };
+      hasVisibleText?: boolean;
     }>;
   }>;
 };
@@ -26,6 +32,12 @@ type BrowserRenderedCellProbePage = {
 type BrowserRenderedTextRect = NonNullable<RenderedCellRect> & {
   centerX: number;
   centerY: number;
+};
+
+type BrowserRenderedTextCandidate = {
+  bbox: BrowserRenderedTextRect;
+  glyphRects: BrowserRenderedTextRect[];
+  textDigest?: string;
 };
 
 type BrowserRenderedCellProbeRect = {
@@ -39,6 +51,9 @@ type BrowserRenderedCellProbe = {
   rect?: BrowserRenderedCellProbeRect;
   clipRect?: BrowserRenderedCellProbeRect;
   lineBoxRect?: BrowserRenderedCellProbeRect;
+  contentRect?: BrowserRenderedCellProbeRect;
+  hasVisibleText?: boolean;
+  textDigest?: string;
 };
 
 type BrowserRenderedSvgPage = {
@@ -47,9 +62,24 @@ type BrowserRenderedSvgPage = {
 
 type BrowserRenderedScrollable = EventTarget & {
   scrollTop: number;
+  clientHeight?: number;
+  scrollHeight?: number;
 };
 
 type BrowserRenderedTableBorderSegments = Array<GeometryBorderSegment[] | undefined>;
+type BrowserRenderedLineRects = Array<Array<RenderedCellRect | undefined>>;
+type BrowserRenderedCaptureBundle = {
+  lineRects: BrowserRenderedLineRects;
+  tableCellRects: BrowserRenderedTableCellRects;
+};
+
+type VirtualizedCaptureStabilityState<T> = {
+  bestValue: T;
+  bestScore: number;
+  lastSignature: string | null;
+  readyStableRepeats: number;
+  readyAttempts: number;
+};
 
 type BrowserRenderedMatrixLike = {
   a: number;
@@ -60,10 +90,345 @@ type BrowserRenderedMatrixLike = {
   f: number;
 };
 
+function pickNearestTextCandidateToRegion(
+  candidates: BrowserRenderedTextCandidate[],
+  region: BrowserRenderedCellProbeRect,
+): BrowserRenderedTextCandidate | null {
+  if (candidates.length === 0) {
+    return null;
+  }
+  const centerX = (region.left + region.right) / 2;
+  const centerY = (region.top + region.bottom) / 2;
+  let best: BrowserRenderedTextCandidate | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const candidate of candidates) {
+    const dx = candidate.bbox.centerX - centerX;
+    const dy = candidate.bbox.centerY - centerY;
+    const distance = dx * dx + dy * dy;
+    if (distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 export function pickCellMatchRegion(
   cell: BrowserRenderedCellProbe,
 ): BrowserRenderedCellProbeRect | null {
-  return cell.lineBoxRect ?? cell.clipRect ?? cell.rect ?? null;
+  const cellRect = cell.rect ?? null;
+  const isSaneRegion = (region: BrowserRenderedCellProbeRect | undefined): region is BrowserRenderedCellProbeRect =>
+    isCellSaneMatchRegion(cellRect, region);
+
+  return (
+    [cell.contentRect, cell.lineBoxRect, cell.clipRect, cell.rect].find(isSaneRegion)
+    ?? cell.clipRect
+    ?? cell.rect
+    ?? cell.contentRect
+    ?? cell.lineBoxRect
+    ?? null
+  );
+}
+
+function isCellSaneMatchRegion(
+  cellRect: BrowserRenderedCellProbeRect | null,
+  region: BrowserRenderedCellProbeRect | undefined,
+): region is BrowserRenderedCellProbeRect {
+  if (!region) {
+    return false;
+  }
+  if (!cellRect) {
+    return true;
+  }
+  const tolerance = 2;
+  if (
+    region.left < cellRect.left - tolerance
+    || region.top < cellRect.top - tolerance
+    || region.right > cellRect.right + tolerance
+    || region.bottom > cellRect.bottom + tolerance
+  ) {
+    return false;
+  }
+  const overlapLeft = Math.max(region.left, cellRect.left - tolerance);
+  const overlapTop = Math.max(region.top, cellRect.top - tolerance);
+  const overlapRight = Math.min(region.right, cellRect.right + tolerance);
+  const overlapBottom = Math.min(region.bottom, cellRect.bottom + tolerance);
+  const overlapWidth = overlapRight - overlapLeft;
+  const overlapHeight = overlapBottom - overlapTop;
+  if (!(overlapWidth > 0) || !(overlapHeight > 0)) {
+    return false;
+  }
+  const regionArea = (region.right - region.left) * (region.bottom - region.top);
+  if (!(regionArea > 0)) {
+    return false;
+  }
+  return (overlapWidth * overlapHeight) / regionArea >= 0.5;
+}
+
+function areProbeRectsNearlyEqual(
+  left: BrowserRenderedCellProbeRect,
+  right: BrowserRenderedCellProbeRect,
+  tolerance = 0.5,
+): boolean {
+  return (
+    Math.abs(left.left - right.left) <= tolerance
+    && Math.abs(left.top - right.top) <= tolerance
+    && Math.abs(left.right - right.right) <= tolerance
+    && Math.abs(left.bottom - right.bottom) <= tolerance
+  );
+}
+
+function pushUniqueMatchRegion(
+  regions: BrowserRenderedCellProbeRect[],
+  region: BrowserRenderedCellProbeRect | undefined,
+): void {
+  if (!region) {
+    return;
+  }
+  if (regions.some((existing) => areProbeRectsNearlyEqual(existing, region))) {
+    return;
+  }
+  regions.push(region);
+}
+
+function isMatchRegionMateriallyBroader(
+  candidate: BrowserRenderedCellProbeRect,
+  reference: BrowserRenderedCellProbeRect,
+): boolean {
+  return (
+    rectWidth(candidate) > rectWidth(reference) + Math.max(4, rectWidth(reference) * 0.35)
+    || rectHeight(candidate) > rectHeight(reference) + Math.max(4, rectHeight(reference) * 0.35)
+  );
+}
+
+function isLikelyTransposeOverflowCell(
+  cell: BrowserRenderedCellProbe,
+): boolean {
+  const cellRect = cell.rect;
+  const clipRect = cell.clipRect;
+  if (!cellRect || !clipRect) {
+    return false;
+  }
+  const cellHeight = rectHeight(cellRect);
+  const clipHeight = rectHeight(clipRect);
+  if (!(cellHeight > 0) || clipHeight <= cellHeight * 2) {
+    return false;
+  }
+  return Math.abs(clipRect.left - cellRect.left) <= 2 && Math.abs(clipRect.right - cellRect.right) <= 2;
+}
+
+function isStronglyVerticalTextRect(
+  rect: BrowserRenderedCellProbeRect,
+): boolean {
+  return rectHeight(rect) > rectWidth(rect) * 1.5;
+}
+
+export function buildCellMatchRegions(
+  cell: BrowserRenderedCellProbe,
+): BrowserRenderedCellProbeRect[] {
+  const primaryRegion = pickCellMatchRegion(cell);
+  const regions: BrowserRenderedCellProbeRect[] = [];
+  const cellRect = cell.rect ?? null;
+  const transposeOverflowCell = isLikelyTransposeOverflowCell(cell);
+  if (primaryRegion) {
+    regions.push(primaryRegion);
+  }
+
+  // Some merged/transposed cells expose a narrow lineBoxRect for the restart row,
+  // while the actual rendered text sits deeper inside the larger clipRect band.
+  if (
+    cell.clipRect
+    && primaryRegion
+    && isMatchRegionMateriallyBroader(cell.clipRect, primaryRegion)
+    && (
+      isCellSaneMatchRegion(cellRect, cell.clipRect)
+      || transposeOverflowCell
+    )
+  ) {
+    pushUniqueMatchRegion(regions, cell.clipRect);
+  }
+
+  if (isCellSaneMatchRegion(cellRect, cell.contentRect)) pushUniqueMatchRegion(regions, cell.contentRect);
+  if (isCellSaneMatchRegion(cellRect, cell.lineBoxRect)) pushUniqueMatchRegion(regions, cell.lineBoxRect);
+  if (isCellSaneMatchRegion(cellRect, cell.rect)) pushUniqueMatchRegion(regions, cell.rect);
+  if (isCellSaneMatchRegion(cellRect, cell.clipRect)) pushUniqueMatchRegion(regions, cell.clipRect);
+  if (transposeOverflowCell) {
+    pushUniqueMatchRegion(regions, cell.lineBoxRect);
+    pushUniqueMatchRegion(regions, cell.contentRect);
+  }
+
+  return regions;
+}
+
+export function matchRenderedTextCandidatesForCell(
+  candidates: BrowserRenderedTextCandidate[],
+  cell: BrowserRenderedCellProbe,
+  tolerance = 0.5,
+): RenderedCellRect {
+  const digestMatchedCandidates = cell.textDigest
+    ? candidates.filter((candidate) => candidate.textDigest === cell.textDigest)
+    : [];
+  const candidatePool = digestMatchedCandidates.length > 0 ? digestMatchedCandidates : candidates;
+  const recoveryMode = cell.hasVisibleText === false;
+  const searchRegions = recoveryMode
+    ? [cell.rect ?? pickCellMatchRegion(cell)].filter((region): region is BrowserRenderedCellProbeRect => region !== null)
+    : buildCellMatchRegions(cell);
+  let bestMatch: RenderedCellRect = null;
+  let bestArea = 0;
+  for (const region of searchRegions) {
+    const match = unionMatchingTextCandidates(candidatePool, region, tolerance);
+    if (!match) {
+      continue;
+    }
+    const matchArea = Math.max(0, (match.right - match.left) * (match.bottom - match.top));
+    if (!bestMatch) {
+      bestMatch = match;
+      bestArea = matchArea;
+      continue;
+    }
+    const requiredGain = Math.max(16, bestArea * 0.2);
+    if (matchArea > bestArea + requiredGain) {
+      bestMatch = match;
+      bestArea = matchArea;
+    }
+  }
+  if (recoveryMode) {
+    return bestMatch && isStronglyVerticalTextRect(bestMatch) ? bestMatch : null;
+  }
+  if (!bestMatch && digestMatchedCandidates.length > 0) {
+    return {
+      left: Math.min(...digestMatchedCandidates.map((candidate) => candidate.bbox.left)),
+      top: Math.min(...digestMatchedCandidates.map((candidate) => candidate.bbox.top)),
+      right: Math.max(...digestMatchedCandidates.map((candidate) => candidate.bbox.right)),
+      bottom: Math.max(...digestMatchedCandidates.map((candidate) => candidate.bbox.bottom)),
+    };
+  }
+  return bestMatch;
+}
+
+export function matchRenderedTextCandidateForLine(
+  candidates: BrowserRenderedTextCandidate[],
+  line: {
+    rect: BrowserRenderedCellProbeRect;
+    textDigest?: string;
+  },
+  tolerance = 1,
+): RenderedCellRect {
+  if (!line.textDigest) {
+    return null;
+  }
+  const digestMatches = candidates.filter((candidate) => candidate.textDigest === line.textDigest);
+  const candidatePool = digestMatches.length > 0 ? digestMatches : candidates;
+  const matchedBounds = unionMatchingTextCandidates(candidatePool, line.rect, tolerance);
+  if (matchedBounds) {
+    return matchedBounds;
+  }
+  if (digestMatches.length === 1) {
+    return digestMatches[0]!.bbox;
+  }
+  return pickNearestTextCandidateToRegion(candidatePool, line.rect)?.bbox ?? null;
+}
+
+function shiftRenderedTextRect(
+  rect: BrowserRenderedTextRect,
+  deltaY: number,
+): BrowserRenderedTextRect {
+  const round2 = (value: number): number => Math.round(value * 100) / 100;
+  const top = round2(rect.top - deltaY);
+  const bottom = round2(rect.bottom - deltaY);
+  return {
+    left: rect.left,
+    top,
+    right: rect.right,
+    bottom,
+    centerX: rect.centerX,
+    centerY: round2((top + bottom) / 2),
+  };
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) {
+    return null;
+  }
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return sorted[middle]!;
+  }
+  return (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+function inferPageTextCandidateYOffset(
+  pageConfig: BrowserRenderedCellProbePage,
+  textCandidates: BrowserRenderedTextCandidate[],
+): number | null {
+  const deltas: number[] = [];
+  const tableHosts = Array.isArray(pageConfig?.tableHosts) ? pageConfig.tableHosts : [];
+  for (const host of tableHosts) {
+    const cells = Array.isArray(host?.cells) ? host.cells : [];
+    for (const cell of cells) {
+      if (!cell?.textDigest) {
+        continue;
+      }
+      const anchorRegion = cell.lineBoxRect ?? cell.contentRect;
+      if (!anchorRegion) {
+        continue;
+      }
+      const digestMatches = textCandidates.filter((candidate) => candidate.textDigest === cell.textDigest);
+      if (digestMatches.length !== 1) {
+        continue;
+      }
+      const candidateBounds = unionCandidateGlyphRects(digestMatches[0]!.glyphRects) ?? digestMatches[0]!.bbox;
+      deltas.push(candidateBounds.top - anchorRegion.top);
+    }
+  }
+
+  const inferred = median(deltas);
+  if (inferred === null || Math.abs(inferred) < 100) {
+    return null;
+  }
+
+  const clustered = deltas.filter((delta) => Math.abs(delta - inferred) <= 4);
+  if (clustered.length < 3 || clustered.length < Math.ceil(deltas.length * 0.6)) {
+    return null;
+  }
+
+  return median(clustered);
+}
+
+export function normalizePageTextCandidatesToPageLocal(
+  pageConfig: BrowserRenderedCellProbePage,
+  textCandidates: BrowserRenderedTextCandidate[],
+): BrowserRenderedTextCandidate[] {
+  const deltaY = inferPageTextCandidateYOffset(pageConfig, textCandidates);
+  if (deltaY === null) {
+    return textCandidates;
+  }
+  return textCandidates.map((candidate) => ({
+    ...candidate,
+    bbox: shiftRenderedTextRect(candidate.bbox, deltaY),
+    glyphRects: candidate.glyphRects.map((glyphRect) => shiftRenderedTextRect(glyphRect, deltaY)),
+  }));
+}
+
+function fnv1a32(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function buildTextDigest(text: string): string | undefined {
+  if (!text) {
+    return undefined;
+  }
+  return fnv1a32(text);
+}
+
+function normalizeVisibleText(text: string): string {
+  return text.replace(/[\b\r\n\u0001\u00f7]/g, "");
 }
 
 export function unionMatchingTextRects(
@@ -74,12 +439,31 @@ export function unionMatchingTextRects(
   if (!region) {
     return null;
   }
-  const matches = textRects.filter((textRect) =>
+  const centerMatches = textRects.filter((textRect) =>
     textRect.centerX >= region.left - tolerance
     && textRect.centerX <= region.right + tolerance
     && textRect.centerY >= region.top - tolerance
     && textRect.centerY <= region.bottom + tolerance
   );
+  const hasSubstantialOverlap = (textRect: BrowserRenderedTextRect): boolean => {
+    const overlapLeft = Math.max(textRect.left, region.left - tolerance);
+    const overlapTop = Math.max(textRect.top, region.top - tolerance);
+    const overlapRight = Math.min(textRect.right, region.right + tolerance);
+    const overlapBottom = Math.min(textRect.bottom, region.bottom + tolerance);
+    const overlapWidth = overlapRight - overlapLeft;
+    const overlapHeight = overlapBottom - overlapTop;
+    if (!(overlapWidth > 0) || !(overlapHeight > 0)) {
+      return false;
+    }
+    const textArea = (textRect.right - textRect.left) * (textRect.bottom - textRect.top);
+    if (!(textArea > 0)) {
+      return false;
+    }
+    return (overlapWidth * overlapHeight) / textArea >= 0.3;
+  };
+  const matches = centerMatches.length > 0
+    ? centerMatches
+    : textRects.filter(hasSubstantialOverlap);
   if (matches.length === 0) {
     return null;
   }
@@ -91,10 +475,189 @@ export function unionMatchingTextRects(
   };
 }
 
+function unionCandidateGlyphRects(
+  glyphRects: BrowserRenderedTextRect[],
+  round2 = (value: number): number => Math.round(value * 100) / 100,
+): BrowserRenderedTextRect | null {
+  if (glyphRects.length === 0) {
+    return null;
+  }
+  const left = round2(Math.min(...glyphRects.map((rect) => rect.left)));
+  const top = round2(Math.min(...glyphRects.map((rect) => rect.top)));
+  const right = round2(Math.max(...glyphRects.map((rect) => rect.right)));
+  const bottom = round2(Math.max(...glyphRects.map((rect) => rect.bottom)));
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    centerX: round2((left + right) / 2),
+    centerY: round2((top + bottom) / 2),
+  };
+}
+
+function rectWidth(rect: BrowserRenderedCellProbeRect): number {
+  return rect.right - rect.left;
+}
+
+function rectHeight(rect: BrowserRenderedCellProbeRect): number {
+  return rect.bottom - rect.top;
+}
+
+function isRectMuchLargerThanRegion(
+  rect: BrowserRenderedCellProbeRect,
+  region: BrowserRenderedCellProbeRect,
+): boolean {
+  const regionWidth = rectWidth(region);
+  const regionHeight = rectHeight(region);
+  return (
+    rectWidth(rect) > regionWidth + Math.max(4, regionWidth * 0.35)
+    || rectHeight(rect) > regionHeight + Math.max(4, regionHeight * 0.35)
+  );
+}
+
+function rectOverlapRatio(
+  rect: BrowserRenderedCellProbeRect,
+  region: BrowserRenderedCellProbeRect,
+  tolerance = 0.5,
+): number {
+  const overlapLeft = Math.max(rect.left, region.left - tolerance);
+  const overlapTop = Math.max(rect.top, region.top - tolerance);
+  const overlapRight = Math.min(rect.right, region.right + tolerance);
+  const overlapBottom = Math.min(rect.bottom, region.bottom + tolerance);
+  const overlapWidth = overlapRight - overlapLeft;
+  const overlapHeight = overlapBottom - overlapTop;
+  if (!(overlapWidth > 0) || !(overlapHeight > 0)) {
+    return 0;
+  }
+  const rectArea = (rect.right - rect.left) * (rect.bottom - rect.top);
+  if (!(rectArea > 0)) {
+    return 0;
+  }
+  return (overlapWidth * overlapHeight) / rectArea;
+}
+
+function isRectCenterInside(
+  rect: BrowserRenderedTextRect,
+  region: BrowserRenderedCellProbeRect,
+  tolerance = 0.5,
+): boolean {
+  return (
+    rect.centerX >= region.left - tolerance
+    && rect.centerX <= region.right + tolerance
+    && rect.centerY >= region.top - tolerance
+    && rect.centerY <= region.bottom + tolerance
+  );
+}
+
+function pickCandidateBoundsWithinRegion(
+  candidate: BrowserRenderedTextCandidate,
+  region: BrowserRenderedCellProbeRect,
+  tolerance = 0.5,
+): BrowserRenderedCellProbeRect {
+  const candidateGlyphUnion = unionCandidateGlyphRects(candidate.glyphRects) ?? candidate.bbox;
+  if (candidate.glyphRects.length === 0) {
+    return candidateGlyphUnion;
+  }
+  const matchingGlyphRects = candidate.glyphRects.filter((glyphRect) =>
+    isRectCenterInside(glyphRect, region, tolerance)
+    || rectOverlapRatio(glyphRect, region, tolerance) >= 0.25
+  );
+  const matchingGlyphUnion = unionCandidateGlyphRects(matchingGlyphRects);
+  if (
+    matchingGlyphUnion
+    && isRectMuchLargerThanRegion(candidateGlyphUnion, region)
+    && rectOverlapRatio(matchingGlyphUnion, region, tolerance) >= 0.5
+  ) {
+    return matchingGlyphUnion;
+  }
+  return candidateGlyphUnion;
+}
+
+export function unionMatchingTextCandidates(
+  candidates: BrowserRenderedTextCandidate[],
+  region: BrowserRenderedCellProbeRect | null,
+  tolerance = 0.5,
+): RenderedCellRect {
+  if (!region) {
+    return null;
+  }
+  const matches = candidates.filter((candidate) => {
+    if (isRectCenterInside(candidate.bbox, region, tolerance)) {
+      return true;
+    }
+    const overlapRatio = rectOverlapRatio(candidate.bbox, region, tolerance);
+    if (overlapRatio >= 0.25) {
+      return true;
+    }
+    if (candidate.glyphRects.length === 0) {
+      return overlapRatio >= 0.15;
+    }
+    const matchingGlyphRects = candidate.glyphRects.filter((glyphRect) =>
+      isRectCenterInside(glyphRect, region, tolerance)
+      || rectOverlapRatio(glyphRect, region, tolerance) >= 0.25
+    );
+    const matchingGlyphUnion = unionCandidateGlyphRects(matchingGlyphRects);
+    if (
+      matchingGlyphUnion
+      && isRectMuchLargerThanRegion(unionCandidateGlyphRects(candidate.glyphRects) ?? candidate.bbox, region)
+      && rectOverlapRatio(matchingGlyphUnion, region, tolerance) >= 0.5
+    ) {
+      return true;
+    }
+    const matchedGlyphCount = candidate.glyphRects.filter((glyphRect) =>
+      isRectCenterInside(glyphRect, region, tolerance)
+    ).length;
+    return overlapRatio >= 0.15 && matchedGlyphCount / candidate.glyphRects.length >= 0.5;
+  });
+  if (matches.length > 0) {
+    return {
+      left: Math.min(...matches.map((candidate) => pickCandidateBoundsWithinRegion(candidate, region, tolerance).left)),
+      top: Math.min(...matches.map((candidate) => pickCandidateBoundsWithinRegion(candidate, region, tolerance).top)),
+      right: Math.max(...matches.map((candidate) => pickCandidateBoundsWithinRegion(candidate, region, tolerance).right)),
+      bottom: Math.max(...matches.map((candidate) => pickCandidateBoundsWithinRegion(candidate, region, tolerance).bottom)),
+    };
+  }
+  return unionMatchingTextRects(
+    candidates.flatMap((candidate) => candidate.glyphRects.length > 0 ? candidate.glyphRects : [candidate.bbox]),
+    region,
+    tolerance,
+  );
+}
+
 function captureTextRectsFromSvgPage(svg: BrowserRenderedSvgPage): BrowserRenderedTextRect[] {
   const round2 = (value: number): number => Math.round(value * 100) / 100;
   const textNodes = Array.from(svg.querySelectorAll("text"));
   return textNodes.flatMap((node) => captureTextRectsFromTextNode(node, round2));
+}
+
+function captureTextCandidatesFromSvgPage(svg: BrowserRenderedSvgPage): BrowserRenderedTextCandidate[] {
+  const round2 = (value: number): number => Math.round(value * 100) / 100;
+  const textNodes = Array.from(svg.querySelectorAll("text"));
+  return textNodes.flatMap((node) => {
+    try {
+      const textNode = node as SVGGraphicsElement & SVGTextContentElement;
+      const ctm = normalizeToSvgUserSpace(
+        textNode.getCTM?.() as BrowserRenderedMatrixLike | null | undefined,
+        textNode.ownerSVGElement?.getCTM?.() as BrowserRenderedMatrixLike | null | undefined,
+      );
+      if (!ctm) {
+        return [];
+      }
+      const glyphRects = captureTextRectsFromTextNode(node, round2);
+      const bbox = rectToRenderedTextRect(textNode.getBBox(), ctm, round2);
+      if (!bbox) {
+        return [];
+      }
+      return [{
+        bbox,
+        glyphRects,
+        textDigest: buildTextDigest(normalizeVisibleText(textNode.textContent ?? "")),
+      }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 function isVisibleTextChar(char: string): boolean {
@@ -371,6 +934,7 @@ function captureBorderSegmentsFromSvgPage(
   const anchors = buildTableBorderAnchorSet(page);
   const segments: GeometryBorderSegment[] = [];
   const seen = new Set<string>();
+  const anchorTolerance = 1.5;
   const elements = Array.from(svg.querySelectorAll('path[stroke="#000000"], line[stroke="#000000"]'));
   for (const element of elements) {
     let rawSegment: { x1: number; y1: number; x2: number; y2: number } | null = null;
@@ -397,12 +961,18 @@ function captureBorderSegmentsFromSvgPage(
     }
 
     if (nearlyEqual(start.y, end.y, 0.6)) {
-      const cross = findApproxAnchor(anchors.horizontal, Math.round(((start.y + end.y) / 2) * 100) / 100, 0.9);
+      const cross = findApproxAnchor(
+        anchors.horizontal,
+        Math.round(((start.y + end.y) / 2) * 100) / 100,
+        anchorTolerance,
+      );
       if (cross == null) {
         continue;
       }
-      const segStart = Math.round(Math.min(start.x, end.x) * 100) / 100;
-      const segEnd = Math.round(Math.max(start.x, end.x) * 100) / 100;
+      const rawStart = Math.round(Math.min(start.x, end.x) * 100) / 100;
+      const rawEnd = Math.round(Math.max(start.x, end.x) * 100) / 100;
+      const segStart = findApproxAnchor(anchors.vertical, rawStart, anchorTolerance) ?? rawStart;
+      const segEnd = findApproxAnchor(anchors.vertical, rawEnd, anchorTolerance) ?? rawEnd;
       if (segEnd - segStart < 8) {
         continue;
       }
@@ -411,12 +981,18 @@ function captureBorderSegmentsFromSvgPage(
     }
 
     if (nearlyEqual(start.x, end.x, 0.6)) {
-      const cross = findApproxAnchor(anchors.vertical, Math.round(((start.x + end.x) / 2) * 100) / 100, 0.9);
+      const cross = findApproxAnchor(
+        anchors.vertical,
+        Math.round(((start.x + end.x) / 2) * 100) / 100,
+        anchorTolerance,
+      );
       if (cross == null) {
         continue;
       }
-      const segStart = Math.round(Math.min(start.y, end.y) * 100) / 100;
-      const segEnd = Math.round(Math.max(start.y, end.y) * 100) / 100;
+      const rawStart = Math.round(Math.min(start.y, end.y) * 100) / 100;
+      const rawEnd = Math.round(Math.max(start.y, end.y) * 100) / 100;
+      const segStart = findApproxAnchor(anchors.horizontal, rawStart, anchorTolerance) ?? rawStart;
+      const segEnd = findApproxAnchor(anchors.horizontal, rawEnd, anchorTolerance) ?? rawEnd;
       if (segEnd - segStart < 8) {
         continue;
       }
@@ -435,35 +1011,116 @@ function getCanvasUnitTop(unit: Element): number | null {
   return null;
 }
 
-async function captureVirtualizedTextRectsByPage(
+function getFallbackVirtualPageScrollTop(
+  workspace: BrowserRenderedScrollable | null,
+  pageIndex: number,
   pageCount: number,
-): Promise<BrowserRenderedTextRect[][]> {
+): number | null {
+  if (!workspace || pageCount <= 1) {
+    return null;
+  }
+  const clientHeight = typeof workspace.clientHeight === "number" ? workspace.clientHeight : 0;
+  const scrollHeight = typeof workspace.scrollHeight === "number" ? workspace.scrollHeight : 0;
+  const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
+  if (!(maxScrollTop > 0)) {
+    return null;
+  }
+  return (maxScrollTop * pageIndex) / (pageCount - 1);
+}
+
+export function advanceVirtualizedCaptureStabilityState<T>(
+  state: VirtualizedCaptureStabilityState<T>,
+  nextValue: T,
+  nextScore: number,
+  signature: string,
+  pending: boolean,
+): VirtualizedCaptureStabilityState<T> {
+  const bestValue = nextScore > state.bestScore ? nextValue : state.bestValue;
+  const bestScore = Math.max(state.bestScore, nextScore);
+  if (pending) {
+    return {
+      bestValue,
+      bestScore,
+      lastSignature: null,
+      readyStableRepeats: 0,
+      readyAttempts: 0,
+    };
+  }
+  const sameSignature = signature === state.lastSignature;
+  return {
+    bestValue,
+    bestScore,
+    lastSignature: signature,
+    readyStableRepeats: sameSignature ? state.readyStableRepeats + 1 : 0,
+    readyAttempts: state.readyAttempts + 1,
+  };
+}
+
+export function isVirtualizedCaptureSettled(
+  state: VirtualizedCaptureStabilityState<unknown>,
+  options: {
+    minReadyAttempts?: number;
+    stableRepeats?: number;
+    emptyReadyAttempts?: number;
+  } = {},
+): boolean {
+  const minReadyAttempts = options.minReadyAttempts ?? 2;
+  const stableRepeats = options.stableRepeats ?? 2;
+  const emptyReadyAttempts = options.emptyReadyAttempts ?? 4;
+  if (state.bestScore === 0 && state.readyAttempts >= emptyReadyAttempts) {
+    return true;
+  }
+  return state.readyAttempts >= minReadyAttempts && state.readyStableRepeats >= stableRepeats;
+}
+
+async function captureVirtualizedTextCandidatesByPage(
+  pageCount: number,
+): Promise<BrowserRenderedTextCandidate[][]> {
   const workspace = globalThis.document?.getElementById?.("workspace") as BrowserRenderedScrollable | null;
   const originalScrollTop = typeof workspace?.scrollTop === "number" ? workspace.scrollTop : null;
-  const results: BrowserRenderedTextRect[][] = [];
+  const results: BrowserRenderedTextCandidate[][] = [];
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   try {
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
       const units = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? []);
       const unit = units[pageIndex] as Element | undefined;
-      const targetTop = unit ? getCanvasUnitTop(unit) : null;
+      const targetTop = unit
+        ? getCanvasUnitTop(unit)
+        : getFallbackVirtualPageScrollTop(workspace, pageIndex, pageCount);
       if (workspace && targetTop != null) {
-        workspace.scrollTop = Math.max(0, targetTop - 24);
+        workspace.scrollTop = unit ? Math.max(0, targetTop - 24) : Math.max(0, targetTop);
         workspace.dispatchEvent(new Event("scroll", { bubbles: true }));
       }
 
-      let pageRects: BrowserRenderedTextRect[] = [];
+      let pageCandidates: BrowserRenderedTextCandidate[] = [];
+      let stabilityState: VirtualizedCaptureStabilityState<BrowserRenderedTextCandidate[]> = {
+        bestValue: [],
+        bestScore: 0,
+        lastSignature: null,
+        readyStableRepeats: 0,
+        readyAttempts: 0,
+      };
       for (let attempt = 0; attempt < 40; attempt += 1) {
-        const refreshedUnit = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? [])[pageIndex];
+        const refreshedUnits = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? []);
+        const refreshedUnit = refreshedUnits[pageIndex] ?? refreshedUnits[0];
         const svg = refreshedUnit?.querySelector?.("svg.text-page") as BrowserRenderedSvgPage | null;
-        pageRects = svg ? captureTextRectsFromSvgPage(svg) : [];
-        if (pageRects.length > 0 || !refreshedUnit?.classList?.contains("doc-pending-canvas-unit")) {
+        pageCandidates = svg ? captureTextCandidatesFromSvgPage(svg) : [];
+        const svgTextCount = svg?.querySelectorAll?.("text")?.length ?? 0;
+        const pending = !!refreshedUnit?.classList?.contains("doc-pending-canvas-unit");
+        stabilityState = advanceVirtualizedCaptureStabilityState(
+          stabilityState,
+          pageCandidates,
+          pageCandidates.length,
+          `${pageCandidates.length}:${svgTextCount}`,
+          pending,
+        );
+        if (isVirtualizedCaptureSettled(stabilityState)) {
           break;
         }
         await sleep(100);
       }
-      results.push(pageRects);
+      results.push(stabilityState.bestScore > 0 ? stabilityState.bestValue : pageCandidates);
     }
   } finally {
     if (workspace && originalScrollTop != null) {
@@ -487,23 +1144,42 @@ async function captureVirtualizedTableBorderSegmentsByPage(
     for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
       const units = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? []);
       const unit = units[pageIndex] as Element | undefined;
-      const targetTop = unit ? getCanvasUnitTop(unit) : null;
+      const targetTop = unit
+        ? getCanvasUnitTop(unit)
+        : getFallbackVirtualPageScrollTop(workspace, pageIndex, pages.length);
       if (workspace && targetTop != null) {
-        workspace.scrollTop = Math.max(0, targetTop - 24);
+        workspace.scrollTop = unit ? Math.max(0, targetTop - 24) : Math.max(0, targetTop);
         workspace.dispatchEvent(new Event("scroll", { bubbles: true }));
       }
 
       let pageSegments: GeometryBorderSegment[] | undefined;
+      let stabilityState: VirtualizedCaptureStabilityState<GeometryBorderSegment[] | undefined> = {
+        bestValue: undefined,
+        bestScore: 0,
+        lastSignature: null,
+        readyStableRepeats: 0,
+        readyAttempts: 0,
+      };
       for (let attempt = 0; attempt < 40; attempt += 1) {
-        const refreshedUnit = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? [])[pageIndex];
+        const refreshedUnits = Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit") ?? []);
+        const refreshedUnit = refreshedUnits[pageIndex] ?? refreshedUnits[0];
         const svg = refreshedUnit?.querySelector?.("svg.text-page") as BrowserRenderedSvgPage | null;
         pageSegments = captureBorderSegmentsFromSvgPage(svg, pages[pageIndex]!);
-        if (pageSegments?.length || !refreshedUnit?.classList?.contains("doc-pending-canvas-unit")) {
+        const svgTextCount = svg?.querySelectorAll?.("text")?.length ?? 0;
+        const pending = !!refreshedUnit?.classList?.contains("doc-pending-canvas-unit");
+        stabilityState = advanceVirtualizedCaptureStabilityState(
+          stabilityState,
+          pageSegments,
+          pageSegments?.length ?? 0,
+          `${pageSegments?.length ?? 0}:${svgTextCount}`,
+          pending,
+        );
+        if (isVirtualizedCaptureSettled(stabilityState)) {
           break;
         }
         await sleep(100);
       }
-      results.push(pageSegments);
+      results.push(stabilityState.bestScore > 0 ? stabilityState.bestValue : pageSegments);
     }
   } finally {
     if (workspace && originalScrollTop != null) {
@@ -523,18 +1199,20 @@ async function captureRenderedTableCellRectsInPage(
   const hasVirtualizedPendingPages =
     Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit.doc-pending-canvas-unit") ?? []).length > 0
     && !!globalThis.document?.getElementById?.("workspace");
-  const textRectsByPage = hasVirtualizedPendingPages
-    ? await captureVirtualizedTextRectsByPage(pageConfigs.length)
-    : svgPages.map((svg) => captureTextRectsFromSvgPage(svg as BrowserRenderedSvgPage));
+  const textCandidatesByPage = hasVirtualizedPendingPages
+    ? await captureVirtualizedTextCandidatesByPage(pageConfigs.length)
+    : svgPages.map((svg) => captureTextCandidatesFromSvgPage(svg as BrowserRenderedSvgPage));
 
   return pageConfigs.map((pageConfig, pageIndex) => {
-    const textRects = textRectsByPage[pageIndex] ?? [];
+    const textCandidates = normalizePageTextCandidatesToPageLocal(
+      pageConfig,
+      textCandidatesByPage[pageIndex] ?? [],
+    );
     const tableHosts = Array.isArray(pageConfig?.tableHosts) ? pageConfig.tableHosts : [];
     return tableHosts.map((host) => {
       const cells = Array.isArray(host?.cells) ? host.cells : [];
       return cells.map((cell) => {
-        const matchRegion = pickCellMatchRegion(cell);
-        const rect = unionMatchingTextRects(textRects, matchRegion);
+        const rect = matchRenderedTextCandidatesForCell(textCandidates, cell);
         return rect
           ? {
               left: round2(rect.left),
@@ -548,21 +1226,82 @@ async function captureRenderedTableCellRectsInPage(
   });
 }
 
+async function captureRenderedLineRectsInPage(
+  pageConfigs: BrowserRenderedCellProbePage[],
+): Promise<BrowserRenderedLineRects> {
+  const svgPages = Array.from(globalThis.document?.querySelectorAll?.("svg.text-page") ?? []);
+  const hasVirtualizedPendingPages =
+    Array.from(globalThis.document?.querySelectorAll?.(".canvas-unit.doc-pending-canvas-unit") ?? []).length > 0
+    && !!globalThis.document?.getElementById?.("workspace");
+  const textCandidatesByPage = hasVirtualizedPendingPages
+    ? await captureVirtualizedTextCandidatesByPage(pageConfigs.length)
+    : svgPages.map((svg) => captureTextCandidatesFromSvgPage(svg as BrowserRenderedSvgPage));
+  const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+  return pageConfigs.map((pageConfig, pageIndex) => {
+    const textCandidates = normalizePageTextCandidatesToPageLocal(
+      pageConfig,
+      textCandidatesByPage[pageIndex] ?? [],
+    );
+    return (pageConfig.lines ?? []).map((line) => {
+      const rect = matchRenderedTextCandidateForLine(textCandidates, line);
+      return rect
+        ? {
+            left: round2(rect.left),
+            top: round2(rect.top),
+            right: round2(rect.right),
+            bottom: round2(rect.bottom),
+          }
+        : undefined;
+    });
+  });
+}
+
 export function buildRenderedTableCellRectEvalExpression(
   pages: GeometryPage[],
 ): string {
   const pageConfigs: BrowserRenderedCellProbePage[] = pages.map((page) => ({
+    lines: page.lines.map((line) => ({
+      rect: line.rect,
+      textDigest: line.layoutType === "TableLine" ? undefined : line.textDigest,
+    })),
     tableHosts: page.tableHosts?.map((host) => ({
       cells: host.cells.map((cell) => ({
         rect: cell.rect,
         clipRect: cell.clipRect,
         lineBoxRect: cell.lineBoxRect,
+        contentRect: cell.contentRect,
+        hasVisibleText: cell.hasVisibleText,
+        textDigest: cell.textDigest,
       })),
     })),
   }));
   return `(() => {
     const pickCellMatchRegion = ${pickCellMatchRegion.toString()};
+    const isCellSaneMatchRegion = ${isCellSaneMatchRegion.toString()};
+    const areProbeRectsNearlyEqual = ${areProbeRectsNearlyEqual.toString()};
+    const pushUniqueMatchRegion = ${pushUniqueMatchRegion.toString()};
     const unionMatchingTextRects = ${unionMatchingTextRects.toString()};
+    const unionCandidateGlyphRects = ${unionCandidateGlyphRects.toString()};
+    const rectWidth = ${rectWidth.toString()};
+    const rectHeight = ${rectHeight.toString()};
+    const isMatchRegionMateriallyBroader = ${isMatchRegionMateriallyBroader.toString()};
+    const isLikelyTransposeOverflowCell = ${isLikelyTransposeOverflowCell.toString()};
+    const isStronglyVerticalTextRect = ${isStronglyVerticalTextRect.toString()};
+    const buildCellMatchRegions = ${buildCellMatchRegions.toString()};
+    const isRectMuchLargerThanRegion = ${isRectMuchLargerThanRegion.toString()};
+    const rectOverlapRatio = ${rectOverlapRatio.toString()};
+    const isRectCenterInside = ${isRectCenterInside.toString()};
+    const pickCandidateBoundsWithinRegion = ${pickCandidateBoundsWithinRegion.toString()};
+    const unionMatchingTextCandidates = ${unionMatchingTextCandidates.toString()};
+    const matchRenderedTextCandidatesForCell = ${matchRenderedTextCandidatesForCell.toString()};
+    const shiftRenderedTextRect = ${shiftRenderedTextRect.toString()};
+    const median = ${median.toString()};
+    const inferPageTextCandidateYOffset = ${inferPageTextCandidateYOffset.toString()};
+    const normalizePageTextCandidatesToPageLocal = ${normalizePageTextCandidatesToPageLocal.toString()};
+    const fnv1a32 = ${fnv1a32.toString()};
+    const buildTextDigest = ${buildTextDigest.toString()};
+    const normalizeVisibleText = ${normalizeVisibleText.toString()};
     const isVisibleTextChar = ${isVisibleTextChar.toString()};
     const rectToRenderedTextRect = ${rectToRenderedTextRect.toString()};
     const multiplyMatrices = ${multiplyMatrices.toString()};
@@ -570,10 +1309,19 @@ export function buildRenderedTableCellRectEvalExpression(
     const normalizeToSvgUserSpace = ${normalizeToSvgUserSpace.toString()};
     const captureTextRectsFromTextNode = ${captureTextRectsFromTextNode.toString()};
     const captureTextRectsFromSvgPage = ${captureTextRectsFromSvgPage.toString()};
+    const captureTextCandidatesFromSvgPage = ${captureTextCandidatesFromSvgPage.toString()};
     const getCanvasUnitTop = ${getCanvasUnitTop.toString()};
-    const captureVirtualizedTextRectsByPage = ${captureVirtualizedTextRectsByPage.toString()};
+    const advanceVirtualizedCaptureStabilityState = ${advanceVirtualizedCaptureStabilityState.toString()};
+    const isVirtualizedCaptureSettled = ${isVirtualizedCaptureSettled.toString()};
+    const captureVirtualizedTextCandidatesByPage = ${captureVirtualizedTextCandidatesByPage.toString()};
+    const pickNearestTextCandidateToRegion = ${pickNearestTextCandidateToRegion.toString()};
+    const matchRenderedTextCandidateForLine = ${matchRenderedTextCandidateForLine.toString()};
+    const captureRenderedLineRectsInPage = ${captureRenderedLineRectsInPage.toString()};
     const captureRenderedTableCellRectsInPage = ${captureRenderedTableCellRectsInPage.toString()};
-    return captureRenderedTableCellRectsInPage(${JSON.stringify(pageConfigs)});
+    return Promise.all([
+      captureRenderedLineRectsInPage(${JSON.stringify(pageConfigs)}),
+      captureRenderedTableCellRectsInPage(${JSON.stringify(pageConfigs)}),
+    ]).then(([lineRects, tableCellRects]) => ({ lineRects, tableCellRects }));
   })()`;
 }
 
@@ -607,6 +1355,8 @@ export function buildRenderedTableBorderSegmentEvalExpression(
     const normalizeToSvgUserSpace = ${normalizeToSvgUserSpace.toString()};
     const captureBorderSegmentsFromSvgPage = ${captureBorderSegmentsFromSvgPage.toString()};
     const getCanvasUnitTop = ${getCanvasUnitTop.toString()};
+    const advanceVirtualizedCaptureStabilityState = ${advanceVirtualizedCaptureStabilityState.toString()};
+    const isVirtualizedCaptureSettled = ${isVirtualizedCaptureSettled.toString()};
     const captureVirtualizedTableBorderSegmentsByPage = ${captureVirtualizedTableBorderSegmentsByPage.toString()};
     const captureRenderedTableBorderSegmentsInPage = ${captureRenderedTableBorderSegmentsInPage.toString()};
     return captureRenderedTableBorderSegmentsInPage(${JSON.stringify(pages)});
@@ -615,10 +1365,24 @@ export function buildRenderedTableBorderSegmentEvalExpression(
 
 export function mergeRenderedTableCellRectsIntoSnapshot(
   snapshot: GeometrySnapshot,
-  renderedRects: BrowserRenderedTableCellRects,
+  renderedRects:
+    | BrowserRenderedTableCellRects
+    | BrowserRenderedCaptureBundle,
 ): GeometrySnapshot {
+  const [lineRects, tableCellRects] = "tableCellRects" in renderedRects
+    ? [renderedRects.lineRects, renderedRects.tableCellRects]
+    : [[], renderedRects];
   snapshot.pages.forEach((page, pageIndex) => {
-    const pageRects = renderedRects[pageIndex] ?? [];
+    const pageLineRects = lineRects[pageIndex] ?? [];
+    page.lines.forEach((line, lineIndex) => {
+      const rect = pageLineRects[lineIndex];
+      if (rect) {
+        line.renderedTextRect = rect;
+      } else {
+        delete line.renderedTextRect;
+      }
+    });
+    const pageRects = tableCellRects[pageIndex] ?? [];
     page.tableHosts?.forEach((host, hostIndex) => {
       const hostRects = pageRects[hostIndex] ?? [];
       host.cells.forEach((cell, cellIndex) => {

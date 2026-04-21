@@ -6,6 +6,7 @@ import { convertDocumentIRToWps } from "../../ooxml/wps/convert";
 import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
 import { createLayoutDocument, type LayoutDocument } from "../document/layout-document";
 import { PropertyResolver } from "../document/property-resolver";
+import { createNodeWpsFontMeasurer } from "../font/node-wps-font-measurer";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels, type FontMeasurer, type ResolvedFont } from "../types";
 import {
@@ -910,7 +911,7 @@ test("layoutTable expands vertically merged host cells to the merged row height"
   expect(mergedCell.clipRect?.height).toBeCloseTo(table.rows[0]!.heightPx + table.rows[1]!.heightPx, 4);
 });
 
-test("buildTableRowHost projects the gov-005 host row into logical cells without changing flow height", async () => {
+test("buildTableRowHost projects the gov-005 host row into logical cells with projected host height", async () => {
   const { doc, table } = await loadGov005Table();
   const resolver = new PropertyResolver(doc);
   const measurer = new EstimationFontMeasurer();
@@ -918,11 +919,12 @@ test("buildTableRowHost projects the gov-005 host row into logical cells without
   const tableLeft = getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth));
   const row = table.rows[0]!;
 
-  layoutTableRow(row, table, doc, resolver, measurer, tableLeft, twipsToPixels(section.marginTop), 0, 0);
+  layoutTableRow(row, table, doc, resolver, measurer, tableLeft, twipsToPixels(section.marginTop), 0, 0, undefined, new Map());
   const host = buildTableRowHost(table, row, 0, tableLeft);
 
   expect(row.heightPx).toBeCloseTo(80.4667, 3);
   expect(row.projectedHostLayout).toBeDefined();
+  expect(host.rect.height).toBeCloseTo(66.3333, 3);
   expect(host.cells).toHaveLength(2);
   expect(host.cells.map((cell) => cell.rect.width)).toEqual([
     expect.closeTo(twipsToPixels(2167), 4),
@@ -1561,6 +1563,41 @@ test("resolveProjectedRowWidthOverrides reuses the original outer 2-column width
     twipsToPixels(2167),
     twipsToPixels(7433),
   ]);
+});
+
+test("layoutTableRow uses the projected outer width for the gov-005 merge-continue row", async () => {
+  const { doc, table } = await loadGov005Table();
+  const resolver = new PropertyResolver(doc);
+  const measurer = new EstimationFontMeasurer();
+  const section = doc.getSectionGeometry(0);
+  const tableLeft = getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth));
+  const firstRow = table.rows[0]!;
+  const secondRow = table.rows[1]!;
+
+  layoutTableRow(firstRow, table, doc, resolver, measurer, tableLeft, twipsToPixels(section.marginTop), 0, 0, undefined, new Map());
+  layoutTableRow(
+    secondRow,
+    table,
+    doc,
+    resolver,
+    measurer,
+    tableLeft,
+    twipsToPixels(section.marginTop) + firstRow.heightPx,
+    1,
+    0,
+    undefined,
+    new Map(),
+  );
+  const host = buildTableRowHost(table, secondRow, 1, tableLeft);
+
+  expect(secondRow.effectiveCellWidthsPx).toEqual([
+    expect.closeTo(twipsToPixels(2167), 4),
+    expect.closeTo(twipsToPixels(7433), 4),
+  ]);
+  expect(secondRow.cells[1]!.lines.map((line) => [line.range.begin, line.range.end])).toEqual([[96, 127]]);
+  expect(host.cells).toHaveLength(2);
+  expect(host.cells[1]!.rect.left).toBeCloseTo(tableLeft + twipsToPixels(2167), 4);
+  expect(host.cells[1]!.rect.width).toBeCloseTo(twipsToPixels(7433), 4);
 });
 
 test("resolveProjectedRowWidthOverrides returns undefined for ordinary sample rows", async () => {
@@ -2819,6 +2856,41 @@ test("layoutTableRow rebalances top-aligned auto-261 Fangsong CJK table baseline
   expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(13.72007, 4);
 });
 
+test("layoutTableRow rebalances top-aligned auto-261 HanYi Fangsong CJK table baselines before calcBaseLinePos", () => {
+  const doc = createStubTableDocument(
+    [[{ text: "抵", tcPr: { vertAlign: 0 } }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  const resolver = {
+    ...createStubResolver(),
+    resolveChpx() {
+      return {
+        ...TEST_CHPX,
+        font: {
+          family: "汉仪仿宋KW",
+          sizePx: 14,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: { rule: "auto", value: 261 },
+      };
+    },
+  } as PropertyResolverType;
+
+  layoutTableRow(table.rows[0]!, table, doc, resolver, createStubFangsongMeasurer(), 0, 0, 0);
+
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(19.7925, 4);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(13.72007, 4);
+});
+
 test("layoutTableRow promotes slash-only auto-261 Fangsong table lines to the WPS CJK-font line band", () => {
   const doc = createStubTableDocument(
     [[{ text: "/", tcPr: { vertAlign: 1 } }]],
@@ -3262,6 +3334,8 @@ test("layoutTableRow retries an indented table-cell first line without the inden
   expect(firstCell.lines).toHaveLength(1);
   expect(firstCell.lines[0]!.range.begin).toBe(firstCell.startPos);
   expect(firstCell.lines[0]!.range.end).toBe(firstCell.endPos);
+  expect(firstCell.lines[0]!.firstLineIndentPx).toBeCloseTo(50, 4);
+  expect(firstCell.lines[0]!.rect.left).toBeCloseTo(57.2, 4);
 });
 
 test("layoutTableRow uses WPS table-cell vertical alignment enum semantics", () => {
@@ -3481,6 +3555,83 @@ test("layoutTableRow lets edu-003 sibling cells drive merged restart row advance
     table.rows[3]!.topPx + table.rows[3]!.heightPx,
     4,
   );
+});
+
+test("layoutTableRow keeps gov-005 centered auto240 Fangsong lines on the web middle baseline", async () => {
+  const { doc, table } = await loadGov005Table();
+  const section = doc.getSectionGeometry(0);
+  const tableLeft = getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth));
+  const startY = twipsToPixels(section.marginTop);
+  const resolver = new PropertyResolver(doc);
+  const measurer = new EstimationFontMeasurer();
+
+  const row = table.rows[0]!;
+  layoutTableRow(row, table, doc, resolver, measurer, tableLeft, startY, 0);
+
+  const applicationCell = row.cells[5]!;
+  const applicationLine = applicationCell.lines[0]!;
+
+  expect(applicationCell.tcPr.rawVerticalAlign).toBe("center");
+  expect(applicationLine.glyphs.some((glyph) => glyph.font.family === "方正仿宋_GB2312")).toBe(true);
+  expect(applicationLine.baseline).toBeCloseTo(applicationLine.ascent, 4);
+  expect(applicationLine.baseline).toBeGreaterThan(applicationLine.ascent - 0.25);
+});
+
+test("layoutTableRow keeps gov-005 transposed labels on one line even when the paragraph carries horizontal abs indents", async () => {
+  const { doc } = await loadGov005Table();
+  const table = scanTable(doc, 129, doc.getMainTextEnd(), 0)!;
+  const section = doc.getSectionGeometry(0);
+  const tableLeft = getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth));
+  const startY = twipsToPixels(section.marginTop);
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  const row = table.rows[0]!;
+  layoutTableRow(row, table, doc, resolver, measurer, tableLeft, startY, 0);
+
+  const transposedCell = row.cells[0]!;
+  const resolvedPapx = resolver.resolvePapx(transposedCell.startPos);
+
+  expect(transposedCell.tcPr.textDirection).toBe(4);
+  expect(resolvedPapx.leftIndent).toBeGreaterThan(0);
+  expect(resolvedPapx.rightIndent).toBeGreaterThan(0);
+  expect(transposedCell.lines).toHaveLength(1);
+  expect(transposedCell.lines[0]?.range).toEqual({ begin: 129, end: 134 });
+  expect(
+    transposedCell.lines[0]?.glyphs.filter((glyph) => !glyph.isInlineObject).map((glyph) => glyph.char).join(""),
+  ).toBe("抵押情况");
+});
+
+test("layoutTable vertically centers gov-005 transposed merged labels across their merged cell height", async () => {
+  const { doc } = await loadGov005Table();
+  const table = scanTable(doc, 129, doc.getMainTextEnd(), 0)!;
+  const section = doc.getSectionGeometry(0);
+  const resolver = new PropertyResolver(doc);
+  const measurer = new EstimationFontMeasurer();
+
+  layoutTable(
+    table,
+    doc,
+    resolver,
+    measurer,
+    twipsToPixels(section.marginLeft),
+    twipsToPixels(section.marginTop),
+    twipsToPixels(section.contentWidth),
+    0,
+  );
+
+  const transposedCell = table.rows[0]!.cells[0]!;
+  const mergedHeight = table.rows[0]!.heightPx + table.rows[1]!.heightPx;
+  const line = transposedCell.lines[0]!;
+  const topGap = line.rect.left;
+  const bottomGap = mergedHeight - (line.rect.left + line.rect.width);
+
+  expect(transposedCell.rowSpan).toBe(2);
+  expect(line.cellTransform?.cellH).toBeCloseTo(mergedHeight, 4);
+  expect(topGap).toBeGreaterThan(20);
+  expect(Math.abs(topGap - bottomGap)).toBeLessThan(5);
 });
 
 test("layoutTableRow keeps vertically merged restart and continuation rows from collapsing to zero height", () => {

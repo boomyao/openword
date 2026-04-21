@@ -131,6 +131,8 @@ export interface LayoutGlyph {
   isFormCheckbox?: boolean;
   formCheckboxChecked?: boolean;
   formCheckboxHeight?: number;
+  /** Optional renderer-only bold override, used for WPS-specific visual matches. */
+  renderBoldOverride?: boolean;
 }
 
 export interface LayoutBorder {
@@ -194,6 +196,9 @@ export interface LayoutLine {
     cellY: number;   // absolute cell top (CSS px)
     cellW: number;   // cell width (CSS px)
     cellH: number;   // cell height (CSS px, = row height)
+    forceVerticalGlyphColumn?: boolean; // pack one-glyph transpose lines into a single vertical column
+    transposeAdvanceBoxWidthPx?: number; // visual advance box width for packed transpose glyph columns
+    transposeTopOffsetPx?: number; // extra top inset for transpose-mode glyph columns
   };
   /** True when this line originated from table cell layout. */
   isTableLine?: boolean;
@@ -437,6 +442,7 @@ export interface LayoutTableCellPage {
   };
   shadings?: string[];
   borders?: string[];
+  nestedTableRenders?: LayoutNestedTableRender[];
   lines: LayoutLine[];
 }
 
@@ -457,6 +463,13 @@ export interface LayoutTableRowHost {
   borders?: string[];
   cells: LayoutTableCellPage[];
   floatingTableId?: string;
+}
+
+export interface LayoutNestedTableRender {
+  lines: LayoutLine[];
+  tableHosts: LayoutTableRowHost[];
+  shadings: string[];
+  borders: string[];
 }
 
 export interface LayoutPage {

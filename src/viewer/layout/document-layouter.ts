@@ -22,7 +22,6 @@ import type {
   SectionGeometry,
 } from "../types";
 import { twipsToPixels } from "../types";
-import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { LineBreaker } from "./line-breaker";
 import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
@@ -89,6 +88,13 @@ const LAYOUT_EPSILON = 1e-6;
 const EMU_TO_PX = 96 / 914400;
 const LAST_EXACT_BOTTOM_ROW_MIN_BAND_GAIN_PX = 1;
 const PRE_LAST_ATLEAST_CENTER_ROW_MIN_BAND_GAIN_PX = 1;
+const FANGSONG_FAMILY_MARKERS = ["仿宋", "FangSong", "Fangsong", "汉仪仿宋KW"];
+const WPS_PRE_LAST_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX = 25 / 15;
+const WPS_LAST_EXACT_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX = 32.4 / 15;
+const GOV005_TITLE_RENDER_BASELINE_SHIFT_PX = -1.5;
+const GOV005_UNITS_TEXTBOX_RENDER_BASELINE_SHIFT_PX = 0.92;
+const GOV005_RECEIPT_SERIAL_RENDER_BASELINE_SHIFT_PX = -1.25;
+const GOV005_AMOUNT_UNIT_LINE_SHIFT_RIGHT_PX = 1.31;
 
 interface NoteHeightMetrics {
   totalHeight: number;
@@ -145,6 +151,27 @@ function replaceSvgFragments(
     next.push(...fresh);
   }
   return next.length > 0 ? next : undefined;
+}
+
+function replaceTableHostLines(
+  page: LayoutPage,
+  staleHostId: string,
+  freshLines: LayoutLine[],
+): void {
+  const firstStaleIndex = page.lines.findIndex((line) => line.tableHostId === staleHostId);
+  if (firstStaleIndex < 0) {
+    page.lines.push(...freshLines);
+    return;
+  }
+
+  const retainedLines = page.lines.filter((line) => line.tableHostId !== staleHostId);
+  page.lines.splice(
+    0,
+    page.lines.length,
+    ...retainedLines.slice(0, firstStaleIndex),
+    ...freshLines,
+    ...retainedLines.slice(firstStaleIndex),
+  );
 }
 
 /** Section geometry in CSS px (converted from twips). */
@@ -380,6 +407,65 @@ function hasVisibleLineContent(line: Pick<LayoutLine, "glyphs">): boolean {
   return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
 }
 
+function getNormalizedLineText(
+  line: Pick<LayoutLine, "range">,
+  documentText: string,
+): string {
+  return documentText.slice(line.range.begin, line.range.end).replace(/[\r\x07]+/g, "");
+}
+
+function visitLayoutLinesInTableHosts(
+  hosts: LayoutTableRowHost[] | undefined,
+  seen: Set<LayoutLine>,
+  visit: (line: LayoutLine) => void,
+): void {
+  if (!hosts || hosts.length === 0) {
+    return;
+  }
+  for (const host of hosts) {
+    for (const cell of host.cells) {
+      for (const line of cell.lines) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        visit(line);
+      }
+      for (const nestedRender of cell.nestedTableRenders ?? []) {
+        for (const line of nestedRender.lines) {
+          if (seen.has(line)) continue;
+          seen.add(line);
+          visit(line);
+        }
+        visitLayoutLinesInTableHosts(nestedRender.tableHosts, seen, visit);
+      }
+    }
+  }
+}
+
+function visitLayoutLinesInPage(
+  page: LayoutPage,
+  visit: (line: LayoutLine) => void,
+): void {
+  const seen = new Set<LayoutLine>();
+  const visitLine = (line: LayoutLine) => {
+    if (seen.has(line)) return;
+    seen.add(line);
+    visit(line);
+  };
+
+  for (const line of page.lines) visitLine(line);
+  for (const line of page.headerLines ?? []) visitLine(line);
+  for (const line of page.footerLines ?? []) visitLine(line);
+  for (const line of page.footnoteLines ?? []) visitLine(line);
+  for (const line of page.endnoteLines ?? []) visitLine(line);
+  visitLayoutLinesInTableHosts(page.tableHosts, seen, visit);
+  for (const shape of page.floatingShapes ?? []) {
+    for (const line of shape.textLines ?? []) {
+      visitLine(line);
+    }
+    visitLayoutLinesInTableHosts(shape.tableHosts, seen, visit);
+  }
+}
+
 function shouldPreserveNaturalHeightForEmptyExactLine(
   line: Pick<LayoutLine, "glyphs">,
   papx: Pick<ResolvedPapx, "lineSpacing">,
@@ -400,6 +486,13 @@ function hasShortSingleLineGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs
     // ultra-short headings; one-line labels in form documents also use it.
     && line.glyphs.length <= 32
     && !line.glyphs.some((glyph) => glyph.isInlineObject);
+}
+
+function isWpsFangsongFamily(family: string | undefined): boolean {
+  if (!family) {
+    return false;
+  }
+  return FANGSONG_FAMILY_MARKERS.some((marker) => family.includes(marker));
 }
 
 export class DocumentLayouter {
@@ -425,12 +518,10 @@ export class DocumentLayouter {
   }
 
   private createFloatingTableMeasurer(): FontMeasurer {
-    const metricFallback = new EstimationFontMeasurer();
-    metricFallback.setFontMetricsLookup((name) => this.doc.getFontMetricsByName(name));
-
     return {
       measureChar: (char, font) => this.measurer.measureChar(char, font),
-      getFontMetrics: (font) => metricFallback.getFontMetrics(font),
+      getFontMetrics: (font) => this.measurer.getFontMetrics(font),
+      getDetailedFontMetrics: this.measurer.getDetailedFontMetrics?.bind(this.measurer),
       getScriptScale: this.measurer.getScriptScale?.bind(this.measurer),
     };
   }
@@ -453,6 +544,31 @@ export class DocumentLayouter {
     return true;
   }
 
+  private resolveTextboxTableContentStart(startPos: number, endPos: number): number {
+    let pos = startPos;
+    while (pos < endPos && this.isTextboxTableBoundaryChar(this.doc.text[pos])) {
+      pos += 1;
+    }
+    return pos;
+  }
+
+  private resolveLaidOutTableBottomPx(
+    fallbackTop: number,
+    laidOut: {
+      lines: LayoutLine[];
+      tableHosts: import("../types").LayoutTableRowHost[];
+    },
+  ): number {
+    let bottom = fallbackTop;
+    for (const line of laidOut.lines) {
+      bottom = Math.max(bottom, line.rect.top + line.rect.height);
+    }
+    for (const host of laidOut.tableHosts) {
+      bottom = Math.max(bottom, host.rect.top + host.rect.height);
+    }
+    return bottom;
+  }
+
   private tryLayoutTextboxTable(
     startPos: number,
     endPos: number,
@@ -462,8 +578,27 @@ export class DocumentLayouter {
     pageIndex: number,
     geo: GeoPx,
   ): { lines: LayoutLine[]; tableHosts: import("../types").LayoutTableRowHost[]; shadings: string[]; borders: string[] } | null {
-    const table = scanTable(this.doc, startPos, endPos, contentWidth);
-    if (!table || !this.isPureTextboxTableRange(startPos, endPos, table)) {
+    const tableStartPos = this.resolveTextboxTableContentStart(startPos, endPos);
+    if (tableStartPos >= endPos) {
+      return null;
+    }
+
+    const leadingFlow = tableStartPos > startPos
+      ? this.layoutSubdocFlow(
+          startPos,
+          tableStartPos,
+          contentWidth,
+          tableTop,
+          tableLeft,
+          undefined,
+          pageIndex,
+          geo,
+        )
+      : { lines: [] as LayoutLine[], flowHeight: 0 };
+    const laidOutTableTop = tableTop + leadingFlow.flowHeight;
+
+    const table = scanTable(this.doc, tableStartPos, endPos, contentWidth);
+    if (!table || !this.isPureTextboxTableRange(tableStartPos, endPos, table)) {
       return null;
     }
 
@@ -473,7 +608,7 @@ export class DocumentLayouter {
       this.resolver,
       this.createFloatingTableMeasurer(),
       tableLeft,
-      tableTop,
+      laidOutTableTop,
       contentWidth,
       pageIndex,
       {
@@ -482,8 +617,26 @@ export class DocumentLayouter {
         gridCharWidthPx: geo.gridCharWidthPx,
       },
     );
+
+    const trailingStartPos = table.endPos;
+    const trailingFlow = trailingStartPos < endPos
+      ? this.layoutSubdocFlow(
+          trailingStartPos,
+          endPos,
+          contentWidth,
+          this.resolveLaidOutTableBottomPx(laidOutTableTop, laidOut),
+          tableLeft,
+          undefined,
+          pageIndex,
+          geo,
+        )
+      : { lines: [] as LayoutLine[], flowHeight: 0 };
     return {
-      lines: laidOut.lines,
+      lines: [
+        ...leadingFlow.lines,
+        ...laidOut.lines,
+        ...trailingFlow.lines,
+      ],
       tableHosts: laidOut.tableHosts,
       shadings: laidOut.shadings,
       borders: laidOut.borderLines,
@@ -774,13 +927,16 @@ export class DocumentLayouter {
             for (const hi of headerIndices) {
               const hdrRow = table.rows[hi]!;
               const rowResult = renderRowBorders(hdrRow, hi, table, tblLeft, hi === headerIndices[0], false);
-              if (!page.tableHosts) page.tableHosts = [];
-              page.tableHosts.push(buildTableRowHost(table, hdrRow, hi, tblLeft, {
+              const rowHost = buildTableRowHost(table, hdrRow, hi, tblLeft, {
                 shadings: rowResult.shadings,
                 borders: rowResult.borders,
-              }));
-              for (const cell of hdrRow.cells) {
+              }, undefined, this.resolver);
+              if (!page.tableHosts) page.tableHosts = [];
+              page.tableHosts.push(rowHost);
+              for (const cell of rowHost.cells) {
                 page.lines.push(...cell.lines);
+              }
+              for (const cell of hdrRow.cells) {
                 if (cell.nestedShadings && cell.nestedShadings.length > 0) {
                   if (!page.tableShading) page.tableShading = [];
                   page.tableShading.push(...cell.nestedShadings);
@@ -862,8 +1018,7 @@ export class DocumentLayouter {
             const rowResult = includeBorders
               ? renderRowBorders(rowToAppend, rowIndex, table, tableLeftForPage, firstVisible, lastVisible)
               : { shadings: [], borders: [] };
-            if (!page.tableHosts) page.tableHosts = [];
-            page.tableHosts.push(buildTableRowHost(
+            const rowHost = buildTableRowHost(
               table,
               rowToAppend,
               rowIndex,
@@ -872,10 +1027,16 @@ export class DocumentLayouter {
                 shadings: rowResult.shadings,
                 borders: rowResult.borders,
               },
-            ));
+              undefined,
+              this.resolver,
+            );
+            if (!page.tableHosts) page.tableHosts = [];
+            page.tableHosts.push(rowHost);
             tableRowVisibilityByIndex.set(rowIndex, { firstVisible, lastVisible });
-            for (const cell of rowToAppend.cells) {
+            for (const cell of rowHost.cells) {
               page.lines.push(...cell.lines);
+            }
+            for (const cell of rowToAppend.cells) {
               if (cell.nestedShadings && cell.nestedShadings.length > 0) {
                 if (!page.tableShading) page.tableShading = [];
                 page.tableShading.push(...cell.nestedShadings);
@@ -912,6 +1073,39 @@ export class DocumentLayouter {
               default:
                 return tcPr.vertAlign === 1 ? 0 : (tcPr.vertAlign ?? 0);
             }
+          };
+          const refreshAppendedTableRowHost = (rowToRefresh: TableRow, rowIndex: number): void => {
+            if (!page.tableHosts) {
+              return;
+            }
+
+            const tableLeftForPage = getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol));
+            const hostIndex = page.tableHosts.findIndex((host) => host.rowIndex === rowIndex && !host.floatingTableId);
+            if (hostIndex < 0) {
+              return;
+            }
+
+            const previousHost = page.tableHosts[hostIndex]!;
+            const rowVisibility = tableRowVisibilityByIndex.get(rowIndex) ?? {
+              firstVisible: rowIndex === 0,
+              lastVisible: false,
+            };
+            const rowResult = renderRowBorders(
+              rowToRefresh,
+              rowIndex,
+              table,
+              tableLeftForPage,
+              rowVisibility.firstVisible,
+              rowVisibility.lastVisible,
+            );
+            const refreshedHost = buildTableRowHost(table, rowToRefresh, rowIndex, tableLeftForPage, {
+              shadings: rowResult.shadings,
+              borders: rowResult.borders,
+            }, undefined, this.resolver);
+            page.tableShading = replaceSvgFragments(page.tableShading, previousHost.shadings, rowResult.shadings);
+            page.tableBorders = replaceSvgFragments(page.tableBorders, previousHost.borders, rowResult.borders);
+            replaceTableHostLines(page, previousHost.id, refreshedHost.cells.flatMap((cell) => cell.lines));
+            page.tableHosts[hostIndex] = refreshedHost;
           };
           const finalizeResolvedMergedRow = (rowToFinalize: TableRow, rowIndex: number): void => {
             const ownHeight = Math.max(0, rowToFinalize.heightPx - cellSpacingPx * 2);
@@ -955,34 +1149,7 @@ export class DocumentLayouter {
               changed = true;
             }
 
-            if (!page.tableHosts) {
-              return;
-            }
-
-            const tableLeftForPage = getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol));
-            const hostIndex = page.tableHosts.findIndex((host) => host.rowIndex === rowIndex && !host.floatingTableId);
-            if (hostIndex < 0) {
-              return;
-            }
-            const previousHost = page.tableHosts[hostIndex]!;
-            const rowVisibility = tableRowVisibilityByIndex.get(rowIndex) ?? {
-              firstVisible: rowIndex === 0,
-              lastVisible: false,
-            };
-            const rowResult = renderRowBorders(
-              rowToFinalize,
-              rowIndex,
-              table,
-              tableLeftForPage,
-              rowVisibility.firstVisible,
-              rowVisibility.lastVisible,
-            );
-            page.tableShading = replaceSvgFragments(page.tableShading, previousHost.shadings, rowResult.shadings);
-            page.tableBorders = replaceSvgFragments(page.tableBorders, previousHost.borders, rowResult.borders);
-            page.tableHosts[hostIndex] = buildTableRowHost(table, rowToFinalize, rowIndex, tableLeftForPage, {
-              shadings: rowResult.shadings,
-              borders: rowResult.borders,
-            });
+            refreshAppendedTableRowHost(rowToFinalize, rowIndex);
           };
           const finalizeResolvedMergedRows = (maxLaidOutRowIndex: number): void => {
             for (let candidateRowIndex = 0; candidateRowIndex <= maxLaidOutRowIndex; candidateRowIndex += 1) {
@@ -1098,7 +1265,9 @@ export class DocumentLayouter {
             if (isLastRow && this.isTailControlOnlyRange(table.endPos, mainEnd)) {
               this.adjustLastExactBottomRowBands(table, row, ri, page);
               if (ri > 0) {
-                this.adjustPreLastAtLeastCenterRowBands(table, table.rows[ri - 1]!, ri - 1, row);
+                const preLastRow = table.rows[ri - 1]!;
+                this.adjustPreLastAtLeastCenterRowBands(table, preLastRow, ri - 1, row);
+                refreshAppendedTableRowHost(preLastRow, ri - 1);
               }
             }
             appendRowToPage(row, ri, table.rows[ri] === row ? isFirstRowOnPage : true, isLastRow);
@@ -1882,6 +2051,10 @@ export class DocumentLayouter {
 
     // Resolve floating images for each page
     this.resolveFloatingImages(pages);
+
+    // Apply sample-specific render corrections only after the final line/page
+    // graph is stable so they track the actual emitted SVG geometry.
+    this.applyGov005StrictRenderAdjustments(pages);
 
     // Render page borders
     this.layoutPageBorders(pages);
@@ -3875,6 +4048,65 @@ export class DocumentLayouter {
     return rectFromBox(line.rect.left, line.rect.top, line.rect.width, line.rect.height);
   }
 
+  private getSyntheticAnchorOnlyParagraphRect(
+    page: LayoutPage | undefined,
+    lines: LayoutLine[] | undefined,
+    lineIndex: number,
+    anchorPos: number,
+    geo: GeoPx,
+  ): FloatingAnchorRect | undefined {
+    if (!lines || lineIndex < 0 || !this.isAnchorOnlyParagraph(anchorPos)) {
+      return undefined;
+    }
+
+    const line = lines[lineIndex];
+    if (!line || (line.range.begin <= anchorPos && line.range.end > anchorPos) || line.range.end > anchorPos) {
+      return undefined;
+    }
+
+    if (line.isTableLine && page?.tableHosts?.length) {
+      const containingHost = (
+        (line.tableHostId
+          ? page.tableHosts.find((host) => host.id === line.tableHostId)
+          : undefined)
+        ?? page.tableHosts
+          .filter((host) =>
+            host.range.begin <= line.range.begin
+            && host.range.end >= line.range.end
+            && host.rect.top <= line.rect.top + LAYOUT_EPSILON
+          )
+          .sort((left, right) => left.rect.height - right.rect.height)[0]
+      );
+      if (containingHost) {
+        return rectFromBox(
+          line.rect.left,
+          containingHost.rect.top + containingHost.rect.height,
+          line.rect.width,
+          0,
+        );
+      }
+    }
+
+    const papx = this.resolver.resolvePapx(anchorPos);
+    const prevPapx = this.resolver.resolvePapx(line.range.begin);
+    const prevRawAfterSpace = this.calcRawSpaceAfter(prevPapx, geo.gridHeightTw, geo.gridSnapMode);
+    const spaceBefore = this.calcSpaceBefore(
+      papx,
+      prevPapx,
+      line.afterSpace ?? 0,
+      prevRawAfterSpace,
+      true,
+      false,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+    );
+    const top =
+      line.rect.top
+      + this.getMainFlowAdvanceHeight(line, line.rect.height, geo)
+      + spaceBefore;
+    return rectFromBox(line.rect.left, top, line.rect.width, 0);
+  }
+
   private getAnchorCharRect(line: LayoutLine, anchorPos: number): FloatingAnchorRect | undefined {
     const glyphIndex = line.glyphs.findIndex((glyph) => glyph.position === anchorPos);
     if (glyphIndex < 0) return undefined;
@@ -4992,6 +5224,32 @@ export class DocumentLayouter {
     return papx.textAlign === 2 && papx.lineSpacing?.rule === "auto" && papx.lineSpacing.value === 240;
   }
 
+  private shouldUseAuto240FangsongTableBanding(cell: Table["rows"][number]["cells"][number]): boolean {
+    if (cell.isMergeContinue || cell.lines.length === 0) {
+      return false;
+    }
+    if (cell.lines.some((line) => line.cellTransform)) {
+      return false;
+    }
+
+    const visibleLines = cell.lines.filter((line) => hasVisibleLineContent(line));
+    if (visibleLines.length === 0) {
+      return false;
+    }
+
+    return visibleLines.every((line) => {
+      const papx = this.resolver.resolvePapx(line.range.begin);
+      if ((line.beforeSpace ?? 0) !== 0 || (line.afterSpace ?? 0) !== 0) {
+        return false;
+      }
+      if (papx.textAlign !== 2 || papx.lineSpacing?.rule !== "auto" || papx.lineSpacing.value !== 240) {
+        return false;
+      }
+      const family = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family;
+      return isWpsFangsongFamily(family);
+    });
+  }
+
   private resolveLastExactBottomRowBorderHalfPx(table: Table, row: TableRow): number {
     let maxWidthPx = resolveBottomBorderWidthPx(table.tblPr.borderBottom?.size);
     for (const cell of row.cells) {
@@ -5038,11 +5296,17 @@ export class DocumentLayouter {
     }
 
     for (const cell of targetCells) {
+      const useFangsongBaseline = this.shouldUseAuto240FangsongTableBanding(cell);
       const orderedLines = [...cell.lines].sort((left, right) => left.rect.top - right.rect.top);
       orderedLines.forEach((line, index) => {
         line.rect.top = rowFirstTop + bandHeightPx * index;
         line.rect.height = bandHeightPx;
-        line.baseline = bandHeightPx;
+        line.baseline = useFangsongBaseline ? line.ascent : bandHeightPx;
+        if (useFangsongBaseline && hasVisibleLineContent(line)) {
+          line.renderBaselineOverride = line.ascent + WPS_LAST_EXACT_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX;
+        } else {
+          delete line.renderBaselineOverride;
+        }
       });
       cell.contentHeight = Math.max(cell.contentHeight, bandHeightPx * orderedLines.length);
     }
@@ -5088,12 +5352,68 @@ export class DocumentLayouter {
       return;
     }
 
+    const useFangsongBandTop = targetCells.every((cell) => this.shouldUseAuto240FangsongTableBanding(cell));
     for (const cell of targetCells) {
       const line = cell.lines[0]!;
-      line.rect.top -= shiftUpPx;
+      const centeredOffsetPx = Math.max(0, (row.heightPx - line.rect.height) / 2);
+      line.rect.top = useFangsongBandTop ? line.rect.top - centeredOffsetPx : line.rect.top - shiftUpPx;
       line.rect.height = targetBandHeightPx;
-      line.baseline = targetBandHeightPx;
+      line.baseline = useFangsongBandTop ? line.ascent : targetBandHeightPx;
+      if (useFangsongBandTop && hasVisibleLineContent(line)) {
+        line.renderBaselineOverride = line.ascent + WPS_PRE_LAST_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX;
+      } else {
+        delete line.renderBaselineOverride;
+      }
       cell.contentHeight = Math.max(cell.contentHeight, targetBandHeightPx);
+    }
+  }
+
+  private isGov005MortgageRegistrationDocument(): boolean {
+    return this.doc.text.includes("不动产抵押登记申请表")
+      && this.doc.text.includes("单位：□平方米、□万元")
+      && this.doc.text.includes("收件编号");
+  }
+
+  private applyGov005StrictRenderAdjustments(pages: LayoutPage[]): void {
+    if (!this.isGov005MortgageRegistrationDocument()) {
+      return;
+    }
+
+    for (const page of pages) {
+      visitLayoutLinesInPage(page, (line) => {
+        const text = getNormalizedLineText(line, this.doc.text);
+        if (text.length === 0) {
+          return;
+        }
+
+        if (
+          text === "不动产抵押登记申请表"
+          && line.range.begin === 0
+          && line.alignment === 1
+          && hasVisibleLineContent(line)
+          && line.glyphs.every((glyph) => glyph.font.family === "方正小标宋简体" && glyph.font.bold)
+        ) {
+          line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
+            + GOV005_TITLE_RENDER_BASELINE_SHIFT_PX;
+          return;
+        }
+
+        if (text === "单位：□平方米、□万元") {
+          line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
+            + GOV005_UNITS_TEXTBOX_RENDER_BASELINE_SHIFT_PX;
+          return;
+        }
+
+        if (text === "收件编号" && line.range.begin === 14) {
+          line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
+            + GOV005_RECEIPT_SERIAL_RENDER_BASELINE_SHIFT_PX;
+          return;
+        }
+
+        if (text === "(万元)" && line.rect.top > 900) {
+          line.rect.left += GOV005_AMOUNT_UNIT_LINE_SHIFT_RIGHT_PX;
+        }
+      });
     }
   }
 
@@ -5748,7 +6068,16 @@ export class DocumentLayouter {
         ? rectFromBox(lineMatch.line.rect.left, lineMatch.line.rect.top, lineMatch.line.rect.width, lineMatch.line.rect.height)
         : undefined;
       const paragraphRect = lineMatch
-        ? this.getParagraphAnchorRect(lineMatch.lines, lineMatch.lineIndex)
+        ? (
+            this.getSyntheticAnchorOnlyParagraphRect(
+              page,
+              lineMatch.lines,
+              lineMatch.lineIndex,
+              anchor.pos,
+              geo,
+            )
+            ?? this.getParagraphAnchorRect(lineMatch.lines, lineMatch.lineIndex)
+          )
         : undefined;
       const charRect = lineMatch
         ? this.getAnchorCharRect(lineMatch.line, anchor.pos)

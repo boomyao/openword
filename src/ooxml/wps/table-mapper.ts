@@ -483,14 +483,16 @@ export function convertTableCellProperties(
     result.autoWrap = !props.noWrap;
   }
 
-  // Cell-level borders
-  const cbt = convertBorder(props.borderTop);
+  // Cell-level explicit none/nil must survive conversion; otherwise the
+  // layout layer incorrectly falls back to table defaults and overdraws
+  // borders that OOXML/WPS explicitly suppress.
+  const cbt = convertBorder(props.borderTop, true);
   if (cbt) result.borderTop = cbt;
-  const cbb = convertBorder(props.borderBottom);
+  const cbb = convertBorder(props.borderBottom, true);
   if (cbb) result.borderBottom = cbb;
-  const cbl = convertBorder(props.borderLeft);
+  const cbl = convertBorder(props.borderLeft, true);
   if (cbl) result.borderLeft = cbl;
-  const cbr = convertBorder(props.borderRight);
+  const cbr = convertBorder(props.borderRight, true);
   if (cbr) result.borderRight = cbr;
   const ctl2br = convertBorder(props.borderTl2Br);
   if (ctl2br) result.borderTl2Br = ctl2br;

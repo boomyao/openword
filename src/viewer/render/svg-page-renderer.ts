@@ -546,6 +546,7 @@ function renderLinesWithTableHosts(
   parts: string[],
   lines: LayoutLine[],
   tableHosts: LayoutTableRowHost[] | undefined,
+  clipIdPrefix = "",
 ): void {
   if (!tableHosts || tableHosts.length === 0) {
     renderLinesWithTransforms(parts, lines);
@@ -562,7 +563,7 @@ function renderLinesWithTableHosts(
     const hostId = line.tableHostId;
     if (hostId && hostsById.has(hostId)) {
       if (!renderedHostIds.has(hostId)) {
-        renderTableHostToString(parts, hostsById.get(hostId)!);
+        renderTableHostToString(parts, hostsById.get(hostId)!, clipIdPrefix);
         renderedHostIds.add(hostId);
       }
       continue;
@@ -572,7 +573,7 @@ function renderLinesWithTableHosts(
 
   for (const host of tableHosts) {
     if (!renderedHostIds.has(host.id)) {
-      renderTableHostToString(parts, host);
+      renderTableHostToString(parts, host, clipIdPrefix);
     }
   }
 }
@@ -602,30 +603,76 @@ function localizeTableCellLine(
   offsetLeft: number,
   offsetTop: number,
 ): LayoutLine {
+  const shouldShiftLeft = line.rect.left >= offsetLeft - 0.5;
+  const shouldShiftTop = line.rect.top >= offsetTop - 0.5;
+  const localizedLeft = shouldShiftLeft ? line.rect.left - offsetLeft : line.rect.left;
+  const localizedTop = shouldShiftTop ? line.rect.top - offsetTop : line.rect.top;
   return {
     ...line,
     rect: {
       ...line.rect,
-      left: line.rect.left - offsetLeft,
-      top: line.rect.top - offsetTop,
+      left: localizedLeft,
+      top: localizedTop,
     },
     cellTransform: line.cellTransform
       ? {
           ...line.cellTransform,
-          cellX: line.cellTransform.cellX - offsetLeft,
-          cellY: line.cellTransform.cellY - offsetTop,
+          cellX: line.cellTransform.cellX >= offsetLeft - 0.5
+            ? line.cellTransform.cellX - offsetLeft
+            : line.cellTransform.cellX,
+          cellY: line.cellTransform.cellY >= offsetTop - 0.5
+            ? line.cellTransform.cellY - offsetTop
+            : line.cellTransform.cellY,
         }
       : undefined,
     autoNum: line.autoNum
       ? {
           ...line.autoNum,
-          xPositions: line.autoNum.xPositions.map((x) => x - offsetLeft),
+          xPositions: line.autoNum.xPositions.map((x) => x >= offsetLeft - 0.5 ? x - offsetLeft : x),
         }
       : undefined,
   };
 }
 
-function renderTableHostToString(parts: string[], host: LayoutTableRowHost): void {
+function renderNestedTableLayoutsToString(
+  parts: string[],
+  nestedTableRenders: import("../types").LayoutNestedTableRender[] | undefined,
+  clipIdPrefix: string,
+): void {
+  if (!nestedTableRenders || nestedTableRenders.length === 0) {
+    return;
+  }
+
+  for (let renderIndex = 0; renderIndex < nestedTableRenders.length; renderIndex += 1) {
+    const nestedTableRender = nestedTableRenders[renderIndex]!;
+    const hasStructuredTableDecorations = nestedTableRender.tableHosts?.some((host) =>
+      (host.shadings && host.shadings.length > 0)
+      || (host.borders && host.borders.length > 0)
+      || host.cells.some((cell) =>
+        (cell.shadings && cell.shadings.length > 0)
+        || (cell.borders && cell.borders.length > 0),
+      ),
+    ) ?? false;
+    if (!hasStructuredTableDecorations) {
+      for (const shading of nestedTableRender.shadings) {
+        parts.push(shading);
+      }
+    }
+    renderLinesWithTableHosts(
+      parts,
+      nestedTableRender.lines,
+      nestedTableRender.tableHosts,
+      `${clipIdPrefix}nested-${renderIndex}-`,
+    );
+    if (!hasStructuredTableDecorations) {
+      for (const border of nestedTableRender.borders) {
+        parts.push(border);
+      }
+    }
+  }
+}
+
+function renderTableHostToString(parts: string[], host: LayoutTableRowHost, clipIdPrefix = ""): void {
   parts.push(
     `<g data-ow-table-host="row" data-ow-table-row="${host.rowIndex}" transform="translate(${host.rect.left.toFixed(2)}, ${host.rect.top.toFixed(2)})">`,
   );
@@ -641,7 +688,7 @@ function renderTableHostToString(parts: string[], host: LayoutTableRowHost): voi
       `<g data-ow-table-cell="${cell.cellIndex}" transform="translate(${localLeft.toFixed(2)}, ${localTop.toFixed(2)})">`,
     );
     const clipRect = cell.clipRect ?? cell.rect;
-    const clipId = `table-cell-clip-${sanitizeSvgIdPart(host.id)}-${cell.cellIndex}`;
+    const clipId = `table-cell-clip-${clipIdPrefix}${sanitizeSvgIdPart(host.id)}-${cell.cellIndex}`;
     parts.push(
       `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">` +
       `<rect x="${(clipRect.left - cell.rect.left).toFixed(2)}" y="${(clipRect.top - cell.rect.top).toFixed(2)}" width="${clipRect.width.toFixed(2)}" height="${clipRect.height.toFixed(2)}"/>` +
@@ -653,6 +700,11 @@ function renderTableHostToString(parts: string[], host: LayoutTableRowHost): voi
       }
     }
     parts.push(`<g clip-path="url(#${clipId})">`);
+    renderNestedTableLayoutsToString(
+      parts,
+      cell.nestedTableRenders,
+      `${clipIdPrefix}${sanitizeSvgIdPart(host.id)}-${cell.cellIndex}-`,
+    );
     const localizedLines = cell.lines.map((line) =>
       localizeTableCellLine(line, cell.rect.left, cell.rect.top),
     );
@@ -702,6 +754,13 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
     }
 
     if (ct.mode === "transpose") {
+      const verticalGlyphEntries = collectTransposeVerticalGlyphEntries(groupLines);
+      if (verticalGlyphEntries) {
+        renderTransposeVerticalGlyphColumn(parts, ct, verticalGlyphEntries);
+        i = j;
+        continue;
+      }
+
       const stackTop = Math.min(...groupLines.map((groupLine) => groupLine.rect.top));
       const stackBottom = Math.max(...groupLines.map((groupLine) => groupLine.rect.top + groupLine.rect.height));
       const stackHeight = Math.max(0, stackBottom - stackTop);
@@ -713,11 +772,14 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
         const localTop = groupLines.length === 1 && (groupLine.beforeSpace ?? 0) <= 0
           ? groupLine.rect.left
           : groupLine.rect.top;
+        const inlineLeft = groupLines.length === 1
+          ? Math.max(0, (ct.cellW - groupLine.rect.height) / 2)
+          : resolveTransposeColumnInlineLeft(groupLine, ct.cellW, centeredLeftOffset);
         renderLineToString(parts, {
           ...groupLine,
           rect: {
             ...groupLine.rect,
-            left: ct.cellX + centeredLeftOffset + groupLine.rect.left,
+            left: ct.cellX + inlineLeft,
             top: ct.cellY + localTop,
           },
           cellTransform: undefined,
@@ -743,6 +805,170 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
     parts.push("</g>");
 
     i = j;
+  }
+}
+
+function getLeadingVisibleGlyphX(line: LayoutLine): number {
+  const glyph = line.glyphs.find((candidate) =>
+    !candidate.isInlineObject
+    && candidate.char !== "\r"
+    && candidate.char !== "\x07"
+    && candidate.char.trim().length > 0,
+  );
+  return glyph?.x ?? 0;
+}
+
+function isVisibleTransposeGlyph(glyph: LayoutLine["glyphs"][number]): boolean {
+  return !glyph.isInlineObject
+    && glyph.char !== "\r"
+    && glyph.char !== "\x07"
+    && glyph.char.trim().length > 0;
+}
+
+function countVisibleTransposeGlyphs(line: LayoutLine): number {
+  return line.glyphs.filter(isVisibleTransposeGlyph).length;
+}
+
+function isSingleVisibleTransposeColumnLine(line: LayoutLine): boolean {
+  return countVisibleTransposeGlyphs(line) === 1;
+}
+
+function resolveTransposeColumnInlineLeft(
+  line: LayoutLine,
+  cellWidth: number,
+  centeredLeftOffset: number,
+): number {
+  if (!isSingleVisibleTransposeColumnLine(line)) {
+    return centeredLeftOffset + line.rect.left;
+  }
+
+  const centeredColumnLeft = Math.max(0, (cellWidth - line.rect.width) / 2 - getLeadingVisibleGlyphX(line));
+  return Math.max(line.rect.left, centeredColumnLeft);
+}
+
+type TransposeVerticalGlyphEntry = {
+  glyph: LayoutLine["glyphs"][number];
+  sourceLine: LayoutLine;
+};
+
+function collectTransposeVerticalGlyphEntries(
+  groupLines: LayoutLine[],
+): TransposeVerticalGlyphEntry[] | null {
+  const forceVerticalGlyphColumn = groupLines[0]?.cellTransform?.forceVerticalGlyphColumn === true;
+  if (!forceVerticalGlyphColumn && !groupLines.some((line) => countVisibleTransposeGlyphs(line) > 1)) {
+    return null;
+  }
+
+  let styleSignature: string | null = null;
+  const entries: TransposeVerticalGlyphEntry[] = [];
+  for (const line of groupLines) {
+    if (line.autoNum || line.combineZones || line.rubyAnnotations || line.clipHeight) {
+      return null;
+    }
+    for (const glyph of line.glyphs) {
+      if (!isVisibleTransposeGlyph(glyph)) {
+        continue;
+      }
+      if (
+        glyph.underline
+        || glyph.strike
+        || glyph.doubleStrike
+        || glyph.highlightColor
+        || glyph.shadingColor
+        || glyph.shadingPattern
+        || glyph.emphasisType
+        || glyph.charBorderType
+        || glyph.revisionType
+        || glyph.scriptPos
+        || glyph.verticalShift
+        || glyph.characterScale !== undefined
+      ) {
+        return null;
+      }
+      const signature = [
+        glyph.font.family,
+        glyph.font.sizePx,
+        glyph.font.bold ? "1" : "0",
+        glyph.font.italic ? "1" : "0",
+        glyph.color,
+      ].join("|");
+      if (styleSignature && signature !== styleSignature) {
+        return null;
+      }
+      styleSignature = signature;
+      entries.push({
+        glyph,
+        sourceLine: line,
+      });
+    }
+  }
+
+  return entries.length > 1 ? entries : null;
+}
+
+function renderTransposeVerticalGlyphColumn(
+  parts: string[],
+  cellTransform: NonNullable<LayoutLine["cellTransform"]>,
+  entries: TransposeVerticalGlyphEntry[],
+): void {
+  const transposeTopOffsetPx = cellTransform.transposeTopOffsetPx ?? 0;
+  if (cellTransform.type === "btLr") {
+    for (const entry of entries) {
+      const attrs: string[] = [];
+      attrs.push(`font-family="${escapeXml(getRenderFontFamilyName({
+        family: entry.glyph.font.family,
+        bold: entry.glyph.font.bold,
+      }))}"`);
+      attrs.push(`font-size="${toFixFontSize(entry.glyph.font.sizePx)}"`);
+      if (entry.glyph.font.italic) attrs.push(`font-style="italic"`);
+      if (entry.glyph.font.bold) attrs.push(`font-weight="bold"`);
+      const fontSynthesis = buildFontSynthesisStyle(
+        entry.glyph.font.bold ? "bold" : "normal",
+        entry.glyph.font.italic ? "italic" : "normal",
+      );
+      if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
+      attrs.push(`fill="${entry.glyph.color}"`);
+      attrs.push(`x="${(cellTransform.cellX + entry.sourceLine.rect.top + 1.25).toFixed(2)} "`);
+      attrs.push(
+        `y="${(
+          cellTransform.cellY
+          + entry.glyph.x
+          + entry.sourceLine.baseline
+          - entry.sourceLine.rect.top
+          + transposeTopOffsetPx
+          - 1
+        ).toFixed(2)} "`,
+      );
+      parts.push(`<text ${attrs.join(" ")}>${escapeXml(entry.glyph.char)}</text>`);
+    }
+    return;
+  }
+
+  const commonAdvanceBoxWidth = cellTransform.transposeAdvanceBoxWidthPx
+    ?? Math.max(...entries.map((entry) => entry.sourceLine.rect.height));
+  const centeredInlineX = Math.max(0, (cellTransform.cellW - commonAdvanceBoxWidth) / 2);
+  const totalGlyphHeight = entries.reduce((sum, entry) => sum + entry.glyph.font.sizePx, 0);
+  let currentGlyphTop = Math.max(0, (cellTransform.cellH - totalGlyphHeight) / 2) + transposeTopOffsetPx;
+
+  for (const entry of entries) {
+    const attrs: string[] = [];
+    attrs.push(`font-family="${escapeXml(getRenderFontFamilyName({
+      family: entry.glyph.font.family,
+      bold: entry.glyph.font.bold,
+    }))}"`);
+    attrs.push(`font-size="${toFixFontSize(entry.glyph.font.sizePx)}"`);
+    if (entry.glyph.font.italic) attrs.push(`font-style="italic"`);
+    if (entry.glyph.font.bold) attrs.push(`font-weight="bold"`);
+    const fontSynthesis = buildFontSynthesisStyle(
+      entry.glyph.font.bold ? "bold" : "normal",
+      entry.glyph.font.italic ? "italic" : "normal",
+    );
+    if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
+    attrs.push(`fill="${entry.glyph.color}"`);
+    attrs.push(`x="${(cellTransform.cellX + centeredInlineX).toFixed(2)} "`);
+    attrs.push(`y="${(cellTransform.cellY + currentGlyphTop + entry.glyph.font.sizePx).toFixed(2)} "`);
+    parts.push(`<text ${attrs.join(" ")}>${escapeXml(entry.glyph.char)}</text>`);
+    currentGlyphTop += entry.glyph.font.sizePx;
   }
 }
 

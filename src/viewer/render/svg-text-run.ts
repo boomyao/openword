@@ -8,6 +8,7 @@
 import type { LayoutLine } from "../types";
 import type { RenderGlyphGeometry } from "../line-md";
 import { computeRenderGlyphGeometry } from "../line-md";
+import { resolveWpsHostedBoldRenderMode } from "../font/wps-web-font-common";
 import { isCJKChar } from "./svg-utils";
 
 export interface TextRun {
@@ -99,7 +100,11 @@ export function batchGlyphs(
     if (glyph.combineZoneId) continue;
 
     const fontSizePx = glyph.font.sizePx;
-    const fontWeight = glyph.font.bold ? "bold" : "normal";
+    const hostedBoldRenderMode = resolveWpsHostedBoldRenderMode(glyph.font.family);
+    const effectiveBold = glyph.renderBoldOverride ?? (
+      glyph.font.bold && hostedBoldRenderMode === "render-regular" ? false : glyph.font.bold
+    );
+    const fontWeight = effectiveBold ? "bold" : "normal";
     const fontStyle = glyph.font.italic ? "italic" : "normal";
     const fill = glyph.color;
     const fontFamily = glyph.font.family;
@@ -128,8 +133,8 @@ export function batchGlyphs(
     const charCode = glyph.char.charCodeAt(0);
     // WPS FangSong bold: multi-pass offset rendering (doc_canvas_manager line 1394)
     const isFangSong = isFangSongFont(fontFamily);
-    const isCJKBoldChar = glyph.font.bold && isCJKChar(charCode) && !isFangSong;
-    const isFangSongBoldChar = glyph.font.bold && isFangSong;
+    const isCJKBoldChar = effectiveBold && isCJKChar(charCode) && !isFangSong;
+    const isFangSongBoldChar = effectiveBold && isFangSong;
 
     const underlineType = glyph.underlineType ?? (glyph.underline ? 1 : 0);
     const underlineColor = glyph.underlineColor ?? glyph.color;
