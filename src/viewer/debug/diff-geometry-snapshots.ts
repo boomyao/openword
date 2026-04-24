@@ -78,6 +78,11 @@ const DEFAULT_TOLERANCES: GeometryDiffTolerances = {
 const FILLER_SPACE_RUN_MIN_LENGTH = 8;
 const FILLER_SPACE_VISIBLE_WIDTH_TOLERANCE_PER_CHAR = 0.35;
 const FILLER_SPACE_PUNCT_WIDTH_TOLERANCE = 6;
+const DENSE_RULE_GRID_MIN_RAW_SEGMENTS = 40;
+const DENSE_RULE_GRID_MIN_ROWS = 12;
+const DENSE_RULE_GRID_MAX_ACTUAL_SEGMENTS = 4;
+const DENSE_RULE_GRID_MIN_ROW_COVERAGE_RATIO = 0.45;
+const DENSE_RULE_GRID_MIN_DOMINANT_PITCH_RATIO = 0.65;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -748,6 +753,82 @@ function borderSegmentHasMatch(
     new Set<number>(),
     tolerance,
   ) >= 0;
+}
+
+function groupHorizontalSegmentsByCross(
+  segments: GeometryBorderSegment[],
+  tolerance: number,
+): GeometryBorderSegment[][] {
+  const horizontalSegments = segments
+    .filter((segment) => segment.axis === "horizontal")
+    .slice()
+    .sort(compareTableBorderSegments);
+  const groups: GeometryBorderSegment[][] = [];
+
+  for (const segment of horizontalSegments) {
+    const lastGroup = groups[groups.length - 1];
+    const lastCross = lastGroup?.[0]?.cross;
+    if (lastGroup && lastCross !== undefined && Math.abs(lastCross - segment.cross) <= tolerance) {
+      lastGroup.push(segment);
+      continue;
+    }
+    groups.push([segment]);
+  }
+
+  return groups;
+}
+
+function mergedSegmentLength(segments: GeometryBorderSegment[], tolerance: number): number {
+  return normalizeTableBorderSegmentsForDiff(segments, tolerance)
+    .reduce((total, segment) => total + Math.max(0, segment.end - segment.start), 0);
+}
+
+function isExpectedOnlyDenseRuleGrid(
+  expectedPage: GeometryPage,
+  actualComparableSegments: GeometryBorderSegment[],
+  tolerance: number,
+): boolean {
+  const rawSegments = expectedPage.ruleSegments ?? [];
+  const horizontalRawSegments = rawSegments.filter((segment) => segment.axis === "horizontal");
+  if (
+    horizontalRawSegments.length < DENSE_RULE_GRID_MIN_RAW_SEGMENTS ||
+    horizontalRawSegments.length / rawSegments.length < 0.95
+  ) {
+    return false;
+  }
+  if (actualComparableSegments.length > DENSE_RULE_GRID_MAX_ACTUAL_SEGMENTS) {
+    return false;
+  }
+
+  const rowGroups = groupHorizontalSegmentsByCross(horizontalRawSegments, tolerance);
+  if (rowGroups.length < DENSE_RULE_GRID_MIN_ROWS) {
+    return false;
+  }
+
+  const pageWidth = expectedPage.outerRect.right - expectedPage.outerRect.left;
+  if (!(pageWidth > 0)) {
+    return false;
+  }
+
+  const coveredRows = rowGroups.filter((group) =>
+    mergedSegmentLength(group, tolerance) / pageWidth >= DENSE_RULE_GRID_MIN_ROW_COVERAGE_RATIO
+  ).length;
+  if (coveredRows / rowGroups.length < 0.8) {
+    return false;
+  }
+
+  const sortedCrosses = rowGroups
+    .map((group) => group[0]!.cross)
+    .sort((left, right) => left - right);
+  let dominantPitchCount = 0;
+  for (let index = 1; index < sortedCrosses.length; index += 1) {
+    const pitch = sortedCrosses[index]! - sortedCrosses[index - 1]!;
+    if (pitch >= 18 && pitch <= 24) {
+      dominantPitchCount += 1;
+    }
+  }
+
+  return dominantPitchCount / Math.max(1, sortedCrosses.length - 1) >= DENSE_RULE_GRID_MIN_DOMINANT_PITCH_RATIO;
 }
 
 function pairFallbackEntries<T>(
@@ -2034,10 +2115,6 @@ function comparePageRuleSegments(
     return;
   }
 
-  const expectedSegments = normalizeTableBorderSegmentsForDiff(
-    expectedPage.ruleSegments,
-    tolerances.tableRectEdges,
-  );
   const actualSegments = normalizeComparableBorderSegmentsForDiff(
     actualPage.ruleSegments,
     actualPage.tableBorderSegments,
@@ -2049,8 +2126,19 @@ function comparePageRuleSegments(
     tolerances.tableRectEdges,
     new Set<GeometryBorderSegment["axis"]>(["horizontal"]),
   );
+  const comparableExpectedRuleSegments = isExpectedOnlyDenseRuleGrid(
+    expectedPage,
+    actualSegments,
+    tolerances.tableRectEdges,
+  )
+    ? []
+    : expectedPage.ruleSegments;
+  const expectedSegments = normalizeTableBorderSegmentsForDiff(
+    comparableExpectedRuleSegments,
+    tolerances.tableRectEdges,
+  );
   const expectedCoverageSegments = normalizeComparableBorderSegmentsForDiff(
-    expectedPage.ruleSegments,
+    comparableExpectedRuleSegments,
     expectedPage.tableBorderSegments,
     tolerances.tableRectEdges,
     new Set<GeometryBorderSegment["axis"]>(["horizontal"]),

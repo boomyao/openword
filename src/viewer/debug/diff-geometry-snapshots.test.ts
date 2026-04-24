@@ -905,6 +905,88 @@ test("diffGeometrySnapshots compares page-level underline rule segments when ava
   }));
 });
 
+test("diffGeometrySnapshots ignores expected-only dense nonvisual rule grids", () => {
+  const denseGridSegments = Array.from({ length: 14 }, (_, rowIndex) => {
+    const cross = 200 + rowIndex * 21.5;
+    return [
+      { axis: "horizontal" as const, start: 104.5, end: 137, cross },
+      { axis: "horizontal" as const, start: 136.5, end: 179, cross },
+      { axis: "horizontal" as const, start: 178.5, end: 221, cross },
+      { axis: "horizontal" as const, start: 220.5, end: 694, cross },
+    ];
+  }).flat();
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: denseGridSegments,
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches.filter((item) =>
+    item.bucket === "structural" && item.entity === "ruleSegment"
+  )).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots compares dense rule grids when actual visible rules exist", () => {
+  const denseGridSegments = Array.from({ length: 14 }, (_, rowIndex) => {
+    const cross = 200 + rowIndex * 21.5;
+    return [
+      { axis: "horizontal" as const, start: 104.5, end: 137, cross },
+      { axis: "horizontal" as const, start: 136.5, end: 179, cross },
+      { axis: "horizontal" as const, start: 178.5, end: 221, cross },
+      { axis: "horizontal" as const, start: 220.5, end: 694, cross },
+    ];
+  }).flat();
+  const actualSegments = Array.from({ length: 14 }, (_, rowIndex) => ({
+    axis: "horizontal" as const,
+    start: 104.5,
+    end: 694,
+    cross: 205 + rowIndex * 21.5,
+  }));
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: denseGridSegments,
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: actualSegments,
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "ruleSegment",
+    field: "presence",
+  }));
+});
+
 test("diffGeometrySnapshots lets matching table borders satisfy expected rule segments", () => {
   const expected = makeSnapshot({
     pages: [
