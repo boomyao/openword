@@ -1213,7 +1213,10 @@ function shouldUseLineRectOriginForIndentedMainLine(
     return false;
   }
   const firstLineIndentTw = getRawFirstLineIndentTw(line, layoutDocument);
-  return !!firstLineIndentTw && firstLineIndentTw >= 640;
+  if (!firstLineIndentTw || firstLineIndentTw < 480) {
+    return false;
+  }
+  return !shouldCarrySongFirstLineIndentFromParagraphOrigin(line);
 }
 
 function resolveBoundaryOnlyLineRect(
@@ -1754,6 +1757,12 @@ function isWpsKaitiFamily(family: string | undefined): boolean {
   return KAITI_FAMILY_MARKERS.some((marker) => family.includes(marker));
 }
 
+function isSongParagraphOriginCompatibleGlyph(glyph: LayoutLine["glyphs"][number]): boolean {
+  return isWpsSongFamily(glyph.font.family)
+    || (/^[0-9.]$/.test(glyph.char) && /calibri/i.test(glyph.font.family ?? ""))
+    || (/^[〔〕]$/.test(glyph.char) && isWpsFangsongFamily(glyph.font.family));
+}
+
 function shouldUseWpsSongTableBaselineShift(
   line: LayoutLine,
   source: GeometryLine["source"],
@@ -1821,6 +1830,8 @@ function getVisibleLayoutGlyphs(line: LayoutLine): LayoutLine["glyphs"] {
     && glyph.char !== "\r"
     && glyph.char !== "\n"
     && glyph.char !== "\x07"
+    && glyph.char !== "\u200c"
+    && glyph.char !== "\u200d"
     && glyph.char.trim().length > 0
   );
 }
@@ -1954,6 +1965,9 @@ function shouldRebaseSingleLabelPlaceholderLine(
     return false;
   }
   const firstLineIndentTw = getRawFirstLineIndentTw(line, layoutDocument);
+  if (firstLineIndentTw >= 480 && /^日期： +\r?$/.test(getLineGlyphText(line))) {
+    return false;
+  }
   if (firstLineIndentTw >= 640) {
     return false;
   }
@@ -2065,6 +2079,50 @@ function getGlyphGroupChpxKey(
   return `chpxRun:${runIndex}`;
 }
 
+function shouldCarrySongFirstLineIndentFromParagraphOrigin(line: LayoutLine): boolean {
+  const visibleGlyphs = getVisibleLayoutGlyphs(line);
+  if (
+    visibleGlyphs.length === 0
+    || (visibleGlyphs[0]?.x ?? 0) > 0.25
+    || !visibleGlyphs.every(isSongParagraphOriginCompatibleGlyph)
+  ) {
+    return false;
+  }
+
+  const visibleText = getVisibleLineText(line);
+  const hasBoldVisibleGlyph = visibleGlyphs.some((glyph) => glyph.font.bold);
+  const hasPlaceholderSpacing = /[ _　]{4,}/.test(visibleText);
+  const hasBlankPlaceholderSpacing = /[ 　]{4,}/.test(visibleText);
+  const hasFormatSpacer = /[\u200c\u200d\u3000]/.test(visibleText);
+  if (
+    /^\d+\.(?![\d\s])/.test(visibleText)
+    && !hasPlaceholderSpacing
+    && !hasFormatSpacer
+  ) {
+    return false;
+  }
+  if (
+    /^\d+(?:\.\d+)+(?![.\d])(?=\S)/.test(visibleText)
+    && !hasBoldVisibleGlyph
+    && !hasPlaceholderSpacing
+    && !hasFormatSpacer
+    && !/[ 　]$/.test(visibleText)
+  ) {
+    return false;
+  }
+  if (/^（[2-9]）/.test(visibleText) && !/[ 　]$/.test(visibleText)) {
+    return false;
+  }
+  if (
+    /^(?:项目联系人|项目联系方式|质疑联系人|质疑联系方式|名称：|地址：|联系人：|联系电话：|监督投诉电话：|投标人名称（公章）|法定代表人（签字或签章）\/被授权投标代表（签字）|投标人地址：|邮编：|电话：|传真：|投标人全称（盖章）|法定代表人或授权代表（签字或盖章）)/.test(visibleText)
+    && (line.firstLineIndentPx ?? 0) <= 48
+    && !hasBlankPlaceholderSpacing
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function getChpxRunIndexFromStyleKey(styleKey: string): number | undefined {
   const match = styleKey.match(/(?:^|\u0001)chpxRun:(-?\d+)/);
   if (!match) {
@@ -2105,7 +2163,10 @@ function resolveNonTableFirstLineIndentPx(
     return 0;
   }
   const firstLineIndentTw = getRawFirstLineIndentTw(line, layoutDocument);
-  if (!(firstLineIndentTw && firstLineIndentTw >= 640)) {
+  if (!(firstLineIndentTw && firstLineIndentTw >= 480)) {
+    return 0;
+  }
+  if (!shouldCarrySongFirstLineIndentFromParagraphOrigin(line)) {
     return 0;
   }
   return twipsToPixels(firstLineIndentTw);
@@ -2826,6 +2887,10 @@ function buildGlyphGroups(
       nextGroup,
       layoutDocument,
     );
+    const correctedNonTableSongClosingPunctuationWidth = resolveNonTableSongClosingPunctuationWidth(
+      line,
+      group,
+    );
     const correctedBodyPunctuationWidth = resolveInteriorBodyFangsongPunctuationGroupWidth(
       line,
       group,
@@ -2880,6 +2945,7 @@ function buildGlyphGroups(
       ?? correctedClosingParenWidth
       ?? correctedTimePlaceholderParenWidth
       ?? correctedTableAsciiParenWidth
+      ?? correctedNonTableSongClosingPunctuationWidth
       ?? correctedBodyPunctuationWidth
       ?? correctedDenseBodyPunctuationWidth
       ?? correctedPureBodyPunctuationWidth
@@ -3265,6 +3331,28 @@ function resolveTerminalSongTablePunctuationWidth(
   }
 
   return undefined;
+}
+
+function resolveNonTableSongClosingPunctuationWidth(
+  line: LayoutLine,
+  group: GeometryGlyphGroupAccumulator,
+): number | undefined {
+  if (
+    line.isTableLine
+    || line.cellTransform
+    || group.class !== "punct"
+    || group.charCount !== 1
+    || (group.text !== "）" && group.text !== "》")
+    || !isWpsSongFamily(group.fontFamily ?? "")
+  ) {
+    return undefined;
+  }
+  const renderWidth = group.renderWidth ?? 0;
+  const advanceWidth = Math.max(0, group.advanceWidth);
+  if (!(renderWidth > advanceWidth + 0.5)) {
+    return undefined;
+  }
+  return round2(renderWidth);
 }
 
 function resolveInteriorFangsongParenGroupWidth(

@@ -134,6 +134,14 @@ function isVisibleRunChar(char: string): boolean {
   return !isWhitespaceChar(char) && char !== "\r" && char !== "\t" && char !== "\x01";
 }
 
+function getVisibleLineText(line: LayoutLine): string {
+  return line.glyphs
+    .map((glyph) => glyph.char)
+    .filter((char) => char !== "\x01" && char !== "\x07")
+    .join("")
+    .replace(/\r$/, "");
+}
+
 function getRevisionColor(author: string | null): string {
   if (!author) return "#fc0d1b";
   let hash = 0;
@@ -193,6 +201,12 @@ function isWpsFangsongFamily(family: string | undefined): boolean {
   return FANGSONG_FAMILY_MARKERS.some((marker) => family.includes(marker));
 }
 
+function isSongParagraphOriginCompatibleGlyph(glyph: LayoutLine["glyphs"][number]): boolean {
+  return isWpsSongFamily(glyph.font.family)
+    || (/^[0-9.]$/.test(glyph.char) && /calibri/i.test(glyph.font.family ?? ""))
+    || (/^[〔〕]$/.test(glyph.char) && isWpsFangsongFamily(glyph.font.family));
+}
+
 function isTemplateEnumeratedHeadingSampleLine(line: LayoutLine): boolean {
   if (
     line.isTableLine
@@ -238,17 +252,79 @@ function isPunctuatedIndentedFangsongBodyLeadLine(line: LayoutLine): boolean {
   ));
 }
 
-function applyParagraphIndentToRenderGlyphs(
+function isSongFirstLineIndentRenderedFromParagraphOrigin(line: LayoutLine): boolean {
+  if (line.isTableLine || !!line.cellTransform || (line.firstLineIndentPx ?? 0) <= 0) {
+    return false;
+  }
+  const visibleGlyphs = line.glyphs.filter((glyph) => (
+    glyph.char !== "\r"
+    && glyph.char !== "\n"
+    && glyph.char !== "\t"
+    && glyph.char !== "\x01"
+    && glyph.char !== "\x07"
+    && glyph.char !== "\u200c"
+    && glyph.char !== "\u200d"
+  ));
+  if (visibleGlyphs.length === 0 || (visibleGlyphs[0]?.x ?? 0) > 0.25) {
+    return false;
+  }
+  if (!visibleGlyphs.every(isSongParagraphOriginCompatibleGlyph)) {
+    return false;
+  }
+
+  const visibleText = getVisibleLineText(line);
+  const hasBoldVisibleGlyph = visibleGlyphs.some((glyph) => glyph.font.bold);
+  const hasPlaceholderSpacing = /[ _　]{4,}/.test(visibleText);
+  const hasBlankPlaceholderSpacing = /[ 　]{4,}/.test(visibleText);
+  const hasFormatSpacer = /[\u200c\u200d\u3000]/.test(visibleText);
+
+  // WPS usually carries a 480tw Song first-line indent into the rendered text
+  // origin even when the line rect already starts at that indent. Dense outline
+  // items without emphasis, and plain contact/signature labels, are the notable
+  // cases where WPS keeps the indent folded into the line rect instead.
+  if (
+    /^\d+\.(?![\d\s])/.test(visibleText)
+    && !hasPlaceholderSpacing
+    && !hasFormatSpacer
+  ) {
+    return false;
+  }
+  if (
+    /^\d+(?:\.\d+)+(?![.\d])(?=\S)/.test(visibleText)
+    && !hasBoldVisibleGlyph
+    && !hasPlaceholderSpacing
+    && !hasFormatSpacer
+    && !/[ 　]$/.test(visibleText)
+  ) {
+    return false;
+  }
+  if (/^（[2-9]）/.test(visibleText) && !/[ 　]$/.test(visibleText)) {
+    return false;
+  }
+  if (
+    /^(?:项目联系人|项目联系方式|质疑联系人|质疑联系方式|名称：|地址：|联系人：|联系电话：|监督投诉电话：|投标人名称（公章）|法定代表人（签字或签章）\/被授权投标代表（签字）|投标人地址：|邮编：|电话：|传真：|投标人全称（盖章）|法定代表人或授权代表（签字或盖章）)/.test(visibleText)
+    && (line.firstLineIndentPx ?? 0) <= 48
+    && !hasBlankPlaceholderSpacing
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function resolveParagraphIndentRenderShift(
   line: LayoutLine,
-  renderGlyphs: ReturnType<typeof computeRenderGlyphGeometry>,
   pageContentLeft?: number,
-): ReturnType<typeof computeRenderGlyphGeometry> {
+): number {
   const firstLineIndentPx = line.firstLineIndentPx ?? 0;
+  const lineStartsAtPageContentOrigin = line.rect.left <= (pageContentLeft ?? line.rect.left) + 0.5;
   const shouldApplyPositiveIndent = line.isParaFirst
     && Math.max(0, firstLineIndentPx) > 0
     && !isTemplateEnumeratedHeadingSampleLine(line)
     && !isPunctuatedIndentedFangsongBodyLeadLine(line)
-    && line.rect.left <= (pageContentLeft ?? line.rect.left) + 0.5;
+    && (
+      lineStartsAtPageContentOrigin
+      || isSongFirstLineIndentRenderedFromParagraphOrigin(line)
+    );
   const indentShift = shouldApplyPositiveIndent
     ? Math.max(0, firstLineIndentPx)
     : Math.min(0, firstLineIndentPx);
@@ -257,12 +333,46 @@ function applyParagraphIndentToRenderGlyphs(
     || line.isTableLine
     || !!line.cellTransform
   ) {
-    return renderGlyphs;
+    return 0;
   }
-  return renderGlyphs.map((glyph) => ({
-    ...glyph,
-    x: glyph.x + indentShift,
-  }));
+  return indentShift;
+}
+
+function shouldUseUnshiftedUnderlineRunsForSongParagraphOrigin(
+  line: LayoutLine,
+  indentShift: number,
+  pageContentLeft?: number,
+): boolean {
+  return indentShift > 0
+    && line.rect.left > (pageContentLeft ?? line.rect.left) + 0.5
+    && isSongFirstLineIndentRenderedFromParagraphOrigin(line);
+}
+
+function shouldCommitFullSongClosingPunctuationAdvance(
+  line: LayoutLine,
+  glyph: LayoutLine["glyphs"][number],
+): boolean {
+  return !line.isTableLine
+    && !line.cellTransform
+    && isWpsSongFamily(glyph.font.family)
+    && (glyph.char === "）" || glyph.char === "》")
+    && glyph.renderWidth !== undefined
+    && glyph.renderWidth > (glyph.width ?? 0) + 0.5;
+}
+
+function computeWpsRenderGlyphGeometry(line: LayoutLine): ReturnType<typeof computeRenderGlyphGeometry> {
+  const renderGlyphs = computeRenderGlyphGeometry(line);
+  let committedAdvanceShift = 0;
+  return renderGlyphs.map((renderGlyph, index) => {
+    const glyph = line.glyphs[index]!;
+    const shiftedGlyph = Math.abs(committedAdvanceShift) < 1e-6
+      ? renderGlyph
+      : { ...renderGlyph, x: renderGlyph.x + committedAdvanceShift };
+    if (shouldCommitFullSongClosingPunctuationAdvance(line, glyph)) {
+      committedAdvanceShift += (glyph.renderWidth ?? glyph.width ?? 0) - (glyph.width ?? 0);
+    }
+    return shiftedGlyph;
+  });
 }
 
 function clampTailWhitespaceUnderlineRun(
@@ -1225,11 +1335,14 @@ function renderLineToString(
     }
     return;
   }
-  const renderGlyphs = applyParagraphIndentToRenderGlyphs(
-    line,
-    computeRenderGlyphGeometry(line),
-    pageContentLeft,
-  );
+  const baseRenderGlyphs = computeWpsRenderGlyphGeometry(line);
+  const indentShift = resolveParagraphIndentRenderShift(line, pageContentLeft);
+  const renderGlyphs = Math.abs(indentShift) < 1e-6
+    ? baseRenderGlyphs
+    : baseRenderGlyphs.map((glyph) => ({
+        ...glyph,
+        x: glyph.x + indentShift,
+      }));
 
   // Render inline objects (images) first
   for (let idx = 0; idx < line.glyphs.length; idx++) {
@@ -1271,16 +1384,27 @@ function renderLineToString(
   }
 
   const runs = batchGlyphs(line, renderGlyphs);
+  const underlineRuns = shouldUseUnshiftedUnderlineRunsForSongParagraphOrigin(
+    line,
+    indentShift,
+    pageContentLeft,
+  )
+    ? batchGlyphs(line, baseRenderGlyphs)
+    : runs;
 
   for (let runIndex = 0; runIndex < runs.length; runIndex += 1) {
     const run = runs[runIndex]!;
     if (shouldSkipInvisibleSpaceRun(run)) continue;
 
+    const underlineRun = underlineRuns[runIndex] ?? run;
     const isTailWhitespaceRun = isAllWhitespace(run)
       && !runs.slice(runIndex + 1).some((next) => next.chars.some(isVisibleRunChar));
     const effectiveRun = isTailWhitespaceRun
       ? clampTailWhitespaceUnderlineRun(run, trailingUnderlineRight)
       : run;
+    const effectiveUnderlineRun = isTailWhitespaceRun
+      ? clampTailWhitespaceUnderlineRun(underlineRun, trailingUnderlineRight)
+      : underlineRun;
 
     // Character shading background (rPr w:shd, rendered before highlight)
     if (effectiveRun.shadingColor || effectiveRun.shadingPattern) {
@@ -1336,8 +1460,8 @@ function renderLineToString(
     }
 
     // Underline
-    if (effectiveRun.underline) {
-      renderUnderlineToString(parts, effectiveRun);
+    if (effectiveUnderlineRun.underline) {
+      renderUnderlineToString(parts, effectiveUnderlineRun);
     }
     // Strikethrough
     if (effectiveRun.strike || effectiveRun.doubleStrike) {

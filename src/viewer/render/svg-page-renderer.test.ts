@@ -115,6 +115,324 @@ test("renderPageToString does not double-apply positive first-line indent when t
   expect(svg).not.toContain('x="84.00 98.00 "');
 });
 
+test("renderPageToString applies WPS Song first-line indent from the paragraph origin", () => {
+  const text = "1. 采购人信息";
+  const widths = [7.5, 3.5, 8, 16, 16, 16, 16, 16];
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: widths[index] ?? 0,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += widths[index] ?? 0;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="169.47 176.97 180.47 188.47 204.47 220.47 236.47 252.47 "');
+});
+
+test("renderPageToString keeps WPS Song paragraph-origin indent with Calibri outline digits", () => {
+  const text = "31.1.5 享受残疾人福利";
+  const widths = [...text].map((char) => {
+    if (char === ".") return 3.5;
+    if (char === " ") return 8;
+    if (/^\d$/.test(char)) return 7.5;
+    return 16;
+  });
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: widths[index] ?? 0,
+      font: {
+        family: index === 5 ? "Calibri" : "华文宋体",
+        sizePx: 16,
+        bold: false,
+        italic: false,
+      },
+      color: "#000000",
+    };
+    x += widths[index] ?? 0;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="169.47 176.97 184.47 187.97 195.47 "');
+  expect(svg).toContain('<text font-family="Calibri" font-size="16" fill="#000000" x="198.97 "');
+  expect(svg).toContain('x="206.47 214.47 ');
+});
+
+test("renderPageToString applies WPS Song paragraph-origin indent to dense outline lines with trailing blanks", () => {
+  const text = "7.3数量：以甲方为准。 ";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const width = char === "." ? 3.5 : /^\d$/.test(char) ? 7.5 : 16;
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += width;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="169.47 176.97 180.47 187.97 ');
+});
+
+test("renderPageToString keeps plain Song contact labels on the line rect origin", () => {
+  const text = "项目联系人（询问）：唐先生";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: 16,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += 16;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="137.47 ');
+  expect(svg).not.toContain('x="169.47 ');
+});
+
+test("renderPageToString applies large WPS Song first-line indents to right-side signature labels", () => {
+  const text = "投标人全称（盖章）：";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: 16,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += 16;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 425.47, top: 0, width: 262.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 320,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="745.47 ');
+});
+
+test("renderPageToString advances Song text after compressed closing punctuation", () => {
+  const text = "系统提交）。";
+  const widths = [16, 16, 16, 16, 8, 16];
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: widths[index] ?? 16,
+      renderWidth: char === "）" ? 16 : undefined,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += widths[index] ?? 16;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 0, top: 0, width: 180, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 220,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 220, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="0.00 16.00 32.00 48.00 64.00 80.00 "');
+});
+
+test("renderPageToString keeps Song paragraph-origin underline runs on the unshifted band", () => {
+  const text = "日期：  ";
+  const widths = [16, 16, 16, 16, 16];
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const isUnderlineSpace = char === " ";
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: widths[index] ?? 0,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+      underline: isUnderlineSpace,
+      underlineType: isUnderlineSpace ? 1 : 0,
+      underlineColor: "#000000",
+    };
+    x += widths[index] ?? 0;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="169.47 185.47 201.47 "');
+  expect(svg).toContain('<line x1="185.47"');
+  expect(svg).not.toContain('<line x1="217.47"');
+});
+
 test("renderPageToString skips positive first-line indent for template enumerated heading sample lines", () => {
   const line: LayoutLine = {
     range: { begin: 0, end: 8 },

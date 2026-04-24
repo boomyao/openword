@@ -4507,6 +4507,260 @@ test("exportGeometrySnapshotFromPages keeps large-indented Song placeholder grou
   });
 });
 
+test("exportGeometrySnapshotFromPages keeps numbered 480tw Song first-line indents on the paragraph origin", () => {
+  const text = "1. 采购人信息\r";
+  const chars = [...text];
+  const widths = chars.map((char) => {
+    if (char === "\r") return 0;
+    if (char === "1") return 7.5;
+    if (char === ".") return 3.5;
+    if (char === " ") return 8;
+    return 16;
+  });
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 24;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-480tw-indent-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 240 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 32,
+    widthSum: 7.5,
+    text: "1",
+  });
+});
+
+test("exportGeometrySnapshotFromPages keeps plain Song contact labels on the line rect origin", () => {
+  const text = "项目联系人（询问）：唐先生\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : 16);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 24;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-480tw-contact-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 240 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 0,
+    widthSum: 80,
+    text: "项目联系人",
+  });
+});
+
+test("exportGeometrySnapshotFromPages keeps indented Song date placeholders on the paragraph origin", () => {
+  const text = "日期：                                 \r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : 16);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 24;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-date-placeholder-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 240 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 32,
+    widthSum: 32,
+    text: "日期",
+  });
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[1]).toMatchObject({
+    x: 64,
+    widthSum: 16,
+    text: "：",
+  });
+});
+
+test("exportGeometrySnapshotFromPages carries large Song signature indents from the paragraph origin", () => {
+  const text = "投标人全称（盖章）：\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : 16);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.rect.left = 425.47;
+  line.rect.width = 262.8;
+  line.rect.height = 24;
+  line.firstLineIndentPx = 320;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-large-signature-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 4800,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 320,
+    widthSum: 80,
+    text: "投标人全称",
+  });
+});
+
+test("exportGeometrySnapshotFromPages carries large spaced-date indents from the paragraph origin", () => {
+  const text = "日  期：        年      月      日\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : char === " " ? 12 : 24);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 24);
+  line.rect.left = 177.47;
+  line.rect.width = 510.8;
+  line.rect.height = 41.6;
+  line.firstLineIndentPx = 72;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-large-spaced-date-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 1080,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 72,
+    widthSum: 24,
+    text: "日",
+  });
+});
+
+test("exportGeometrySnapshotFromPages advances Song groups after compressed closing punctuation", () => {
+  const text = "系统提交）。\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : char === "）" ? 8 : 16);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.glyphs[4]!.renderWidth = 16;
+  line.rect.left = 137.47;
+  line.rect.width = 180;
+  line.rect.height = 24;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-compressed-closing-punct-advance",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.slice(0, 4)).toMatchObject([
+    { x: 32, widthSum: 64, text: "系统提交" },
+    { x: 96, widthSum: 16, text: "）" },
+    { x: 112, widthSum: 16, text: "。" },
+    { x: 128, widthSum: 0, text: "\r" },
+  ]);
+});
+
 test("exportGeometrySnapshotFromPages respects preserved chpx run boundaries for dual-label placeholder lines", () => {
   const text = "行政执法人员：        行政执法证号：                \r";
   const chars = [...text];
