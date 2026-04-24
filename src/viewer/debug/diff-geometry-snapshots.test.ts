@@ -300,6 +300,58 @@ test("diffGeometrySnapshots falls back to lineBoxRect when renderedTextRect is m
   expect(report.mismatches).toHaveLength(0);
 });
 
+test("diffGeometrySnapshots uses matching contentRect for table cell horizontal edges when lineBox drifts", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          cells: [
+            {
+              ...makeTableHost().cells[0]!,
+              renderedTextRect: undefined,
+              lineBoxRect: { left: 16, top: 44, right: 42, bottom: 64 },
+              contentRect: { left: 18, top: 46, right: 44, bottom: 60 },
+            },
+            makeTableHost().cells[1]!,
+          ],
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({
+          cells: [
+            {
+              ...makeTableHost().cells[0]!,
+              renderedTextRect: undefined,
+              lineBoxRect: { left: 18.4, top: 44, right: 44.4, bottom: 64 },
+              contentRect: { left: 18.4, top: 45, right: 44.4, bottom: 61 },
+            },
+            makeTableHost().cells[1]!,
+          ],
+        })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    entity: "tableCell",
+    field: "lineBoxRect.left",
+  }));
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    entity: "tableCell",
+    field: "lineBoxRect.right",
+  }));
+});
+
 test("diffGeometrySnapshots ignores renderedTextRect that escapes the cell bounds and falls back to lineBoxRect", () => {
   const expected = makeSnapshot({
     pages: [
@@ -1687,7 +1739,55 @@ test("diffGeometrySnapshots keeps duplicate decorative object ranges separated b
   expect(report.mismatches).toHaveLength(0);
 });
 
-test("diffGeometrySnapshots reports centered table title glyph x drift under strict mode", () => {
+test("diffGeometrySnapshots ignores uniform glyph x origin drift", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            layoutType: "TextLine",
+            glyphGroups: [
+              { x: -0.47, dispOffsetX: 0, widthSum: 100, text: "投标文件", charCount: 4 },
+              { x: 99.53, dispOffsetX: 0, widthSum: 120, text: "组成说明", charCount: 4 },
+              { x: 219.53, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
+            ],
+            textDigest: "origin-shift",
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            layoutType: "TextLine",
+            glyphGroups: [
+              { x: 32, dispOffsetX: 0, widthSum: 100, text: "投标文件", charCount: 4 },
+              { x: 132, dispOffsetX: 0, widthSum: 120, text: "组成说明", charCount: 4 },
+              { x: 252, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
+            ],
+            textDigest: "origin-shift",
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.charGeometryMismatchCount).toBe(0);
+  expect(report.mismatches.filter((item) => item.bucket === "charGeometry")).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots reports non-uniform centered table title glyph x drift", () => {
   const expected = makeSnapshot({
     pages: [
       {
@@ -1717,7 +1817,7 @@ test("diffGeometrySnapshots reports centered table title glyph x drift under str
             layoutType: "TableLine",
             glyphGroups: [
               { x: 242.83, dispOffsetX: 0, widthSum: 100, text: "当事人信息", charCount: 5 },
-              { x: 342.83, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
+              { x: 346.83, dispOffsetX: 0, widthSum: 0, text: "\r", charCount: 1 },
             ],
             textDigest: "f3448dab",
           },

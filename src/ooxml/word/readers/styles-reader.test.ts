@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { createXmldomXmlParser } from "../../xml/xmldom-parser";
-import { readStylesPart } from "./styles-reader";
+import { readDocDefaultsPart, readStylesPart } from "./styles-reader";
 
 test("readStylesPart preserves tblStylePr boolean flags, nested attributes, and nil borders", async () => {
   const xmlParser = await createXmldomXmlParser();
@@ -81,6 +81,57 @@ test("readStylesPart encodes paragraph style pBdr and spacing nodes structurally
       top: { val: "none", sz: "0", space: "1" },
       bottom: { val: "none", sz: "0", space: "1" },
     }),
+  });
+});
+
+test("readStylesPart preserves paragraph style rPr attribute nodes and empty booleans", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const styles = readStylesPart(`
+    <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:style w:type="paragraph" w:styleId="Heading2">
+        <w:name w:val="heading 2"/>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="黑体"/>
+          <w:b/>
+          <w:kern w:val="44"/>
+          <w:sz w:val="32"/>
+        </w:rPr>
+      </w:style>
+    </w:styles>
+  `, { xmlParser });
+
+  const style = styles.find((entry) => entry.id === "Heading2");
+
+  expect(style?.runProperties).toEqual({
+    "rFonts.ascii": "Arial",
+    "rFonts.hAnsi": "Arial",
+    "rFonts.eastAsia": "黑体",
+    b: "1",
+    kern: "44",
+    sz: "32",
+  });
+});
+
+test("readDocDefaultsPart preserves rPr attribute nodes", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const defaults = readDocDefaultsPart(`
+    <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:docDefaults>
+        <w:rPrDefault>
+          <w:rPr>
+            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="宋体"/>
+            <w:sz w:val="21"/>
+          </w:rPr>
+        </w:rPrDefault>
+      </w:docDefaults>
+    </w:styles>
+  `, { xmlParser });
+
+  expect(defaults?.runProperties).toEqual({
+    "rFonts.ascii": "Calibri",
+    "rFonts.hAnsi": "Calibri",
+    "rFonts.eastAsia": "宋体",
+    sz: "21",
   });
 });
 

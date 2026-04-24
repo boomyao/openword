@@ -127,6 +127,38 @@ test("resolveFontFamily uses east asia slot for hinted ASCII spaces", () => {
   ).toBe("宋体");
 });
 
+test("resolveFontFamily uses east asia slot for hinted ASCII digits and punctuation", () => {
+  expect(
+    resolveFontFamily(
+      "9".charCodeAt(0),
+      undefined,
+      "宋体",
+      undefined,
+      undefined,
+      1,
+      false,
+      false,
+      TEST_THEME as any,
+      undefined,
+    ),
+  ).toBe("宋体");
+
+  expect(
+    resolveFontFamily(
+      ".".charCodeAt(0),
+      undefined,
+      "宋体",
+      undefined,
+      undefined,
+      1,
+      false,
+      false,
+      TEST_THEME as any,
+      undefined,
+    ),
+  ).toBe("宋体");
+});
+
 test("resolveFontFamily uses Arial for placeholder EM SPACE runs", () => {
   expect(
     resolveFontFamily(

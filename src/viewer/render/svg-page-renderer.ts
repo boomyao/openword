@@ -72,8 +72,45 @@ function isWhitespaceChar(char: string): boolean {
   return char === " " || char === "\u00a0" || char === "\u3000";
 }
 
-function runNeedsPreservedSpace(run: import("./svg-text-run").TextRun): boolean {
-  return run.chars.some(isWhitespaceChar);
+function buildVisibleTextPayload(
+  run: import("./svg-text-run").TextRun,
+): { chars: string[]; xPositions: number[]; yPositions: number[]; preserveSpace: boolean } | null {
+  const hasWhitespace = run.chars.some(isWhitespaceChar);
+  if (!hasWhitespace || !hasLargeAbsolutePositionJump(run)) {
+    return run.chars.length > 0
+      ? {
+          chars: run.chars,
+          xPositions: run.xPositions,
+          yPositions: run.yPositions,
+          preserveSpace: hasWhitespace,
+        }
+      : null;
+  }
+
+  const chars: string[] = [];
+  const xPositions: number[] = [];
+  const yPositions: number[] = [];
+  for (let index = 0; index < run.chars.length; index += 1) {
+    const char = run.chars[index]!;
+    if (isWhitespaceChar(char)) {
+      continue;
+    }
+    chars.push(char);
+    xPositions.push(run.xPositions[index]!);
+    yPositions.push(run.yPositions[index]!);
+  }
+  return chars.length > 0 ? { chars, xPositions, yPositions, preserveSpace: false } : null;
+}
+
+function hasLargeAbsolutePositionJump(run: import("./svg-text-run").TextRun): boolean {
+  const threshold = Math.max(24, run.fontSizePx * 2);
+  for (let index = 1; index < run.xPositions.length; index += 1) {
+    const previousRight = run.xPositions[index - 1]! + run.widths[index - 1]!;
+    if (run.xPositions[index]! - previousRight > threshold) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function shouldSkipInvisibleSpaceRun(run: import("./svg-text-run").TextRun): boolean {
@@ -1273,18 +1310,22 @@ function renderLineToString(
     if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
     attrs.push(`fill="${effectiveFill}"`);
 
+    const visibleText = buildVisibleTextPayload(effectiveRun);
+
     // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
     const horzScale = effectiveRun.characterScale !== undefined ? effectiveRun.characterScale / 100 : 1;
     const needScale = horzScale !== 1;
     // WPS emits unscaled X coordinates inside the scaled text group.
-    const xStr = formatScaledXPositions(effectiveRun.xPositions, horzScale);
-    const yStr = effectiveRun.yPositions.map(y => y.toFixed(2) + " ").join("");
-    attrs.push(`x="${xStr}"`);
-    attrs.push(`y="${yStr}"`);
-    if (runNeedsPreservedSpace(effectiveRun)) attrs.push(`xml:space="preserve"`);
-    const textContent = escapeXml(effectiveRun.chars.join(""));
+    if (visibleText) {
+      const xStr = formatScaledXPositions(visibleText.xPositions, horzScale);
+      const yStr = visibleText.yPositions.map(y => y.toFixed(2) + " ").join("");
+      attrs.push(`x="${xStr}"`);
+      attrs.push(`y="${yStr}"`);
+      if (visibleText.preserveSpace) attrs.push(`xml:space="preserve"`);
+    }
+    const textContent = visibleText ? escapeXml(visibleText.chars.join("")) : "";
 
-    if (!isTailWhitespaceRun) {
+    if (!isTailWhitespaceRun && visibleText) {
       if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
 
       // WPS SVG text emission keeps the main text node plain even when classic

@@ -794,7 +794,7 @@ test("resolveChpx resolves auto color against dark outer shading contexts", () =
   expect(resolver.resolveChpx(0).color).toBe("#ffffff");
 });
 
-test("resolveChpx applies hyperlink styling to internal bookmark hyperlink results", () => {
+test("resolveChpx leaves internal bookmark hyperlink results unstyled by default", () => {
   const doc = createDocumentIR({
     mainPart: "/word/document.xml",
     sections: [{
@@ -829,9 +829,9 @@ test("resolveChpx applies hyperlink styling to internal bookmark hyperlink resul
   expect(layoutDoc.isInHyperlinkResult(visiblePos)).toBe(true);
 
   const chpx = resolver.resolveChpx(visiblePos);
-  expect(chpx.color).toBe("#0563C1");
-  expect(chpx.underline).toBe(true);
-  expect(chpx.underlineType).toBe(1);
+  expect(chpx.color).toBe("#000000");
+  expect(chpx.underline).toBe(false);
+  expect(chpx.underlineType).toBe(0);
 });
 
 test("resolveChpx uses textbox fontRef theme slots when textbox text has no explicit rFonts", () => {

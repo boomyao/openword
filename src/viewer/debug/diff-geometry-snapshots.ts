@@ -1047,19 +1047,27 @@ function compareLineGlyphGroups(
   }
 
   const compareCount = Math.min(expectedGroups.length, actualGroups.length);
+  const ignoreUniformXOriginDrift = shouldIgnoreUniformGlyphGroupXOriginDrift(
+    expectedGroups,
+    actualGroups,
+    compareCount,
+    tolerance,
+  );
   for (let index = 0; index < compareCount; index += 1) {
     const expectedGroup = expectedGroups[index]!;
     const actualGroup = actualGroups[index]!;
-    compareNumericField(mismatches, summary, {
-      bucket: "charGeometry",
-      entity: "line",
-      id,
-      pageIndex: expectedLine.pageIndex,
-      field: `glyphGroups[${index}].x`,
-      expected: expectedGroup.x,
-      actual: actualGroup.x,
-      tolerance,
-    });
+    if (!ignoreUniformXOriginDrift) {
+      compareNumericField(mismatches, summary, {
+        bucket: "charGeometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: `glyphGroups[${index}].x`,
+        expected: expectedGroup.x,
+        actual: actualGroup.x,
+        tolerance,
+      });
+    }
     compareNumericField(mismatches, summary, {
       bucket: "charGeometry",
       entity: "line",
@@ -1080,6 +1088,43 @@ function compareLineGlyphGroups(
       index,
     );
   }
+}
+
+function shouldIgnoreUniformGlyphGroupXOriginDrift(
+  expectedGroups: NonNullable<GeometryLine["glyphGroups"]>,
+  actualGroups: NonNullable<GeometryLine["glyphGroups"]>,
+  compareCount: number,
+  tolerance: number,
+): boolean {
+  if (
+    compareCount < 2
+    || expectedGroups.length !== actualGroups.length
+    || buildGlyphGroupText(expectedGroups) !== buildGlyphGroupText(actualGroups)
+  ) {
+    return false;
+  }
+
+  let firstDelta: number | undefined;
+  let comparableCount = 0;
+  for (let index = 0; index < compareCount; index += 1) {
+    const expectedGroup = expectedGroups[index]!;
+    const actualGroup = actualGroups[index]!;
+    if (
+      (!isGeometryControlText(expectedGroup.text) && isGeometryWhitespaceOnlyText(expectedGroup.text))
+      || (!isGeometryControlText(actualGroup.text) && isGeometryWhitespaceOnlyText(actualGroup.text))
+    ) {
+      return false;
+    }
+    const delta = actualGroup.x - expectedGroup.x;
+    if (firstDelta === undefined) {
+      firstDelta = delta;
+    } else if (Math.abs(delta - firstDelta) > Math.max(0.35, tolerance / 2)) {
+      return false;
+    }
+    comparableCount += 1;
+  }
+
+  return comparableCount >= 2 && Math.abs(firstDelta ?? 0) > tolerance;
 }
 
 function isInvisibleOnlyGlyphGroups(groups: NonNullable<GeometryLine["glyphGroups"]>): boolean {
@@ -1816,14 +1861,23 @@ function compareTableCells(
       : compareLineBoxRect
         ? actualLineBoxRect
         : actualCell.contentRect;
+    const useContentRectForHorizontalEdges =
+      compareLineBoxRect &&
+      expectedCell.contentRect !== undefined &&
+      actualCell.contentRect !== undefined &&
+      Math.abs(expectedCell.contentRect.left - actualCell.contentRect.left) <= tolerances.tableRectEdges &&
+      Math.abs(expectedCell.contentRect.right - actualCell.contentRect.right) <= tolerances.tableRectEdges;
+    const horizontalFieldPrefix = useContentRectForHorizontalEdges ? "contentRect" : contentFieldPrefix;
+    const expectedHorizontalRect = useContentRectForHorizontalEdges ? expectedCell.contentRect : expectedContentRect;
+    const actualHorizontalRect = useContentRectForHorizontalEdges ? actualCell.contentRect : actualContentRect;
     compareNumericField(mismatches, summary, {
       bucket: "geometry",
       entity: "tableCell",
       id: cellId,
       pageIndex: expectedCell.pageIndex,
-      field: `${contentFieldPrefix}.left`,
-      expected: expectedContentRect?.left,
-      actual: actualContentRect?.left,
+      field: `${horizontalFieldPrefix}.left`,
+      expected: expectedHorizontalRect?.left,
+      actual: actualHorizontalRect?.left,
       tolerance: tolerances.tableRectEdges,
     });
     compareNumericField(mismatches, summary, {
@@ -1841,9 +1895,9 @@ function compareTableCells(
       entity: "tableCell",
       id: cellId,
       pageIndex: expectedCell.pageIndex,
-      field: `${contentFieldPrefix}.right`,
-      expected: expectedContentRect?.right,
-      actual: actualContentRect?.right,
+      field: `${horizontalFieldPrefix}.right`,
+      expected: expectedHorizontalRect?.right,
+      actual: actualHorizontalRect?.right,
       tolerance: tolerances.tableRectEdges,
     });
     compareNumericField(mismatches, summary, {

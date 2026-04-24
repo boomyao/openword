@@ -998,6 +998,10 @@ function getMaxVisibleGlyphFontSizePx(line: Pick<LayoutLine, "glyphs">): number 
   return maxSizePx;
 }
 
+function getVisibleNonControlGlyphs(line: Pick<LayoutLine, "glyphs">): LayoutLine["glyphs"] {
+  return line.glyphs.filter((glyph) => !glyph.isInlineObject && !isGeometryControlChar(glyph.char));
+}
+
 function isLeadingCenteredSongCoverBandLine(
   line: LayoutLine,
   papx: Pick<ResolvedPapx, "baseStyleId" | "keepNext" | "keepLines" | "pageBreakBefore" | "lineSpacing">,
@@ -7953,14 +7957,17 @@ export class DocumentLayouter {
       line.baseHeight,
     );
     if (useGrid && papx.lineSpacing?.rule !== "exact" && !useCompressedLineOnlyAutoBand) {
-      // WPS aligns the text box to the section grid, not the full line box with
-      // CJK external leading already baked in. Snapping the expanded natural
-      // height can inflate a 1-grid-line paragraph to 2 grid rows.
-      let gridSnappedMeasured = snapToGrid(measuredTextHeight, geo.gridHeightTw, lineSpacingScale);
+      // WPS normally aligns the measured text box to the section grid. Large
+      // bold Song heading lines are an exception: WPS snaps the full natural
+      // font box, otherwise a 14pt heading collapses from two grid bands to one.
+      const gridSnapBasis = this.shouldUseNaturalGridSnapForLargeBoldSongAutoLine(line, papx, geo)
+        ? naturalHeight
+        : measuredTextHeight;
+      let gridSnappedMeasured = snapToGrid(gridSnapBasis, geo.gridHeightTw, lineSpacingScale);
       if (papx.lineSpacing?.rule === "auto" && lineSpacingScale > 1) {
         gridSnappedMeasured = Math.max(
           gridSnappedMeasured,
-          snapToGrid(measuredTextHeight, geo.gridHeightTw),
+          snapToGrid(gridSnapBasis, geo.gridHeightTw),
         );
       }
       targetHeight = Math.max(targetHeight, gridSnappedMeasured);
@@ -8075,29 +8082,64 @@ export class DocumentLayouter {
       || !line.isParaFirst
       || !line.isParaLast
       || !hasVisibleLineContent(line)
-      || papx.baseStyleId !== undefined
-      || papx.keepNext
-      || papx.keepLines
       || papx.pageBreakBefore
     ) {
       return false;
     }
 
-    const rawChpx = this.doc.getChpxAt(line.range.begin);
+    const visibleGlyphs = getVisibleNonControlGlyphs(line);
+    const textGlyphs = visibleGlyphs.filter((glyph) => glyph.char.trim().length > 0);
+    if (textGlyphs.length === 0 || textGlyphs.length > 16) {
+      return false;
+    }
+
+    return textGlyphs.every((glyph) =>
+      glyph.font.bold
+      && glyph.font.sizePx >= 18
+      && glyph.font.sizePx <= 19.5
+      && isWpsSongFamily(glyph.font.family)
+    );
+  }
+
+  private shouldUseNaturalGridSnapForLargeBoldSongAutoLine(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    geo: GeoPx,
+  ): boolean {
     if (
-      rawChpx.bold !== 1
-      || rawChpx.fontSizeNormal === undefined
-      || rawChpx.fontSizeNormal < 260
-      || rawChpx.fontSizeNormal !== rawChpx.fontSizeCs
-      || rawChpx.fontNameFtcbi === undefined
-      || rawChpx.shareHint !== 1
+      line.isTableLine
+      || line.cellTransform
+      || geo.gridSnapMode !== 2
+      || geo.gridHeightTw <= 0
+      || papx.snapToGrid === false
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 240
+      || !hasVisibleLineContent(line)
     ) {
       return false;
     }
 
-    const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
-    return visibleGlyphs.length <= 16
-      && visibleGlyphs.every((glyph) => isWpsSongFamily(glyph.font.family));
+    const visibleGlyphs = getVisibleNonControlGlyphs(line);
+    const textGlyphs = visibleGlyphs.filter((glyph) => glyph.char.trim().length > 0);
+    if (textGlyphs.length === 0) {
+      return false;
+    }
+
+    if (
+      textGlyphs.some((glyph) =>
+        !glyph.font.bold
+        || glyph.font.sizePx < 18
+        || !isWpsSongFamily(glyph.font.family)
+      )
+    ) {
+      return false;
+    }
+
+    const naturalHeight = line.ascent + line.descent;
+    const measuredTextHeight =
+      (line.measureAscent ?? line.ascent) +
+      (line.measureDescent ?? line.descent);
+    return snapToGrid(naturalHeight, geo.gridHeightTw) > snapToGrid(measuredTextHeight, geo.gridHeightTw) + 0.01;
   }
 
   private shouldPreferNaturalGridSnapHeightInDecorativeFlow(

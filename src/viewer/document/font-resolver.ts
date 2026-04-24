@@ -141,7 +141,7 @@ function chooseSlot(
   if (isCJK(charCode)) return "eastAsia";
   if (isComplexScript(charCode) || complexScript || rightToLeftText) return "complex";
   if (isAsciiLetter(charCode)) return "ascii";
-  if (shareHint === SHARE_HINT_EAST_ASIA && isAsciiWhitespace(charCode)) return "eastAsia";
+  if (shareHint === SHARE_HINT_EAST_ASIA && isAscii(charCode)) return "eastAsia";
   if (!isAscii(charCode) && shareHint === SHARE_HINT_EAST_ASIA) return "eastAsia";
   return "hAnsi";
 }

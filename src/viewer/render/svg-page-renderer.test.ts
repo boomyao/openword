@@ -74,7 +74,7 @@ function createPage(): LayoutPage {
   };
 }
 
-test("renderPageToString preserves run-leading spaces after a font change", () => {
+test("renderPageToString preserves run-leading spacing after a font change", () => {
   const svg = renderPageToString(createPage());
 
   expect(svg).toContain(">本表</text>");
@@ -534,6 +534,45 @@ test("renderPageToString starts tab leaders at the tab origin", () => {
 
   expect(svg).toContain('x="5.00 8.50 12.00 "');
   expect(svg).toContain(">...</text>");
+});
+
+test("renderPageToString keeps TOC page numbers at their absolute x after spaces", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 720,
+    pageHeight: 120,
+    contentRect: { left: 0, top: 0, width: 720, height: 120 },
+    lines: [{
+      range: { begin: 0, end: 11 },
+      rect: { left: 100, top: 20, width: 600, height: 24 },
+      baseline: 18,
+      ascent: 14,
+      descent: 4,
+      glyphs: [
+        { position: 0, char: "第", x: 0, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 1, char: "一", x: 16, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 2, char: "章", x: 32, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 3, char: " ", x: 48, width: 8, font: SONG_FONT, color: "#000000" },
+        { position: 4, char: " ", x: 56, width: 8, font: SONG_FONT, color: "#000000" },
+        { position: 5, char: "投", x: 64, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 6, char: "标", x: 80, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 7, char: "邀", x: 96, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 8, char: "请", x: 112, width: 16, font: SONG_FONT, color: "#000000" },
+        { position: 9, char: "\t", x: 128, width: 447, font: SONG_FONT, color: "#000000", tabLeader: 1 },
+        { position: 10, char: "3", x: 575, width: 8, font: SONG_FONT, color: "#000000" },
+      ],
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain(">第一章投标邀请3</text>");
+  expect(svg).toContain('x="100.00 116.00 132.00 164.00 180.00 196.00 212.00 675.00 "');
+  expect(svg).not.toContain(">第一章  投标邀请3</text>");
 });
 
 test("renderPageToString uses ruby raise and distributed spacing for phonetic guides", () => {

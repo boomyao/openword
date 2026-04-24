@@ -4442,6 +4442,25 @@ test("layoutAll expands the court-001 centered Song auto360 table heading to two
   expect(headingLine!.rect.height).toBeCloseTo(41.6, 1);
 });
 
+test("layoutAll expands bid-002 styled centered Song auto360 headings to two grid bands", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const headingLine = pages
+    .flatMap((page) => page.lines)
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "投标人须知前附表");
+
+  expect(headingLine).toBeDefined();
+  expect(headingLine!.rect.height).toBeCloseTo(41.6, 1);
+});
+
 test("layoutAll reuses bid-001 compressed Song punctuation capacity across the trailing ellipsis line", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);

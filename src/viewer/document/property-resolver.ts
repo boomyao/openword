@@ -473,9 +473,24 @@ export class PropertyResolver {
       symbolFontFamily: direct.symbolFontName ?? undefined,
     };
 
+    const isInternalBookmarkHyperlinkResult = this.isInternalBookmarkHyperlinkResult(pos);
+    if (isInternalBookmarkHyperlinkResult) {
+      // WPS keeps TOC/internal bookmark links visually plain unless the run
+      // itself carries direct formatting. Do not let the Hyperlink character
+      // style leak blue underline into generated TOC entries.
+      if (direct.fontColor === undefined || direct.fontColor === "auto") {
+        result.color = "#000000";
+      }
+      if (direct.underline === undefined && direct.underlineType === undefined) {
+        result.underline = false;
+        result.underlineType = 0;
+        result.underlineColor = undefined;
+      }
+    }
+
     // Hyperlink default styling: blue color + single underline
     // Applied only if no explicit color/underline set (WPS uses Hyperlink char style)
-    if (this.doc.isInHyperlinkResult(pos)) {
+    if (this.doc.isInHyperlinkResult(pos) && !isInternalBookmarkHyperlinkResult) {
       if (explicitColor === undefined || explicitColor === "auto") {
         result.color = "#0563C1"; // WPS default hyperlink blue
       }
@@ -486,6 +501,21 @@ export class PropertyResolver {
     }
 
     return result;
+  }
+
+  private isInternalBookmarkHyperlinkResult(pos: number): boolean {
+    const field = (this.doc.rangeClasses?.field ?? [])
+      .filter((candidate) => (
+        candidate.fieldType?.startsWith("HYPERLINK")
+        && candidate.separatorOffset !== undefined
+        && pos >= candidate.pos + candidate.separatorOffset
+        && pos < candidate.pos + candidate.len
+      ))
+      .sort((left, right) => left.len - right.len)[0];
+    if (!field?.fieldType?.startsWith("HYPERLINK")) {
+      return false;
+    }
+    return /(?:^|\s)HYPERLINK\s+\\l(?:\s|$)/i.test(field.instruction ?? "");
   }
 
   resolvePapx(pos: number): ResolvedPapx {

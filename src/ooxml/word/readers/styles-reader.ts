@@ -290,7 +290,7 @@ export function readDocDefaultsPart(
   if (!docDefaults) return undefined;
   const rPrDefault = findChild(docDefaults, "rPrDefault");
   if (!rPrDefault) return undefined;
-  const runProperties = readPropertyMap(findChild(rPrDefault, "rPr"));
+  const runProperties = readStructuredPropertyMap(findChild(rPrDefault, "rPr"));
   if (!runProperties) return undefined;
   return { runProperties };
 }
@@ -315,9 +315,7 @@ export function readStylesPart(
         next: readStringAttribute(findChild(styleNode, "next"), "val"),
         isDefault: readStringAttribute(styleNode, "default") === "1",
         paragraphProperties: readStructuredPropertyMap(findChild(styleNode, "pPr")),
-        runProperties: styleType === "table"
-          ? readStructuredPropertyMap(findChild(styleNode, "rPr"))
-          : readPropertyMap(findChild(styleNode, "rPr")),
+        runProperties: readStructuredPropertyMap(findChild(styleNode, "rPr")),
       };
       // Parse conditional formatting and table-level defaults for table styles
       if (styleType === "table") {
