@@ -76,3 +76,18 @@ test("captureRuleSegmentsFromSvgMarkup resolves translated WPS form lines and sk
     { axis: "horizontal", start: 120, end: 673.73, cross: 891.6 },
   ]);
 });
+
+test("captureRuleSegmentsFromSvgMarkup accepts compact black WPS strokes", () => {
+  const svgMarkup = `
+    <svg class="text-page" width="794" height="1123" viewBox="0 0 794 1123" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(105, 793.8666666666669)">
+        <path fill="none" stroke="#000" d="M 48.20557575757576 85.37500000000011 L 582.7999999999998 85.37500000000011" />
+        <path fill="none" stroke="#0D0D0D1F" d="M 0 95.5 L 24 95.5" />
+      </g>
+    </svg>
+  `;
+
+  expect(captureRuleSegmentsFromSvgMarkup(svgMarkup)).toEqual([
+    { axis: "horizontal", start: 153.21, end: 687.8, cross: 879.24 },
+  ]);
+});

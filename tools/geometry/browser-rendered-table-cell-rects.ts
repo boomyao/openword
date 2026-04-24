@@ -974,6 +974,11 @@ function pushBorderSegment(
   segments.push(segment);
 }
 
+function isBlackBorderStroke(stroke: string | null): boolean {
+  const normalized = stroke?.trim().toLowerCase().replace(/\s+/g, "");
+  return normalized === "#000" || normalized === "#000000" || normalized === "black" || normalized === "rgb(0,0,0)";
+}
+
 function captureBorderSegmentsFromSvgPage(
   svg: BrowserRenderedSvgPage | null,
   page: GeometryPage,
@@ -985,7 +990,8 @@ function captureBorderSegmentsFromSvgPage(
   const segments: GeometryBorderSegment[] = [];
   const seen = new Set<string>();
   const anchorTolerance = 1.5;
-  const elements = Array.from(svg.querySelectorAll('path[stroke="#000000"], line[stroke="#000000"]'));
+  const elements = Array.from(svg.querySelectorAll("path[stroke], line[stroke]"))
+    .filter((element) => isBlackBorderStroke(element.getAttribute("stroke")));
   for (const element of elements) {
     let rawSegment: { x1: number; y1: number; x2: number; y2: number } | null = null;
     if (element instanceof SVGPathElement) {
@@ -1187,7 +1193,7 @@ function captureBorderSegmentsFromSvgDocument(
     const tagName = getLowerTagName(element);
     if (
       !isSkippedOfflineTableBorderAncestor(element)
-      && element.getAttribute("stroke") === "#000000"
+      && isBlackBorderStroke(element.getAttribute("stroke"))
       && (tagName === "path" || tagName === "line")
     ) {
       let rawSegment: { x1: number; y1: number; x2: number; y2: number } | null = null;
@@ -1618,6 +1624,7 @@ export function buildRenderedTableBorderSegmentEvalExpression(
     const transformSvgPoint = ${transformSvgPoint.toString()};
     const normalizeBorderSegment = ${normalizeBorderSegment.toString()};
     const pushBorderSegment = ${pushBorderSegment.toString()};
+    const isBlackBorderStroke = ${isBlackBorderStroke.toString()};
     const multiplyMatrices = ${multiplyMatrices.toString()};
     const invertMatrix = ${invertMatrix.toString()};
     const normalizeToSvgUserSpace = ${normalizeToSvgUserSpace.toString()};

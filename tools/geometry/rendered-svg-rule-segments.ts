@@ -163,6 +163,11 @@ function normalizeRuleSegment(
   };
 }
 
+function isBlackRuleStroke(stroke: string | null): boolean {
+  const normalized = stroke?.trim().toLowerCase().replace(/\s+/g, "");
+  return normalized === "#000" || normalized === "#000000" || normalized === "black" || normalized === "rgb(0,0,0)";
+}
+
 function isApproxSameSegment(
   left: GeometryBorderSegment,
   right: GeometryBorderSegment,
@@ -200,7 +205,8 @@ function captureRuleSegmentsFromSvgPage(
   }
   const segments: BrowserLineSegment[] = [];
   const seen = new Set<string>();
-  const elements = Array.from(svg.querySelectorAll('path[stroke="#000000"], line[stroke="#000000"]'));
+  const elements = Array.from(svg.querySelectorAll("path[stroke], line[stroke]"))
+    .filter((element) => isBlackRuleStroke(element.getAttribute("stroke")));
   for (const element of elements) {
     if ((element as SVGElement).closest?.("#top-shapes, #page-corner")) {
       continue;
@@ -372,7 +378,7 @@ function captureRuleSegmentsFromSvgDocument(
     const tagName = getLowerTagName(element);
     if (
       !isSkippedOfflineRuleAncestor(element)
-      && element.getAttribute("stroke") === "#000000"
+      && isBlackRuleStroke(element.getAttribute("stroke"))
       && (tagName === "path" || tagName === "line")
     ) {
       let rawSegment: { x1: number; y1: number; x2: number; y2: number } | null = null;
@@ -438,6 +444,7 @@ export function buildRenderedRuleSegmentEvalExpression(expectedPageCount: number
     const normalizeToSvgUserSpace = ${normalizeToSvgUserSpace.toString()};
     const transformSvgPoint = ${transformSvgPoint.toString()};
     const normalizeRuleSegment = ${normalizeRuleSegment.toString()};
+    const isBlackRuleStroke = ${isBlackRuleStroke.toString()};
     const compareBorderSegments = ${compareBorderSegments.toString()};
     const captureRuleSegmentsFromSvgPage = ${captureRuleSegmentsFromSvgPage.toString()};
     const pageSvgs = Array.from(document.querySelectorAll("svg.text-page")).slice(0, ${expectedPageCount});

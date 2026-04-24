@@ -883,3 +883,26 @@ test("captureTableBorderSegmentsFromSvgMarkup resolves translated WPS table bord
     { axis: "vertical", start: 80, end: 120, cross: 94 },
   ]);
 });
+
+test("captureTableBorderSegmentsFromSvgMarkup accepts compact black WPS strokes", () => {
+  const page = {
+    tableHosts: [{
+      rect: { left: 94, top: 80, right: 194, bottom: 120 },
+      cells: [{
+        rect: { left: 94, top: 80, right: 194, bottom: 120 },
+      }],
+    }],
+  } as unknown as GeometryPage;
+  const svgMarkup = `
+    <svg class="text-page" width="794" height="1123" viewBox="0 0 794 1123" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(94, 80)">
+        <path fill="none" stroke="#000" d="M 0 0 L 100 0" />
+        <path fill="none" stroke="#0D0D0D1F" d="M 0 20 L 100 20" />
+      </g>
+    </svg>
+  `;
+
+  expect(captureTableBorderSegmentsFromSvgMarkup(svgMarkup, page)).toEqual([
+    { axis: "horizontal", start: 94, end: 194, cross: 80 },
+  ]);
+});

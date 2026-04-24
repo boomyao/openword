@@ -2874,817 +2874,9 @@
           ]
         }
       ],
-      "tableBorderSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 477.35
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 477.35
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 477.35
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 477.35
-        }
-      ],
       "objectRefs": [
         {
           "objectId": "captured-top-shape:0:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
         }
       ]
     },
@@ -23139,812 +22331,6 @@
         {
           "objectId": "captured-top-shape:1:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
-        }
       ]
     },
     {
@@ -33901,6 +32287,20 @@
         {
           "objectId": "captured-top-shape:2:1"
         }
+      ],
+      "ruleSegments": [
+        {
+          "axis": "horizontal",
+          "start": 480.47,
+          "end": 687.8,
+          "cross": 297.5
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 140.01,
+          "cross": 328.7
+        }
       ]
     },
     {
@@ -40879,812 +39279,6 @@
         {
           "objectId": "captured-top-shape:3:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
-        }
       ]
     },
     {
@@ -44385,812 +41979,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:4:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
         }
       ]
     },
@@ -119366,812 +116154,6 @@
         {
           "objectId": "captured-top-shape:11:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
-        }
       ]
     },
     {
@@ -125691,812 +121673,6 @@
         {
           "objectId": "captured-top-shape:12:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 200
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 242
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 264
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 285
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 307
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 328
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 350
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 371
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 393
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 414
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 435
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 457
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 478
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 500
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 521
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 543
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 564
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 586
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 607
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 629
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 650
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 672
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 693
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 735
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 757
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 778
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 800
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 822
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 843
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 136.5,
-          "end": 179,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 178.5,
-          "end": 221,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 220.5,
-          "end": 571,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 570.5,
-          "end": 643,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 927
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 137,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 137,
-          "end": 179,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 179,
-          "end": 221,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 221,
-          "end": 571,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 571,
-          "end": 643,
-          "cross": 953
-        },
-        {
-          "axis": "horizontal",
-          "start": 642.5,
-          "end": 694,
-          "cross": 953
-        }
       ]
     },
     {
@@ -131578,15 +126754,15 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 153.21,
+          "end": 687.8,
+          "cross": 975.24
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 105,
+          "end": 687.8,
+          "cross": 1006.44
         }
       ]
     },
@@ -138395,15 +133571,27 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 105,
+          "end": 521.42,
+          "cross": 118.98
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 137,
+          "end": 266.64,
+          "cross": 150.18
+        },
+        {
+          "axis": "horizontal",
+          "start": 266.64,
+          "end": 687.8,
+          "cross": 150.18
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 233.13,
+          "cross": 181.38
         }
       ]
     },
@@ -145205,20 +140393,6 @@
         {
           "objectId": "captured-top-shape:15:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -151477,20 +146651,6 @@
         {
           "objectId": "captured-top-shape:16:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -157525,20 +152685,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:17:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -163958,20 +159104,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:18:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -170418,20 +165550,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:19:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -177125,20 +172243,6 @@
         {
           "objectId": "captured-top-shape:20:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -183107,20 +178211,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:21:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -189203,20 +184293,6 @@
         {
           "objectId": "captured-top-shape:22:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -194971,20 +190047,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:23:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -201272,20 +196334,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:24:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -208317,15 +203365,15 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 176.06,
+          "end": 687.8,
+          "cross": 711.77
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 105,
+          "end": 169,
+          "cross": 742.98
         }
       ]
     },
@@ -210845,20 +205893,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:26:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -264888,15 +259922,63 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 225,
+          "end": 619.67,
+          "cross": 376.47
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 225,
+          "end": 619.67,
+          "cross": 438.51
+        },
+        {
+          "axis": "horizontal",
+          "start": 225,
+          "end": 619.67,
+          "cross": 500.91
+        },
+        {
+          "axis": "horizontal",
+          "start": 225,
+          "end": 619.67,
+          "cross": 563.31
+        },
+        {
+          "axis": "horizontal",
+          "start": 225,
+          "end": 619.67,
+          "cross": 625.71
+        },
+        {
+          "axis": "horizontal",
+          "start": 217,
+          "end": 537,
+          "cross": 669.3
+        },
+        {
+          "axis": "horizontal",
+          "start": 217,
+          "end": 537,
+          "cross": 700.5
+        },
+        {
+          "axis": "horizontal",
+          "start": 623.22,
+          "end": 687.8,
+          "cross": 762.9
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 543.02,
+          "cross": 794.1
+        },
+        {
+          "axis": "horizontal",
+          "start": 200.7,
+          "end": 224.7,
+          "cross": 825.3
         }
       ],
       "objectRefs": [
@@ -271733,20 +266815,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:32:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -279035,6 +274103,26 @@
         {
           "objectId": "captured-top-shape:33:0"
         }
+      ],
+      "ruleSegments": [
+        {
+          "axis": "horizontal",
+          "start": 243.51,
+          "end": 379.51,
+          "cross": 118.98
+        },
+        {
+          "axis": "horizontal",
+          "start": 265,
+          "end": 277,
+          "cross": 243.78
+        },
+        {
+          "axis": "horizontal",
+          "start": 359.07,
+          "end": 375.07,
+          "cross": 432.64
+        }
       ]
     },
     {
@@ -286063,15 +281151,9 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 239.51,
+          "end": 567.51,
+          "cross": 181.38
         }
       ],
       "objectRefs": [
@@ -291889,20 +286971,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:35:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -298391,20 +293459,6 @@
         {
           "objectId": "captured-top-shape:36:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -304329,20 +299383,6 @@
         {
           "objectId": "captured-top-shape:37:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -309916,20 +304956,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:38:0"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -319268,20 +314294,6 @@
         {
           "objectId": "captured-top-shape:39:0"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -321726,20 +316738,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:40:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -326409,15 +321407,33 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 297,
+          "end": 585,
+          "cross": 626.81
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 297,
+          "end": 585,
+          "cross": 668.41
+        },
+        {
+          "axis": "horizontal",
+          "start": 321,
+          "end": 585,
+          "cross": 710.01
+        },
+        {
+          "axis": "horizontal",
+          "start": 273,
+          "end": 585,
+          "cross": 959.61
+        },
+        {
+          "axis": "horizontal",
+          "start": 273,
+          "end": 585,
+          "cross": 1001.21
         }
       ],
       "objectRefs": [
@@ -334615,6 +329631,20 @@
         {
           "objectId": "captured-top-shape:42:1"
         }
+      ],
+      "ruleSegments": [
+        {
+          "axis": "horizontal",
+          "start": 509.25,
+          "end": 623.29,
+          "cross": 342.15
+        },
+        {
+          "axis": "horizontal",
+          "start": 242.17,
+          "end": 283.14,
+          "cross": 373.28
+        }
       ]
     },
     {
@@ -341253,15 +336283,9 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 200.4,
+          "end": 240.4,
+          "cross": 311.21
         }
       ],
       "objectRefs": [
@@ -347892,15 +342916,9 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 535.8,
+          "end": 575.8,
+          "cross": 217.69
         }
       ],
       "objectRefs": [
@@ -353209,20 +348227,6 @@
         {
           "objectId": "captured-top-shape:46:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -357100,6 +352104,12 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
+          "start": 450.4,
+          "end": 486.4,
+          "cross": 157.37
+        },
+        {
+          "axis": "horizontal",
           "start": 97.77,
           "end": 346.27,
           "cross": 252.07
@@ -357133,6 +352143,12 @@
           "start": 503.77,
           "end": 695.27,
           "cross": 317.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 609.08,
+          "end": 686.25,
+          "cross": 378.38
         },
         {
           "axis": "horizontal",
@@ -364770,6 +359786,20 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:48:1"
+        }
+      ],
+      "ruleSegments": [
+        {
+          "axis": "horizontal",
+          "start": 153,
+          "end": 185.03,
+          "cross": 785.51
+        },
+        {
+          "axis": "horizontal",
+          "start": 185.03,
+          "end": 457.3,
+          "cross": 785.51
         }
       ]
     },
@@ -387375,6 +382405,26 @@
         {
           "objectId": "captured-top-shape:51:1"
         }
+      ],
+      "ruleSegments": [
+        {
+          "axis": "horizontal",
+          "start": 345,
+          "end": 449,
+          "cross": 605.26
+        },
+        {
+          "axis": "horizontal",
+          "start": 345,
+          "end": 449,
+          "cross": 636.39
+        },
+        {
+          "axis": "horizontal",
+          "start": 185,
+          "end": 449,
+          "cross": 667.51
+        }
       ]
     },
     {
@@ -390328,20 +385378,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:52:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -394064,20 +389100,6 @@
         {
           "objectId": "captured-top-shape:53:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -394650,20 +389672,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:54:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -403989,20 +398997,6 @@
         {
           "objectId": "captured-top-shape:55:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -405029,20 +400023,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:56:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -411876,15 +406856,111 @@
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
+          "start": 461.59,
+          "end": 558.61,
+          "cross": 253.99
         },
         {
           "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
+          "start": 574.78,
+          "end": 671.8,
+          "cross": 253.99
+        },
+        {
+          "axis": "horizontal",
+          "start": 156.12,
+          "end": 252.81,
+          "cross": 347.36
+        },
+        {
+          "axis": "horizontal",
+          "start": 301.16,
+          "end": 526.77,
+          "cross": 347.36
+        },
+        {
+          "axis": "horizontal",
+          "start": 639.57,
+          "end": 687.8,
+          "cross": 347.36
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 153.44,
+          "cross": 378.49
+        },
+        {
+          "axis": "horizontal",
+          "start": 234.17,
+          "end": 274.9,
+          "cross": 378.49
+        },
+        {
+          "axis": "horizontal",
+          "start": 387.93,
+          "end": 428.66,
+          "cross": 378.49
+        },
+        {
+          "axis": "horizontal",
+          "start": 557.83,
+          "end": 598.57,
+          "cross": 378.49
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 361,
+          "cross": 409.61
+        },
+        {
+          "axis": "horizontal",
+          "start": 156.12,
+          "end": 252.81,
+          "cross": 440.74
+        },
+        {
+          "axis": "horizontal",
+          "start": 301.16,
+          "end": 526.77,
+          "cross": 440.74
+        },
+        {
+          "axis": "horizontal",
+          "start": 639.57,
+          "end": 687.8,
+          "cross": 440.74
+        },
+        {
+          "axis": "horizontal",
+          "start": 105,
+          "end": 153.42,
+          "cross": 471.86
+        },
+        {
+          "axis": "horizontal",
+          "start": 234.12,
+          "end": 274.82,
+          "cross": 471.86
+        },
+        {
+          "axis": "horizontal",
+          "start": 387.8,
+          "end": 444.78,
+          "cross": 471.86
+        },
+        {
+          "axis": "horizontal",
+          "start": 573.9,
+          "end": 630.88,
+          "cross": 471.86
+        },
+        {
+          "axis": "horizontal",
+          "start": 137,
+          "end": 393,
+          "cross": 502.99
         }
       ],
       "objectRefs": [
@@ -415590,20 +410666,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:58:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -591630,20 +586692,6 @@
         {
           "objectId": "captured-top-shape:72:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -598665,20 +593713,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:73:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -606078,20 +601112,6 @@
         {
           "objectId": "captured-top-shape:74:1"
         }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
-        }
       ]
     },
     {
@@ -612351,20 +607371,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:75:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },
@@ -619347,20 +614353,6 @@
       "objectRefs": [
         {
           "objectId": "captured-top-shape:76:1"
-        }
-      ],
-      "ruleSegments": [
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 96
-        },
-        {
-          "axis": "horizontal",
-          "start": 104.5,
-          "end": 694,
-          "cross": 263
         }
       ]
     },

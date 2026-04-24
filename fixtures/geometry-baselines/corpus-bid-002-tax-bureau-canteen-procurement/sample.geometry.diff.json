@@ -6,7 +6,7 @@
   "summary": {
     "pageCountExpected": 82,
     "pageCountActual": 82,
-    "structuralMismatchCount": 245,
+    "structuralMismatchCount": 190,
     "pageAnchorMismatchCount": 0,
     "geometryMismatchCount": 1645,
     "charGeometryMismatchCount": 2840,
@@ -42275,24 +42275,6 @@
       "delta": -10.65
     },
     {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|477.35|104.5|137",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|477.35|220.5|694",
-      "pageIndex": 0,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
       "bucket": "geometry",
       "entity": "tableCell",
       "id": "tableHost|main|root|range:1871:70|cell:1",
@@ -42611,6 +42593,24 @@
       "expected": 763.79,
       "actual": 762.45,
       "delta": -1.34
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|297.5|480.47|687.8",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|297.31|473.98|688.27",
+      "pageIndex": 2,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
     },
     {
       "bucket": "geometry",
@@ -44744,29 +44744,11 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
+      "id": "ruleSegment|horizontal|1006.44|105|687.8",
       "pageIndex": 13,
       "field": "presence",
       "expected": 1,
       "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 13,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|975.15|153.65|688.27",
-      "pageIndex": 13,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
     },
     {
       "bucket": "structural",
@@ -44776,285 +44758,6 @@
       "field": "presence",
       "expected": 0,
       "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 14,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 14,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|118.89|105.47|521.95",
-      "pageIndex": 14,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|150.09|137.47|688.27",
-      "pageIndex": 14,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|181.29|105.47|233.59",
-      "pageIndex": 14,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 15,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 15,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 16,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 16,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 17,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 17,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 18,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 18,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 19,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 19,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 20,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 20,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 21,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 21,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 22,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 22,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 23,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 23,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 24,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 24,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 25,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 25,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|712.26|176.38|688.27",
-      "pageIndex": 25,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|743.46|105.47|169.47",
-      "pageIndex": 25,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 26,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 26,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
     },
     {
       "bucket": "geometry",
@@ -45279,105 +44982,6 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|376.11|225.47|620.13",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|438.51|225.47|620.13",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|500.91|225.47|620.13",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|563.31|225.47|620.13",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|625.71|225.47|620.13",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|669.78|217.47|537.47",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|700.98|217.47|537.47",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|763.38|623.68|688.27",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|794.58|105.47|543.48",
-      "pageIndex": 31,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
       "id": "ruleSegment|horizontal|794.58|688.27|808.27",
       "pageIndex": 31,
       "field": "presence",
@@ -45387,8 +44991,17 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|825.78|201.17|225.17",
-      "pageIndex": 31,
+      "id": "ruleSegment|horizontal|118.98|243.51|379.51",
+      "pageIndex": 33,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|119.46|245.69|386.27",
+      "pageIndex": 33,
       "field": "presence",
       "expected": 0,
       "actual": 1
@@ -45396,160 +45009,7 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 32,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 32,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 34,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 34,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|181.86|239.98|567.98",
-      "pageIndex": 34,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 35,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 35,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 36,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 36,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 37,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 37,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 38,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 38,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 39,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 39,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 40,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 40,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
+      "id": "ruleSegment|horizontal|626.81|297|585",
       "pageIndex": 41,
       "field": "presence",
       "expected": 1,
@@ -45558,7 +45018,34 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
+      "id": "ruleSegment|horizontal|668.41|297|585",
+      "pageIndex": 41,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|710.01|321|585",
+      "pageIndex": 41,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|959.61|273|585",
+      "pageIndex": 41,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|1001.21|273|585",
       "pageIndex": 41,
       "field": "presence",
       "expected": 1,
@@ -45742,6 +45229,42 @@
       "actual": 1
     },
     {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|342.15|509.25|623.29",
+      "pageIndex": 42,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|373.28|242.17|283.14",
+      "pageIndex": 42,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|338.58|504.51|616.51",
+      "pageIndex": 42,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|373.52|226.44|267.22",
+      "pageIndex": 42,
+      "field": "presence",
+      "expected": 0,
+      "actual": 1
+    },
+    {
       "bucket": "geometry",
       "entity": "tableHost",
       "id": "tableHost|main|root|range:30761:22",
@@ -45828,16 +45351,7 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 44,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
+      "id": "ruleSegment|horizontal|311.21|200.4|240.4",
       "pageIndex": 44,
       "field": "presence",
       "expected": 1,
@@ -45855,16 +45369,7 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 45,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
+      "id": "ruleSegment|horizontal|217.69|535.8|575.8",
       "pageIndex": 45,
       "field": "presence",
       "expected": 1,
@@ -45882,17 +45387,8 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 46,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 46,
+      "id": "ruleSegment|horizontal|157.37|450.4|486.4",
+      "pageIndex": 47,
       "field": "presence",
       "expected": 1,
       "actual": 0
@@ -45910,6 +45406,15 @@
       "bucket": "structural",
       "entity": "ruleSegment",
       "id": "ruleSegment|horizontal|317.07|97.77|695.27",
+      "pageIndex": 47,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|378.38|609.08|686.25",
       "pageIndex": 47,
       "field": "presence",
       "expected": 1,
@@ -46697,8 +46202,8 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 52,
+      "id": "ruleSegment|horizontal|605.26|345|449",
+      "pageIndex": 51,
       "field": "presence",
       "expected": 1,
       "actual": 0
@@ -46706,8 +46211,8 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 52,
+      "id": "ruleSegment|horizontal|636.39|345|449",
+      "pageIndex": 51,
       "field": "presence",
       "expected": 1,
       "actual": 0
@@ -46715,8 +46220,8 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 53,
+      "id": "ruleSegment|horizontal|667.51|185|449",
+      "pageIndex": 51,
       "field": "presence",
       "expected": 1,
       "actual": 0
@@ -46724,70 +46229,34 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 53,
+      "id": "ruleSegment|horizontal|611.74|337.47|441.47",
+      "pageIndex": 51,
       "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "expected": 0,
+      "actual": 1
     },
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 54,
+      "id": "ruleSegment|horizontal|646.68|345.47|449.47",
+      "pageIndex": 51,
       "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "expected": 0,
+      "actual": 1
     },
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 54,
+      "id": "ruleSegment|horizontal|681.62|185.47|449.47",
+      "pageIndex": 51,
       "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "expected": 0,
+      "actual": 1
     },
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 55,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 55,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 56,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 56,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
+      "id": "ruleSegment|horizontal|253.99|461.59|558.61",
       "pageIndex": 57,
       "field": "presence",
       "expected": 1,
@@ -46796,7 +46265,151 @@
     {
       "bucket": "structural",
       "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
+      "id": "ruleSegment|horizontal|253.99|574.78|671.8",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|347.36|156.12|252.81",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|347.36|301.16|526.77",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|347.36|639.57|687.8",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|378.49|105|153.44",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|378.49|234.17|274.9",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|378.49|387.93|428.66",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|378.49|557.83|598.57",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|409.61|105|361",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|440.74|156.12|252.81",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|440.74|301.16|526.77",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|440.74|639.57|687.8",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|471.86|105|153.42",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|471.86|234.12|274.82",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|471.86|387.8|444.78",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|471.86|573.9|630.88",
+      "pageIndex": 57,
+      "field": "presence",
+      "expected": 1,
+      "actual": 0
+    },
+    {
+      "bucket": "structural",
+      "entity": "ruleSegment",
+      "id": "ruleSegment|horizontal|502.99|137|393",
       "pageIndex": 57,
       "field": "presence",
       "expected": 1,
@@ -46927,24 +46540,6 @@
       "field": "presence",
       "expected": 0,
       "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 58,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 58,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
     },
     {
       "bucket": "geometry",
@@ -47765,96 +47360,6 @@
       "expected": 1006.5,
       "actual": 1008.07,
       "delta": 1.57
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 72,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 72,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 73,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 73,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 74,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 74,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 75,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 75,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|96|104.5|694",
-      "pageIndex": 76,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "ruleSegment",
-      "id": "ruleSegment|horizontal|263|104.5|694",
-      "pageIndex": 76,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
     },
     {
       "bucket": "geometry",
