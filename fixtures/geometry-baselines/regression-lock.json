@@ -14,9 +14,9 @@
     "corpus-bid-002-tax-bureau-canteen-procurement": {
       "pageCountExpected": 82,
       "pageCountActual": 82,
-      "structural": 333,
+      "structural": 245,
       "pageAnchor": 0,
-      "geometry": 1685,
+      "geometry": 1645,
       "charGeometry": 2859,
       "weak": 153,
       "unexpectedTableBorderOverdraw": 0

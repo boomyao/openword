@@ -83,6 +83,7 @@ const DENSE_RULE_GRID_MIN_ROWS = 12;
 const DENSE_RULE_GRID_MAX_ACTUAL_SEGMENTS = 4;
 const DENSE_RULE_GRID_MIN_ROW_COVERAGE_RATIO = 0.45;
 const DENSE_RULE_GRID_MIN_DOMINANT_PITCH_RATIO = 0.65;
+const BORDER_SEGMENT_PRESENCE_MATCH_TOLERANCE_PX = 2.5;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -547,7 +548,7 @@ function findBestTableBorderMatch(
   usedIndices: Set<number>,
   tolerance: number,
 ): number {
-  const matchTolerance = Math.max(tolerance, 1.25);
+  const matchTolerance = Math.max(tolerance, BORDER_SEGMENT_PRESENCE_MATCH_TOLERANCE_PX);
   let bestIndex = -1;
   let bestScore = Number.POSITIVE_INFINITY;
 

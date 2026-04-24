@@ -805,6 +805,51 @@ test("diffGeometrySnapshots tolerance-matches near-identical table border segmen
   expect(report.mismatches).toHaveLength(0);
 });
 
+test("diffGeometrySnapshots presence-matches slightly drifted table borders but reports coordinates", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 40 },
+          { axis: "vertical", start: 40, end: 70, cross: 52 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 12, end: 52, cross: 41.8 },
+          { axis: "vertical", start: 40, end: 72.1, cross: 52 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "tableBorder",
+    field: "presence",
+  }));
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableBorder",
+    field: "cross",
+  }));
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableBorder",
+    field: "end",
+  }));
+});
+
 test("diffGeometrySnapshots treats split-vs-merged contiguous table border segments as equivalent", () => {
   const expected = makeSnapshot({
     pages: [

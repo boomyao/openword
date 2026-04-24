@@ -984,6 +984,14 @@ function hasShortSingleLineGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs
     && !line.glyphs.some((glyph) => glyph.isInlineObject);
 }
 
+function hasShortParagraphTailGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs" | "isFixedSpacing" | "isParaFirst" | "isParaLast">): boolean {
+  return !line.isFixedSpacing
+    && !line.isParaFirst
+    && line.isParaLast
+    && line.glyphs.length <= 32
+    && !line.glyphs.some((glyph) => glyph.isInlineObject);
+}
+
 function getMaxVisibleGlyphFontSizePx(line: Pick<LayoutLine, "glyphs">): number {
   let maxSizePx = 0;
   for (const glyph of line.glyphs) {
@@ -2088,6 +2096,7 @@ export class DocumentLayouter {
             rl.beforeSpace = 0;
             page.lines.push(rl);
             currentY += rl.rect.height;
+            currentY += this.resolvePreservedReflowedSectionHeadingAfterSpace(rl, geo);
           }
         }
       }
@@ -2452,10 +2461,15 @@ export class DocumentLayouter {
         wrapFloats.length > 0,
         activeDropCap !== null,
       );
+      const bottomAdjustedOverflowHeight = Math.min(overflowHeight, getPageBottomAdjHeight(line));
       const bottomAdjustedLineFitsWithTolerance =
-        currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
+        currentY + spaceBefore + bottomAdjustedOverflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
           + shortLineFollowerReserveHeight + followingTableReserveHeight
           <= page.contentRect.height + PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX;
+      const canClampBottomAdjustedFitLine =
+        page.lines.length > 0
+        && bottomAdjustedLineFitsWithTolerance
+        && this.shouldClampPageBottomAdjustedFitLine(line);
       let movedToNextPage = false;
       let movedToNextColumn = false;
 
@@ -2465,6 +2479,7 @@ export class DocumentLayouter {
           + shortLineFollowerReserveHeight + followingTableReserveHeight
           > page.contentRect.height + PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX
         && page.lines.length > 0
+        && !canClampBottomAdjustedFitLine
       ) {
         // Widow/orphan control & keep-with-next/keep-lines-together
         // WPS onPackBroken (doc_viewupdater line 10440)
@@ -2541,6 +2556,7 @@ export class DocumentLayouter {
             );
             page.lines.push(rl);
             currentY += this.getMainFlowAdvanceHeight(rl, rl.rect.height, geo);
+            currentY += this.resolvePreservedReflowedSectionHeadingAfterSpace(rl, geo);
             for (const noteIndex of reflowedNoteReserve.noteIndices) {
               currentPageFootnoteRefIndices.add(noteIndex);
             }
@@ -2557,9 +2573,7 @@ export class DocumentLayouter {
       }
 
       if (
-        page.lines.length > 0
-        && bottomAdjustedLineFitsWithTolerance
-        && this.shouldClampPageBottomAdjustedFitLine(line)
+        canClampBottomAdjustedFitLine
       ) {
         const availableLineBoxHeight = page.contentRect.height - currentY - line.beforeSpace;
         if (
@@ -4828,7 +4842,10 @@ export class DocumentLayouter {
   private shouldClampPageBottomAdjustedFitLine(line: LayoutLine): boolean {
     return !line.isFixedSpacing
       && line.rect.height > getPageBottomAdjHeight(line) + LAYOUT_EPSILON
-      && hasShortSingleLineGridSnapExceptionShape(line);
+      && (
+        hasShortSingleLineGridSnapExceptionShape(line)
+        || hasShortParagraphTailGridSnapExceptionShape(line)
+      );
   }
 
   private getMainFlowAdvanceHeight(
@@ -5030,6 +5047,47 @@ export class DocumentLayouter {
     const visibleText = text.replace(/[\r\n\b\x07]+$/g, "");
     const trailingSpaces = visibleText.match(/ +$/)?.[0].length ?? 0;
     return trailingSpaces >= 8 && visibleText.includes("：");
+  }
+
+  private resolvePreservedReflowedSectionHeadingAfterSpace(line: LayoutLine, geo: GeoPx): number {
+    if (
+      !line.isParaFirst
+      || !line.isParaLast
+      || line.alignment !== 1
+      || !hasVisibleLineContent(line)
+      || this.isPureBlankParagraphLine(line)
+    ) {
+      return 0;
+    }
+
+    const papx = this.resolver?.resolvePapx?.(line.range.begin);
+    if (papx?.baseStyle?.id !== 4 && papx?.baseStyleId !== 4) {
+      return 0;
+    }
+
+    const existingAfterSpace = line.afterSpace ?? 0;
+    if (existingAfterSpace > LAYOUT_EPSILON) {
+      return existingAfterSpace;
+    }
+
+    const mainEnd = this.doc.getMainTextEnd();
+    if (line.range.end >= mainEnd) {
+      return 0;
+    }
+
+    const nextPapx = this.resolver.resolvePapx(line.range.end);
+    const rawAfterSpacePx = this.calcRawSpaceAfter(papx, geo.gridHeightTw, geo.gridSnapMode);
+    const afterSpacePx = this.calcSpaceAfter(
+      papx,
+      nextPapx,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+      rawAfterSpacePx,
+    );
+    if (afterSpacePx > LAYOUT_EPSILON) {
+      line.afterSpace = afterSpacePx;
+    }
+    return afterSpacePx;
   }
 
   private getShortSingleLineFollowerReserveHeight(
