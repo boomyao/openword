@@ -4,6 +4,7 @@ import {
   compensateBallotBoxAdvanceWidth,
   compensateHostedRegularMetrics,
   compensateRequestedSongMetrics,
+  compensateSyntheticBoldCjkAdvanceWidth,
   compensateSyntheticItalicFallbackMetrics,
   compensateSyntheticBoldFallbackMetrics,
   deriveAdjustedWpsMetrics,
@@ -166,7 +167,23 @@ test("compensateSyntheticBoldFallbackMetrics rebalances sans CJK fallback baseli
   expect(compensated.external).toBeCloseTo(7.392, 6);
 });
 
-test("resolvePreferredSystemSongFallbackMetrics uses system STSong metrics for synthetic bold Song text", () => {
+test("compensateSyntheticBoldCjkAdvanceWidth widens hosted bold Song CJK advances", () => {
+  const font = {
+    family: "华文宋体",
+    sizePx: 16,
+    bold: true,
+    italic: false,
+  };
+  const match = {
+    remoteFamily: "华文宋体",
+    requestedStyle: "bold" as const,
+  };
+
+  expect(compensateSyntheticBoldCjkAdvanceWidth(16, "投", font, match)).toBeCloseTo(16.02, 5);
+  expect(compensateSyntheticBoldCjkAdvanceWidth(7, "A", font, match)).toBe(7);
+});
+
+test("resolvePreferredSystemSongFallbackMetrics uses system STSong metrics for synthetic bold hosted Song text", () => {
   const result = resolvePreferredSystemSongFallbackMetrics(
     {
       measureChar() {
@@ -178,7 +195,7 @@ test("resolvePreferredSystemSongFallbackMetrics uses system STSong metrics for s
       },
     },
     {
-      family: "宋体",
+      family: "华文宋体",
       sizePx: 24,
       bold: true,
       italic: false,
@@ -199,6 +216,32 @@ test("resolvePreferredSystemSongFallbackMetrics uses system STSong metrics for s
     external: 0,
     emSize: 24,
   });
+});
+
+test("resolvePreferredSystemSongFallbackMetrics skips system STSong fallback for direct SimSun bold requests", () => {
+  const result = resolvePreferredSystemSongFallbackMetrics(
+    {
+      measureChar() {
+        return 24;
+      },
+      getFontMetrics() {
+        throw new Error("should not read system fallback metrics");
+      },
+    },
+    {
+      family: "宋体",
+      sizePx: 24,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(result).toBeUndefined();
 });
 
 test("compensateHostedRegularMetrics rebalances 华文宋体 regular baselines", () => {
@@ -262,6 +305,95 @@ test("compensateRequestedSongMetrics compresses 华文宋体 metrics for SimSun 
   expect(compensated.ascent).toBeCloseTo(20.25, 3);
   expect(compensated.descent).toBeCloseTo(7.0833, 3);
   expect(compensated.height).toBeCloseTo(27.3333, 3);
+});
+
+test("compensateRequestedSongMetrics also compresses 华文宋体 metrics for SimSun bold requests rendered through regular hosted faces", () => {
+  const compensated = compensateRequestedSongMetrics(
+    {
+      ascent: 30.168,
+      descent: 12.008,
+      height: 42.176,
+      measureAscent: 25.312,
+      measureDescent: 7.152,
+      external: 4.856,
+      emSize: 1000,
+    },
+    {
+      family: "SimSun",
+      sizePx: 29.333333333333332,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.height).toBeCloseTo(37.5833, 3);
+  expect(compensated.ascent).toBeCloseTo(27.8438, 3);
+  expect(compensated.descent).toBeCloseTo(9.7396, 3);
+  expect(compensated.measureAscent).toBeCloseTo(23.4896, 3);
+  expect(compensated.measureDescent).toBeCloseTo(5.3854, 3);
+  expect(compensated.external).toBeCloseTo(4.3542, 3);
+});
+
+test("compensateRequestedSongMetrics recognizes 宋体 as the same requested Song profile", () => {
+  const compensated = compensateRequestedSongMetrics(
+    {
+      ascent: 30.168,
+      descent: 12.008,
+      height: 42.176,
+      measureAscent: 25.312,
+      measureDescent: 7.152,
+      external: 4.856,
+      emSize: 1000,
+    },
+    {
+      family: "宋体",
+      sizePx: 29.333333333333332,
+      bold: true,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "bold",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated.height).toBeCloseTo(37.5833, 3);
+  expect(compensated.ascent).toBeCloseTo(27.8438, 3);
+  expect(compensated.descent).toBeCloseTo(9.7396, 3);
+});
+
+test("compensateRequestedSongMetrics does not compress 宋体 regular text by default", () => {
+  const metrics = {
+    ascent: 21.930666666666667,
+    descent: 9.130666666666666,
+    height: 31.061333333333334,
+    measureAscent: 18.346666666666668,
+    measureDescent: 5.546666666666667,
+    external: 3.584,
+    emSize: 1000,
+  } as const;
+  const compensated = compensateRequestedSongMetrics(
+    metrics,
+    {
+      family: "宋体",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+    {
+      remoteFamily: "华文宋体",
+      requestedStyle: "regular",
+      resolvedStyle: "regular",
+    },
+  );
+
+  expect(compensated).toEqual(metrics);
 });
 
 test("compensateBallotBoxAdvanceWidth widens ballot box glyphs for hosted CJK serif faces", () => {

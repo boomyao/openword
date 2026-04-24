@@ -346,3 +346,52 @@ test("resolveNumbering honors noRestart and restartAfterLevel for deeper levels"
   expect(resolveNumbering({ listId: 17, listLevel: 1 }, doc, state, TEST_MEASURER)?.text).toBe("2.1.");
   expect(resolveNumbering({ listId: 17, listLevel: 2 }, doc, state, TEST_MEASURER)?.text).toBe("2.1.1.");
 });
+
+test("resolveNumbering preserves Wingdings private-use bullet markers", () => {
+  const doc = {
+    numbering: [
+      {
+        autoNum: {
+          listId: 21,
+          levelCount: 1,
+          levelFrom: 0,
+          levels: [{
+            xst: "\uF06E",
+            startAt: 1,
+            nfc: 23,
+            jc: 0,
+            charFollow: 0,
+            papx: {
+              leftIndentAbs: 420,
+              firstLineIndentAbs: -420,
+            },
+            chpx: {
+              fontNameAscii: 0,
+              fontNameComplex: 0,
+            },
+          }],
+        },
+        name: "",
+        listGalleryType: 1,
+        listGalleryIndex: -1,
+      },
+    ],
+    theme: {},
+    themeFontLang: {},
+    getFontName(index?: number) {
+      return index === 0 ? "Wingdings" : TEST_FONT.family;
+    },
+  } as unknown as LayoutDocument;
+
+  const info = resolveNumbering(
+    { listId: 21, listLevel: 0 },
+    doc,
+    createNumberingState(),
+    TEST_MEASURER,
+  );
+
+  expect(info).not.toBeNull();
+  expect(info?.text).toBe("\uF06E\t");
+  expect(info?.fontFamily).toBe("Kingsoft Confetti");
+  expect(info?.isBullet).toBe(true);
+});

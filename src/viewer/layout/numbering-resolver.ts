@@ -327,17 +327,9 @@ export function resolveNumbering(
 
   const isBullet = level.nfc === 23;
 
-  // WPS Web drops bullet labels whose single-glyph xst is empty or falls in
-  // the Unicode Private Use Area (Wingdings/Symbol font without the face
-  // preloaded). Returning early avoids reserving space for a glyph that
-  // pretty.js measures as width 0.
   if (isBullet) {
     const xst = level.xst ?? "";
     if (!xst) return null;
-    if (xst.length === 1) {
-      const code = xst.charCodeAt(0);
-      if (code >= 0xE000 && code <= 0xF8FF) return null;
-    }
   }
 
   // Update counter for this list/level

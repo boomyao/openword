@@ -42,18 +42,28 @@ export const DEFAULT_FONTS: ReadonlyArray<FontDef> = [
  * macOS system CJK fonts.
  * WPS uses these on macOS: 华文宋体 (STSong/Songti SC), 冬青黑体简体中文 (Hiragino Sans GB).
  */
-export const MACOS_SYSTEM_FONTS: ReadonlyArray<{ name: string; path: string }> = [
+const HOME_DIR = typeof process !== "undefined" ? process.env.HOME : undefined;
+
+export const MACOS_SYSTEM_FONTS: ReadonlyArray<{ name: string; paths: readonly string[] }> = [
   // Songti SC (华文宋体/STSong) — serif, maps to 宋体/SimSun
-  { name: "Songti SC", path: "/System/Library/Fonts/Supplemental/Songti.ttc" },
+  { name: "Songti SC", paths: ["/System/Library/Fonts/Supplemental/Songti.ttc"] },
+  // PingFang SC (苹方-简) — WPS routes YaHei-family requests here on macOS.
+  {
+    name: "PingFang SC",
+    paths: [
+      ...(HOME_DIR ? [`${HOME_DIR}/Library/Application Support/com.electron.lark.font_workaround/PingFang.ttc`] : []),
+      "/System/Library/Fonts/PingFang.ttc",
+    ],
+  },
   // Hiragino Sans GB (冬青黑体简体中文) — sans-serif, maps to 黑体/SimHei
-  { name: "Hiragino Sans GB", path: "/System/Library/Fonts/Hiragino Sans GB.ttc" },
+  { name: "Hiragino Sans GB", paths: ["/System/Library/Fonts/Hiragino Sans GB.ttc"] },
   // Western system fonts
-  { name: "Arial", path: "/System/Library/Fonts/Supplemental/Arial.ttf" },
-  { name: "Arial Bold", path: "/System/Library/Fonts/Supplemental/Arial Bold.ttf" },
-  { name: "Arial Italic", path: "/System/Library/Fonts/Supplemental/Arial Italic.ttf" },
-  { name: "Times New Roman", path: "/System/Library/Fonts/Supplemental/Times New Roman.ttf" },
-  { name: "Times New Roman Bold", path: "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf" },
-  { name: "Courier New", path: "/System/Library/Fonts/Supplemental/Courier New.ttf" },
+  { name: "Arial", paths: ["/System/Library/Fonts/Supplemental/Arial.ttf"] },
+  { name: "Arial Bold", paths: ["/System/Library/Fonts/Supplemental/Arial Bold.ttf"] },
+  { name: "Arial Italic", paths: ["/System/Library/Fonts/Supplemental/Arial Italic.ttf"] },
+  { name: "Times New Roman", paths: ["/System/Library/Fonts/Supplemental/Times New Roman.ttf"] },
+  { name: "Times New Roman Bold", paths: ["/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf"] },
+  { name: "Courier New", paths: ["/System/Library/Fonts/Supplemental/Courier New.ttf"] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -71,13 +81,17 @@ export async function loadDefaultFontsFromDisk(
 ): Promise<void> {
   // 1. Try system fonts first (macOS)
   for (const def of MACOS_SYSTEM_FONTS) {
-    try {
-      const file = Bun.file(def.path);
-      if (await file.exists()) {
+    for (const path of def.paths) {
+      try {
+        const file = Bun.file(path);
+        if (!(await file.exists())) {
+          continue;
+        }
         const data = await file.arrayBuffer();
         server.loadFont(def.name, data);
-      }
-    } catch { /* not found */ }
+        break;
+      } catch { /* not found */ }
+    }
   }
 
   // 2. Load bundled fonts (skip if system equivalent already loaded)

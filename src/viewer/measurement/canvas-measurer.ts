@@ -88,6 +88,20 @@ export class CanvasFontMeasurer implements FontMeasurer {
     this.metricsCache.set(key, result);
     return result;
   }
+
+  getAvgCharWidth(font: ResolvedFont): number {
+    this.setFont256(font);
+    const sample = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const width = this.ctx.measureText(sample).width / sample.length;
+    return width / 256 * font.sizePx;
+  }
+
+  getKerningAdjustment(leftChar: string, rightChar: string, font: ResolvedFont): number {
+    this.setFont256(font);
+    const pairWidth = this.ctx.measureText(`${leftChar}${rightChar}`).width;
+    const splitWidth = this.ctx.measureText(leftChar).width + this.ctx.measureText(rightChar).width;
+    return (pairWidth - splitWidth) / 256 * font.sizePx;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -164,5 +178,9 @@ export class EstimationFontMeasurer implements FontMeasurer {
     };
     this.metricsCache.set(key, result);
     return result;
+  }
+
+  getAvgCharWidth(font: ResolvedFont): number {
+    return font.sizePx * 0.5;
   }
 }

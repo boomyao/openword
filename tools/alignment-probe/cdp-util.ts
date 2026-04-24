@@ -49,10 +49,16 @@ export function getBrowserWsUrl(): string {
 export async function connectBrowser(): Promise<WebSocket> {
   const wsUrl = getBrowserWsUrl();
   return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Connection timeout")), 5000);
     const ws = new WebSocket(wsUrl);
-    ws.onopen = () => resolve(ws);
-    ws.onerror = () => reject(new Error("Failed to connect to Chrome CDP"));
-    setTimeout(() => reject(new Error("Connection timeout")), 5000);
+    ws.onopen = () => {
+      clearTimeout(timeout);
+      resolve(ws);
+    };
+    ws.onerror = () => {
+      clearTimeout(timeout);
+      reject(new Error("Failed to connect to Chrome CDP"));
+    };
   });
 }
 
@@ -64,20 +70,22 @@ export function cdpSend(
 ): Promise<any> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    const handler = (event: MessageEvent) => {
+    let handler: (event: MessageEvent) => void;
+    const timeout = setTimeout(() => {
+      ws.removeEventListener("message", handler);
+      reject(new Error(`CDP timeout: ${method}`));
+    }, timeoutMs);
+    handler = (event: MessageEvent) => {
       const data = JSON.parse(event.data as string);
       if (data.id === id) {
         ws.removeEventListener("message", handler);
+        clearTimeout(timeout);
         if (data.error) reject(new Error(`${method}: ${JSON.stringify(data.error)}`));
         else resolve(data.result);
       }
     };
     ws.addEventListener("message", handler);
     ws.send(JSON.stringify({ id, method, params }));
-    setTimeout(() => {
-      ws.removeEventListener("message", handler);
-      reject(new Error(`CDP timeout: ${method}`));
-    }, timeoutMs);
   });
 }
 
@@ -90,20 +98,22 @@ export function cdpSessionSend(
 ): Promise<any> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    const handler = (event: MessageEvent) => {
+    let handler: (event: MessageEvent) => void;
+    const timeout = setTimeout(() => {
+      ws.removeEventListener("message", handler);
+      reject(new Error(`CDP session timeout: ${method}`));
+    }, timeoutMs);
+    handler = (event: MessageEvent) => {
       const data = JSON.parse(event.data as string);
       if (data.id === id) {
         ws.removeEventListener("message", handler);
+        clearTimeout(timeout);
         if (data.error) reject(new Error(`${method}: ${JSON.stringify(data.error)}`));
         else resolve(data.result);
       }
     };
     ws.addEventListener("message", handler);
     ws.send(JSON.stringify({ id, method, params, sessionId }));
-    setTimeout(() => {
-      ws.removeEventListener("message", handler);
-      reject(new Error(`CDP session timeout: ${method}`));
-    }, timeoutMs);
   });
 }
 

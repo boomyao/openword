@@ -1,6 +1,10 @@
 {
   "name": "openword",
   "private": true,
+  "scripts": {
+    "geometry:regression": "bun tools/geometry/browser-geometry-regression.ts",
+    "geometry:regression:update-lock": "bun tools/geometry/browser-geometry-regression.ts --write-regression-lock"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },

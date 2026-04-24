@@ -1,125 +1,16 @@
 {
   "sampleId": "corpus-court-001",
-  "ok": false,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
+  "ok": true,
   "summary": {
     "pageCountExpected": 4,
     "pageCountActual": 4,
     "structuralMismatchCount": 0,
     "pageAnchorMismatchCount": 0,
-    "geometryMismatchCount": 3,
-    "charGeometryMismatchCount": 8,
+    "geometryMismatchCount": 0,
+    "charGeometryMismatchCount": 0,
     "weakMatchCount": 0
   },
-  "mismatches": [
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1566:8|TableLine|main|root|05959f5c",
-      "pageIndex": 1,
-      "field": "glyphGroups[0].x",
-      "expected": 220.63,
-      "actual": 227.57,
-      "delta": 6.94
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1566:8|TableLine|main|root|05959f5c",
-      "pageIndex": 1,
-      "field": "glyphGroups[1].x",
-      "expected": 360.77,
-      "actual": 367.57,
-      "delta": 6.8
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1783:10|TableLine|main|root|735fbbe2",
-      "pageIndex": 2,
-      "field": "glyphGroups[0].x",
-      "expected": 200.61,
-      "actual": 207.57,
-      "delta": 6.96
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1783:10|TableLine|main|root|735fbbe2",
-      "pageIndex": 2,
-      "field": "glyphGroups[1].x",
-      "expected": 380.79,
-      "actual": 387.57,
-      "delta": 6.78
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1892:6|TableLine|main|root|c68233f3",
-      "pageIndex": 2,
-      "field": "glyphGroups[0].x",
-      "expected": 240.65,
-      "actual": 247.57,
-      "delta": 6.92
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1892:6|TableLine|main|root|c68233f3",
-      "pageIndex": 2,
-      "field": "glyphGroups[1].x",
-      "expected": 340.75,
-      "actual": 347.57,
-      "delta": 6.82
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|2574:1|TableLine|main|root",
-      "pageIndex": 3,
-      "field": "baseline",
-      "expected": 489.59,
-      "actual": 488.78,
-      "delta": -0.81
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|2630:1|TextLine|main|root",
-      "pageIndex": 3,
-      "field": "rect.bottom",
-      "expected": 725.2,
-      "actual": 745.33,
-      "delta": 20.13
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|2630:1|TextLine|main|root",
-      "pageIndex": 3,
-      "field": "baseline",
-      "expected": 719.59,
-      "actual": 731.7,
-      "delta": 12.11
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|330:6|TableLine|main|root|f3448dab",
-      "pageIndex": 0,
-      "field": "glyphGroups[0].x",
-      "expected": 240.65,
-      "actual": 247.57,
-      "delta": 6.92
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|330:6|TableLine|main|root|f3448dab",
-      "pageIndex": 0,
-      "field": "glyphGroups[1].x",
-      "expected": 340.75,
-      "actual": 347.57,
-      "delta": 6.82
-    }
-  ]
+  "mismatches": []
 }

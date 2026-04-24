@@ -6,6 +6,7 @@ import {
   WPS_WEB_FONT_METRICS_BASE_URL,
   WPS_WEB_FONT_METRICS_MANIFEST_URL,
   getWpsFaceStylePreference,
+  isWpsSimSunTier1Family,
   isWpsSongFamily,
   normalizeWpsFaceStyle,
   normalizeWpsRequestedName,
@@ -87,6 +88,7 @@ interface WpsWebTextMeasure {
 }
 
 interface LoadedWpsMetricsFace {
+  avgCharWidthUnits?: number;
   cmap: WpsWebFontCmap;
   detailedMetrics: DetailedFontMetrics;
   glyphAdvanceWidths: number[];
@@ -165,6 +167,10 @@ const BALLOT_BOX_ADVANCE_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
   ["华文宋体", 5 / 6],
 ]);
 
+const SYNTHETIC_BOLD_CJK_ADVANCE_RATIO_BY_REMOTE_FAMILY = new Map<string, number>([
+  ["华文宋体", 1.00125],
+]);
+
 const BALLOT_BOX_CHARS = new Set(["□", "☐", "☑", "☒", "☓"]);
 const BALLOT_BOX_REQUESTED_FAMILY_ALIASES = new Map<string, string>([
   ["方正仿宋_GB2312", "汉仪仿宋KW"],
@@ -190,6 +196,14 @@ function fontKey(font: ResolvedFont): string {
 
 function extractPrimaryFamily(family: string): string {
   return (family.split(",")[0] ?? "").replace(/'/g, "").trim();
+}
+
+function isCjkCodePoint(codePoint: number | undefined): boolean {
+  return codePoint !== undefined && (
+    (codePoint >= 0x4e00 && codePoint <= 0x9fff)
+    || (codePoint >= 0x3400 && codePoint <= 0x4dbf)
+    || (codePoint >= 0xf900 && codePoint <= 0xfaff)
+  );
 }
 
 function parsePackedOs2(os2Values: number[]): WpsWebFontMetricsOs2 | undefined {
@@ -305,6 +319,7 @@ function parseMetricsFace(file: WpsWebFontMetricsFile, style: WpsWebFaceStyle, i
   if (!textMeasure) return undefined;
 
   return {
+    avgCharWidthUnits: parsePackedOs2(file.os2)?.xAvgCharWidth,
     cmap: file.cmap,
     detailedMetrics: deriveAdjustedWpsMetrics(textMeasure, isCjk),
     glyphAdvanceWidths: file.hmtx.advance,
@@ -540,11 +555,25 @@ export function compensateRequestedSongMetrics(
   if (match.remoteFamily !== "华文宋体") {
     return metrics;
   }
-  if (match.requestedStyle !== "regular" || match.resolvedStyle !== "regular") {
+  if (match.resolvedStyle !== "regular") {
+    return metrics;
+  }
+  if (
+    match.requestedStyle !== "regular"
+    && match.requestedStyle !== "bold"
+    && match.requestedStyle !== "bold-italic"
+  ) {
     return metrics;
   }
 
-  const profile = REQUESTED_SONG_METRICS_BY_FAMILY.get(extractPrimaryFamily(font.family));
+  const primaryFamily = extractPrimaryFamily(font.family);
+  const profile = REQUESTED_SONG_METRICS_BY_FAMILY.get(primaryFamily)
+    ?? (
+      (match.requestedStyle === "bold" || match.requestedStyle === "bold-italic")
+      && isWpsSimSunTier1Family(primaryFamily)
+        ? REQUESTED_SONG_METRICS_BY_FAMILY.get("SimSun")
+        : undefined
+    );
   if (!profile) {
     return metrics;
   }
@@ -579,6 +608,25 @@ export function compensateBallotBoxAdvanceWidth(
     return width;
   }
   const ratio = BALLOT_BOX_ADVANCE_RATIO_BY_REMOTE_FAMILY.get(match.remoteFamily);
+  if (ratio === undefined) {
+    return width;
+  }
+  return Math.max(width, font.sizePx * ratio);
+}
+
+export function compensateSyntheticBoldCjkAdvanceWidth(
+  width: number,
+  char: string,
+  font: ResolvedFont,
+  match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle">,
+): number {
+  if (match.requestedStyle !== "bold" && match.requestedStyle !== "bold-italic") {
+    return width;
+  }
+  if (!isCjkCodePoint(char.codePointAt(0))) {
+    return width;
+  }
+  const ratio = SYNTHETIC_BOLD_CJK_ADVANCE_RATIO_BY_REMOTE_FAMILY.get(match.remoteFamily);
   if (ratio === undefined) {
     return width;
   }
@@ -646,10 +694,17 @@ export function resolvePreferredSystemSongFallbackMetrics(
   font: ResolvedFont,
   match: Pick<LoadedWpsFaceMatch, "remoteFamily" | "requestedStyle" | "resolvedStyle">,
 ): DetailedFontMetrics | undefined {
+  const primaryFamily = extractPrimaryFamily(font.family);
   if (match.remoteFamily !== "华文宋体") {
     return undefined;
   }
-  if (!isWpsSongFamily(font.family)) {
+  if (!isWpsSongFamily(primaryFamily)) {
+    return undefined;
+  }
+  // Direct SimSun-tier requests keep their own WPS-like line metrics even when
+  // the web runtime renders through hosted 华文宋体. Falling back to STSong here
+  // collapses bold title height in edu-003 and shifts the following table up.
+  if (isWpsSimSunTier1Family(primaryFamily)) {
     return undefined;
   }
   if (match.requestedStyle !== "bold" && match.requestedStyle !== "bold-italic") {
@@ -784,6 +839,9 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
       if (ballotBoxMatch) {
         result = compensateBallotBoxAdvanceWidth(result, char, font, ballotBoxMatch);
       }
+      if (match) {
+        result = compensateSyntheticBoldCjkAdvanceWidth(result, char, font, match);
+      }
     }
 
     this.widthCache.set(cacheKey, result);
@@ -827,6 +885,19 @@ export class WpsWebFontMetricsMeasurer implements FontMeasurer {
     }
 
     return this.fallback.getFontMetrics(font);
+  }
+
+  getAvgCharWidth(font: ResolvedFont): number | undefined {
+    const match = getLoadedFaceMatchForFont(font);
+    const avgCharWidthUnits = match?.face.avgCharWidthUnits;
+    if (avgCharWidthUnits && avgCharWidthUnits > 0 && match?.face.unitsPerEm) {
+      return avgCharWidthUnits * font.sizePx / match.face.unitsPerEm;
+    }
+    return this.fallback.getAvgCharWidth?.(font);
+  }
+
+  getKerningAdjustment(leftChar: string, rightChar: string, font: ResolvedFont): number | undefined {
+    return this.fallback.getKerningAdjustment?.(leftChar, rightChar, font);
   }
 
   getScriptScale(font: ResolvedFont, scriptPos: 1 | 2): number | undefined {

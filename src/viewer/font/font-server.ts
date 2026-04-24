@@ -104,6 +104,18 @@ export class FontServer {
   }
 
   /**
+   * Get kerning adjustment between two characters in CSS px.
+   * Returns 0 when the font is unavailable or the pair is not kerned.
+   */
+  getKerning(name: string, sizePx: number, leftCharCode: number, rightCharCode: number): number {
+    const entry = this.resolve(name);
+    if (!entry) return 0;
+    const adjustment = entry.parsed.getKerningAdjustment(leftCharCode, rightCharCode);
+    if (adjustment === 0) return 0;
+    return adjustment * sizePx / entry.metrics.unitsPerEm;
+  }
+
+  /**
    * Check if the font has a glyph for the given character code.
    */
   hasGlyph(name: string, charCode: number): boolean {
@@ -158,10 +170,12 @@ export const DEFAULT_FONT_ALIASES: ReadonlyArray<[string, string[]]> = [
   // CJK Sans-Serif: system Hiragino Sans GB > Noto Sans SC
   ["SimHei",             ["Hiragino Sans GB", "Noto Sans SC"]],
   ["黑体",               ["Hiragino Sans GB", "Noto Sans SC"]],
-  ["Microsoft YaHei",   ["Hiragino Sans GB", "Noto Sans SC"]],
-  ["微软雅黑",           ["Hiragino Sans GB", "Noto Sans SC"]],
-  ["PingFang SC",       ["Hiragino Sans GB", "Noto Sans SC"]],
-  ["苹方-简",           ["Hiragino Sans GB", "Noto Sans SC"]],
+  ["Microsoft YaHei",   ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
+  ["微软雅黑",           ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
+  ["Microsoft YaHei Light", ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
+  ["微软雅黑 Light",     ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
+  ["PingFang SC",       ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
+  ["苹方-简",           ["PingFang SC", "Hiragino Sans GB", "Noto Sans SC"]],
   ["Heiti SC",          ["Hiragino Sans GB", "Noto Sans SC"]],
   ["STHeiti",           ["Hiragino Sans GB", "Noto Sans SC"]],
   ["华文黑体",           ["Hiragino Sans GB", "Noto Sans SC"]],

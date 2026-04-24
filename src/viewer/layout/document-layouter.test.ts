@@ -8,16 +8,26 @@ import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
 import { DocumentLayouter, type NestedPositionedHostPageEntry } from "./document-layouter";
 
 import { createLayoutDocument } from "../document/layout-document";
+import { collectRequestedFontNames } from "../font/collect-requested-font-names";
 import { createNodeWpsFontMeasurer } from "../font/node-wps-font-measurer";
+import { preloadWpsWebFontMetricsForRequestedNames } from "../font/wps-web-font-metrics-measurer";
+import { computeRenderGlyphGeometry } from "../line-md";
 import type { ResolvedPapx } from "../document/property-resolver";
+import { renderPageToString } from "../render/svg-page-renderer";
 import type { LayoutFloatingShape, LayoutLine, FontMeasurer, ResolvedFont } from "../types";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels } from "../types";
 
 const GOV_004_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-004-medical-dual-channel-application.docx";
 const GOV_005_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx";
+const GOV_001_SAMPLE_DOCX = "raw/docx/phase1/corpus-gov-001-admin-inspection-format.docx";
+const EDU_001_SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-001-general-document-format.docx";
+const EDU_003_SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-003-sysu-document-processing-form.docx";
 const EDU_004_SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-004-safety-board-template.docx";
+const BID_001_SAMPLE_DOCX = "raw/docx/phase1/corpus-bid-001-procurement-needs-survey-template.docx";
 const BID_002_SAMPLE_DOCX = "raw/docx/phase1/corpus-bid-002-tax-bureau-canteen-procurement.docx";
+const CONSULATE_002_SAMPLE_DOCX = "raw/docx/phase1/corpus-consulate-002-power-of-attorney-single.docx";
+const COURT_001_SAMPLE_DOCX = "raw/docx/phase1/corpus-court-001-guarantee-insurance-complaint.docx";
 
 function createLayouter(): DocumentLayouter {
   return Object.create(DocumentLayouter.prototype) as DocumentLayouter;
@@ -323,6 +333,57 @@ test("layoutSubdocFlow snaps decorative textbox lines to the section grid when r
 
   expect(flow.lines[0]!.rect.height).toBeCloseTo(83.2, 1);
   expect(flow.flowHeight).toBeCloseTo(83.2, 1);
+});
+
+test("layoutSubdocFlow prefers natural-height grid snapping for decorative auto240 lines when measured bands are too short", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "A", settings: {} };
+  layouter.lineBreaker = {
+    breakLine() {
+      return {
+        line: {
+          ...makeLine("A", 0),
+          rect: { left: 0, top: 0, width: 100, height: 62.4 },
+          ascent: 46.958912,
+          descent: 17.105088,
+          measureAscent: 39.566912,
+          measureDescent: 9.713088,
+        },
+        nextPos: 1,
+        isParaEnd: true,
+        isPageBreak: false,
+      };
+    },
+  };
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        lineSpacing: { rule: "auto", value: 240 },
+        snapToGrid: true,
+      });
+    },
+  };
+
+  const flow = layouter.layoutSubdocFlow(0, 1, 100, 0, 0, undefined, 0, {
+    pageWidth: 800,
+    pageHeight: 1000,
+    marginLeft: 50,
+    marginRight: 50,
+    marginTop: 60,
+    marginBottom: 70,
+    contentWidth: 700,
+    contentHeight: 870,
+    gridHeightTw: 312,
+    gridSnapMode: 2,
+    gridCharWidthTw: 0,
+    columnCount: 1,
+    columnSpaceTw: 0,
+    columnSeparator: false,
+    breakType: 0,
+  });
+
+  expect(flow.lines[0]!.rect.height).toBeCloseTo(83.2, 1);
+  expect(flow.lines[0]!.baseline).toBeCloseTo(56.53, 1);
 });
 
 test("layoutSubdocFlow uses renderable header flow metrics for visible text followed by an empty spacer paragraph", () => {
@@ -985,6 +1046,42 @@ test("calcSpaceBefore keeps page-top spacing in WPS web mode", () => {
   expect(beforeSpace).toBe(8);
 });
 
+test("calcSpaceBefore suppresses page-top spacing for keep-next grid headings", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    keepNext: true,
+    keepLines: true,
+    lineSpacing: {
+      rule: "auto",
+      value: 413,
+    },
+    paraMarginBefore: 260,
+    paraMarginAfter: 260,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 312, 2);
+
+  expect(beforeSpace).toBe(0);
+});
+
+test("calcSpaceBefore keeps page-top spacing for large keep-next chapter headings", () => {
+  const layouter = createLayouter() as any;
+  const papx = makePapx({
+    keepNext: true,
+    keepLines: true,
+    lineSpacing: {
+      rule: "auto",
+      value: 576,
+    },
+    paraMarginBefore: 340,
+    paraMarginAfter: 330,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 312, 2);
+
+  expect(beforeSpace).toBeCloseTo(twipsToPixels(340), 5);
+});
+
 test("calcRawSpaceBefore and calcRawSpaceAfter use the WPS 280tw auto-spacing default when merge is enabled", () => {
   const layouter = createLayouter() as any;
   const papx = makePapx({
@@ -1273,6 +1370,245 @@ test("layoutHeadersFooters resolves header/footer fields from the page-start sec
   ]);
 });
 
+test("layoutHeadersFooters continues page numbering for appendPrevSec sections", () => {
+  const layouter = createLayouter() as any;
+  const seenCalls: Array<{ startPos: number; page: number; sectionPages: number }> = [];
+
+  layouter.doc = {
+    sections: [
+      {
+        props: {
+          headerFooters: { oddFooter: { pos: 10, len: 1 } },
+          page: { header2Top: 720, footer2Bottom: 720 },
+          pageNumber: { start: 1, appendPrevSec: false },
+        },
+      },
+      {
+        props: {
+          headerFooters: { oddFooter: { pos: 20, len: 1 } },
+          page: { header2Top: 720, footer2Bottom: 720 },
+          pageNumber: { start: 1, appendPrevSec: false },
+        },
+      },
+      {
+        props: {
+          headerFooters: { oddFooter: { pos: 30, len: 1 } },
+          page: { header2Top: 720, footer2Bottom: 720 },
+          pageNumber: { start: 1, appendPrevSec: false },
+        },
+      },
+      {
+        props: {
+          headerFooters: { oddFooter: { pos: 40, len: 1 } },
+          page: { header2Top: 720, footer2Bottom: 720 },
+          pageNumber: { start: 1, appendPrevSec: false },
+        },
+      },
+      {
+        props: {
+          headerFooters: { oddFooter: { pos: 50, len: 1 } },
+          page: { header2Top: 720, footer2Bottom: 720 },
+          pageNumber: { start: 0, appendPrevSec: true },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry(sectionIndex: number) {
+      return {
+        pageWidth: 12240,
+        pageHeight: 15840,
+        marginLeft: 1440,
+        marginRight: 1440,
+        marginTop: 1440,
+        marginBottom: 1440,
+        headerDistance: 720,
+        footerDistance: 720,
+        contentWidth: 9360,
+        contentHeight: 12960,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        pageNumberStart: sectionIndex < 4 ? 1 : 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutDecorativeSubdocLines = (
+    startPos: number,
+    _endPos: number,
+    _contentWidth: number,
+    _startY: number,
+    _contentLeft: number,
+    pageFieldValues: { PAGE?: number; SECTIONPAGES?: number },
+  ) => {
+    seenCalls.push({
+      startPos,
+      page: pageFieldValues.PAGE ?? -1,
+      sectionPages: pageFieldValues.SECTIONPAGES ?? -1,
+    });
+    return [makeLine(String(startPos), startPos)];
+  };
+  layouter.layoutSubdocFlow = () => ({ lines: [], flowHeight: 0 });
+
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("A", 0), range: { begin: 0, end: 10 } }],
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 1,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("B", 10), range: { begin: 10, end: 20 } }],
+    },
+    {
+      pageIndex: 2,
+      sectionIndex: 2,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("C", 20), range: { begin: 20, end: 30 } }],
+    },
+    {
+      pageIndex: 3,
+      sectionIndex: 2,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("D", 30), range: { begin: 30, end: 40 } }],
+    },
+    {
+      pageIndex: 4,
+      sectionIndex: 3,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("E", 40), range: { begin: 40, end: 50 } }],
+    },
+    {
+      pageIndex: 5,
+      sectionIndex: 4,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("F", 50), range: { begin: 50, end: 60 } }],
+    },
+    {
+      pageIndex: 6,
+      sectionIndex: 4,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("G", 60), range: { begin: 60, end: 70 } }],
+    },
+  ];
+
+  layouter.layoutHeadersFooters(pages);
+
+  expect(seenCalls).toEqual([
+    { startPos: 10, page: 1, sectionPages: 1 },
+    { startPos: 20, page: 1, sectionPages: 1 },
+    { startPos: 30, page: 1, sectionPages: 2 },
+    { startPos: 30, page: 2, sectionPages: 2 },
+    { startPos: 40, page: 1, sectionPages: 1 },
+    { startPos: 50, page: 2, sectionPages: 2 },
+    { startPos: 50, page: 3, sectionPages: 2 },
+  ]);
+});
+
+test("layoutHeadersFooters inherits missing header/footer variants from previous sections", () => {
+  const layouter = createLayouter() as any;
+  const seenStarts: number[] = [];
+
+  layouter.doc = {
+    sections: [
+      {
+        props: {
+          headerFooters: {
+            firstFooter: { pos: 10, len: 1 },
+            oddFooter: { pos: 20, len: 1 },
+          },
+          page: { header2Top: 720, footer2Bottom: 720 },
+        },
+      },
+      {
+        props: {
+          headerFooters: {},
+          titlePage: true,
+          page: { header2Top: 720, footer2Bottom: 720 },
+        },
+      },
+    ],
+    settings: {},
+    getSectionGeometry() {
+      return {
+        pageWidth: 12240,
+        pageHeight: 15840,
+        marginLeft: 1440,
+        marginRight: 1440,
+        marginTop: 1440,
+        marginBottom: 1440,
+        headerDistance: 720,
+        footerDistance: 720,
+        contentWidth: 9360,
+        contentHeight: 12960,
+        gridHeightTw: 0,
+        gridSnapMode: 0,
+        gridCharWidthTw: 0,
+        columnCount: 1,
+        columnSpaceTw: 0,
+        columnSeparator: false,
+        breakType: 0,
+      };
+    },
+  };
+  layouter.layoutDecorativeSubdocLines = (startPos: number) => {
+    seenStarts.push(startPos);
+    return [makeLine(String(startPos), startPos)];
+  };
+  layouter.layoutSubdocFlow = () => ({ lines: [], flowHeight: 0 });
+
+  const pages = [
+    {
+      pageIndex: 0,
+      sectionIndex: 0,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("A", 0), range: { begin: 0, end: 10 } }],
+    },
+    {
+      pageIndex: 1,
+      sectionIndex: 1,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("B", 10), range: { begin: 10, end: 20 } }],
+    },
+    {
+      pageIndex: 2,
+      sectionIndex: 1,
+      pageWidth: 816,
+      pageHeight: 1056,
+      contentRect: { left: 96, top: 96, width: 624, height: 864 },
+      lines: [{ ...makeLine("C", 20), range: { begin: 20, end: 30 } }],
+    },
+  ];
+
+  layouter.layoutHeadersFooters(pages);
+
+  expect(seenStarts).toEqual([20, 10, 20]);
+});
+
 test("layoutHeadersFooters aligns decorative-only empty header lines to the margin band", () => {
   const layouter = createLayouter() as any;
   layouter.doc = {
@@ -1548,6 +1884,64 @@ test("layoutDecorativeSubdocLines keeps normal footer text when a textbox is als
   );
 
   expect(lines.map((line: LayoutLine) => line.glyphs[0]!.char).sort()).toEqual(["N", "T"]);
+});
+
+test("layoutDecorativeSubdocLines skips invisible blank textbox bodies", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\b\r\r",
+    getFloatingAnchorAt(pos: number) {
+      if (pos !== 0) {
+        return undefined;
+      }
+      return {
+        pos,
+        anchorData: {},
+        shapeData: {
+          hasTextbox: true,
+          textRange: { pos: 2, len: 1 },
+          transform2D: { extentCx: 914400, extentCy: 914400 },
+          leftPadding: 0,
+          topPadding: 0,
+          rightPadding: 0,
+          bottomPadding: 0,
+          fill: { type: 0 },
+          outline: { noFill: true },
+        },
+      };
+    },
+  };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (startPos: number) => [makeLine(startPos === 2 ? "\r" : "N", startPos)];
+
+  const lines = layouter.layoutDecorativeSubdocLines(
+    0,
+    2,
+    200,
+    0,
+    40,
+    { PAGE: 3 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+      columnItemsPx: [],
+    },
+  );
+
+  expect(lines.map((line: LayoutLine) => line.glyphs[0]!.char)).toEqual(["N"]);
 });
 
 test("updatePageContentRectsFromDecorativeBounds shifts main text below header and above footer bounds", () => {
@@ -1831,6 +2225,7 @@ test("getMainFlowAdvanceHeight uses adjusted height for visible auto paragraphs 
   layouter.resolver = {
     resolvePapx() {
       return makePapx({
+        alignMode: 3,
         lineSpacing: { rule: "auto", value: 360 },
       });
     },
@@ -1854,6 +2249,63 @@ test("getMainFlowAdvanceHeight uses adjusted height for visible auto paragraphs 
     gridSnapMode: 2,
     columnCount: 1,
   })).toBeCloseTo(27.248, 3);
+});
+
+test("getMainFlowAdvanceHeight keeps page-top expanded auto labels at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        alignMode: 0,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  line.alignment = 3;
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  }, true)).toBeCloseTo(31.2, 3);
+});
+
+test("getMainFlowAdvanceHeight keeps expanded auto signature fill lines at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        alignMode: 0,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  const text = "投标人：        ";
+  line.range = { begin: 0, end: text.length + 1 };
+  line.glyphs = Array.from(`${text}\r`, (char, index) => ({
+    position: index,
+    char,
+    x: index * 10,
+    width: char === "\r" ? 0 : 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(31.2, 3);
 });
 
 test("getMainFlowAdvanceHeight uses natural height for centered single-line auto-480 cover headings", () => {
@@ -1890,12 +2342,77 @@ test("getMainFlowAdvanceHeight uses natural height for centered single-line auto
   })).toBeCloseTo(62.4, 3);
 });
 
+test("getMainFlowAdvanceHeight keeps keep-next grid-snapped headings on the committed line box", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        baseStyleId: 4,
+        keepNext: true,
+        keepLines: true,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 41.6;
+  line.ascent = 23.296;
+  line.descent = 7.904;
+  line.baseline = 27.51;
+  line.alignment = 1;
+  line.glyphs = Array.from({ length: 8 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(41.6, 3);
+});
+
 test("getMainFlowAdvanceHeight keeps first-line-indented body paragraphs at full height", () => {
   const layouter = createLayouter() as any;
   layouter.resolver = {
     resolvePapx() {
       return makePapx({
         firstLineIndent: 480,
+        lineSpacing: { rule: "auto", value: 360 },
+      });
+    },
+  };
+
+  const line = makeLine("A", 0);
+  line.rect.height = 31.2;
+  line.ascent = 17.3997824;
+  line.descent = 5.8962176;
+  line.baseline = 21.3517824;
+  line.glyphs = Array.from({ length: 10 }, (_unused, index) => ({
+    position: index,
+    char: "字",
+    x: index * 10,
+    width: 10,
+    font: TEST_FONT,
+    color: "#000",
+  }));
+
+  expect(layouter.getMainFlowAdvanceHeight(line, line.rect.height, {
+    gridSnapMode: 2,
+    columnCount: 1,
+  })).toBeCloseTo(31.2, 3);
+});
+
+test("getMainFlowAdvanceHeight keeps hanging-indent body paragraphs at full height", () => {
+  const layouter = createLayouter() as any;
+  layouter.resolver = {
+    resolvePapx() {
+      return makePapx({
+        firstLineIndent: -343.2,
         lineSpacing: { rule: "auto", value: 360 },
       });
     },
@@ -2515,6 +3032,320 @@ test("layoutDecorativeTextboxLines uses footer paragraph geometry for paragraph-
   expect(seenTop).toBe(140);
   expect(seenLeft).toBe(50);
 });
+
+test("layoutDecorativeTextboxLines recenters spAutoFit footer textboxes using fitted width", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "\bA" };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (_start: number, _end: number, _width: number, startY: number, left: number) => [{
+    range: { begin: 100, end: 105 },
+    rect: { left, top: startY, width: 196608, height: 27.17866666666667 },
+    baseline: 19.189333333333334,
+    ascent: 19.189333333333334,
+    descent: 7.989333333333334,
+    measureAscent: 16.053333333333335,
+    measureDescent: 4.8533333333333335,
+    glyphs: [
+      {
+        position: 100,
+        char: "—",
+        x: 0,
+        width: 18.666666666666668,
+        font: { family: "华文楷体", sizePx: 18.666666666666668, bold: false, italic: false },
+        color: "#000",
+        measureAscent: 16.053333333333335,
+        measureDescent: 4.8533333333333335,
+      },
+      {
+        position: 101,
+        char: " ",
+        x: 18.666666666666668,
+        width: 9.333333333333334,
+        font: { family: "华文楷体", sizePx: 18.666666666666668, bold: false, italic: false },
+        color: "#000",
+        measureAscent: 16.053333333333335,
+        measureDescent: 4.8533333333333335,
+      },
+      {
+        position: 102,
+        char: "1",
+        x: 28,
+        width: 8.754666666666667,
+        font: { family: "华文楷体", sizePx: 18.666666666666668, bold: false, italic: false },
+        color: "#000",
+        measureAscent: 16.053333333333335,
+        measureDescent: 4.8533333333333335,
+      },
+      {
+        position: 103,
+        char: " ",
+        x: 36.754666666666665,
+        width: 9.333333333333334,
+        font: { family: "华文楷体", sizePx: 18.666666666666668, bold: false, italic: false },
+        color: "#000",
+        measureAscent: 16.053333333333335,
+        measureDescent: 4.8533333333333335,
+      },
+      {
+        position: 104,
+        char: "—",
+        x: 46.088,
+        width: 18.666666666666668,
+        font: { family: "华文楷体", sizePx: 18.666666666666668, bold: false, italic: false },
+        color: "#000",
+        measureAscent: 16.053333333333335,
+        measureDescent: 4.8533333333333335,
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  }];
+
+  const lines = layouter.layoutDecorativeTextboxLines(
+    {
+      pos: 0,
+      anchorData: {
+        horzRel: 0,
+        horzAlign: 2,
+        vertRel: 2,
+        relVertPos: 0,
+        wrapMode: 3,
+      },
+      shapeData: {
+        hasTextbox: true,
+        textRange: { pos: 100, len: 5 },
+        textboxAutoFit: "spAutoFit",
+        transform2D: { extentCx: 1143000, extentCy: 762000 },
+        leftPadding: 0,
+        topPadding: 0,
+        rightPadding: 0,
+        bottomPadding: 0,
+      },
+    },
+    [
+      {
+        ...makeLine("A", 1, 400, 40),
+        range: { begin: 1, end: 2 },
+        rect: { left: 40, top: 400, width: 200, height: 20 },
+      },
+    ],
+    0,
+    0,
+    { PAGE: 1 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+      columnItemsPx: [],
+    },
+    0,
+  );
+
+  expect(lines[0]!.rect.left).toBeCloseTo(267.62, 2);
+  expect(lines[0]!.decorativeTextboxRange).toEqual({ pos: 100, len: 5 });
+  expect(lines[0]!.decorativeTextboxAnchorRange).toEqual({ pos: 0, len: 1 });
+});
+
+test("layoutDecorativeTextboxLines collapses small footer page-number spaces into WPS glyph positions", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "\b— \x13 PAGE  \\* MERGEFORMAT \x142\x15 —\r",
+  };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.layoutSubdocLines = (_start: number, _end: number, _width: number, startY: number, left: number) => [{
+    range: { begin: 1, end: 32 },
+    rect: { left, top: startY, width: 196608, height: 17.472 },
+    baseline: 13.0498368,
+    ascent: 13.0498368,
+    descent: 4.4221632,
+    measureAscent: 11.0338368,
+    measureDescent: 2.4061632,
+    glyphs: [
+      {
+        position: 1,
+        char: "—",
+        x: 0,
+        width: 12,
+        measureAscent: 11.0338368,
+        measureDescent: 2.4061632,
+        lineHeaderWidth: 12,
+        lineTailWidth: 12,
+        font: { family: "宋体", sizePx: 12, bold: false, italic: false },
+        color: "#000",
+        underline: false,
+        underlineType: 0,
+        strike: false,
+        doubleStrike: false,
+        bold: false,
+        italic: false,
+      },
+      {
+        position: 2,
+        char: " ",
+        x: 12,
+        width: 6,
+        measureAscent: 11.0338368,
+        measureDescent: 2.4061632,
+        lineHeaderWidth: 6,
+        lineTailWidth: 6,
+        font: { family: "宋体", sizePx: 12, bold: false, italic: false },
+        color: "#000",
+        underline: false,
+        underlineType: 0,
+        strike: false,
+        doubleStrike: false,
+        bold: false,
+        italic: false,
+      },
+      {
+        position: 27,
+        char: "2",
+        x: 18,
+        width: 5.628,
+        measureAscent: 11.0338368,
+        measureDescent: 2.4061632,
+        lineHeaderWidth: 5.628,
+        lineTailWidth: 5.628,
+        font: { family: "宋体", sizePx: 12, bold: false, italic: false },
+        color: "#000",
+        underline: false,
+        underlineType: 0,
+        strike: false,
+        doubleStrike: false,
+        bold: false,
+        italic: false,
+      },
+      {
+        position: 29,
+        char: " ",
+        x: 23.628,
+        width: 6,
+        measureAscent: 11.0338368,
+        measureDescent: 2.4061632,
+        lineHeaderWidth: 6,
+        lineTailWidth: 6,
+        font: { family: "宋体", sizePx: 12, bold: false, italic: false },
+        color: "#000",
+        underline: false,
+        underlineType: 0,
+        strike: false,
+        doubleStrike: false,
+        bold: false,
+        italic: false,
+      },
+      {
+        position: 30,
+        char: "—",
+        x: 29.628,
+        width: 12,
+        measureAscent: 11.0338368,
+        measureDescent: 2.4061632,
+        lineHeaderWidth: 12,
+        lineTailWidth: 12,
+        font: { family: "宋体", sizePx: 12, bold: false, italic: false },
+        color: "#000",
+        underline: false,
+        underlineType: 0,
+        strike: false,
+        doubleStrike: false,
+        bold: false,
+        italic: false,
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  }];
+  layouter.measurer = {
+    measureChar(char: string, font: { family: string; sizePx: number }) {
+      if (font.family !== "Times New Roman" || font.sizePx !== 12) {
+        return 0;
+      }
+      if (char === "—") return 12;
+      if (char === " ") return 3;
+      return 6;
+    },
+  };
+
+  const lines = layouter.layoutDecorativeTextboxLines(
+    {
+      pos: 0,
+      anchorData: {
+        horzRel: 0,
+        horzAlign: 2,
+        vertRel: 2,
+        relVertPos: 0,
+        wrapMode: 3,
+      },
+      shapeData: {
+        hasTextbox: true,
+        textRange: { pos: 1, len: 31 },
+        textboxAutoFit: "spAutoFit",
+        textboxWrap: "none",
+        transform2D: { extentCx: 1828800, extentCy: 1828800 },
+        leftPadding: 0,
+        topPadding: 0,
+        rightPadding: 0,
+        bottomPadding: 0,
+      },
+    },
+    [
+      {
+        ...makeLine("A", 1, 400, 40),
+        range: { begin: 32, end: 33 },
+        rect: { left: 40, top: 400, width: 200, height: 20 },
+      },
+    ],
+    0,
+    0,
+    { PAGE: 2 },
+    {
+      pageWidth: 600,
+      pageHeight: 800,
+      marginLeft: 40,
+      marginRight: 40,
+      marginTop: 60,
+      marginBottom: 60,
+      contentWidth: 520,
+      contentHeight: 680,
+      gridHeightTw: 0,
+      gridSnapMode: 0,
+      gridCharWidthPx: 0,
+      columnCount: 1,
+      columnSpacePx: 0,
+      columnWidthPx: 520,
+      columnSeparator: false,
+      columnItemsPx: [],
+    },
+    0,
+  );
+
+  expect(lines[0]!.glyphs.map((glyph: any) => glyph.char)).toEqual(["—", "2", "—"]);
+  expect(lines[0]!.glyphs.map((glyph: any) => glyph.x)).toEqual([0, 15, 24]);
+  expect(lines[0]!.glyphs.every((glyph: any) => glyph.font.family === "Times New Roman")).toBe(true);
+  expect(lines[0]!.renderBaselineOverride).toBeCloseTo(lines[0]!.baseline - 1.37, 2);
+  expect(lines[0]!.measureAscent).toBeCloseTo(10.5, 2);
+  expect(lines[0]!.measureDescent).toBeCloseTo(2.5, 2);
+  expect(lines[0]!.glyphs.every((glyph: any) => glyph.measureAscent === 10.5 && glyph.measureDescent === 2.5)).toBe(true);
+});
+
 test("applyTextboxAutoFit expands textbox bounds for spAutoFit", () => {
   const layouter = createLayouter() as any;
   const shape: LayoutFloatingShape = {
@@ -2797,6 +3628,189 @@ test("resolveFloatingImages uses the first table-line band's bottom for paragrap
   expect(page.floatingShapes?.[0]?.y).toBe(520);
 });
 
+test("resolveFloatingImages keeps decorative footer textbox bodies out of the floating layer and skips other-section footer variants", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "A",
+    sections: [
+      { props: { headerFooters: { oddFooter: { pos: 50, len: 2 } } } },
+      { props: { headerFooters: { oddFooter: { pos: 60, len: 2 } } } },
+    ],
+    rangeClasses: {
+      anchor: [
+        {
+          pos: 50,
+          len: 1,
+          shapeData: {
+            hasTextbox: true,
+            textRange: { pos: 200, len: 1 },
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            leftPadding: 0,
+            topPadding: 0,
+            rightPadding: 0,
+            bottomPadding: 0,
+            geometry2D: { preset: "rect" },
+          },
+          anchorData: {
+            horzRel: 0,
+            vertRel: 2,
+            horzAlign: 2,
+            vertAlign: 0,
+            relHorzPos: 0,
+            relVertPos: 0,
+            wrapMode: 3,
+            zorder: 1,
+          },
+        },
+        {
+          pos: 60,
+          len: 1,
+          shapeData: {
+            hasTextbox: true,
+            textRange: { pos: 210, len: 1 },
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            leftPadding: 0,
+            topPadding: 0,
+            rightPadding: 0,
+            bottomPadding: 0,
+            geometry2D: { preset: "rect" },
+          },
+          anchorData: {
+            horzRel: 0,
+            vertRel: 2,
+            horzAlign: 2,
+            vertAlign: 0,
+            relHorzPos: 0,
+            relVertPos: 0,
+            wrapMode: 3,
+            zorder: 2,
+          },
+        },
+      ],
+    },
+    getSectionIndex(pos: number) {
+      return pos >= 60 ? 1 : 0;
+    },
+  };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.buildSectionFirstPageMap = () => new Map([[0, 0]]);
+  layouter.getPageGeo = () => ({
+    pageWidth: 600,
+    pageHeight: 800,
+    marginLeft: 40,
+    marginRight: 40,
+    marginTop: 60,
+    marginBottom: 60,
+    contentWidth: 520,
+    contentHeight: 680,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthPx: 0,
+    columnCount: 1,
+    columnSpacePx: 0,
+    columnWidthPx: 520,
+    columnSeparator: false,
+    columnItemsPx: [],
+  });
+  layouter.layoutSubdocLines = (startPos: number) => [makeLine(startPos === 200 ? "A" : "B", startPos, 700, 300)];
+
+  const page: any = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 600,
+    pageHeight: 800,
+    contentRect: { left: 40, top: 60, width: 520, height: 680 },
+    lines: [makeLine("X", 0, 100, 80)],
+  };
+
+  layouter.resolveFloatingImages([page]);
+
+  expect(page.floatingShapes).toHaveLength(1);
+  expect(page.floatingShapes?.[0]?.anchorRange).toEqual({ pos: 50, len: 1 });
+  expect(page.floatingShapes?.[0]?.textLines).toBeUndefined();
+});
+
+test("resolveFloatingImages materializes decorative footer textbox anchors on every matching page", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = {
+    text: "A",
+    sections: [
+      { props: { headerFooters: { oddFooter: { pos: 50, len: 2 } } } },
+    ],
+    rangeClasses: {
+      anchor: [
+        {
+          pos: 50,
+          len: 1,
+          shapeData: {
+            hasTextbox: true,
+            textRange: { pos: 200, len: 1 },
+            transform2D: { extentCx: 914400, extentCy: 914400 },
+            leftPadding: 0,
+            topPadding: 0,
+            rightPadding: 0,
+            bottomPadding: 0,
+            geometry2D: { preset: "rect" },
+          },
+          anchorData: {
+            horzRel: 0,
+            vertRel: 2,
+            horzAlign: 2,
+            vertAlign: 0,
+            relHorzPos: 0,
+            relVertPos: 0,
+            wrapMode: 3,
+            zorder: 1,
+          },
+        },
+      ],
+    },
+    settings: {},
+    getSectionIndex() {
+      return 0;
+    },
+  };
+  layouter.resolver = { autoColorContext: {} };
+  layouter.buildSectionFirstPageMap = () => new Map([[0, 0]]);
+  layouter.getPageGeo = () => ({
+    pageWidth: 600,
+    pageHeight: 800,
+    marginLeft: 40,
+    marginRight: 40,
+    marginTop: 60,
+    marginBottom: 60,
+    contentWidth: 520,
+    contentHeight: 680,
+    gridHeightTw: 0,
+    gridSnapMode: 0,
+    gridCharWidthPx: 0,
+    columnCount: 1,
+    columnSpacePx: 0,
+    columnWidthPx: 520,
+    columnSeparator: false,
+    columnItemsPx: [],
+  });
+  layouter.layoutSubdocLines = () => [makeLine("A", 200, 700, 300)];
+
+  const pages: any[] = [0, 1].map((pageIndex) => ({
+    pageIndex,
+    sectionIndex: 0,
+    pageWidth: 600,
+    pageHeight: 800,
+    contentRect: { left: 40, top: 60, width: 520, height: 680 },
+    lines: [makeLine("X", 0, 100, 80)],
+  }));
+
+  layouter.resolveFloatingImages(pages);
+
+  expect(pages[0]?.floatingShapes).toHaveLength(1);
+  expect(pages[1]?.floatingShapes).toHaveLength(1);
+  expect(pages[0]?.floatingShapes?.[0]?.anchorRange).toEqual({ pos: 50, len: 1 });
+  expect(pages[1]?.floatingShapes?.[0]?.anchorRange).toEqual({ pos: 50, len: 1 });
+  expect(pages[0]?.floatingShapes?.[0]?.textLines).toBeUndefined();
+  expect(pages[1]?.floatingShapes?.[0]?.textLines).toBeUndefined();
+});
+
 test("layoutAll routes pure-table textbox bodies through table layout", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
@@ -2842,7 +3856,7 @@ test("layoutAll anchors gov-005 floating textboxes from a synthetic anchor-only 
   expect(textboxShape?.y).toBeCloseTo(expectedTop + twipsToPixels(208), 2);
 });
 
-test("layoutAll suppresses the gov-005 transposed merged restart label from page host output", async () => {
+test("layoutAll keeps the gov-005 page-1 transposed merged restart label in page host output", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -2855,10 +3869,16 @@ test("layoutAll suppresses the gov-005 transposed merged restart label from page
   const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
   const host = pages[1]?.tableHosts?.find((rowHost) => rowHost.range?.begin === 129 && rowHost.range?.end === 141);
   const labelCell = host?.cells[0];
+  const labelLine = labelCell?.lines[0];
+  const labelText = labelLine?.glyphs.filter((glyph) => !glyph.isInlineObject).map((glyph) => glyph.char).join("");
 
   expect(host).toBeDefined();
-  expect(labelCell?.lines).toHaveLength(0);
-  expect(pages[1]?.lines.some((line) => line.range.begin === 129 && line.range.end === 134)).toBe(false);
+  expect(labelCell?.lines).toHaveLength(1);
+  expect(labelText).toBe("抵押情况");
+  expect(labelLine?.cellTransform?.type).toBe("tbRl");
+  expect(pages[1]?.lines.some((line) =>
+    line.glyphs.filter((glyph) => !glyph.isInlineObject).map((glyph) => glyph.char).join("") === "抵押情况"
+  )).toBe(true);
 });
 
 test("layoutAll emits projected logical host lines for gov-005 main row instead of raw split cell lines", async () => {
@@ -2899,7 +3919,7 @@ test("layoutAll vertically centers gov-005 projected host label cells inside the
   expect((projectedLabelLine?.rect.top ?? 0) - (projectedLabelCell?.rect.top ?? 0)).toBeGreaterThan(10);
 });
 
-test("layoutAll bands the gov-005 approval labels from the row top with a Fangsong ascent baseline", async () => {
+test("layoutAll bands the gov-005 approval labels from the row top with a WPS bottom baseline", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -2917,10 +3937,10 @@ test("layoutAll bands the gov-005 approval labels from the row top with a Fangso
   expect(approvalLine).toBeDefined();
   expect((approvalLine?.rect.top ?? 0) - (approvalHost?.rect.top ?? 0)).toBeLessThan(1);
   expect(approvalLine?.rect.height).toBeGreaterThan(30);
-  expect(approvalLine?.baseline).toBeCloseTo(approvalLine?.ascent ?? 0, 4);
+  expect(approvalLine?.baseline).toBeCloseTo(approvalLine?.rect.height ?? 0, 4);
 });
 
-test("layoutAll keeps the gov-005 final approver row on the Fangsong ascent baseline", async () => {
+test("layoutAll keeps the gov-005 final approver row on WPS bottom baseline bands", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -2935,10 +3955,79 @@ test("layoutAll keeps the gov-005 final approver row on the Fangsong ascent base
   const approverLine = exactBottomHost?.cells[0]?.lines[1];
 
   expect(exactBottomHost).toBeDefined();
+  expect(exactBottomHost?.rect.height ?? 0).toBeGreaterThan(60);
+  expect(exactBottomHost?.rect.height ?? 0).toBeLessThan(70);
+  expect(exactBottomHost?.cells.map((cell) => cell.lines.length)).toEqual([3, 5, 5]);
   expect(approverLine).toBeDefined();
-  expect(layoutDoc.text.slice(approverLine?.range.begin ?? 0, approverLine?.range.end ?? 0)).toBe("经办人：\r");
+  expect(
+    layoutDoc.text
+      .slice(approverLine?.range.begin ?? 0, approverLine?.range.end ?? 0)
+      .replace(/[\r\x07]+$/g, ""),
+  ).toBe("经办人：");
   expect(approverLine?.rect.height).toBeGreaterThan(30);
-  expect(approverLine?.baseline).toBeCloseTo(approverLine?.ascent ?? 0, 4);
+  expect(approverLine?.baseline).toBeCloseTo(approverLine?.rect.height ?? 0, 4);
+  expect(exactBottomHost?.cells[1]?.lines.at(-1)?.rect.top).toBeGreaterThan(
+    (exactBottomHost?.rect.top ?? 0) + (exactBottomHost?.rect.height ?? 0),
+  );
+});
+
+test("layoutAll renders gov-005 internal exact Fangsong signature lines on the WPS top band baseline", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const signatureHost = pages[1]?.tableHosts?.find((host) => host.rowIndex === 14);
+  const signatureLine = signatureHost?.cells[0]?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end) === "抵押权人/抵押预告登记权利人签章\r"
+  );
+  const rightApplicantLine = signatureHost?.cells[1]?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end) === "申请人：\r"
+  );
+  const rightAgentLine = signatureHost?.cells[1]?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end) === "代理人:\r"
+  );
+
+  expect(signatureLine).toBeDefined();
+  expect(rightApplicantLine).toBeDefined();
+  expect(rightAgentLine).toBeDefined();
+  expect(signatureLine?.renderBaselineOverride).toBeCloseTo(12.74, 2);
+  expect(signatureLine?.glyphs.find((glyph) => glyph.char === "/")?.width).toBeCloseTo(4.06, 2);
+  expect(rightApplicantLine?.renderBaselineOverride).toBeCloseTo(12.74, 2);
+  expect(rightAgentLine?.rect.left).toBeCloseTo(442.2, 1);
+});
+
+test("layoutAll renders gov-005 tall exact Fangsong table labels on the WPS lower band baseline", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const reasonLine = pages[0]?.tableHosts
+    ?.flatMap((host) => host.cells.flatMap((cell) => cell.lines))
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end) === "登记事由\u0007");
+  const reasonCell = pages[0]?.tableHosts
+    ?.flatMap((host) => host.cells)
+    .find((cell) => cell.lines.includes(reasonLine!));
+
+  expect(reasonLine).toBeDefined();
+  expect(reasonLine?.renderBaselineOverride).toBeCloseTo((reasonLine?.rect.height ?? 0) * 0.8, 4);
+  expect((reasonCell?.clipRect?.top ?? 0) + (reasonCell?.clipRect?.height ?? 0)).toBeGreaterThanOrEqual(
+    (reasonLine?.rect.top ?? 0)
+      + (reasonLine?.renderBaselineOverride ?? reasonLine?.baseline ?? 0)
+      + (reasonLine?.descent ?? 0)
+      - 0.01,
+  );
 });
 
 test("layoutAll lowers the gov-005 centered exact280 Fangsong choice cells to the WPS render baseline", async () => {
@@ -2987,7 +4076,7 @@ test("layoutAll lowers the gov-005 top-aligned merged Fangsong inquiry label to 
   expect(secondLabelLine?.renderBaselineOverride).toBeUndefined();
 });
 
-test("layoutAll lowers the gov-005 slash-only Fangsong inquiry result cells to the WPS render baseline", async () => {
+test("layoutAll keeps slash-only Fangsong inquiry result cells on the WPS CJK band baseline", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -3006,11 +4095,11 @@ test("layoutAll lowers the gov-005 slash-only Fangsong inquiry result cells to t
 
   expect(slashLines).toHaveLength(4);
   for (const slashLine of slashLines) {
-    expect(slashLine.renderBaselineOverride).toBeCloseTo(14.75, 2);
+    expect(slashLine.renderBaselineOverride).toBeCloseTo(14.76, 2);
   }
 });
 
-test("layoutAll applies gov-005 textbox transpose render overrides only to the WPS-specific labels", async () => {
+test("layoutAll applies structural WPS transpose render overrides only to matching textbox labels", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -3042,11 +4131,11 @@ test("layoutAll applies gov-005 textbox transpose render overrides only to the W
   expect(mortgageLine?.cellTransform?.transposeAdvanceBoxWidthPx).toBeUndefined();
   expect(mortgageLine?.cellTransform?.transposeTopOffsetPx).toBeCloseTo(13.3, 2);
   expect(debtPeriodLine?.cellTransform?.type).toBe("btLr");
-  expect(debtPeriodLine?.cellTransform?.transposeTopOffsetPx).toBeUndefined();
+  expect(debtPeriodLine?.cellTransform?.transposeTopOffsetPx).toBeCloseTo(10.27, 2);
   expect(claimPeriodLine?.cellTransform?.transposeTopOffsetPx).toBeCloseTo(10.27, 2);
 });
 
-test("layoutAll applies gov-005 strict render corrections to the cover title and units textbox line", async () => {
+test("layoutAll applies structural WPS render-slot corrections to the cover title and units annotation line", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -3066,7 +4155,7 @@ test("layoutAll applies gov-005 strict render corrections to the cover title and
   expect(unitsLine?.renderBaselineOverride).toBeCloseTo(13.42, 2);
 });
 
-test("layoutAll applies gov-005 strict render corrections to the receipt serial label and amount unit cell", async () => {
+test("layoutAll applies structural WPS render-slot corrections to nested receipt labels and short unit tails", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_005_SAMPLE_DOCX);
   const imported = await importDocxFromZip(reader, { xmlParser });
@@ -3204,6 +4293,888 @@ test("layoutAll keeps the bold gov-004 table title on the centered auto240 basel
   expect(layoutDoc.text.slice(titleLine!.range.begin, titleLine!.range.end)).toBe("武汉市基本医疗保险“双通道”用药申请表\r");
   expect(titleLine?.rect.top).toBeCloseTo(126.2, 4);
   expect(titleLine?.baseline).toBeCloseTo(29.44, 4);
+});
+
+test("layoutAll shifts the edu-003 centered cover title onto the WPS center band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(EDU_003_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const titleLine = pages[0]?.lines.find(
+    (line) => layoutDoc.text.slice(line.range.begin, line.range.end) === "中 山 大 学 文 件 处 理 表 \r",
+  );
+
+  expect(titleLine).toBeDefined();
+
+  const renderedGlyphs = computeRenderGlyphGeometry(titleLine!).filter((_, index) => {
+    const char = titleLine!.glyphs[index]!.char;
+    return char !== "\r" && char !== " ";
+  });
+  const renderedLeft = Math.min(...renderedGlyphs.map((glyph) => glyph.x));
+  const renderedRight = Math.max(...renderedGlyphs.map((glyph) => glyph.x + glyph.width));
+  const firstGapGlyph = titleLine!.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char === " ");
+  expect(firstGapGlyph).toBeDefined();
+
+  expect(renderedLeft).toBeCloseTo(264.2, 0);
+  expect(renderedRight).toBeCloseTo(587.58, 0);
+  expect(titleLine!.renderBaselineOverride).toBeCloseTo(
+    titleLine!.baseline - firstGapGlyph!.width * 0.16,
+    4,
+  );
+});
+
+test("layoutAll expands the bid-001 leading centered Song cover lines to two grid bands", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const coverLines = pages[0]?.lines.slice(0, 2);
+
+  expect(coverLines).toHaveLength(2);
+  expect(layoutDoc.text.slice(coverLines![0]!.range.begin, coverLines![0]!.range.end)).toBe("关于 XXXX 项目的采购需求调查报告\r");
+  expect(layoutDoc.text.slice(coverLines![1]!.range.begin, coverLines![1]!.range.end)).toBe("（报告撰写仅供参考）\r");
+  expect(coverLines![0]!.rect.top).toBeCloseTo(96, 4);
+  expect(coverLines![0]!.rect.height).toBeCloseTo(41.6, 4);
+  expect(coverLines![1]!.rect.top).toBeCloseTo(137.6, 4);
+  expect(coverLines![1]!.rect.height).toBeCloseTo(41.6, 4);
+  expect(pages[0]?.lines[2]?.rect.top).toBeCloseTo(179.2, 4);
+});
+
+test("layoutAll keeps bid-001 direct Song cover and italic survey spaces at 0.5em", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const allLines = pages.flatMap((page) => page.lines);
+  const coverLine = allLines.find((line) => line.range.begin === 0);
+  const supplierLine = allLines.find((line) => line.range.begin === 567);
+  const maintenanceLine = allLines.find((line) => line.range.begin === 623);
+
+  expect(coverLine).toBeDefined();
+  expect(supplierLine).toBeDefined();
+  expect(maintenanceLine).toBeDefined();
+
+  const coverSpaces = coverLine!.glyphs.filter((glyph) => glyph.char === " ");
+  const supplierSpaces = supplierLine!.glyphs.filter((glyph) => glyph.char === " ");
+  const maintenanceSpaces = maintenanceLine!.glyphs.filter((glyph) => glyph.char === " ");
+
+  expect(coverSpaces).toHaveLength(2);
+  expect(supplierSpaces).toHaveLength(2);
+  expect(maintenanceSpaces).toHaveLength(2);
+
+  for (const glyph of coverSpaces) {
+    expect(glyph.width).toBeCloseTo(10, 4);
+  }
+  for (const glyph of [...supplierSpaces, ...maintenanceSpaces]) {
+    expect(glyph.width).toBeCloseTo(7, 4);
+  }
+});
+
+test("layoutAll keeps consulate-002 signature placeholder spaces at 0.5em", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(CONSULATE_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const allLines = pages.flatMap((page) => page.lines);
+  const principalLine = allLines.find((line) => line.range.begin === 215);
+  const dateLine = allLines.find((line) => line.range.begin === 237);
+
+  expect(principalLine).toBeDefined();
+  expect(dateLine).toBeDefined();
+
+  const principalSpaces = principalLine!.glyphs.filter((glyph) => glyph.char === " ");
+  const dateSpaces = dateLine!.glyphs.filter((glyph) => glyph.char === " ");
+  const dateGlyph = dateLine!.glyphs.find((glyph) => glyph.char === "日");
+
+  expect(principalSpaces.length).toBeGreaterThan(0);
+  expect(dateSpaces.length).toBeGreaterThan(0);
+  for (const glyph of principalSpaces) {
+    expect(glyph.width).toBeCloseTo(10, 4);
+  }
+  for (const glyph of dateSpaces) {
+    expect(glyph.width).toBeCloseTo(10, 4);
+  }
+  expect(dateGlyph?.x).toBeCloseTo(340, 4);
+});
+
+test("layoutAll expands the court-001 centered Song auto360 table heading to two grid bands", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(COURT_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const headingLine = pages
+    .flatMap((page) => page.tableHosts ?? [])
+    .flatMap((host) => host.cells)
+    .flatMap((cell) => cell.lines)
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "约定管辖和诉讼保全");
+
+  expect(headingLine).toBeDefined();
+  expect(headingLine!.rect.height).toBeCloseTo(41.6, 1);
+});
+
+test("layoutAll reuses bid-001 compressed Song punctuation capacity across the trailing ellipsis line", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const supplierLine = pages
+    .flatMap((page) => page.lines)
+    .find((line) => line.range.begin === 567);
+
+  expect(supplierLine).toBeDefined();
+
+  const compressedTailPunctuation = supplierLine!.glyphs.filter((glyph) =>
+    glyph.char === "、" || glyph.char === "，" || glyph.char === "）"
+  );
+
+  expect(compressedTailPunctuation).toHaveLength(5);
+  for (const glyph of compressedTailPunctuation) {
+    expect(glyph.renderWidth).toBeCloseTo(14, 4);
+    expect(glyph.width).toBeLessThan(11);
+    expect(glyph.width).toBeGreaterThan(glyph.lineTailWidth ?? 0);
+  }
+});
+
+test("layoutAll keeps bid-001 auto240 Song option rows on the WPS row bands", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page0Hosts = pages[0]?.tableHosts ?? [];
+  const budgetHost = page0Hosts.find((host) => host.range.begin === 315);
+  const surveyModeHost = page0Hosts.find((host) => host.range.begin === 350);
+  const surveyBodyHost = page0Hosts.find((host) => host.range.begin === 391);
+
+  expect(budgetHost).toBeDefined();
+  expect(surveyModeHost).toBeDefined();
+  expect(surveyBodyHost).toBeDefined();
+  expect(budgetHost!.rect.height).toBeCloseTo(42.2667, 3);
+  expect(surveyModeHost!.rect.top).toBeCloseTo(budgetHost!.rect.top + budgetHost!.rect.height, 3);
+  expect(surveyBodyHost!.rect.top).toBeCloseTo(surveyModeHost!.rect.top + surveyModeHost!.rect.height, 3);
+
+  const budgetOptionLine = budgetHost!.cells[3]!.lines[0]!;
+  const surveyModeLine = surveyModeHost!.cells[1]!.lines[0]!;
+  const surveyBodyLine = surveyBodyHost!.cells[1]!.lines[0]!;
+
+  for (const line of [budgetOptionLine, surveyModeLine, surveyBodyLine]) {
+    const spaceGlyphs = line.glyphs.filter((glyph) => !glyph.isInlineObject && glyph.char === " ");
+    expect(spaceGlyphs.length).toBeGreaterThan(0);
+    for (const glyph of spaceGlyphs) {
+      expect(glyph.width).toBeCloseTo(8, 4);
+    }
+  }
+});
+
+test("layoutAll keeps the gov-001 centered cover title closing paren at full width", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const coverTitleLine = pages
+    .flatMap((page) => page.lines)
+    .find((line) => line.range.begin === 7);
+
+  expect(coverTitleLine).toBeDefined();
+
+  const firstGlyph = coverTitleLine!.glyphs[0]!;
+  const closingParenGlyph = coverTitleLine!.glyphs.findLast((glyph) => glyph.char === "）");
+
+  expect(firstGlyph.x).toBeCloseTo(0, 4);
+  expect(closingParenGlyph).toBeDefined();
+  expect(closingParenGlyph!.width).toBeGreaterThan(30);
+  expect(closingParenGlyph!.width).toBeCloseTo(closingParenGlyph!.lineTailWidth ?? 0, 4);
+});
+
+test("layoutAll keeps gov-001 title lines on the requested GBK title face", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const coverTitleLine = pages.flatMap((page) => page.lines).find((line) => line.range.begin === 7);
+  const prefaceLine = pages.flatMap((page) => page.lines).find((line) => line.range.begin === 55);
+  const explanationLine = pages.flatMap((page) => page.lines).find((line) => line.range.begin === 447);
+
+  expect(coverTitleLine).toBeDefined();
+  expect(prefaceLine).toBeDefined();
+  expect(explanationLine).toBeDefined();
+  expect(coverTitleLine!.glyphs.every((glyph) => glyph.font.family === "方正小标宋_GBK")).toBe(true);
+  expect(prefaceLine!.glyphs.every((glyph) => glyph.font.family === "方正小标宋_GBK")).toBe(true);
+  expect(explanationLine!.glyphs.every((glyph) => glyph.font.family === "方正小标宋_GBK")).toBe(true);
+});
+
+test("layoutAll keeps the gov-001 lead enumeration comma at full width on justified FangSong lines", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const sectionLeadLine = pages.flatMap((page) => page.lines).find((line) => line.range.begin === 453);
+
+  expect(sectionLeadLine).toBeDefined();
+
+  const enumerationComma = sectionLeadLine!.glyphs[1]!;
+
+  expect(sectionLeadLine!.glyphs[0]?.char).toBe("一");
+  expect(enumerationComma.char).toBe("、");
+  expect(enumerationComma.font.family).toBe("汉仪仿宋KW");
+  expect(enumerationComma.width).toBeGreaterThan(20);
+  expect(enumerationComma.width).toBeCloseTo(enumerationComma.lineTailWidth ?? 0, 4);
+  expect(enumerationComma.renderWidth).toBeUndefined();
+});
+
+test("layoutAll keeps the gov-001 quoted title line from squeezing the next title onto the same row", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const lines = pages.flatMap((page) => page.lines);
+  const quotedTitleLine = lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("") === "况记录表》是行政检查过程中的必备文书，《回避申请决定书》"
+  );
+  const followingTitleLine = lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("《抽样（采样）通知书》")
+  );
+
+  expect(quotedTitleLine).toBeDefined();
+  expect(followingTitleLine).toBeDefined();
+
+  const closingQuotes = quotedTitleLine!.glyphs.filter((glyph) => glyph.char === "》");
+  const openingQuote = quotedTitleLine!.glyphs.find((glyph) => glyph.char === "《");
+
+  expect(openingQuote).toBeDefined();
+  expect(openingQuote!.width).toBeGreaterThan(20);
+  expect(openingQuote!.width).toBeCloseTo(openingQuote!.lineTailWidth ?? 0, 4);
+  expect(closingQuotes).toHaveLength(2);
+  for (const glyph of closingQuotes) {
+    expect(glyph.width).toBeGreaterThan(20);
+    expect(glyph.width).toBeCloseTo(glyph.lineTailWidth ?? 0, 4);
+  }
+});
+
+test("layoutAll keeps gov-001 quoted-title list parentheses on the WPS-width band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const lines = pages.flatMap((page) => page.lines);
+  const titleListLine = lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("《抽样（采样）通知书》")
+  );
+
+  expect(titleListLine).toBeDefined();
+
+  const pairedPunctuation = titleListLine!.glyphs.filter((glyph) => "《》（）".includes(glyph.char));
+  expect(titleListLine!.glyphs.map((glyph) => glyph.char).join("")).toBe("《抽样（采样）通知书》《现场检查（勘验）笔录》《询问笔");
+  expect(pairedPunctuation.length).toBeGreaterThanOrEqual(8);
+
+  for (const glyph of pairedPunctuation) {
+    expect(glyph.width).toBeGreaterThan(19);
+    expect(glyph.width).toBeCloseTo(glyph.lineTailWidth ?? 0, 4);
+  }
+});
+
+test("layoutAll keeps gov-001 Kaiti note quote and period widths on the refreshed WPS band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const lines = pages.flatMap((page) => page.lines).filter((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("") === "2.记录完成后页面有空白的，应当注明“以下空白”。"
+  );
+
+  expect(lines).toHaveLength(2);
+  for (const line of lines) {
+    const closingQuote = line.glyphs.find((glyph) => glyph.char === "”");
+    const terminalPeriod = line.glyphs.findLast((glyph) => glyph.char === "。");
+
+    expect(closingQuote).toBeDefined();
+    expect(terminalPeriod).toBeDefined();
+    expect(closingQuote!.width).toBeGreaterThan(19);
+    expect(closingQuote!.width).toBeCloseTo(closingQuote!.lineTailWidth ?? 0, 4);
+    expect(terminalPeriod!.width).toBeCloseTo(20, 2);
+    expect(terminalPeriod!.lineTailWidth).toBeLessThan(terminalPeriod!.width);
+  }
+});
+
+test("layoutAll keeps gov-001 compressed Kaiti terminal periods on the refreshed WPS band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const lines = pages.flatMap((page) => page.lines).filter((line) => {
+    const text = line.glyphs.map((glyph) => glyph.char).join("");
+    return text === "3.行政检查同步开展音像记录的，应当在文书中予以说明。"
+      || text === "3.抽样（采样）需要支付费用的，应当按照规定支付费用。";
+  });
+
+  expect(lines).toHaveLength(2);
+  for (const line of lines) {
+    const terminalPeriod = line.glyphs.findLast((glyph) => glyph.char === "。");
+    expect(terminalPeriod).toBeDefined();
+    expect(terminalPeriod!.width).toBeCloseTo(18.17, 2);
+    expect(terminalPeriod!.lineTailWidth).toBeCloseTo(18.17, 2);
+  }
+});
+
+test("layoutAll widens gov-001 inline cue punctuation on FangSong continuation lines", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const inlineCueLine = pages.flatMap((page) => page.lines).find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("") === "政执法人员，这是我们的行政执法证件（出示行政执法证件），"
+  );
+
+  expect(inlineCueLine).toBeDefined();
+
+  const firstComma = inlineCueLine!.glyphs.find((glyph, index) => glyph.char === "，" && index < 10);
+  const openingParen = inlineCueLine!.glyphs.find((glyph) => glyph.char === "（");
+  const closingParen = inlineCueLine!.glyphs.find((glyph) => glyph.char === "）");
+  const trailingComma = inlineCueLine!.glyphs.findLast((glyph) => glyph.char === "，");
+
+  expect(firstComma).toBeDefined();
+  expect(openingParen).toBeDefined();
+  expect(closingParen).toBeDefined();
+  expect(trailingComma).toBeDefined();
+  expect(firstComma!.width).toBeCloseTo(15.53, 2);
+  expect(openingParen!.width).toBeCloseTo(15.53, 2);
+  expect(closingParen!.width).toBeCloseTo(10.67, 2);
+  expect(trailingComma!.width).toBeCloseTo(21.33, 2);
+});
+
+test("layoutAll keeps gov-001 wrapped Kaiti instruction parentheses at full width", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const wrappedInstructionLine = pages.flatMap((page) => page.lines).find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("") === "2.行政执法人员可以在专业技术人员帮助下完成抽样（采"
+  );
+
+  expect(wrappedInstructionLine).toBeDefined();
+
+  const openingParen = wrappedInstructionLine!.glyphs.findLast((glyph) => glyph.char === "（");
+
+  expect(openingParen).toBeDefined();
+  expect(openingParen!.width).toBeGreaterThan(19);
+  expect(openingParen!.width).toBeCloseTo(openingParen!.lineTailWidth ?? 0, 4);
+});
+
+test("layoutAll retains gov-001 wrapped Kaiti instruction lead dx while the inline cue stays open", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const wrappedInstructionLine = pages.flatMap((page) => page.lines).find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("") === "2.行政执法人员可以在专业技术人员帮助下完成抽样（采"
+  );
+
+  expect(wrappedInstructionLine).toBeDefined();
+  expect(wrappedInstructionLine!.lineMdInfo?.dxList?.length ?? 0).toBeGreaterThan(10);
+  const baseDx = wrappedInstructionLine!.lineMdInfo?.dxList?.[0]?.dx ?? 0;
+  expect(baseDx).toBeGreaterThan(0.5);
+  expect(wrappedInstructionLine!.lineMdInfo?.dxList?.every((entry) => Math.abs(entry.dx - baseDx) <= 0.01)).toBe(true);
+  const totalDx = wrappedInstructionLine!.lineMdInfo!.dxList.reduce((sum, entry) => sum + entry.dx, 0);
+  expect(totalDx).toBeGreaterThan(10);
+  expect(totalDx).toBeLessThan(15);
+});
+
+test("layoutAll narrows gov-001 dense Kaiti lead punctuation after dx normalization", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const line = pages.flatMap((page) => page.lines).find((candidate) =>
+    candidate.glyphs.map((glyph) => glyph.char).join("") === "2.检查结果能当场告知的，应当当场告知。不能当场告知的，"
+  );
+
+  expect(line).toBeDefined();
+  const commas = line!.glyphs.filter((glyph) => glyph.char === "，");
+  const period = line!.glyphs.find((glyph) => glyph.char === "。");
+
+  expect(commas).toHaveLength(2);
+  expect(period).toBeDefined();
+  expect(commas[0]!.width).toBeCloseTo(14.09, 2);
+  expect(period!.width).toBeCloseTo(14.09, 2);
+  expect(commas[1]!.renderWidth).toBeCloseTo(20, 2);
+});
+
+test("layoutAll narrows gov-001 sentence Kaiti lead punctuation after dx normalization", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const line = pages.flatMap((page) => page.lines).find((candidate) =>
+    candidate.glyphs.map((glyph) => glyph.char).join("") === "1.凡检查必通知。实施行政检查前，应当出具行政检查通知"
+  );
+
+  expect(line).toBeDefined();
+  const period = line!.glyphs.find((glyph) => glyph.char === "。");
+  const comma = line!.glyphs.find((glyph) => glyph.char === "，");
+
+  expect(period).toBeDefined();
+  expect(comma).toBeDefined();
+  expect(period!.width).toBeCloseTo(19.09, 2);
+  expect(comma!.width).toBeCloseTo(19.09, 2);
+});
+
+test("layoutAll does not reapply first-line indent after a skipped leading page break in gov-001 form headers", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const noticeHeaderPage = pages[13];
+  const noticeHeaderLine = noticeHeaderPage?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("编号：")
+  );
+
+  expect(noticeHeaderLine).toBeDefined();
+  expect(noticeHeaderLine!.rect.left).toBeCloseTo(120, 2);
+  expect(noticeHeaderLine!.glyphs[0]?.x).toBeCloseTo(0, 2);
+
+  const svg = renderPageToString(noticeHeaderPage!);
+  expect(svg).toContain('<line x1="184.00"');
+  expect(svg).toContain('x2="280.00"');
+});
+
+test("layoutAll keeps the gov-001 leading FangSong explanatory line carrying its final CJK glyph", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const explanatoryLine = pages[16]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("    （如实记录检查或者勘验经过、查明的事实等情况，")
+  );
+  const explanatoryContinuationLine = pages[16]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("附照片、勘验图等）")
+  );
+
+  expect(explanatoryLine).toBeDefined();
+  expect(explanatoryLine!.glyphs.map((glyph) => glyph.char).join("")).toBe("    （如实记录检查或者勘验经过、查明的事实等情况，可");
+  expect(explanatoryContinuationLine).toBeDefined();
+
+  const svg = renderPageToString(pages[16]!);
+  expect(svg).toContain('<line x1="162.36" y1="170.63" x2="673.73" y2="170.63"');
+});
+
+test("layoutAll carries the gov-001 incomplete FangSong time placeholder line on the WPS band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const timeLine = pages[7]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("时间：   年   月   日（  时   分）至   年   月   ")
+  );
+
+  expect(timeLine).toBeDefined();
+  expect(timeLine!.firstLineIndentPx).toBeCloseTo(42.666666666666664, 3);
+  expect(timeLine!.glyphs[0]?.x).toBeCloseTo(42.67, 2);
+  expect(timeLine!.glyphs[0]?.width).toBeCloseTo(21.97, 2);
+  expect(timeLine!.glyphs[2]?.char).toBe("：");
+  expect(timeLine!.glyphs[2]?.width).toBeCloseTo(21.97, 2);
+  expect([...timeLine!.glyphs].reverse().find((glyph) => glyph.char.trim().length > 0)?.char).toBe("月");
+
+  const renderGlyphs = computeRenderGlyphGeometry(timeLine!);
+  expect(renderGlyphs[0]?.x).toBeCloseTo(205.34, 2);
+  expect(renderGlyphs[6]?.x).toBeCloseTo(305.15, 2);
+});
+
+test("layoutAll widens gov-001 alias-label FangSong form punctuation without display offsets", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const timeLine = pages[15]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("检查（勘验）时间： 年 月 日（ 时 分）至  年 月 日（ 时 ")
+  );
+
+  expect(timeLine).toBeDefined();
+  expect(timeLine!.rect.left).toBeCloseTo(120, 2);
+  expect(timeLine!.firstLineIndentPx).toBe(0);
+  expect(timeLine!.glyphs[2]?.char).toBe("（");
+  expect(timeLine!.glyphs[2]?.x).toBeCloseTo(42.67, 2);
+  expect(timeLine!.glyphs[2]?.width).toBeCloseTo(17.62, 2);
+  expect(timeLine!.glyphs[2]?.renderWidth).toBeUndefined();
+  expect(timeLine!.glyphs[5]?.char).toBe("）");
+  expect(timeLine!.glyphs[5]?.width).toBeCloseTo(17.62, 2);
+  expect(timeLine!.glyphs[8]?.char).toBe("：");
+  expect(timeLine!.glyphs[8]?.width).toBeCloseTo(17.62, 2);
+  expect(timeLine!.lineMdInfo?.dOffsetList ?? []).toEqual([]);
+
+  const renderGlyphs = computeRenderGlyphGeometry(timeLine!);
+  expect(renderGlyphs[2]?.x).toBeCloseTo(162.67, 2);
+  expect(renderGlyphs[3]?.x).toBeCloseTo(180.29, 2);
+});
+
+test("layoutAll suppresses gov-001 plain time-placeholder paren display offsets on the WPS band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const timeLine = pages[18]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("询问时间：  年  月  日（ 时 分）至  年  月  日（ 时 分）")
+  );
+
+  expect(timeLine).toBeDefined();
+  expect(timeLine!.glyphs[14]?.char).toBe("（");
+  expect(timeLine!.glyphs[14]?.width).toBeCloseTo(13.1, 2);
+  expect(timeLine!.glyphs[14]?.renderWidth).toBeUndefined();
+  expect(timeLine!.glyphs[30]?.char).toBe("（");
+  expect(timeLine!.glyphs[30]?.renderWidth).toBeUndefined();
+  expect(timeLine!.glyphs[35]?.char).toBe("）");
+  expect(timeLine!.glyphs[35]?.width).toBeCloseTo(10.67, 2);
+  expect(timeLine!.glyphs[35]?.renderWidth).toBeUndefined();
+  expect(timeLine!.lineMdInfo?.dOffsetList ?? []).toEqual([]);
+});
+
+test("layoutAll clears uniform justify dx on gov-001 FangSong body prose lines", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const proseLine = pages[2]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("一、行政检查文书填写要合法规范、客观全面、准确完整。")
+  );
+
+  expect(proseLine).toBeDefined();
+  expect(proseLine!.lineMdInfo).toBeUndefined();
+
+  const renderGlyphs = computeRenderGlyphGeometry(proseLine!);
+  expect(renderGlyphs[1]!.x - renderGlyphs[0]!.x).toBeCloseTo(21.33, 2);
+  expect(renderGlyphs[7]!.x - renderGlyphs[6]!.x).toBeCloseTo(21.33, 2);
+});
+
+test("layoutAll preserves edu-001 justified FangSong body dx on non-enumerated prose lines", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(EDU_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const proseLine = pages[0]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("以建设特色鲜明的一流应用型本科高校为统领，深入实施学")
+  );
+
+  expect(proseLine).toBeDefined();
+  expect(proseLine!.lineMdInfo?.dxList?.length ?? 0).toBeGreaterThan(10);
+
+  const renderGlyphs = computeRenderGlyphGeometry(proseLine!);
+  expect(renderGlyphs[1]!.x - renderGlyphs[0]!.x).toBeCloseTo(21.48, 2);
+  expect(renderGlyphs[10]!.x - renderGlyphs[9]!.x).toBeCloseTo(21.48, 2);
+});
+
+test("layoutAll raises edu-001 grid-snapped atLeast FangSong prose lines onto the WPS baseline band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(EDU_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const proseLine = pages[0]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("以建设特色鲜明的一流应用型本科高校为统领，深入实施学")
+  );
+
+  expect(proseLine).toBeDefined();
+  expect(proseLine!.baseline).toBeCloseTo(28.94, 2);
+});
+
+test("layoutAll keeps edu-001 square-bullet body text at the list text indent", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(EDU_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const bulletLine = pages[2]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("方正小标宋简体、二号、居中、行距固定值32磅")
+  );
+  const firstVisibleGlyph = bulletLine?.glyphs.find((glyph) => glyph.char !== "\r" && glyph.char.trim().length > 0);
+
+  expect(bulletLine?.autoNum?.isBullet).toBe(true);
+  expect(bulletLine?.autoNum?.text.startsWith("\uF06E")).toBe(true);
+  expect(bulletLine?.autoNum?.xPositions[0]).toBeCloseTo(98.27, 1);
+  expect(firstVisibleGlyph?.x).toBeCloseTo(0, 2);
+});
+
+test("layoutAll widens gov-001 dense FangSong body punctuation on the WPS band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const proseLine = pages[3]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("盖章。经受送达人同意，行政执法主体可以采用传真、电子邮件、")
+  );
+
+  expect(proseLine).toBeDefined();
+  expect(proseLine!.lineMdInfo).toBeUndefined();
+  expect(proseLine!.glyphs[2]?.char).toBe("。");
+  expect(proseLine!.glyphs[2]?.width).toBeCloseTo(17.73, 2);
+  expect(proseLine!.glyphs[2]?.renderWidth).toBeUndefined();
+  expect(proseLine!.glyphs[10]?.char).toBe("，");
+  expect(proseLine!.glyphs[10]?.width).toBeCloseTo(17.73, 2);
+  expect(proseLine!.glyphs[23]?.char).toBe("、");
+  expect(proseLine!.glyphs[23]?.width).toBeCloseTo(17.73, 2);
+  expect(proseLine!.glyphs[28]?.char).toBe("、");
+  expect(proseLine!.glyphs[28]?.renderWidth).toBeCloseTo(21.333333333333332, 6);
+});
+
+test("layoutAll keeps gov-001 numbered Kaiti lead-line indent but clears uniform justify dx", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const leadLine = pages[22]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("2.检查结果能当场告知的，应当当场告知。不能当场告知的，")
+  );
+
+  expect(leadLine).toBeDefined();
+  expect(leadLine!.rect.left).toBeCloseTo(160, 2);
+  expect(leadLine!.rect.width).toBeCloseTo(513.73, 2);
+  expect(leadLine!.firstLineIndentPx).toBeCloseTo(40, 2);
+  expect(leadLine!.lineMdInfo?.dxList).toEqual([]);
+  expect(leadLine!.lineMdInfo?.dOffsetList).toEqual([]);
+});
+
+test("layoutAll keeps gov-001 FangSong lead notice indent but clears uniform justify dx", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const leadLine = pages[15]?.lines.find((line) =>
+    line.glyphs.map((glyph) => glyph.char).join("").startsWith("行政执法人员：现依法就（被检查人、具体事由）进行")
+  );
+
+  expect(leadLine).toBeDefined();
+  expect(leadLine!.firstLineIndentPx).toBeCloseTo(42.67, 2);
+  expect(leadLine!.lineMdInfo?.dxList).toEqual([]);
+  expect(leadLine!.lineMdInfo?.dOffsetList).toEqual([
+    {
+      idx: 11,
+      dOffset: expect.closeTo(-0.23333333333327744, 6),
+    },
+  ]);
+});
+
+test("layoutAll applies gov-001 decorative footer page-number render bands by footer font family", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const coverFooterLine = pages[0]?.footerLines?.find((line) =>
+    line.decorativeTextboxRange && line.glyphs.some((glyph) => glyph.char === "—")
+  );
+  const ordinaryFooterLine = pages[1]?.footerLines?.find((line) =>
+    line.decorativeTextboxRange && line.glyphs.some((glyph) => glyph.char === "—")
+  );
+  const songFooterLine = pages[2]?.footerLines?.find((line) =>
+    line.decorativeTextboxRange && line.glyphs.some((glyph) => glyph.char === "—")
+  );
+
+  expect(coverFooterLine).toBeDefined();
+  expect(ordinaryFooterLine).toBeDefined();
+  expect(songFooterLine).toBeDefined();
+  expect(coverFooterLine!.glyphs.map((glyph) => glyph.char).join("")).toBe("— 1 —");
+  expect(ordinaryFooterLine!.glyphs.map((glyph) => glyph.char).join("")).toBe("—1—");
+  expect(songFooterLine!.glyphs.map((glyph) => glyph.char).join("")).toBe("— 1 —");
+  expect(coverFooterLine!.renderBaselineOverride).toBeCloseTo(coverFooterLine!.baseline + 0.25, 2);
+  expect(ordinaryFooterLine!.renderBaselineOverride).toBeCloseTo(ordinaryFooterLine!.baseline - 1.37, 2);
+  expect(songFooterLine!.renderBaselineOverride).toBeCloseTo(songFooterLine!.baseline - 1.24, 2);
+  expect(coverFooterLine!.measureAscent).toBeCloseTo(16, 2);
+  expect(ordinaryFooterLine!.measureAscent).toBeCloseTo(10.5, 2);
+  expect(songFooterLine!.measureAscent).toBeCloseTo(16, 2);
+  expect(coverFooterLine!.measureDescent).toBeCloseTo(2.5, 2);
+  expect(ordinaryFooterLine!.measureDescent).toBeCloseTo(2.5, 2);
+  expect(songFooterLine!.measureDescent).toBeCloseTo(2.5, 2);
+  expect(coverFooterLine!.decorativeTextboxObjectRect?.height).toBeCloseTo(27.178666666666686, 3);
+  expect(ordinaryFooterLine!.decorativeTextboxObjectRect?.height).toBeCloseTo(14.6484375, 3);
+  expect(songFooterLine!.decorativeTextboxObjectRect?.height).toBeCloseTo(24.208333333333332, 3);
 });
 
 test("layoutAll pushes centered Song auto240 gov-004 table labels down to the visual middle", async () => {
@@ -3502,8 +5473,8 @@ test("adjustLastExactBottomRowBands redistributes tail exact-bottom table rows w
     }),
   };
 
-  const makeTableLine = (position: number, top: number, height = 18.2): LayoutLine => ({
-    ...makeLine("\r", position, top, 0),
+  const makeTableLine = (char: string, position: number, top: number, height = 18.2): LayoutLine => ({
+    ...makeLine(char, position, top, 0),
     rect: { left: 0, top, width: 200, height },
     baseline: 13.3,
     beforeSpace: 0,
@@ -3511,12 +5482,21 @@ test("adjustLastExactBottomRowBands redistributes tail exact-bottom table rows w
     isTableLine: true,
   });
 
+  const blankLine = (position: number, top: number, height = 18.2) => makeTableLine("\r", position, top, height);
+  const visibleLine = (position: number, top: number, height = 18.2) => makeTableLine("经", position, top, height);
+
   const bottomCell = (positions: number[]) => ({
     startPos: positions[0] ?? 0,
     endPos: (positions.at(-1) ?? 0) + 1,
     widthPx: 200,
     contentHeight: positions.length * 18.2,
-    lines: positions.map((position, index) => makeTableLine(position, 973.73 + 18.2 * index, index === positions.length - 1 ? 14 : 18.2)),
+    lines: [
+      blankLine(positions[0] ?? 0, 973.73),
+      visibleLine(positions[1] ?? 0, 991.93),
+      blankLine(positions[2] ?? 0, 1010.13),
+      blankLine(positions[3] ?? 0, 1028.33),
+      blankLine(positions[4] ?? 0, 1046.53, 14),
+    ],
     colIndex: 0,
     gridSpan: 1,
     rowSpan: 1,
@@ -3530,9 +5510,9 @@ test("adjustLastExactBottomRowBands redistributes tail exact-bottom table rows w
 
   const row: TableRow = {
     cells: [
-      bottomCell([887, 888, 893]),
-      { ...bottomCell([894, 895, 900, 901, 902]), colIndex: 2 },
-      { ...bottomCell([905, 906, 911, 912, 913]), colIndex: 6 },
+      bottomCell([887, 888, 893, 894, 895]),
+      { ...bottomCell([900, 901, 902, 903, 904]), colIndex: 2 },
+      { ...bottomCell([905, 906, 907, 908, 909]), colIndex: 6 },
     ],
     trPr: { height: { val: 918, hRule: "exact" } },
     topPx: 975.05875,
@@ -3562,12 +5542,15 @@ test("adjustLastExactBottomRowBands redistributes tail exact-bottom table rows w
   layouter.adjustLastExactBottomRowBands(table, row, 0, page);
 
   const expectedBand = (twipsToPixels(918) - Math.max((4 / 8) * (96 / 72), 0.5) / 2) / 2;
-  const expectedFirstTop = page.contentRect.top + page.contentRect.height - Math.max((4 / 8) * (96 / 72), 0.5) / 2 - expectedBand * 5;
+  const expectedFirstTop = row.topPx;
 
+  expect(row.cells[0]!.lines).toHaveLength(2);
+  expect(row.cells[1]!.lines).toHaveLength(2);
+  expect(row.cells[2]!.lines).toHaveLength(2);
   expect(row.cells[0]!.lines[0]!.rect.top).toBeCloseTo(expectedFirstTop, 6);
   expect(row.cells[1]!.lines[0]!.rect.top).toBeCloseTo(expectedFirstTop, 6);
-  expect(row.cells[1]!.lines[4]!.rect.top + row.cells[1]!.lines[4]!.rect.height).toBeCloseTo(
-    expectedFirstTop + expectedBand * 5,
+  expect(row.cells[1]!.lines[1]!.rect.top + row.cells[1]!.lines[1]!.rect.height).toBeCloseTo(
+    expectedFirstTop + expectedBand * 2,
     6,
   );
   expect(row.cells[1]!.lines[1]!.baseline).toBeCloseTo(expectedBand, 6);
@@ -4672,6 +6655,30 @@ test("computeLineVerticalBands uses the middle baseline band for grid-snapped at
   );
 });
 
+test("computeLineVerticalBands expands grid-snapped auto lines against whole-grid measured text", () => {
+  const layouter = createLayouter() as any;
+  const line = {
+    ascent: 21,
+    descent: 6,
+    measureAscent: 20,
+    measureDescent: 4,
+    baseHeight: 27,
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+
+  const bands = layouter.computeLineVerticalBands(
+    0,
+    line,
+    makePapx({ snapToGrid: true, lineSpacing: { rule: "auto", value: 360 } }),
+    geo,
+  );
+
+  expect(bands.targetHeight).toBeCloseTo(twipsToPixels(312) * 2, 5);
+});
+
 test("computeLineVerticalBands snaps against the measured text box instead of CJK external leading", () => {
   const layouter = createLayouter() as any;
   const line = {
@@ -4746,6 +6753,81 @@ test("splitTableRow keeps only fully fitting lines in the head segment", () => {
   expect(split.tail.cells[0].lines).toHaveLength(1);
 });
 
+test("splitTableRow preserves the row top content inset on continuation fragments", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 100,
+    heightPx: 68.2,
+    trPr: {},
+    cells: [{
+      lines: [
+        { rect: { top: 102.5, height: 20.8 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        { rect: { top: 123.3, height: 20.8 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+        { rect: { top: 144.1, height: 20.8 }, baseline: 10, ascent: 8, descent: 2, cellTransform: undefined },
+      ],
+      contentHeight: 68.2,
+      tcPr: { marginBottom: 22 },
+    }],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 40);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.cells[0].lines).toHaveLength(2);
+  expect(split!.tail.cells[0].lines).toHaveLength(1);
+  expect(split!.tail.cells[0].lines[0]!.rect.top).toBeCloseTo(146.6, 6);
+  expect(split!.tail.heightPx).toBeCloseTo(24.766667, 6);
+
+  layouter.normalizeSplitTableRowTailFragment(split!.tail);
+
+  expect(split!.tail.cells[0].lines[0]!.rect.top).toBeCloseTo(146.6, 6);
+  expect(split!.tail.heightPx).toBeCloseTo(24.766667, 6);
+});
+
+test("splitTableRow rejects a single-band margin row when no continuation slack remains", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 100,
+    heightPx: 68.2,
+    trPr: {},
+    cells: [{
+      lines: [
+        {
+          rect: { top: 102.5, height: 20.8 },
+          baseline: 10,
+          ascent: 8,
+          descent: 2,
+          isParaFirst: true,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 123.3, height: 20.8 },
+          baseline: 10,
+          ascent: 8,
+          descent: 2,
+          isParaFirst: false,
+          isParaLast: false,
+          cellTransform: undefined,
+        },
+        {
+          rect: { top: 144.1, height: 20.8 },
+          baseline: 10,
+          ascent: 8,
+          descent: 2,
+          isParaFirst: false,
+          isParaLast: true,
+          cellTransform: undefined,
+        },
+      ],
+      contentHeight: 68.2,
+      tcPr: { marginTop: 22, marginBottom: 22 },
+    }],
+  } as any;
+
+  expect(layouter.splitTableRow(row, 24)).toBeNull();
+});
+
 test("splitTableRow keeps a two-line cell paragraph together instead of splitting it 1+1", () => {
   const layouter = createLayouter() as any;
   const row = {
@@ -4778,6 +6860,129 @@ test("splitTableRow keeps a two-line cell paragraph together instead of splittin
   } as any;
 
   expect(layouter.splitTableRow(row, 21)).toBeNull();
+});
+
+test("splitTableRow keeps centered short label cells whole while splitting long sibling content", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 900,
+    heightPx: 180,
+    trPr: {},
+    cells: [
+      {
+        tcPr: { rawVerticalAlign: "center" },
+        lines: [
+          {
+            rect: { top: 985, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: true,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1007, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 40,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 902, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: true,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 923, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 944, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 965, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 986, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1007, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1028, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1049, height: 20 },
+            baseline: 15,
+            ascent: 10,
+            descent: 4,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 167,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 106);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.heightPx).toBeCloseTo(107, 6);
+  expect(split!.head.cells[0]!.lines).toHaveLength(2);
+  expect(split!.tail.cells[0]!.lines).toHaveLength(0);
+  expect(split!.head.cells[0]!.lines[0]!.rect.top).toBeCloseTo(932.5, 6);
+  expect(split!.head.cells[1]!.lines).toHaveLength(5);
+  expect(split!.tail.cells[1]!.lines).toHaveLength(3);
 });
 
 test("splitTableRow backs up to an earlier band to avoid orphaning the tail paragraph", () => {
@@ -4924,6 +7129,412 @@ test("splitTableRow keeps the row together when only one table band fits before 
   expect(layouter.splitTableRow(row, 21)).toBeNull();
 });
 
+test("splitTableRow allows a single-band head when it carries a continued table-cell paragraph", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 62.4,
+    trPr: {},
+    cells: [
+      {
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 20.8,
+      },
+      {
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 21);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.heightPx).toBeCloseTo(20.8, 6);
+  expect(split!.head.cells[0]!.lines).toHaveLength(1);
+  expect(split!.head.cells[1]!.lines).toHaveLength(1);
+  expect(split!.tail.cells[1]!.lines).toHaveLength(2);
+});
+
+test("splitTableRow counts reanchored row-header lines when allowing a single-band head", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 124.8,
+    trPr: {},
+    cells: [
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 20.8,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: false,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 21);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.heightPx).toBeCloseTo(20.8, 6);
+  expect(split!.head.cells[0]!.lines).toHaveLength(1);
+  expect(split!.head.cells[1]!.lines).toHaveLength(1);
+  expect(split!.tail.cells[1]!.lines).toHaveLength(2);
+});
+
+test("splitTableRow moves centered short cell content into the fitting head fragment", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 124.8,
+    trPr: {},
+    cells: [
+      {
+        tcPr: { rawVerticalAlign: "center" },
+        lines: [
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1052.4, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 41.6,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 45);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.cells[0]!.lines).toHaveLength(2);
+  expect(split!.head.cells[0]!.lines[0]!.rect.top).toBeCloseTo(990, 6);
+  expect(split!.tail.cells[0]!.lines).toHaveLength(0);
+});
+
+test("splitTableRow reanchors short split-row header cells into the fitting head fragment", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 124.8,
+    trPr: {},
+    cells: [
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 20.8,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 45);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.cells[0]!.lines).toHaveLength(1);
+  expect(split!.head.cells[0]!.lines[0]!.rect.top).toBeCloseTo(990, 6);
+  expect(split!.tail.cells[0]!.lines).toHaveLength(0);
+});
+
+test("splitTableRow reanchors multi-line split-row header cells before partitioning", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 990,
+    heightPx: 124.8,
+    trPr: {},
+    cells: [
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 1052.4, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1073.2, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1094, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 990, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: true,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1010.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 1031.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            isParaFirst: false,
+            isParaLast: true,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitTableRow(row, 45);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.cells[0]!.lines).toHaveLength(2);
+  expect(split!.head.cells[0]!.lines[0]!.rect.top).toBeCloseTo(990, 6);
+  expect(split!.head.cells[0]!.lines[1]!.rect.top).toBeCloseTo(1010.8, 6);
+  expect(split!.tail.cells[0]!.lines).toHaveLength(1);
+  expect(split!.tail.cells[0]!.lines[0]!.rect.top).toBeCloseTo(1031.6, 6);
+});
+
+test("splitOverflowingTableRowLines moves vertical overflow into a zero-height tail row", () => {
+  const layouter = createLayouter() as any;
+  const row = {
+    topPx: 930,
+    heightPx: 21,
+    trPr: {},
+    cells: [
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 930, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 20.8,
+      },
+      {
+        tcPr: {},
+        lines: [
+          {
+            rect: { top: 930, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 950.8, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+          {
+            rect: { top: 971.6, height: 20.8 },
+            baseline: 15.43,
+            ascent: 10.7,
+            descent: 4.64,
+            cellTransform: undefined,
+          },
+        ],
+        contentHeight: 62.4,
+      },
+    ],
+  } as any;
+
+  const split = layouter.splitOverflowingTableRowLines(row, 972);
+
+  expect(split).not.toBeNull();
+  expect(split!.head.heightPx).toBe(21);
+  expect(split!.head.cells[1]!.lines).toHaveLength(2);
+  expect(split!.tail.heightPx).toBe(0);
+  expect(split!.tail.topPx).toBe(972);
+  expect(split!.tail.cells[1]!.lines).toHaveLength(1);
+  expect(split!.tail.cells[1]!.lines[0]!.rect.top).toBeCloseTo(972, 6);
+});
+
 test("splitTableRow returns null when no line fully fits before the page boundary", () => {
   const layouter = createLayouter() as any;
   const row = {
@@ -5005,6 +7616,7 @@ test("splitTableRow keeps a single-band tight auto-spaced row together when its 
 
   expect(split).toBeNull();
 });
+
 
 test("layoutAll breaks a grid-snapped auto line before its full line box overflows the page", () => {
   const layouter = createLayouter() as any;

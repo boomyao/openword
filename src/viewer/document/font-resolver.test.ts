@@ -107,7 +107,7 @@ test("resolveFontFamily uses east asia slot for hinted shared non-ascii characte
       undefined,
       undefined,
     ),
-  ).toBe("华文宋体");
+  ).toBe("宋体");
 });
 
 test("resolveFontFamily uses east asia slot for hinted ASCII spaces", () => {
@@ -124,7 +124,7 @@ test("resolveFontFamily uses east asia slot for hinted ASCII spaces", () => {
       TEST_THEME as any,
       undefined,
     ),
-  ).toBe("华文宋体");
+  ).toBe("宋体");
 });
 
 test("resolveFontFamily uses Arial for placeholder EM SPACE runs", () => {
@@ -192,7 +192,7 @@ test("resolveFontFamily falls back from hAnsi to eastAsia before theme fonts", (
       TEST_THEME as any,
       undefined,
     ),
-  ).toBe("华文宋体");
+  ).toBe("宋体");
 });
 
 test("resolveFontFamily uses Arial for western runs with no explicit slots under Office defaults", () => {
@@ -242,4 +242,53 @@ test("resolveFontFamily keeps explicit western slots ahead of the concrete Arial
       undefined,
     ),
   ).toBe("Calibri");
+});
+
+test("resolveFontFamily uses Arial Unicode MS for legacy KaiTi GB2312 CJK and digit runs", () => {
+  expect(
+    resolveFontFamily(
+      "司".charCodeAt(0),
+      "楷体_GB2312",
+      "楷体_GB2312",
+      "楷体_GB2312",
+      "楷体_GB2312",
+      1,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Arial Unicode MS");
+
+  expect(
+    resolveFontFamily(
+      "2".charCodeAt(0),
+      "楷体_GB2312",
+      "楷体_GB2312",
+      "楷体_GB2312",
+      "楷体_GB2312",
+      1,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Arial Unicode MS");
+});
+
+test("resolveFontFamily uses Arial Unicode MS for legacy Hei families", () => {
+  expect(
+    resolveFontFamily(
+      "附".charCodeAt(0),
+      "方正黑体_GBK",
+      "方正黑体_GBK",
+      "方正黑体_GBK",
+      "方正黑体_GBK",
+      1,
+      false,
+      false,
+      undefined,
+      undefined,
+    ),
+  ).toBe("Arial Unicode MS");
 });

@@ -15,6 +15,8 @@ import { addLineDx } from "../line-md";
 export function applyAlignment(line: LayoutLine): void {
   if (line.glyphs.length === 0) return;
 
+  expandRightAlignedTrailingSpaces(line);
+
   const lastGlyph = line.glyphs[line.glyphs.length - 1]!;
   const contentWidth = lastGlyph.x + lastGlyph.width;
   const availableWidth = line.rect.width;
@@ -65,6 +67,45 @@ export function applyAlignment(line: LayoutLine): void {
 function shiftGlyphs(line: LayoutLine, offset: number): void {
   for (const g of line.glyphs) {
     g.x += offset;
+  }
+}
+
+function expandRightAlignedTrailingSpaces(line: LayoutLine): void {
+  if (line.alignment !== 2) {
+    return;
+  }
+
+  const trailingStart = findTrailingSpaceStart(line.glyphs);
+  if (trailingStart < 0) {
+    return;
+  }
+  const trailingCount = line.glyphs.length - trailingStart;
+  if (trailingCount < 6) {
+    return;
+  }
+
+  const visibleGlyphs = line.glyphs
+    .slice(0, trailingStart)
+    .filter((glyph) => !glyph.isInlineObject && glyph.char !== " " && glyph.char !== "\t");
+  if (visibleGlyphs.length === 0) {
+    return;
+  }
+
+  if (visibleGlyphs.some((glyph) => /[A-Za-z0-9]/.test(glyph.char))) {
+    return;
+  }
+
+  let cursorX = trailingStart > 0
+    ? line.glyphs[trailingStart - 1]!.x + line.glyphs[trailingStart - 1]!.width
+    : 0;
+  for (let index = trailingStart; index < line.glyphs.length; index += 1) {
+    const glyph = line.glyphs[index]!;
+    if (glyph.isInlineObject || glyph.char !== " ") {
+      return;
+    }
+    glyph.x = cursorX;
+    glyph.width = Math.max(glyph.width, glyph.font.sizePx * 0.5);
+    cursorX += glyph.width;
   }
 }
 
@@ -148,6 +189,18 @@ function findLastVisibleGlyphIndex(glyphs: LayoutLine["glyphs"]): number {
     }
   }
   return -1;
+}
+
+function findTrailingSpaceStart(glyphs: LayoutLine["glyphs"]): number {
+  let index = glyphs.length - 1;
+  while (index >= 0) {
+    const glyph = glyphs[index]!;
+    if (glyph.isInlineObject || glyph.char !== " ") {
+      break;
+    }
+    index -= 1;
+  }
+  return index === glyphs.length - 1 ? -1 : index + 1;
 }
 
 function isCJK(code: number): boolean {

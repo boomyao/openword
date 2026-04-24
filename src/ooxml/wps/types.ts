@@ -561,6 +561,8 @@ export interface WpsShapeData {
   textRange?: { pos: number; len: number; refId?: number };
   /** Font color from shape style fontRef (WPS outFontColor for auto-color). */
   fontRefColor?: string;
+  /** Font scheme slot from shape style fontRef idx (for textbox font fallback). */
+  fontRefKind?: "major" | "minor";
   /** Image crop rectangle (percentages 0-100000). */
   cropRect?: WpsSrcRect;
   /** VML image washout/lightness adjustments (0-1 fixed-point fractions). */

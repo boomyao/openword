@@ -69,6 +69,10 @@ function isFangSongFont(family: string): boolean {
   return FANGSONG_FONTS.some(f => family.includes(f));
 }
 
+function isWhitespaceChar(char: string): boolean {
+  return char === " " || char === "\u00a0" || char === "\u3000";
+}
+
 function sameShadingPattern(
   left: TextRun["shadingPattern"] | LayoutLine["glyphs"][number]["shadingPattern"],
   right: TextRun["shadingPattern"] | LayoutLine["glyphs"][number]["shadingPattern"],
@@ -80,6 +84,59 @@ function sameShadingPattern(
     left.fill === right.fill;
 }
 
+function isIgnorableLeadingSpaceGlyph(
+  glyph: LayoutLine["glyphs"][number],
+): boolean {
+  if (glyph.char !== " ") {
+    return false;
+  }
+  if (glyph.underline || (glyph.underlineType ?? 0) !== 0) {
+    return false;
+  }
+  if (glyph.strike || glyph.doubleStrike) {
+    return false;
+  }
+  if (glyph.highlightColor || glyph.shadingColor || glyph.shadingPattern) {
+    return false;
+  }
+  if ((glyph.charBorderType ?? 0) !== 0) {
+    return false;
+  }
+  if (glyph.revisionType) {
+    return false;
+  }
+  return true;
+}
+
+function splitTrailingWhitespaceSegment(run: TextRun): TextRun[] {
+  if (run.chars.length === 0) {
+    return [];
+  }
+  let trailingStart = run.chars.length;
+  while (trailingStart > 0 && isWhitespaceChar(run.chars[trailingStart - 1]!)) {
+    trailingStart -= 1;
+  }
+  if (trailingStart === run.chars.length || trailingStart === 0) {
+    return [run];
+  }
+  return [
+    {
+      ...run,
+      chars: run.chars.slice(0, trailingStart),
+      xPositions: run.xPositions.slice(0, trailingStart),
+      yPositions: run.yPositions.slice(0, trailingStart),
+      widths: run.widths.slice(0, trailingStart),
+    },
+    {
+      ...run,
+      chars: run.chars.slice(trailingStart),
+      xPositions: run.xPositions.slice(trailingStart),
+      yPositions: run.yPositions.slice(trailingStart),
+      widths: run.widths.slice(trailingStart),
+    },
+  ];
+}
+
 /**
  * Batch consecutive glyphs with the same font/color into text runs.
  * WPS batches when font-family, font-size, font-style, font-weight, fill all match.
@@ -88,14 +145,14 @@ export function batchGlyphs(
   line: LayoutLine,
   renderGlyphs: RenderGlyphGeometry[] = computeRenderGlyphGeometry(line),
 ): TextRun[] {
-  const runs: TextRun[] = [];
+  const rawRuns: TextRun[] = [];
   let current: TextRun | null = null;
 
   for (let idx = 0; idx < line.glyphs.length; idx++) {
     const glyph = line.glyphs[idx]!;
     const renderGlyph = renderGlyphs[idx]!;
-    if (glyph.char === "\t" || (glyph.char === " " && current === null && runs.length === 0)) continue;
-    if (glyph.char === "\x01") continue;
+    if (glyph.char === "\t" || (current === null && rawRuns.length === 0 && isIgnorableLeadingSpaceGlyph(glyph))) continue;
+    if (glyph.char === "\r" || glyph.char === "\n" || glyph.char === "\x07" || glyph.char === "\x01") continue;
     // Skip Two-Lines-In-One zone glyphs (rendered separately)
     if (glyph.combineZoneId) continue;
 
@@ -225,7 +282,16 @@ export function batchGlyphs(
         lineDescent: line.descent,
         isFixedSpacing: !!line.isFixedSpacing,
       };
-      runs.push(current);
+      rawRuns.push(current);
+    }
+  }
+
+  const runs: TextRun[] = [];
+  for (const run of rawRuns) {
+    if (run.underline) {
+      runs.push(...splitTrailingWhitespaceSegment(run));
+    } else {
+      runs.push(run);
     }
   }
 

@@ -354,7 +354,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "4f887425",
-          "source": "header"
+          "source": "header",
+          "renderedTextRect": {
+            "left": 331.33,
+            "top": 60.69,
+            "right": 499.38,
+            "bottom": 84.69
+          }
         },
         {
           "lineId": "line:0:header:311:1:TextLine:root",
@@ -1304,7 +1310,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "b6aebd0d",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 165.6,
+            "top": 778.08,
+            "right": 533.6,
+            "bottom": 794.87
+          }
         },
         {
           "lineId": "line:0:main:214:1:TextLine:root",
@@ -1868,7 +1880,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "be4f8fd3",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 453,
+            "top": 931.06,
+            "right": 533,
+            "bottom": 951.06
+          }
         },
         {
           "lineId": "line:0:main:237:60:TextLine:root",
@@ -3349,7 +3367,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "ba51a4bd",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 453,
+            "top": 972.67,
+            "right": 533,
+            "bottom": 992.67
+          }
         }
       ],
       "objects": [
@@ -3390,16 +3414,6 @@
       "footer",
       "textbox"
     ],
-    "docTitle": "corpus-consulate-002-power-of-attorney-single",
-    "captureStrategy": "wait-materialize-double-capture",
-    "captureStableAttempts": 2,
-    "layoutStats": {
-      "pageCount": 1,
-      "materializedPageCount": 1,
-      "totalLineCount": 8,
-      "mainLineCount": 6,
-      "maxMainRangeEnd": 297,
-      "maxPageNum": 1
-    }
+    "docTitle": "corpus-consulate-002-power-of-attorney-single"
   }
 }

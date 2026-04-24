@@ -46,6 +46,10 @@ function parseArgs() {
   return { url, sample };
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function main() {
   const { url, sample } = parseArgs();
   const urlFragment = new URL(url).pathname.split("/").pop()!;
@@ -73,65 +77,66 @@ async function main() {
     // Wait briefly for user-visible rendering to stabilize. The geometry-
     // capture pipeline has a `captureWhenSettled` that polls layout — for
     // DOM dump we rely on the user having the doc open & loaded.
-    const alreadyLoaded = await evalInPage(
+    const probeVersion = await evalInPage(
       browserWs,
       sessionId,
-      "typeof window.__DOC_PAGE_DOM_DUMP__",
+      `(() => {
+        const probe = window.__DOC_PAGE_DOM_DUMP__;
+        return probe
+          && typeof probe.buildInventoryJSON === "function"
+          && typeof probe.probePageJSON === "function"
+          && typeof probe.positionPageJSON === "function";
+      })()`,
     );
-    if (alreadyLoaded !== "object") {
+    if (!probeVersion) {
       console.log("[wps] injecting page-dom-dump.js");
       await evalInPage(browserWs, sessionId, probeScript);
     }
 
-    console.log("[wps] dumping per-page DOM ...");
-    const jsonString = await evalInPage(
+    console.log("[wps] discovering page inventory ...");
+    const inventoryJson = await evalInPage(
       browserWs,
       sessionId,
-      `window.__DOC_PAGE_DOM_DUMP__.dumpAllPagesJSON({ includeContainerHTML: true, includeSvgOuterHTML: true })`,
+      `window.__DOC_PAGE_DOM_DUMP__.buildInventoryJSON()`,
       true,
     );
-    if (!jsonString || typeof jsonString !== "string") {
-      throw new Error(`dump returned unexpected: ${typeof jsonString}`);
+    if (!inventoryJson || typeof inventoryJson !== "string") {
+      throw new Error(`inventory returned unexpected: ${typeof inventoryJson}`);
     }
-    const dump = JSON.parse(jsonString);
-    if (dump.error) {
-      throw new Error(`probe error: ${dump.error} (tried: ${dump.triedSelectors?.join(", ")})`);
+    const inventory = JSON.parse(inventoryJson);
+    if (inventory.error) {
+      throw new Error(`probe error: ${inventory.error} (tried: ${inventory.triedSelectors?.join(", ")})`);
     }
     console.log(
-      `[wps] discovered selector=${dump.discoveredSelector} pages=${dump.pageCount}`,
+      `[wps] discovered selector=${inventory.discoveredSelector} pages=${inventory.pageCount} materialized=${inventory.materializedPageCount} virtualized=${inventory.virtualized}`,
     );
 
-    // Save the dump (minus outerHTML blobs — those go to per-page files for
-    // easier diff and manual inspection).
-    const lean = {
-      ...dump,
-      pages: dump.pages.map((p: any) => ({
-        pageIndex: p.pageIndex,
-        selector: p.selector,
-        tagName: p.tagName,
-        className: p.className,
-        id: p.id,
-        viewportRect: p.viewportRect,
-        devicePixelRatio: p.devicePixelRatio,
-        childSummary: p.childSummary,
-        innerSvgSummaries: (p.innerSvgs || []).map((s: any) => ({
-          viewportRect: s.viewportRect,
-          width: s.width,
-          height: s.height,
-          viewBox: s.viewBox,
-          childCount: s.childCount,
-          htmlBytes: s.outerHTML ? s.outerHTML.length : 0,
-        })),
-        innerCanvases: p.innerCanvases,
-        containerHtmlBytes: p.containerOuterHTML ? p.containerOuterHTML.length : 0,
-      })),
-    };
-    writeFileSync(join(outDir, "dom.json"), JSON.stringify(lean, null, 2) + "\n", "utf-8");
-    console.log(`[wps] wrote dom.json`);
+    const pages = [];
 
-    // Per-page artifacts.
-    for (const page of dump.pages) {
-      const idx = page.pageIndex;
+    for (let idx = 0; idx < inventory.pageCount; idx += 1) {
+      console.log(`[wps] capturing page ${idx}/${inventory.pageCount - 1} ...`);
+      const pageJson = await evalInPage(
+        browserWs,
+        sessionId,
+        `window.__DOC_PAGE_DOM_DUMP__.dumpPageJSON(${idx}, {
+          includeContainerHTML: true,
+          includeSvgOuterHTML: true,
+          topPadding: 24,
+        })`,
+        true,
+      );
+      if (!pageJson || typeof pageJson !== "string") {
+        throw new Error(`page ${idx} dump returned unexpected: ${typeof pageJson}`);
+      }
+      const dump = JSON.parse(pageJson);
+      if (dump.error) {
+        throw new Error(`page ${idx} dump error: ${dump.error}`);
+      }
+      const page = dump.page;
+      if (!page) {
+        throw new Error(`page ${idx} dump missing page payload`);
+      }
+
       if (page.containerOuterHTML) {
         writeFileSync(
           join(outDir, `page-${idx}.container.html`),
@@ -146,6 +151,27 @@ async function main() {
         });
       }
 
+      pages.push({
+        pageIndex: page.pageIndex,
+        selector: page.selector,
+        tagName: page.tagName,
+        className: page.className,
+        id: page.id,
+        viewportRect: page.viewportRect,
+        devicePixelRatio: page.devicePixelRatio,
+        childSummary: page.childSummary,
+        innerSvgSummaries: (page.innerSvgs || []).map((s: any) => ({
+          viewportRect: s.viewportRect,
+          width: s.width,
+          height: s.height,
+          viewBox: s.viewBox,
+          childCount: s.childCount,
+          htmlBytes: s.outerHTML ? s.outerHTML.length : 0,
+        })),
+        innerCanvases: page.innerCanvases,
+        containerHtmlBytes: page.containerOuterHTML ? page.containerOuterHTML.length : 0,
+      });
+
       // Screenshot via CDP with clip = viewport rect.
       // `scale` compensates for DPR so the output PNG has physical pixel fidelity.
       const rect = page.viewportRect;
@@ -153,45 +179,14 @@ async function main() {
         console.warn(`[wps] page ${idx} has no viewport rect; skipping screenshot`);
         continue;
       }
-      // Scroll the page container into view before capturing to ensure the
-      // clip area is fully rendered within the viewport.
-      await evalInPage(
-        browserWs,
-        sessionId,
-        `(() => {
-          const nodes = document.querySelectorAll(${JSON.stringify(page.selector)});
-          const node = nodes[${idx}];
-          if (node) node.scrollIntoView({ block: "start", behavior: "auto" });
-          return null;
-        })()`,
-      );
-      await new Promise((r) => setTimeout(r, 400));
-
-      // Re-fetch fresh viewport rect after scroll.
-      const freshRect = await evalInPage(
-        browserWs,
-        sessionId,
-        `(() => {
-          const nodes = document.querySelectorAll(${JSON.stringify(page.selector)});
-          const node = nodes[${idx}];
-          if (!node) return null;
-          const r = node.getBoundingClientRect();
-          return { x: r.left, y: r.top, width: r.width, height: r.height };
-        })()`,
-      );
-      if (!freshRect) {
-        console.warn(`[wps] page ${idx}: could not locate container after scroll; skipping shot`);
-        continue;
-      }
-
       const shot = await cdpSessionSend(browserWs, sessionId, "Page.captureScreenshot", {
         format: "png",
         captureBeyondViewport: true,
         clip: {
-          x: freshRect.x,
-          y: freshRect.y,
-          width: freshRect.width,
-          height: freshRect.height,
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
           scale: 1,
         },
       });
@@ -199,6 +194,13 @@ async function main() {
       writeFileSync(join(outDir, `page-${idx}.png`), buf);
       console.log(`[wps] page ${idx} -> png ${buf.length}B`);
     }
+
+    const lean = {
+      ...inventory,
+      pages,
+    };
+    writeFileSync(join(outDir, "dom.json"), JSON.stringify(lean, null, 2) + "\n", "utf-8");
+    console.log(`[wps] wrote dom.json`);
   } finally {
     await detachFromTarget(browserWs, sessionId);
     browserWs.close();

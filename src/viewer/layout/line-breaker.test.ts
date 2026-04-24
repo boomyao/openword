@@ -129,6 +129,22 @@ function createWpsLikeMeasurer(): FontMeasurer {
   };
 }
 
+function createTocLeaderMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === "…") return 10.666666666666666;
+      if (/[0-9]/.test(char)) return 11.861333333333333;
+      return 21.333333333333332;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 21.5,
+        descent: 7.47,
+      };
+    },
+  };
+}
+
 function createAsciiMeasurer(): FontMeasurer {
   return {
     measureChar(char) {
@@ -170,6 +186,22 @@ function createUniformCjkPunctuationMeasurer(): FontMeasurer {
     getFontMetrics() {
       return {
         ascent: 10,
+        descent: 4,
+      };
+    },
+  };
+}
+
+function createGov001PunctuationMeasurer(): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === "，" || char === "（" || char === "）") return 10.666666666666666;
+      if (char === ".") return 10;
+      return 21.333333333333332;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 16,
         descent: 4,
       };
     },
@@ -253,6 +285,28 @@ function createResolver(overrides: Partial<ResolvedChpx> = {}): PropertyResolver
   } as unknown as PropertyResolver;
 }
 
+function createSpaceWidthMeasurer(
+  spaceWidth: number,
+  defaultWidth = 14,
+  options: { avgCharWidth?: number } = {},
+): FontMeasurer {
+  return {
+    measureChar(char) {
+      if (char === " ") return spaceWidth;
+      return defaultWidth;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 10,
+        descent: 4,
+      };
+    },
+    getAvgCharWidth() {
+      return options.avgCharWidth;
+    },
+  };
+}
+
 test("breakLine uses the paragraph mark font for empty decorative anchor-only lines", () => {
   const text = "\b\r\b\r";
   const lineBreaker = new LineBreaker({
@@ -299,6 +353,76 @@ test("breakLine uses the paragraph mark font for empty decorative anchor-only li
 
   expect(result.line.ascent).toBe(14);
   expect(result.line.descent).toBe(7);
+});
+
+test("breakLine uses WPS hosted Song metrics for bold Ftcbi-only auto360 empty paragraphs", () => {
+  const text = "\r";
+  const lineBreaker = new LineBreaker({
+    ...createStubDocument(text),
+    getChpxAt() {
+      return {
+        special: true,
+        bold: 1,
+        fontSizeNormal: 240,
+        fontSizeCs: 240,
+        fontNameFtcbi: 0,
+      };
+    },
+    getPapxAt() {
+      return {
+        lineSpacing: { rule: "auto", value: 360 },
+        snapToGrid: false,
+      };
+    },
+  } as unknown as LayoutDocument, {
+    resolveChpx() {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "Calibri",
+          sizePx: 16,
+          bold: true,
+          italic: false,
+        },
+      };
+    },
+  } as unknown as PropertyResolver, {
+    measureChar() {
+      return 0;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 15.234375,
+        descent: 4.296875,
+      };
+    },
+    getDetailedFontMetrics() {
+      return {
+        ascent: 15.234375,
+        descent: 4.296875,
+        height: 19.53125,
+        measureAscent: 15.234375,
+        measureDescent: 4.296875,
+      };
+    },
+  });
+
+  const result = lineBreaker.breakLine(
+    0,
+    text.length,
+    100,
+    0,
+    0,
+    true,
+    {
+      ...DEFAULT_PAPX,
+      lineSpacing: { rule: "auto", value: 360 },
+      snapToGrid: false,
+    },
+  );
+
+  expect(result.line.ascent).toBeCloseTo(16.125, 6);
+  expect(result.line.descent).toBeCloseTo(4.625, 6);
 });
 
 test("breakLine can still inherit empty-line metrics from non-anchor decorative content", () => {
@@ -1150,6 +1274,156 @@ test("breakLine uses ideographic-comma overflow compression to keep an extra CJK
   expect(result.nextPos).toBe(text.length);
 });
 
+test("breakLine preserves the lead enumeration comma width for justified FangSong section lines", () => {
+  const text = "一、行\r";
+  const resolver = createResolver({
+    font: {
+      family: "汉仪仿宋KW",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+    eastAsiaLanguage: "zh-CN",
+  });
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    alignMode: 3,
+  };
+  const lineBreaker = new LineBreaker(createStubDocument(text), resolver, createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, papx);
+  const enumerationComma = result.line.glyphs[1]!;
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("一、行");
+  expect(result.nextPos).toBe(text.length);
+  expect(enumerationComma.char).toBe("、");
+  expect(enumerationComma.width).toBeCloseTo(21.333333333333332, 6);
+  expect(enumerationComma.renderWidth).toBeUndefined();
+  expect(enumerationComma.lineTailWidth).toBeCloseTo(21.333333333333332, 6);
+});
+
+test("breakLine preserves quoted title book-quote widths for justified FangSong lines", () => {
+  const text = "《行政检查情况记录表》是\r";
+  const resolver = createResolver({
+    font: {
+      family: "汉仪仿宋KW",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+    eastAsiaLanguage: "zh-CN",
+  });
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    alignMode: 3,
+  };
+  const lineBreaker = new LineBreaker(createStubDocument(text), resolver, createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 400, 0, 0, false, papx);
+  const openingQuote = result.line.glyphs[0]!;
+  const closingQuote = result.line.glyphs.find((glyph) => glyph.char === "》");
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("《行政检查情况记录表》是");
+  expect(result.nextPos).toBe(text.length);
+  expect(openingQuote.char).toBe("《");
+  expect(openingQuote.width).toBeCloseTo(21.333333333333332, 6);
+  expect(openingQuote.lineTailWidth).toBeCloseTo(21.333333333333332, 6);
+  expect(closingQuote).toBeDefined();
+  expect(closingQuote!.width).toBeCloseTo(21.333333333333332, 6);
+  expect(closingQuote!.lineTailWidth).toBeCloseTo(21.333333333333332, 6);
+});
+
+test("breakLine widens gov-001 inline cue punctuation on justified FangSong continuation lines", () => {
+  const text = "行政执法人员：您好！我们是（行政执法主体）的行政执法人员，这是我们的行政执法证件（出示行政执法证件），\r";
+  const startPos = text.indexOf("政执法人员，这是我们的行政执法证件（出示行政执法证件），");
+  const resolver: PropertyResolver = {
+    resolveChpx(pos: number) {
+      const isCueText = pos >= text.indexOf("出") && pos < text.indexOf("）");
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: isCueText ? "汉仪楷体KW" : "汉仪仿宋KW",
+          sizePx: 21.333333333333332,
+          bold: false,
+          italic: false,
+        },
+        eastAsiaLanguage: "zh-CN",
+      };
+    },
+  } as unknown as PropertyResolver;
+  const papx: ResolvedPapx = {
+    ...DEFAULT_PAPX,
+    alignMode: 3,
+  };
+  const lineBreaker = new LineBreaker(createStubDocument(text), resolver, createGov001PunctuationMeasurer());
+
+  const result = lineBreaker.breakLine(startPos, text.length, 600, 0, 0, false, papx);
+  const glyphText = result.line.glyphs.map((glyph) => glyph.char).join("");
+  const firstComma = result.line.glyphs.find((glyph, index) => glyph.char === "，" && index < 10);
+  const openingParen = result.line.glyphs.find((glyph) => glyph.char === "（");
+  const trailingComma = result.line.glyphs.findLast((glyph) => glyph.char === "，");
+
+  expect(glyphText).toBe("政执法人员，这是我们的行政执法证件（出示行政执法证件），");
+  expect(firstComma).toBeDefined();
+  expect(openingParen).toBeDefined();
+  expect(trailingComma).toBeDefined();
+  expect(firstComma!.width).toBeCloseTo(15.53, 2);
+  expect(openingParen!.width).toBeCloseTo(15.53, 2);
+  expect(trailingComma!.width).toBeCloseTo(21.33, 2);
+});
+
+test("breakLine keeps a final CJK glyph when it only exceeds the line edge by subpixel rounding noise", () => {
+  const text = "机关法人£ 农村集体经济组织法人£  城镇农村的合作经济组织法人£ 基层群众性自治组织法人£ \r";
+  const resolver = {
+    resolveChpx(pos: number) {
+      return {
+        ...DEFAULT_CHPX,
+        font: {
+          family: "宋体",
+          sizePx: 12,
+          bold: false,
+          italic: false,
+        },
+        eastAsiaLanguage: "zh-CN",
+        ...(text[pos] === "£"
+          ? {
+              symbolChar: "00A3",
+              symbolFontFamily: "Wingdings 2",
+            }
+          : {}),
+      };
+    },
+  } as unknown as PropertyResolver;
+  const measurer: FontMeasurer = {
+    measureChar(char) {
+      if (char === " ") return 6;
+      if (char === "(") return 10.69;
+      return 12;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 10,
+        descent: 4,
+      };
+    },
+  };
+
+  const result = new LineBreaker(createStubDocument(text), resolver, measurer).breakLine(
+    0,
+    text.length,
+    363.368657272795,
+    0,
+    0,
+    false,
+    DEFAULT_PAPX,
+  );
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe(
+    "机关法人( 农村集体经济组织法人(  城镇农村的合作经济组织法人",
+  );
+  expect(result.nextPos).toBe(text.indexOf("£ 基层"));
+});
+
 test("breakLine keeps zh-CN opening double quote at full width without kerning-triggered overflow", () => {
   const text = "：“1\r";
   const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
@@ -1209,6 +1483,32 @@ test("breakLine honors zero-width optional break opportunities without rendering
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("ab");
   expect(result.nextPos).toBe(3);
+});
+
+test("breakLine keeps trailing zero-width format characters on the current line", () => {
+  const text = "abc\u200C\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createAsciiMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 30, 0, 0, false, DEFAULT_PAPX);
+  const zeroWidth = result.line.glyphs.find((glyph) => glyph.char === "\u200C");
+
+  expect(result.nextPos).toBe(text.length);
+  expect(result.isParaEnd).toBe(true);
+  expect(zeroWidth?.width).toBe(0);
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("abc\u200C");
+});
+
+test("breakLine consumes a paragraph mark after a manual page break", () => {
+  const text = "\x0B\r正文\r";
+  const lineBreaker = new LineBreaker(createStubDocument(text), createStubResolver(), createStubMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.manualBreakType).toBe("page");
+  expect(result.isPageBreak).toBe(true);
+  expect(result.isParaEnd).toBe(true);
+  expect(result.nextPos).toBe(2);
+  expect(result.line.range).toEqual({ begin: 0, end: 2 });
 });
 
 test("breakLine does not reuse the pre-spacing tail width after character spacing expands a glyph", () => {
@@ -1272,7 +1572,7 @@ test("breakLine substitutes w:sym characters with the requested symbol font", ()
   const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
   const glyph = result.line.glyphs[0]!;
 
-  expect(glyph.char).toBe(String.fromCodePoint(0xF0A3));
+  expect(glyph.char).toBe("(");
   expect(glyph.font.family).toBe("Wingdings");
 });
 
@@ -1301,7 +1601,30 @@ test("breakLine widens Wingdings 2 00A3 placeholders to match WPS checkbox advan
   const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
   const glyph = result.line.glyphs[0]!;
 
-  expect(glyph.char).toBe(String.fromCodePoint(0xF0A3));
+  expect(glyph.char).toBe("(");
+  expect(glyph.font.family).toBe("Wingdings 2");
+  expect(glyph.width).toBeCloseTo(10.69, 2);
+});
+
+test("breakLine widens raw Wingdings 2 00A3 placeholders even without w:sym metadata", () => {
+  const text = "£\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "Wingdings 2",
+        sizePx: 12,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createStubMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const glyph = result.line.glyphs[0]!;
+
+  expect(glyph.char).toBe("(");
   expect(glyph.font.family).toBe("Wingdings 2");
   expect(glyph.width).toBeCloseTo(10.69, 2);
 });
@@ -1317,6 +1640,28 @@ test("breakLine keeps glyph x positions monotonic after multiple punctuation com
   for (let i = 1; i < xs.length; i++) {
     expect(xs[i]!).toBeGreaterThanOrEqual(xs[i - 1]!);
   }
+});
+
+test("breakLine widens TOC leader ellipses to full-em advances before trailing page numbers", () => {
+  const text = "一、行政检查审批表…………………………………………1\r";
+  const resolver = createResolver({
+    font: {
+      family: "Arial Unicode MS",
+      sizePx: 21.333333333333332,
+      bold: false,
+      italic: false,
+    },
+  });
+  const lineBreaker = new LineBreaker(createStubDocument(text), resolver, createTocLeaderMeasurer());
+
+  const result = lineBreaker.breakLine(0, text.length, 700, 0, 0, false, DEFAULT_PAPX);
+  const renderGlyphs = computeRenderGlyphGeometry(result.line);
+  const ellipsisGlyphs = result.line.glyphs.filter((glyph) => glyph.char === "…");
+
+  expect(ellipsisGlyphs.every((glyph) => glyph.width === 21.333333333333332)).toBe(true);
+  expect(renderGlyphs[9]!.x).toBeCloseTo(192, 6);
+  expect(renderGlyphs[10]!.x).toBeCloseTo(213.33333333333334, 6);
+  expect(renderGlyphs[25]!.x).toBeCloseTo(533.3333333333334, 6);
 });
 
 test("breakLine tolerates float rounding when compression makes the next digit fit exactly", () => {
@@ -1418,6 +1763,40 @@ test("breakLine keeps compressed closing punctuation at line end with its full r
   expect(renderGlyphs[1]!.width).toBeCloseTo(closeParen.renderWidth!, 6);
 });
 
+test("breakLine preserves interior Song punctuation width on justified table lines", () => {
+  const text = "甲，乙丙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 16,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createFormulaPunctuationMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(
+    0,
+    text.length,
+    56,
+    0,
+    0,
+    false,
+    {
+      ...DEFAULT_PAPX,
+      alignMode: 3,
+    },
+    0,
+    { preserveJustifiedSongInteriorPunctuationWidth: true },
+  );
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲，乙");
+  expect(result.nextPos).toBe(3);
+});
+
 test("breakLine uses head-punctuation minWidth during overflow compression before fitting a closing bracket", () => {
   const text = "标报价得分=（评标基准价/投标人所报折扣率）\r";
   const lineBreaker = new LineBreaker(
@@ -1471,6 +1850,29 @@ test("breakLine folds trailing spaces before a paragraph mark into a hanging-pun
   const result = lineBreaker.breakLine(0, text.length, availableWidth, 0, 0, false, DEFAULT_PAPX);
 
   expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("甲。 ");
+  expect(result.nextPos).toBe(text.length);
+  expect(result.isParaEnd).toBe(true);
+});
+
+test("breakLine keeps a trailing ellipsis run on the same line when only hanging punctuation remains", () => {
+  const text = "（包括该类产品潜在供应商的数量、交付能力，以及历史成交价格、质保期、售后服务情况等） …… \r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: true,
+      },
+      eastAsiaLanguage: "zh-CN",
+    }),
+    createUniformCjkPunctuationMeasurer(),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 604.6666666666666, 0, 0, true, DEFAULT_PAPX);
+
+  expect(result.line.glyphs.map((glyph) => glyph.char).join("")).toBe("（包括该类产品潜在供应商的数量、交付能力，以及历史成交价格、质保期、售后服务情况等） …… ");
   expect(result.nextPos).toBe(text.length);
   expect(result.isParaEnd).toBe(true);
 });
@@ -1757,4 +2159,373 @@ test("breakLine assigns RTL glyph positions in visual order for bidi paragraphs"
   expect(result.line.glyphs[0]!.x).toBeCloseTo(42.666666666666664, 6);
   expect(result.line.glyphs[1]!.x).toBeCloseTo(21.333333333333332, 6);
   expect(result.line.glyphs[2]!.x).toBeCloseTo(0, 6);
+});
+
+test("breakLine preserves measured space width for direct SimSun requests when wordWrap is disabled", () => {
+  const text = "甲 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(3.5, 6);
+});
+
+test("breakLine keeps 0.5em spaces for direct SimSun placeholder runs when wordWrap is disabled", () => {
+  const text = "甲    乙 \r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyphs = result.line.glyphs.filter((glyph) => glyph.char === " ");
+
+  expect(spaceGlyphs).toHaveLength(5);
+  for (const glyph of spaceGlyphs) {
+    expect(glyph.width).toBeCloseTo(7, 6);
+  }
+});
+
+test("breakLine keeps 0.5em spaces for direct SimSun bold requests when wordWrap is disabled", () => {
+  const text = "甲 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: true,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(7, 6);
+});
+
+test("breakLine keeps 0.5em spaces for direct SimSun italic requests when wordWrap is disabled", () => {
+  const text = "甲 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: true,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(7, 6);
+});
+
+test("breakLine keeps 0.5em spaces for direct SimSun checkbox option runs when wordWrap is disabled", () => {
+  const text = "甲  □乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyphs = result.line.glyphs.filter((glyph) => glyph.char === " ");
+
+  expect(spaceGlyphs).toHaveLength(2);
+  for (const glyph of spaceGlyphs) {
+    expect(glyph.width).toBeCloseTo(7, 6);
+  }
+});
+
+test("breakLine keeps 0.5em spaces for legacy Wingdings checkbox placeholders when wordWrap is disabled", () => {
+  const text = "甲 £乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyphs = result.line.glyphs.filter((glyph) => glyph.char === " ");
+
+  expect(spaceGlyphs).toHaveLength(1);
+  for (const glyph of spaceGlyphs) {
+    expect(glyph.width).toBeCloseTo(7, 6);
+  }
+});
+
+test("breakLine keeps 0.5em spaces after closing punctuation for direct SimSun requests when wordWrap is disabled", () => {
+  const text = "甲） 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(7, 6);
+});
+
+test("breakLine keeps 0.5em spaces for hosted Song aliases even when wordWrap is disabled", () => {
+  const text = "甲 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "华文宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 100, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(7, 6);
+});
+
+test("breakLine keeps 0.5em spaces for direct SimSun requests when wordWrap is enabled", () => {
+  const text = "甲 乙\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "宋体",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(
+    0,
+    text.length,
+    100,
+    0,
+    0,
+    false,
+    { ...DEFAULT_PAPX, wordWrap: true },
+  );
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(7, 6);
+});
+
+test("breakLine preserves measured western word spaces for expected system fonts", () => {
+  const text = "Times New Roman\r";
+  const lineBreaker = new LineBreaker(
+    createStubDocument(text),
+    createResolver({
+      font: {
+        family: "Times New Roman",
+        sizePx: 14,
+        bold: false,
+        italic: false,
+      },
+    }),
+    createSpaceWidthMeasurer(3.5),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyphs = result.line.glyphs.filter((glyph) => glyph.char === " ");
+
+  expect(spaceGlyphs).toHaveLength(2);
+  for (const glyph of spaceGlyphs) {
+    expect(glyph.width).toBeCloseTo(3.5, 6);
+  }
+});
+
+test("breakLine uses measured boundary spaces only for CJK-letter transitions when bDiffSBMB is false", () => {
+  const text = "纸型 A4\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      settings: { bDiffSBMB: false },
+    } as LayoutDocument,
+    {
+      resolveChpx(pos: number) {
+        const char = text[pos]!;
+        const isWestern = char === " " || /^[A-Za-z0-9]$/.test(char);
+        return {
+          ...DEFAULT_CHPX,
+          font: {
+            family: isWestern ? "Times New Roman" : "冬青黑体简体中文",
+            sizePx: 21.333333333333332,
+            bold: false,
+            italic: false,
+          },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSpaceWidthMeasurer(5.333333333333333, 14, {
+      avgCharWidth: 8.314,
+    }),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(9.49, 2);
+});
+
+test("breakLine keeps 0.5em spaces for CJK-digit boundary spaces when bDiffSBMB is false", () => {
+  const text = "下空 3.5\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      settings: { bDiffSBMB: false },
+    } as LayoutDocument,
+    {
+      resolveChpx(pos: number) {
+        const char = text[pos]!;
+        const isWestern = char === " " || /^[A-Za-z0-9.]$/.test(char);
+        return {
+          ...DEFAULT_CHPX,
+          font: {
+            family: isWestern ? "Times New Roman" : "冬青黑体简体中文",
+            sizePx: 21.333333333333332,
+            bold: false,
+            italic: false,
+          },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSpaceWidthMeasurer(5.333333333333333, 14, {
+      avgCharWidth: 8.314,
+    }),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(10.666666666666666, 6);
+});
+
+test("breakLine keeps 0.5em spaces for pure-letter placeholder tokens when bDiffSBMB is false", () => {
+  const text = "各位 XX：\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      settings: { bDiffSBMB: false },
+    } as LayoutDocument,
+    {
+      resolveChpx(pos: number) {
+        const char = text[pos]!;
+        const isWestern = char === " " || /^[A-Za-z0-9:]$/.test(char);
+        return {
+          ...DEFAULT_CHPX,
+          font: {
+            family: isWestern ? "Times New Roman" : "冬青黑体简体中文",
+            sizePx: 21.333333333333332,
+            bold: false,
+            italic: false,
+          },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSpaceWidthMeasurer(5.333333333333333, 14, {
+      avgCharWidth: 8.314,
+    }),
+  );
+
+  const result = lineBreaker.breakLine(0, text.length, 200, 0, 0, false, DEFAULT_PAPX);
+  const spaceGlyph = result.line.glyphs.find((glyph) => glyph.char === " ");
+
+  expect(spaceGlyph?.width).toBeCloseTo(10.666666666666666, 6);
+});
+
+test("breakLine keeps fixed quarter-em auto spacing for direct CJK-western boundaries when bDiffSBMB is false", () => {
+  const text = "甲A\r";
+  const lineBreaker = new LineBreaker(
+    {
+      ...createStubDocument(text),
+      settings: { bDiffSBMB: false },
+    } as LayoutDocument,
+    {
+      resolveChpx(pos: number) {
+        const char = text[pos]!;
+        return {
+          ...DEFAULT_CHPX,
+          font: {
+            family: /^[A-Za-z0-9]$/.test(char) ? "Times New Roman" : "冬青黑体简体中文",
+            sizePx: 21.333333333333332,
+            bold: false,
+            italic: false,
+          },
+        };
+      },
+    } as unknown as PropertyResolver,
+    createSpaceWidthMeasurer(5.333333333333333, 14, {
+      avgCharWidth: 8.314,
+    }),
+  );
+
+  const result = lineBreaker.breakLine(
+    0,
+    text.length,
+    200,
+    0,
+    0,
+    false,
+    { ...DEFAULT_PAPX, autoSpaceDE: true },
+  );
+  const latinGlyph = result.line.glyphs.find((glyph) => glyph.char === "A");
+
+  expect(latinGlyph?.x).toBeCloseTo(19.333333333333332, 6);
 });

@@ -34,8 +34,8 @@
             "bottom": 87.65
           },
           "baseline": 81.46,
-          "ascent": 20.64,
-          "descent": 3.36,
+          "ascent": 23.92,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 218.37,
@@ -124,7 +124,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "4f887425",
-          "source": "header"
+          "source": "header",
+          "renderedTextRect": {
+            "left": 331.77,
+            "top": 60.96,
+            "right": 499.77,
+            "bottom": 84.96
+          }
         },
         {
           "lineId": "line:0:header:311:1:TextLine:root:empty",
@@ -167,9 +173,9 @@
             "right": 197.2,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 153.49,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -203,9 +209,9 @@
             "right": 342.27,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 153.28,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -231,9 +237,9 @@
             "right": 381.87,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 153.49,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -267,9 +273,9 @@
             "right": 464.07,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 153.28,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -295,9 +301,9 @@
             "right": 503.67,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 153.49,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -331,9 +337,9 @@
             "right": 721.07,
             "bottom": 158.13
           },
-          "baseline": 152.53,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 153.28,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -359,9 +365,9 @@
             "right": 229.2,
             "bottom": 192.8
           },
-          "baseline": 187.2,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 188.15,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -395,9 +401,9 @@
             "right": 342.27,
             "bottom": 192.8
           },
-          "baseline": 187.2,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 187.95,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -423,9 +429,9 @@
             "right": 413.87,
             "bottom": 192.8
           },
-          "baseline": 187.2,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 188.15,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -459,9 +465,9 @@
             "right": 721.07,
             "bottom": 192.8
           },
-          "baseline": 187.2,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 187.95,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -487,9 +493,9 @@
             "right": 143.5,
             "bottom": 194.03
           },
-          "baseline": 188.43,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 189.39,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -523,9 +529,9 @@
             "right": 143.5,
             "bottom": 214.83
           },
-          "baseline": 209.23,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 210.19,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -559,9 +565,9 @@
             "right": 197.2,
             "bottom": 227.47
           },
-          "baseline": 221.87,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 222.82,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -595,9 +601,9 @@
             "right": 342.27,
             "bottom": 227.47
           },
-          "baseline": 221.87,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 222.62,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -623,9 +629,9 @@
             "right": 381.87,
             "bottom": 227.47
           },
-          "baseline": 221.87,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 222.82,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -659,9 +665,9 @@
             "right": 721.07,
             "bottom": 227.47
           },
-          "baseline": 221.87,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 222.62,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -687,9 +693,9 @@
             "right": 143.5,
             "bottom": 235.63
           },
-          "baseline": 230.03,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 230.99,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -723,9 +729,9 @@
             "right": 213.2,
             "bottom": 266.83
           },
-          "baseline": 261.23,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 262.19,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -759,9 +765,9 @@
             "right": 721.07,
             "bottom": 266.83
           },
-          "baseline": 261.23,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 261.98,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -787,9 +793,9 @@
             "right": 197.2,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 301.55,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -823,9 +829,9 @@
             "right": 342.27,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 301.35,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -851,9 +857,9 @@
             "right": 381.87,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 301.55,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -887,9 +893,9 @@
             "right": 464.07,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 301.35,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -915,9 +921,9 @@
             "right": 503.67,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 301.55,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -951,9 +957,9 @@
             "right": 721.07,
             "bottom": 306.2
           },
-          "baseline": 300.6,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 301.35,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -979,9 +985,9 @@
             "right": 143.5,
             "bottom": 339.4
           },
-          "baseline": 333.8,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 334.75,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -1015,9 +1021,9 @@
             "right": 229.2,
             "bottom": 340.87
           },
-          "baseline": 335.27,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 336.22,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1051,9 +1057,9 @@
             "right": 342.27,
             "bottom": 340.87
           },
-          "baseline": 335.27,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 336.02,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1079,9 +1085,9 @@
             "right": 429.87,
             "bottom": 340.87
           },
-          "baseline": 335.27,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 336.22,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1115,9 +1121,9 @@
             "right": 721.07,
             "bottom": 340.87
           },
-          "baseline": 335.27,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 336.02,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1143,9 +1149,9 @@
             "right": 143.5,
             "bottom": 360.2
           },
-          "baseline": 354.6,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 355.55,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -1179,9 +1185,9 @@
             "right": 197.2,
             "bottom": 375.53
           },
-          "baseline": 369.93,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 370.89,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1215,9 +1221,9 @@
             "right": 342.27,
             "bottom": 375.53
           },
-          "baseline": 369.93,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 370.68,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1243,9 +1249,9 @@
             "right": 381.87,
             "bottom": 375.53
           },
-          "baseline": 369.93,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 370.89,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1279,9 +1285,9 @@
             "right": 721.07,
             "bottom": 375.53
           },
-          "baseline": 369.93,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 370.68,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1307,9 +1313,9 @@
             "right": 143.5,
             "bottom": 381
           },
-          "baseline": 375.4,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 376.35,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 14.1,
@@ -1343,9 +1349,9 @@
             "right": 213.2,
             "bottom": 412.2
           },
-          "baseline": 406.6,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 407.55,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1379,9 +1385,9 @@
             "right": 721.07,
             "bottom": 412.2
           },
-          "baseline": 406.6,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 407.35,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1407,9 +1413,9 @@
             "right": 151.5,
             "bottom": 571.43
           },
-          "baseline": 565.83,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 566.79,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -1436,9 +1442,9 @@
             "right": 721.07,
             "bottom": 581.83
           },
-          "baseline": 576.23,
-          "ascent": 12.8,
-          "descent": 3.2,
+          "baseline": 576.98,
+          "ascent": 14.48,
+          "descent": 3.39,
           "glyphGroups": [
             {
               "x": 0,
@@ -1464,9 +1470,9 @@
             "right": 151.5,
             "bottom": 592.23
           },
-          "baseline": 586.63,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 587.59,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -1500,9 +1506,9 @@
             "right": 151.5,
             "bottom": 743.67
           },
-          "baseline": 738.07,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 739.02,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -1529,9 +1535,9 @@
             "right": 597.2,
             "bottom": 754.07
           },
-          "baseline": 748.47,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 749.42,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1621,9 +1627,9 @@
             "right": 151.5,
             "bottom": 764.47
           },
-          "baseline": 758.87,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 759.82,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -1657,9 +1663,9 @@
             "right": 151.5,
             "bottom": 786.73
           },
-          "baseline": 781.13,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 782.09,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -1686,9 +1692,9 @@
             "right": 533.2,
             "bottom": 797.13
           },
-          "baseline": 791.53,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 792.49,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 0,
@@ -1806,9 +1812,9 @@
             "right": 151.5,
             "bottom": 807.53
           },
-          "baseline": 801.93,
-          "ascent": 15.2,
-          "descent": 5.6,
+          "baseline": 802.89,
+          "ascent": 17.4,
+          "descent": 5.9,
           "glyphGroups": [
             {
               "x": 6.1,
@@ -2122,7 +2128,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "b6aebd0d",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 165.2,
+            "top": 778.49,
+            "right": 533.2,
+            "bottom": 795.27
+          }
         },
         {
           "lineId": "line:0:main:214:1:TextLine:root:empty",
@@ -2312,7 +2324,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "be4f8fd3",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 453.4,
+            "top": 931.39,
+            "right": 533.4,
+            "bottom": 951.39
+          }
         },
         {
           "lineId": "line:0:main:237:60:TextLine:root:ba51a4bd",
@@ -2754,7 +2772,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "ba51a4bd",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 453.4,
+            "top": 972.99,
+            "right": 533.4,
+            "bottom": 992.99
+          }
         }
       ],
       "objects": [
@@ -2764,13 +2788,13 @@
       ],
       "tableHosts": [
         {
-          "tableHostId": "table-host:0:main:0:18:root",
+          "tableHostId": "table-host:0:main:0:19:root",
           "pageIndex": 0,
           "rowIndex": 0,
           "source": "main",
           "range": {
             "pos": 0,
-            "len": 18
+            "len": 19
           },
           "rect": {
             "left": 109.6,
@@ -2780,7 +2804,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:0",
+              "tableCellId": "table-host:0:main:0:19:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -2807,21 +2831,22 @@
               },
               "contentRect": {
                 "left": 127.5,
-                "top": 173.23,
+                "top": 171.99,
                 "right": 143.5,
-                "bottom": 235.63
+                "bottom": 236.89
               },
               "textDigest": "4324f092",
               "lineCount": 3,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 127.5,
-                "top": 174.43,
+                "top": 175.39,
                 "right": 143.5,
-                "bottom": 232.03
+                "bottom": 232.99
               }
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:1",
+              "tableCellId": "table-host:0:main:0:19:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -2848,21 +2873,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 137.33,
+                "top": 136.09,
                 "right": 197.2,
-                "bottom": 158.13
+                "bottom": 159.39
               },
               "textDigest": "17c4330e",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 138.53,
+                "top": 139.49,
                 "right": 197.2,
-                "bottom": 154.53
+                "bottom": 155.49
               }
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:2",
+              "tableCellId": "table-host:0:main:0:19:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -2888,10 +2914,11 @@
                 "bottom": 158.13
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:3",
+              "tableCellId": "table-host:0:main:0:19:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -2918,21 +2945,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 137.33,
+                "top": 136.09,
                 "right": 381.87,
-                "bottom": 158.13
+                "bottom": 159.39
               },
               "textDigest": "72bc0030",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 138.53,
+                "top": 139.49,
                 "right": 381.87,
-                "bottom": 154.53
+                "bottom": 155.49
               }
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:4",
+              "tableCellId": "table-host:0:main:0:19:root:cell:4",
               "pageIndex": 0,
               "cellIndex": 4,
               "range": {
@@ -2958,10 +2986,11 @@
                 "bottom": 158.13
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:5",
+              "tableCellId": "table-host:0:main:0:19:root:cell:5",
               "pageIndex": 0,
               "cellIndex": 5,
               "range": {
@@ -2988,21 +3017,22 @@
               },
               "contentRect": {
                 "left": 471.67,
-                "top": 137.33,
+                "top": 136.09,
                 "right": 503.67,
-                "bottom": 158.13
+                "bottom": 159.39
               },
               "textDigest": "51445d68",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 471.67,
-                "top": 138.53,
+                "top": 139.49,
                 "right": 503.67,
-                "bottom": 154.53
+                "bottom": 155.49
               }
             },
             {
-              "tableCellId": "table-host:0:main:0:18:root:cell:6",
+              "tableCellId": "table-host:0:main:0:19:root:cell:6",
               "pageIndex": 0,
               "cellIndex": 6,
               "range": {
@@ -3027,18 +3057,19 @@
                 "right": 721.07,
                 "bottom": 158.13
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:18:13:root",
+          "tableHostId": "table-host:0:main:18:14:root",
           "pageIndex": 0,
           "rowIndex": 1,
           "source": "main",
           "range": {
             "pos": 18,
-            "len": 13
+            "len": 14
           },
           "rect": {
             "left": 109.6,
@@ -3048,7 +3079,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:18:13:root:cell:0",
+              "tableCellId": "table-host:0:main:18:14:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -3075,21 +3106,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 172,
+                "top": 170.75,
                 "right": 229.2,
-                "bottom": 192.8
+                "bottom": 194.05
               },
               "textDigest": "f9f66d5f",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 173.2,
+                "top": 174.15,
                 "right": 229.2,
-                "bottom": 189.2
+                "bottom": 190.16
               }
             },
             {
-              "tableCellId": "table-host:0:main:18:13:root:cell:1",
+              "tableCellId": "table-host:0:main:18:14:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -3115,10 +3147,11 @@
                 "bottom": 192.8
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:18:13:root:cell:2",
+              "tableCellId": "table-host:0:main:18:14:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -3145,21 +3178,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 172,
+                "top": 170.75,
                 "right": 413.87,
-                "bottom": 192.8
+                "bottom": 194.05
               },
               "textDigest": "b5a84d95",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 173.2,
+                "top": 174.15,
                 "right": 413.87,
-                "bottom": 189.2
+                "bottom": 190.16
               }
             },
             {
-              "tableCellId": "table-host:0:main:18:13:root:cell:3",
+              "tableCellId": "table-host:0:main:18:14:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -3184,18 +3218,19 @@
                 "right": 721.07,
                 "bottom": 192.8
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:31:9:root",
+          "tableHostId": "table-host:0:main:31:10:root",
           "pageIndex": 0,
           "rowIndex": 2,
           "source": "main",
           "range": {
             "pos": 31,
-            "len": 9
+            "len": 10
           },
           "rect": {
             "left": 109.6,
@@ -3205,7 +3240,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:31:9:root:cell:0",
+              "tableCellId": "table-host:0:main:31:10:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -3232,21 +3267,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 206.67,
+                "top": 205.42,
                 "right": 197.2,
-                "bottom": 227.47
+                "bottom": 228.72
               },
               "textDigest": "56bc542c",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 207.86,
+                "top": 208.82,
                 "right": 197.2,
-                "bottom": 223.86
+                "bottom": 224.82
               }
             },
             {
-              "tableCellId": "table-host:0:main:31:9:root:cell:1",
+              "tableCellId": "table-host:0:main:31:10:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -3272,10 +3308,11 @@
                 "bottom": 227.47
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:31:9:root:cell:2",
+              "tableCellId": "table-host:0:main:31:10:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -3302,21 +3339,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 206.67,
+                "top": 205.42,
                 "right": 381.87,
-                "bottom": 227.47
+                "bottom": 228.72
               },
               "textDigest": "502df650",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 207.86,
+                "top": 208.82,
                 "right": 381.87,
-                "bottom": 223.86
+                "bottom": 224.82
               }
             },
             {
-              "tableCellId": "table-host:0:main:31:9:root:cell:3",
+              "tableCellId": "table-host:0:main:31:10:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -3341,7 +3379,8 @@
                 "right": 721.07,
                 "bottom": 227.47
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -3389,17 +3428,18 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 246.03,
+                "top": 244.79,
                 "right": 213.2,
-                "bottom": 266.83
+                "bottom": 268.09
               },
               "textDigest": "89075365",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 247.23,
+                "top": 248.19,
                 "right": 213.2,
-                "bottom": 263.23
+                "bottom": 264.19
               }
             },
             {
@@ -3428,18 +3468,19 @@
                 "right": 721.07,
                 "bottom": 266.83
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:46:18:root",
+          "tableHostId": "table-host:0:main:46:19:root",
           "pageIndex": 0,
           "rowIndex": 4,
           "source": "main",
           "range": {
             "pos": 46,
-            "len": 18
+            "len": 19
           },
           "rect": {
             "left": 109.6,
@@ -3449,7 +3490,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:0",
+              "tableCellId": "table-host:0:main:46:19:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -3476,21 +3517,22 @@
               },
               "contentRect": {
                 "left": 127.5,
-                "top": 318.6,
+                "top": 317.35,
                 "right": 143.5,
-                "bottom": 381
+                "bottom": 382.25
               },
               "textDigest": "d9fc3f35",
               "lineCount": 3,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 127.5,
-                "top": 319.8,
+                "top": 320.75,
                 "right": 143.5,
-                "bottom": 377.4
+                "bottom": 378.36
               }
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:1",
+              "tableCellId": "table-host:0:main:46:19:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -3517,21 +3559,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 285.4,
+                "top": 284.15,
                 "right": 197.2,
-                "bottom": 306.2
+                "bottom": 307.45
               },
               "textDigest": "17c4330e",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 286.6,
+                "top": 287.55,
                 "right": 197.2,
-                "bottom": 302.6
+                "bottom": 303.56
               }
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:2",
+              "tableCellId": "table-host:0:main:46:19:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -3557,10 +3600,11 @@
                 "bottom": 306.2
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:3",
+              "tableCellId": "table-host:0:main:46:19:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -3587,21 +3631,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 285.4,
+                "top": 284.15,
                 "right": 381.87,
-                "bottom": 306.2
+                "bottom": 307.45
               },
               "textDigest": "72bc0030",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 286.6,
+                "top": 287.55,
                 "right": 381.87,
-                "bottom": 302.6
+                "bottom": 303.56
               }
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:4",
+              "tableCellId": "table-host:0:main:46:19:root:cell:4",
               "pageIndex": 0,
               "cellIndex": 4,
               "range": {
@@ -3627,10 +3672,11 @@
                 "bottom": 306.2
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:5",
+              "tableCellId": "table-host:0:main:46:19:root:cell:5",
               "pageIndex": 0,
               "cellIndex": 5,
               "range": {
@@ -3657,21 +3703,22 @@
               },
               "contentRect": {
                 "left": 471.67,
-                "top": 285.4,
+                "top": 284.15,
                 "right": 503.67,
-                "bottom": 306.2
+                "bottom": 307.45
               },
               "textDigest": "51445d68",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 471.67,
-                "top": 286.6,
+                "top": 287.55,
                 "right": 503.67,
-                "bottom": 302.6
+                "bottom": 303.56
               }
             },
             {
-              "tableCellId": "table-host:0:main:46:18:root:cell:6",
+              "tableCellId": "table-host:0:main:46:19:root:cell:6",
               "pageIndex": 0,
               "cellIndex": 6,
               "range": {
@@ -3696,18 +3743,19 @@
                 "right": 721.07,
                 "bottom": 306.2
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:64:14:root",
+          "tableHostId": "table-host:0:main:64:15:root",
           "pageIndex": 0,
           "rowIndex": 5,
           "source": "main",
           "range": {
             "pos": 64,
-            "len": 14
+            "len": 15
           },
           "rect": {
             "left": 109.6,
@@ -3717,7 +3765,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:64:14:root:cell:0",
+              "tableCellId": "table-host:0:main:64:15:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -3744,21 +3792,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 320.07,
+                "top": 318.82,
                 "right": 229.2,
-                "bottom": 340.87
+                "bottom": 342.12
               },
               "textDigest": "f9f66d5f",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 321.26,
+                "top": 322.22,
                 "right": 229.2,
-                "bottom": 337.26
+                "bottom": 338.22
               }
             },
             {
-              "tableCellId": "table-host:0:main:64:14:root:cell:1",
+              "tableCellId": "table-host:0:main:64:15:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -3784,10 +3833,11 @@
                 "bottom": 340.87
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:64:14:root:cell:2",
+              "tableCellId": "table-host:0:main:64:15:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -3814,21 +3864,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 320.07,
+                "top": 318.82,
                 "right": 429.87,
-                "bottom": 340.87
+                "bottom": 342.12
               },
               "textDigest": "239a9ab5",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 321.26,
+                "top": 322.22,
                 "right": 429.87,
-                "bottom": 337.26
+                "bottom": 338.22
               }
             },
             {
-              "tableCellId": "table-host:0:main:64:14:root:cell:3",
+              "tableCellId": "table-host:0:main:64:15:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -3853,18 +3904,19 @@
                 "right": 721.07,
                 "bottom": 340.87
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:78:9:root",
+          "tableHostId": "table-host:0:main:78:10:root",
           "pageIndex": 0,
           "rowIndex": 6,
           "source": "main",
           "range": {
             "pos": 78,
-            "len": 9
+            "len": 10
           },
           "rect": {
             "left": 109.6,
@@ -3874,7 +3926,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:78:9:root:cell:0",
+              "tableCellId": "table-host:0:main:78:10:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -3901,21 +3953,22 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 354.73,
+                "top": 353.49,
                 "right": 197.2,
-                "bottom": 375.53
+                "bottom": 376.79
               },
               "textDigest": "56bc542c",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 355.93,
+                "top": 356.89,
                 "right": 197.2,
-                "bottom": 371.93
+                "bottom": 372.89
               }
             },
             {
-              "tableCellId": "table-host:0:main:78:9:root:cell:1",
+              "tableCellId": "table-host:0:main:78:10:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -3941,10 +3994,11 @@
                 "bottom": 375.53
               },
               "textDigest": "020c5866",
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": true
             },
             {
-              "tableCellId": "table-host:0:main:78:9:root:cell:2",
+              "tableCellId": "table-host:0:main:78:10:root:cell:2",
               "pageIndex": 0,
               "cellIndex": 2,
               "range": {
@@ -3971,21 +4025,22 @@
               },
               "contentRect": {
                 "left": 349.87,
-                "top": 354.73,
+                "top": 353.49,
                 "right": 381.87,
-                "bottom": 375.53
+                "bottom": 376.79
               },
               "textDigest": "502df650",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 349.87,
-                "top": 355.93,
+                "top": 356.89,
                 "right": 381.87,
-                "bottom": 371.93
+                "bottom": 372.89
               }
             },
             {
-              "tableCellId": "table-host:0:main:78:9:root:cell:3",
+              "tableCellId": "table-host:0:main:78:10:root:cell:3",
               "pageIndex": 0,
               "cellIndex": 3,
               "range": {
@@ -4010,7 +4065,8 @@
                 "right": 721.07,
                 "bottom": 375.53
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -4058,17 +4114,18 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 391.4,
+                "top": 390.15,
                 "right": 213.2,
-                "bottom": 412.2
+                "bottom": 413.45
               },
               "textDigest": "89075365",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 392.6,
+                "top": 393.55,
                 "right": 213.2,
-                "bottom": 408.6
+                "bottom": 409.56
               }
             },
             {
@@ -4097,7 +4154,8 @@
                 "right": 721.07,
                 "bottom": 412.2
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -4145,17 +4203,18 @@
               },
               "contentRect": {
                 "left": 119.5,
-                "top": 550.63,
+                "top": 549.39,
                 "right": 151.5,
-                "bottom": 592.23
+                "bottom": 593.49
               },
               "textDigest": "48b6a166",
               "lineCount": 2,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 119.5,
-                "top": 551.83,
+                "top": 552.78,
                 "right": 151.5,
-                "bottom": 588.63
+                "bottom": 589.59
               }
             },
             {
@@ -4184,7 +4243,8 @@
                 "right": 721.07,
                 "bottom": 581.83
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -4232,17 +4292,18 @@
               },
               "contentRect": {
                 "left": 119.5,
-                "top": 722.87,
+                "top": 721.62,
                 "right": 151.5,
-                "bottom": 764.47
+                "bottom": 765.72
               },
               "textDigest": "9601355f",
               "lineCount": 2,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 119.5,
-                "top": 724.06,
+                "top": 725.02,
                 "right": 151.5,
-                "bottom": 760.86
+                "bottom": 761.82
               }
             },
             {
@@ -4273,29 +4334,30 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 733.27,
+                "top": 732.02,
                 "right": 597.2,
-                "bottom": 754.07
+                "bottom": 755.32
               },
               "textDigest": "30ac2449",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 734.46,
+                "top": 735.42,
                 "right": 597.2,
-                "bottom": 750.46
+                "bottom": 751.42
               }
             }
           ]
         },
         {
-          "tableHostId": "table-host:0:main:134:33:root",
+          "tableHostId": "table-host:0:main:134:34:root",
           "pageIndex": 0,
           "rowIndex": 10,
           "source": "main",
           "range": {
             "pos": 134,
-            "len": 33
+            "len": 34
           },
           "rect": {
             "left": 109.6,
@@ -4305,7 +4367,7 @@
           },
           "cells": [
             {
-              "tableCellId": "table-host:0:main:134:33:root:cell:0",
+              "tableCellId": "table-host:0:main:134:34:root:cell:0",
               "pageIndex": 0,
               "cellIndex": 0,
               "range": {
@@ -4332,21 +4394,22 @@
               },
               "contentRect": {
                 "left": 119.5,
-                "top": 765.93,
+                "top": 764.69,
                 "right": 151.5,
-                "bottom": 807.53
+                "bottom": 808.79
               },
               "textDigest": "2cc7b99b",
               "lineCount": 2,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 119.5,
-                "top": 767.13,
+                "top": 768.09,
                 "right": 151.5,
-                "bottom": 803.93
+                "bottom": 804.89
               }
             },
             {
-              "tableCellId": "table-host:0:main:134:33:root:cell:1",
+              "tableCellId": "table-host:0:main:134:34:root:cell:1",
               "pageIndex": 0,
               "cellIndex": 1,
               "range": {
@@ -4373,17 +4436,18 @@
               },
               "contentRect": {
                 "left": 165.2,
-                "top": 776.33,
+                "top": 775.09,
                 "right": 533.2,
-                "bottom": 797.13
+                "bottom": 798.39
               },
               "textDigest": "a15c698c",
               "lineCount": 1,
+              "hasVisibleText": true,
               "renderedTextRect": {
                 "left": 165.2,
-                "top": 777.53,
+                "top": 778.49,
                 "right": 533.2,
-                "bottom": 793.53
+                "bottom": 794.49
               }
             }
           ]

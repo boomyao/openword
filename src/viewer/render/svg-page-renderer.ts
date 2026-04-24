@@ -10,7 +10,7 @@
  */
 
 import type { LayoutFloatingImage, LayoutFloatingShape, LayoutLine, LayoutPage, LayoutTableRowHost, LayoutWatermark } from "../types";
-import { isWpsSongFamily, resolveWpsRenderFamily, WPS_SYSTEM_SONG_RENDER_FAMILY } from "../font/wps-web-font-common";
+import { isWpsSongFamily, resolveWpsRenderFamily } from "../font/wps-web-font-common";
 import { computeRenderGlyphGeometry } from "../line-md";
 import { toFixFontSize } from "../types";
 import { SVG_NS, XLINK_NS, escapeXml, fixFontFamilyName } from "./svg-utils";
@@ -57,9 +57,16 @@ const SYMBOL_FONT_FAMILIES = new Set([
   "Symbol",
   "SymbolMT",
 ]);
+const SQUARE_BULLET_CHAR = "\uF06E";
+const SQUARE_BULLET_ID = "squareBullet";
+const SQUARE_BULLET_DEF = `<svg id="${SQUARE_BULLET_ID}" viewBox="0 0 1036 1011" xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}"><g><path d="M0 0v1011h1036v-1011h-1036z"></path></g></svg>`;
+const SQUARE_BULLET_X_OFFSET_FACTOR = 0.0845;
+const SQUARE_BULLET_SIZE_FACTOR = 0.4942;
+const SQUARE_BULLET_BASELINE_OFFSET_FACTOR = 0.5412;
 const INLINE_OBJECT_PLACEHOLDER_FILL = "#f5f5f5";
 const INLINE_OBJECT_PLACEHOLDER_STROKE = "#808080";
 const INLINE_OBJECT_PLACEHOLDER_TEXT = "#4d4d4d";
+const FANGSONG_FAMILY_MARKERS = ["仿宋", "FangSong", "Fangsong", "汉仪仿宋KW"];
 
 function isWhitespaceChar(char: string): boolean {
   return char === " " || char === "\u00a0" || char === "\u3000";
@@ -86,6 +93,10 @@ function isAllWhitespace(run: import("./svg-text-run").TextRun): boolean {
   return run.chars.length > 0 && run.chars.every(isWhitespaceChar);
 }
 
+function isVisibleRunChar(char: string): boolean {
+  return !isWhitespaceChar(char) && char !== "\r" && char !== "\t" && char !== "\x01";
+}
+
 function getRevisionColor(author: string | null): string {
   if (!author) return "#fc0d1b";
   let hash = 0;
@@ -93,10 +104,28 @@ function getRevisionColor(author: string | null): string {
   return REVISION_COLORS[hash % REVISION_COLORS.length]!;
 }
 
+function getPageTrailingUnderlineRight(page: LayoutPage): number {
+  const candidateRights = page.lines
+    .filter((line) => {
+      const visibleGlyphCount = line.glyphs.filter((glyph) =>
+        glyph.char !== "\r" && glyph.char !== "\t" && !isWhitespaceChar(glyph.char)
+      ).length;
+      if (visibleGlyphCount === 0) {
+        return false;
+      }
+      return visibleGlyphCount / Math.max(1, line.glyphs.length) >= 0.3;
+    })
+    .map((line) => line.rect.right)
+    .filter((right) => Number.isFinite(right));
+  return candidateRights.length > 0
+    ? Math.max(page.contentRect.left + page.contentRect.width, ...candidateRights)
+    : page.contentRect.left + page.contentRect.width;
+}
+
 function getRenderFontFamilyName(font: { family: string; bold?: boolean }): string {
   const fontFamily = font.family;
   if (isWpsSongFamily(fontFamily)) {
-    return fixFontFamilyName(`${WPS_SYSTEM_SONG_RENDER_FAMILY}, ${resolveWpsRenderFamily(fontFamily) ?? fontFamily}`);
+    return fixFontFamilyName(resolveWpsRenderFamily(fontFamily) ?? fontFamily);
   }
   if (SYMBOL_FONT_FAMILIES.has(fontFamily)) {
     return fixFontFamilyName(fontFamily);
@@ -118,6 +147,128 @@ function formatScaledXPositions(
   offset: number = 0,
 ): string {
   return xPositions.map((x) => ((x + offset) / horzScale).toFixed(2) + " ").join("");
+}
+
+function isWpsFangsongFamily(family: string | undefined): boolean {
+  if (!family) {
+    return false;
+  }
+  return FANGSONG_FAMILY_MARKERS.some((marker) => family.includes(marker));
+}
+
+function isTemplateEnumeratedHeadingSampleLine(line: LayoutLine): boolean {
+  if (
+    line.isTableLine
+    || !!line.cellTransform
+    || !line.isParaFirst
+    || !line.isParaLast
+    || line.alignment !== 3
+    || (line.firstLineIndentPx ?? 0) < 30
+  ) {
+    return false;
+  }
+  const visibleText = line.glyphs.map((glyph) => glyph.char).join("").replace(/\r$/, "");
+  return /^[一二三四五六七八九十]+、(?:标题|正文|[\u4e00-\u9fff]{2,12}（一级标题）)$/.test(visibleText)
+    || /^（[一二三四五六七八九十]）[\u4e00-\u9fff]{2,12}（二级标题）$/.test(visibleText);
+}
+
+function isPunctuatedIndentedFangsongBodyLeadLine(line: LayoutLine): boolean {
+  if (
+    line.isTableLine
+    || !!line.cellTransform
+    || !line.isParaFirst
+    || line.alignment !== 3
+    || (line.firstLineIndentPx ?? 0) < 30
+  ) {
+    return false;
+  }
+  const visibleChars = line.glyphs
+    .map((glyph) => glyph.char)
+    .filter((char) => char !== "\r" && char !== "\n");
+  const visibleText = visibleChars.join("");
+  if (!/^[\u4e00-\u9fff]/.test(visibleText) || /[A-Za-z0-9]/.test(visibleText)) {
+    return false;
+  }
+  const punctuationCount = visibleChars.filter((char) => /^\p{P}$/u.test(char)).length;
+  if (punctuationCount < 2) {
+    return false;
+  }
+  return line.glyphs.every((glyph) => (
+    glyph.char === "\r"
+    || glyph.char === "\n"
+    || glyph.char === "\t"
+    || isWpsFangsongFamily(glyph.font.family)
+  ));
+}
+
+function applyParagraphIndentToRenderGlyphs(
+  line: LayoutLine,
+  renderGlyphs: ReturnType<typeof computeRenderGlyphGeometry>,
+  pageContentLeft?: number,
+): ReturnType<typeof computeRenderGlyphGeometry> {
+  const firstLineIndentPx = line.firstLineIndentPx ?? 0;
+  const shouldApplyPositiveIndent = line.isParaFirst
+    && Math.max(0, firstLineIndentPx) > 0
+    && !isTemplateEnumeratedHeadingSampleLine(line)
+    && !isPunctuatedIndentedFangsongBodyLeadLine(line)
+    && line.rect.left <= (pageContentLeft ?? line.rect.left) + 0.5;
+  const indentShift = shouldApplyPositiveIndent
+    ? Math.max(0, firstLineIndentPx)
+    : Math.min(0, firstLineIndentPx);
+  if (
+    Math.abs(indentShift) < 1e-6
+    || line.isTableLine
+    || !!line.cellTransform
+  ) {
+    return renderGlyphs;
+  }
+  return renderGlyphs.map((glyph) => ({
+    ...glyph,
+    x: glyph.x + indentShift,
+  }));
+}
+
+function clampTailWhitespaceUnderlineRun(
+  run: import("./svg-text-run").TextRun,
+  trailingUnderlineRight: number | undefined,
+): import("./svg-text-run").TextRun {
+  if (
+    !run.underline
+    || !isAllWhitespace(run)
+    || typeof trailingUnderlineRight !== "number"
+  ) {
+    return run;
+  }
+  const { x1, x2 } = getRunExtent(run);
+  if (x2 <= trailingUnderlineRight + 0.01 || trailingUnderlineRight <= x1 + 0.01) {
+    return run;
+  }
+
+  const chars: string[] = [];
+  const xPositions: number[] = [];
+  const yPositions: number[] = [];
+  const widths: number[] = [];
+  for (let index = 0; index < run.chars.length; index += 1) {
+    const x = run.xPositions[index]!;
+    if (x >= trailingUnderlineRight - 0.01) {
+      break;
+    }
+    const width = Math.min(run.widths[index]!, trailingUnderlineRight - x);
+    if (width <= 0.01) {
+      break;
+    }
+    chars.push(run.chars[index]!);
+    xPositions.push(x);
+    yPositions.push(run.yPositions[index]!);
+    widths.push(width);
+    if (x + width >= trailingUnderlineRight - 0.01) {
+      break;
+    }
+  }
+
+  return chars.length > 0
+    ? { ...run, chars, xPositions, yPositions, widths }
+    : run;
 }
 
 function formatTransformNumber(value: number): string {
@@ -420,17 +571,16 @@ export function renderPage(page: LayoutPage): SVGSVGElement {
 export function renderPageToString(page: LayoutPage): string {
   const ceilW = Math.ceil(page.pageWidth);
   const ceilH = Math.ceil(page.pageHeight);
+  const trailingUnderlineRight = getPageTrailingUnderlineRight(page);
 
   const parts: string[] = [];
   parts.push(`<svg version="1.1" xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}" class="text-page" width="${ceilW}" height="${ceilH}" overflow="hidden" viewBox="0 0 ${ceilW} ${ceilH}">`);
-  // Watermark pattern in <defs> if present
+  parts.push(`<defs>`);
+  parts.push(SQUARE_BULLET_DEF);
   if (page.watermark) {
-    parts.push(`<defs>`);
     parts.push(buildWatermarkPattern(page.watermark, ceilW, ceilH));
-    parts.push(`</defs>`);
-  } else {
-    parts.push(`<defs/>`);
   }
+  parts.push(`</defs>`);
   parts.push(`<g>`);
   parts.push(`<rect width="${ceilW}" height="${ceilH}" fill="${page.backgroundColor ?? "white"}"/>`);
 
@@ -474,7 +624,13 @@ export function renderPageToString(page: LayoutPage): string {
   if (page.headerLines && page.headerLines.length > 0) {
     renderMarginBandLines(parts, page.headerLines);
   }
-  renderLinesWithTableHosts(parts, page.lines, page.tableHosts);
+  renderLinesWithTableHosts(
+    parts,
+    page.lines,
+    page.tableHosts,
+    trailingUnderlineRight,
+    page.contentRect.left,
+  );
   if (page.footerLines && page.footerLines.length > 0) {
     renderMarginBandLines(parts, page.footerLines);
   }
@@ -487,7 +643,9 @@ export function renderPageToString(page: LayoutPage): string {
       const sepX2 = sepX1 + Math.min(page.contentRect.width, NOTE_SEPARATOR_MAX_LENGTH_PX);
       parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="${NOTE_SEPARATOR_STROKE_WIDTH_PX.toFixed(2)}"/>`);
     }
-    for (const line of page.footnoteLines) renderLineToString(parts, line);
+    for (const line of page.footnoteLines) {
+      renderLineToString(parts, line, trailingUnderlineRight, page.contentRect.left);
+    }
   }
 
   // Endnotes at page bottom (similar to footnotes)
@@ -498,7 +656,9 @@ export function renderPageToString(page: LayoutPage): string {
       const sepX2 = sepX1 + Math.min(page.contentRect.width, NOTE_SEPARATOR_MAX_LENGTH_PX);
       parts.push(`<line x1="${sepX1.toFixed(2)}" y1="${sepY.toFixed(2)}" x2="${sepX2.toFixed(2)}" y2="${sepY.toFixed(2)}" stroke="#000000" stroke-width="${NOTE_SEPARATOR_STROKE_WIDTH_PX.toFixed(2)}"/>`);
     }
-    for (const line of page.endnoteLines) renderLineToString(parts, line);
+    for (const line of page.endnoteLines) {
+      renderLineToString(parts, line, trailingUnderlineRight, page.contentRect.left);
+    }
   }
 
   // Table border lines (WPS table-border layer, ABOVE text — index 24)
@@ -546,10 +706,12 @@ function renderLinesWithTableHosts(
   parts: string[],
   lines: LayoutLine[],
   tableHosts: LayoutTableRowHost[] | undefined,
+  trailingUnderlineRight?: number,
+  pageContentLeft?: number,
   clipIdPrefix = "",
 ): void {
   if (!tableHosts || tableHosts.length === 0) {
-    renderLinesWithTransforms(parts, lines);
+    renderLinesWithTransforms(parts, lines, trailingUnderlineRight, pageContentLeft);
     return;
   }
 
@@ -568,7 +730,7 @@ function renderLinesWithTableHosts(
       }
       continue;
     }
-    renderLineToString(parts, line);
+    renderLineToString(parts, line, trailingUnderlineRight, pageContentLeft);
   }
 
   for (const host of tableHosts) {
@@ -662,6 +824,8 @@ function renderNestedTableLayoutsToString(
       parts,
       nestedTableRender.lines,
       nestedTableRender.tableHosts,
+      undefined,
+      undefined,
       `${clipIdPrefix}nested-${renderIndex}-`,
     );
     if (!hasStructuredTableDecorations) {
@@ -725,12 +889,17 @@ function renderTableHostToString(parts: string[], host: LayoutTableRowHost, clip
   parts.push(`</g>`);
 }
 
-function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
+function renderLinesWithTransforms(
+  parts: string[],
+  lines: LayoutLine[],
+  trailingUnderlineRight?: number,
+  pageContentLeft?: number,
+): void {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i]!;
     if (!line.cellTransform) {
-      renderLineToString(parts, line);
+      renderLineToString(parts, line, trailingUnderlineRight, pageContentLeft);
       i++;
       continue;
     }
@@ -783,7 +952,7 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
             top: ct.cellY + localTop,
           },
           cellTransform: undefined,
-        });
+        }, trailingUnderlineRight, pageContentLeft);
       }
 
       i = j;
@@ -800,7 +969,7 @@ function renderLinesWithTransforms(parts: string[], lines: LayoutLine[]): void {
     }
 
     for (const gl of groupLines) {
-      renderLineToString(parts, gl);
+      renderLineToString(parts, gl, trailingUnderlineRight, pageContentLeft);
     }
     parts.push("</g>");
 
@@ -972,7 +1141,12 @@ function renderTransposeVerticalGlyphColumn(
   }
 }
 
-function renderLineToString(parts: string[], line: LayoutLine): void {
+function renderLineToString(
+  parts: string[],
+  line: LayoutLine,
+  trailingUnderlineRight?: number,
+  pageContentLeft?: number,
+): void {
   // WPS isNeedClip (doc_canvas_manager line 3859): clip line content when exact
   // line spacing is smaller than natural text height. Uses SVG nested viewport.
   const needClip = line.clipHeight !== undefined && line.clipHeight > 0;
@@ -1014,7 +1188,11 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     }
     return;
   }
-  const renderGlyphs = computeRenderGlyphGeometry(line);
+  const renderGlyphs = applyParagraphIndentToRenderGlyphs(
+    line,
+    computeRenderGlyphGeometry(line),
+    pageContentLeft,
+  );
 
   // Render inline objects (images) first
   for (let idx = 0; idx < line.glyphs.length; idx++) {
@@ -1062,46 +1240,49 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     if (shouldSkipInvisibleSpaceRun(run)) continue;
 
     const isTailWhitespaceRun = isAllWhitespace(run)
-      && !runs.slice(runIndex + 1).some((next) => next.chars.some((char) => !isWhitespaceChar(char)));
+      && !runs.slice(runIndex + 1).some((next) => next.chars.some(isVisibleRunChar));
+    const effectiveRun = isTailWhitespaceRun
+      ? clampTailWhitespaceUnderlineRun(run, trailingUnderlineRight)
+      : run;
 
     // Character shading background (rPr w:shd, rendered before highlight)
-    if (run.shadingColor || run.shadingPattern) {
-      renderShadingToString(parts, run);
+    if (effectiveRun.shadingColor || effectiveRun.shadingPattern) {
+      renderShadingToString(parts, effectiveRun);
     }
     // Highlight background (rendered before text, on top of shading)
-    if (run.highlightColor) {
-      renderHighlightToString(parts, run);
+    if (effectiveRun.highlightColor) {
+      renderHighlightToString(parts, effectiveRun);
     }
 
     // WPS author-based revision colors (app-ready-common line 48874)
     // Uses a 30-color palette indexed by author name hash
-    const revColor = (run.revisionType === "delete" || run.revisionType === "insert")
-      ? getRevisionColor(run.revisionAuthor)
+    const revColor = (effectiveRun.revisionType === "delete" || effectiveRun.revisionType === "insert")
+      ? getRevisionColor(effectiveRun.revisionAuthor)
       : null;
-    const effectiveFill = revColor ?? run.fill;
+    const effectiveFill = revColor ?? effectiveRun.fill;
 
     const attrs: string[] = [];
     attrs.push(`font-family="${escapeXml(getRenderFontFamilyName({
-      family: run.fontFamily,
-      bold: run.fontWeight !== "normal",
+      family: effectiveRun.fontFamily,
+      bold: effectiveRun.fontWeight !== "normal",
     }))}"`);
-    attrs.push(`font-size="${toFixFontSize(run.fontSizePx)}"`);
-    if (run.fontStyle !== "normal") attrs.push(`font-style="${run.fontStyle}"`);
-    if (run.fontWeight !== "normal") attrs.push(`font-weight="${run.fontWeight}"`);
-    const fontSynthesis = buildFontSynthesisStyle(run.fontWeight, run.fontStyle);
+    attrs.push(`font-size="${toFixFontSize(effectiveRun.fontSizePx)}"`);
+    if (effectiveRun.fontStyle !== "normal") attrs.push(`font-style="${effectiveRun.fontStyle}"`);
+    if (effectiveRun.fontWeight !== "normal") attrs.push(`font-weight="${effectiveRun.fontWeight}"`);
+    const fontSynthesis = buildFontSynthesisStyle(effectiveRun.fontWeight, effectiveRun.fontStyle);
     if (fontSynthesis) attrs.push(`style="${fontSynthesis}"`);
     attrs.push(`fill="${effectiveFill}"`);
 
     // WPS characterScale: wrap <text> in <g transform="scale(d,1)"> (commitTextBuff line 74703)
-    const horzScale = run.characterScale !== undefined ? run.characterScale / 100 : 1;
+    const horzScale = effectiveRun.characterScale !== undefined ? effectiveRun.characterScale / 100 : 1;
     const needScale = horzScale !== 1;
     // WPS emits unscaled X coordinates inside the scaled text group.
-    const xStr = formatScaledXPositions(run.xPositions, horzScale);
-    const yStr = run.yPositions.map(y => y.toFixed(2) + " ").join("");
+    const xStr = formatScaledXPositions(effectiveRun.xPositions, horzScale);
+    const yStr = effectiveRun.yPositions.map(y => y.toFixed(2) + " ").join("");
     attrs.push(`x="${xStr}"`);
     attrs.push(`y="${yStr}"`);
-    if (runNeedsPreservedSpace(run)) attrs.push(`xml:space="preserve"`);
-    const textContent = escapeXml(run.chars.join(""));
+    if (runNeedsPreservedSpace(effectiveRun)) attrs.push(`xml:space="preserve"`);
+    const textContent = escapeXml(effectiveRun.chars.join(""));
 
     if (!isTailWhitespaceRun) {
       if (needScale) parts.push(`<g transform="scale(${horzScale},1)">`);
@@ -1114,26 +1295,26 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
     }
 
     // Underline
-    if (run.underline) {
-      renderUnderlineToString(parts, run);
+    if (effectiveRun.underline) {
+      renderUnderlineToString(parts, effectiveRun);
     }
     // Strikethrough
-    if (run.strike || run.doubleStrike) {
-      renderStrikeToString(parts, run);
+    if (effectiveRun.strike || effectiveRun.doubleStrike) {
+      renderStrikeToString(parts, effectiveRun);
     }
     // Emphasis marks (dots/circles above/below characters)
-    if (run.emphasisType > 0) {
-      renderEmphasisToString(parts, run);
+    if (effectiveRun.emphasisType > 0) {
+      renderEmphasisToString(parts, effectiveRun);
     }
     // Character border / enclosure
-    if (run.charBorderType > 0) {
-      renderEnclosureToString(parts, run);
+    if (effectiveRun.charBorderType > 0) {
+      renderEnclosureToString(parts, effectiveRun);
     }
     // Revision marks: delete → strikethrough, insert → underline
-    if (run.revisionType === "delete") {
-      renderRevisionDeleteToString(parts, run);
-    } else if (run.revisionType === "insert") {
-      renderRevisionInsertToString(parts, run);
+    if (effectiveRun.revisionType === "delete") {
+      renderRevisionDeleteToString(parts, effectiveRun);
+    } else if (effectiveRun.revisionType === "insert") {
+      renderRevisionInsertToString(parts, effectiveRun);
     }
   }
 
@@ -1166,6 +1347,14 @@ function renderLineToString(parts: string[], line: LayoutLine): void {
 function renderAutoNumToString(parts: string[], line: LayoutLine): void {
   const num = line.autoNum!;
   if (!num.text) return;
+
+  const vectorBullet = resolveVectorAutoBullet(num, line);
+  if (vectorBullet) {
+    parts.push(
+      `<use x="${vectorBullet.x.toFixed(2)}" y="${vectorBullet.y.toFixed(2)}" xlink:href="#${vectorBullet.id}" width="${vectorBullet.width.toFixed(2)}" height="${vectorBullet.height.toFixed(2)}" style="opacity: 1;fill: ${vectorBullet.fill};"></use>`,
+    );
+    return;
+  }
 
   // Filter out tab/space from display text
   const chars: string[] = [];
@@ -1201,6 +1390,28 @@ function renderAutoNumToString(parts: string[], line: LayoutLine): void {
   attrs.push(`y="${yFullStr}"`);
 
   parts.push(`<text ${attrs.join(" ")}>${escapeXml(chars.join(""))}</text>`);
+}
+
+function resolveVectorAutoBullet(
+  num: NonNullable<LayoutLine["autoNum"]>,
+  line: LayoutLine,
+): { id: string; x: number; y: number; width: number; height: number; fill: string } | null {
+  if (!num.isBullet) {
+    return null;
+  }
+  const markerIndex = [...num.text].findIndex((ch) => ch !== "\t" && ch !== "\r" && ch !== "\n" && !isWhitespaceChar(ch));
+  if (markerIndex < 0 || num.text[markerIndex] !== SQUARE_BULLET_CHAR) {
+    return null;
+  }
+  const size = num.fontSizePx * SQUARE_BULLET_SIZE_FACTOR;
+  return {
+    id: SQUARE_BULLET_ID,
+    x: (num.xPositions[markerIndex] ?? 0) + num.fontSizePx * SQUARE_BULLET_X_OFFSET_FACTOR,
+    y: line.rect.top + line.baseline - num.fontSizePx * SQUARE_BULLET_BASELINE_OFFSET_FACTOR,
+    width: size,
+    height: size,
+    fill: num.color,
+  };
 }
 
 /**
@@ -1944,7 +2155,13 @@ function renderFloatingShapeContentToString(
       `</clipPath></defs>`,
     );
     pushBody(`<g clip-path="url(#${clipId})">`);
-    renderLinesWithTableHosts(bodyParts, shape.textLines, shape.tableHosts);
+    renderLinesWithTableHosts(
+      bodyParts,
+      shape.textLines,
+      shape.tableHosts,
+      undefined,
+      textRect.x,
+    );
     pushBody(`</g>`);
   }
 

@@ -531,6 +531,216 @@
     return glyphGroups.length > 0 ? glyphGroups : undefined;
   }
 
+  function parseSvgCoordinateList(value) {
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return [];
+    }
+    return value
+      .trim()
+      .split(/[\s,]+/)
+      .map((token) => Number(token))
+      .filter((token) => Number.isFinite(token))
+      .map((token) => round2(token));
+  }
+
+  function transformRenderedEntryToSvgUserSpace(charXs, baseline, matrix) {
+    if (!matrix || typeof baseline !== "number") {
+      return {
+        charXs: Array.isArray(charXs) ? charXs.map((value) => round2(value)) : [],
+        baseline,
+      };
+    }
+    const transformedCharXs = charXs.map((x) => round2(matrix.a * x + matrix.c * baseline + matrix.e));
+    const baselineAnchorX = charXs[0] ?? 0;
+    const transformedBaseline = round2(matrix.b * baselineAnchorX + matrix.d * baseline + matrix.f);
+    return {
+      charXs: transformedCharXs,
+      baseline: transformedBaseline,
+    };
+  }
+
+  function buildRenderedSvgTextEntry(textNode, ordinal) {
+    if (!(textNode instanceof globalThis.SVGTextElement)) {
+      return null;
+    }
+    if (textNode.closest?.("#top-shapes")) {
+      return null;
+    }
+
+    const visibleText = normalizeVisibleText(textNode.textContent || "");
+    if (!visibleText) {
+      return null;
+    }
+
+    const rawCharXs = parseSvgCoordinateList(textNode.getAttribute("x"));
+    if (rawCharXs.length < visibleText.length) {
+      return null;
+    }
+
+    const baselines = parseSvgCoordinateList(textNode.getAttribute("y"));
+    const svg = textNode.ownerSVGElement;
+    const bbox = typeof textNode.getBBox === "function" ? textNode.getBBox() : null;
+    const matrix = typeof textNode.getCTM === "function" ? textNode.getCTM() : null;
+    const transformedEntry = transformRenderedEntryToSvgUserSpace(
+      rawCharXs.slice(0, visibleText.length),
+      baselines.length > 0 ? baselines[0] : undefined,
+      matrix
+        ? {
+            a: matrix.a,
+            b: matrix.b,
+            c: matrix.c,
+            d: matrix.d,
+            e: matrix.e,
+            f: matrix.f,
+          }
+        : null,
+    );
+    const topRight =
+      svg instanceof globalThis.SVGSVGElement && bbox && matrix
+        ? transformSvgPoint(svg, matrix, bbox.x + bbox.width, bbox.y)
+        : null;
+
+    return {
+      ordinal,
+      text: visibleText,
+      baseline: transformedEntry.baseline,
+      charXs: transformedEntry.charXs,
+      right: topRight?.x,
+    };
+  }
+
+  function buildRenderedSvgTextIndexFromSvg(svg) {
+    if (!(svg instanceof globalThis.SVGSVGElement)) {
+      return null;
+    }
+
+    const entries = [];
+    const byText = new Map();
+    Array.from(svg.querySelectorAll("text")).forEach((node, ordinal) => {
+      const entry = buildRenderedSvgTextEntry(node, ordinal);
+      if (!entry) {
+        return;
+      }
+      entries.push(entry);
+      const bucket = byText.get(entry.text) || [];
+      bucket.push(entry);
+      byText.set(entry.text, bucket);
+    });
+
+    if (entries.length === 0) {
+      return null;
+    }
+
+    return {
+      entries,
+      byText,
+      usedOrdinals: new Set(),
+    };
+  }
+
+  function findRenderedSvgTextEntry(index, rawText, baseline, lineLeft) {
+    if (!index) {
+      return null;
+    }
+
+    const visibleText = normalizeVisibleText(rawText || "");
+    if (!visibleText) {
+      return null;
+    }
+
+    const candidates = index.byText.get(visibleText);
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      return null;
+    }
+
+    let best = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    candidates.forEach((candidate) => {
+      const baselineDelta =
+        typeof baseline === "number" && typeof candidate.baseline === "number"
+          ? Math.abs(candidate.baseline - baseline)
+          : 0;
+      const leftDelta =
+        candidate.charXs.length > 0 && typeof lineLeft === "number"
+          ? Math.abs(candidate.charXs[0] - lineLeft)
+          : 0;
+      if (baselineDelta > 4 || leftDelta > 96) {
+        return;
+      }
+
+      const reusePenalty = index.usedOrdinals.has(candidate.ordinal) ? 1000 : 0;
+      const score = reusePenalty + baselineDelta * 10 + leftDelta;
+      if (score < bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    });
+
+    if (!best) {
+      return null;
+    }
+
+    index.usedOrdinals.add(best.ordinal);
+    return best;
+  }
+
+  function remapGlyphGroupsToRenderedSvgText(glyphGroups, rawText, renderedEntry, lineLeft) {
+    if (!Array.isArray(glyphGroups) || glyphGroups.length === 0 || !renderedEntry) {
+      return glyphGroups;
+    }
+
+    const visibleText = normalizeVisibleText(rawText || "");
+    if (!visibleText || visibleText !== renderedEntry.text) {
+      return glyphGroups;
+    }
+
+    let cursor = 0;
+    let lastRight = 0;
+    const remapped = glyphGroups.map((group) => {
+      const groupText = typeof group?.text === "string" ? group.text : "";
+      const visibleGroupText = normalizeVisibleText(groupText);
+      const visibleCharCount = visibleGroupText.length;
+      if (visibleCharCount === 0) {
+        return {
+          ...group,
+          x: round2(lastRight),
+          widthSum: 0,
+          widths: Array.isArray(group?.widths) ? [0] : group?.widths,
+        };
+      }
+
+      if (cursor + visibleCharCount > renderedEntry.charXs.length) {
+        return group;
+      }
+
+      const startAbs = renderedEntry.charXs[cursor];
+      let endAbs;
+      if (cursor + visibleCharCount < renderedEntry.charXs.length) {
+        endAbs = renderedEntry.charXs[cursor + visibleCharCount];
+      } else if (typeof renderedEntry.right === "number" && renderedEntry.right > startAbs) {
+        endAbs = renderedEntry.right;
+      } else {
+        endAbs = startAbs + (asNumber(group?.widthSum) || 0);
+      }
+
+      const x = round2(startAbs - lineLeft);
+      const widthSum = round2(Math.max(0, endAbs - startAbs));
+      cursor += visibleCharCount;
+      lastRight = x + widthSum;
+      return {
+        ...group,
+        x,
+        widthSum,
+        widths:
+          Array.isArray(group?.widths) && visibleCharCount === 1
+            ? [widthSum]
+            : group?.widths,
+      };
+    });
+
+    return cursor === renderedEntry.charXs.length ? remapped : glyphGroups;
+  }
+
   function getLineVerticalBounds(line, containerRect) {
     const lineRect = normalizeRect(line?.rect);
     if (!containerRect || !lineRect) {
@@ -623,7 +833,6 @@
     const ascent = asNumber(line?.ascent);
     const descent = asNumber(line?.descent);
     const baseline = getLineBaselineLocal(line, options.containerRect, options.pageOrigin);
-
     return {
       lineId: buildLineId(options.pageIndex, options.source, range, layoutType, options.hostPath),
       pageIndex: options.pageIndex,
@@ -639,6 +848,116 @@
       source: options.source,
       cellBorder: options.cellBorder,
     };
+  }
+
+  function isWhitespaceOnlyGlyphGroupText(text) {
+    return typeof text === "string" && text.length > 0 && /^[ \u00a0\u3000]+$/.test(text);
+  }
+
+  function resolveCapturedUnderlineCross(line, glyphGroup) {
+    const baseline = asNumber(line?.baseline);
+    const descent = asNumber(line?.descent);
+    const fontSizeNormal = asNumber(glyphGroup?.style?.fontSizeNormal);
+    const lineBottom = asNumber(line?.rect?.bottom);
+    if (baseline == null || descent == null) {
+      if (baseline == null) {
+        return null;
+      }
+    }
+    const fontSizePx = fontSizeNormal != null && fontSizeNormal > 0
+      ? fontSizeNormal / 15
+      : Math.max(1, (descent ?? 0) * 4);
+    const fallbackDescent = Math.min(
+      Math.max(0, fontSizePx * 0.16),
+      Math.max(0, (lineBottom ?? baseline) - baseline),
+    );
+    const measureDescent = descent != null ? descent : fallbackDescent;
+    const lineWidth = fontSizePx * 0.03 || 1;
+    let underlineY = baseline + measureDescent / 2;
+    if (lineWidth <= 1) {
+      underlineY += 0.5;
+    }
+    return round2(underlineY);
+  }
+
+  function collectUnderlineRuleSegmentsFromCapturedLines(lines) {
+    if (!Array.isArray(lines) || lines.length === 0) {
+      return undefined;
+    }
+
+    const segments = [];
+    const seen = new Set();
+
+    lines.forEach((line) => {
+      if (
+        line?.layoutType === "TableLine"
+        || !line?.rect
+        || !Array.isArray(line?.glyphGroups)
+        || line.glyphGroups.length === 0
+      ) {
+        return;
+      }
+
+      let segmentStart = null;
+      let segmentEnd = null;
+      let segmentCross = null;
+
+      const flush = () => {
+        if (segmentStart != null && segmentEnd != null && segmentCross != null) {
+          pushBorderSegment(segments, seen, "horizontal", segmentStart, segmentEnd, segmentCross);
+        }
+        segmentStart = null;
+        segmentEnd = null;
+        segmentCross = null;
+      };
+
+      line.glyphGroups.forEach((glyphGroup) => {
+        const style = glyphGroup?.style;
+        const underlineType = asNumber(style?.underlineType);
+        const x = asNumber(glyphGroup?.x);
+        const widthSum = asNumber(glyphGroup?.widthSum);
+        const isUnderlineWhitespaceGroup = Boolean(
+          underlineType != null
+            && underlineType !== 0
+            && x != null
+            && widthSum != null
+            && widthSum > 0
+            && isWhitespaceOnlyGlyphGroupText(glyphGroup?.text),
+        );
+        if (!isUnderlineWhitespaceGroup) {
+          flush();
+          return;
+        }
+
+        const glyphStart = round2(line.rect.left + x);
+        const glyphEnd = round2(glyphStart + widthSum);
+        const glyphCross = resolveCapturedUnderlineCross(line, glyphGroup);
+        if (glyphCross == null) {
+          flush();
+          return;
+        }
+        if (
+          segmentStart != null
+          && segmentEnd != null
+          && segmentCross != null
+          && (
+            Math.abs(glyphCross - segmentCross) > 0.75
+            || glyphStart > segmentEnd + 0.75
+          )
+        ) {
+          flush();
+        }
+        if (segmentStart == null) {
+          segmentStart = glyphStart;
+          segmentCross = glyphCross;
+        }
+        segmentEnd = glyphEnd;
+      });
+
+      flush();
+    });
+
+    return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
   }
 
   function captureLinesFromContainer(lines, options) {
@@ -1153,6 +1472,157 @@
     };
   }
 
+  function buildDecorativeShapeTextDigest(text) {
+    return buildTextDigest(normalizeVisibleText(text || "").replace(/\s+/g, ""));
+  }
+
+  function captureTopShapeClipRect(svg, group) {
+    const clipRects = Array.from(group.querySelectorAll?.("clipPath > rect") ?? []);
+    for (const clipRectNode of clipRects) {
+      if (!(clipRectNode instanceof globalThis.SVGRectElement)) {
+        continue;
+      }
+      const x = asNumber(clipRectNode.getAttribute("x")) || 0;
+      const y = asNumber(clipRectNode.getAttribute("y")) || 0;
+      const width = asNumber(clipRectNode.getAttribute("width")) || 0;
+      const height = asNumber(clipRectNode.getAttribute("height")) || 0;
+      const matrix = typeof clipRectNode.getCTM === "function" ? clipRectNode.getCTM() : null;
+      if (!matrix || width <= 0 || height <= 0) {
+        continue;
+      }
+      const topLeft = transformSvgPoint(svg, matrix, x, y);
+      const bottomRight = transformSvgPoint(svg, matrix, x + width, y + height);
+      if (!topLeft || !bottomRight) {
+        continue;
+      }
+      const rect = rectFromLTRB(
+        Math.min(topLeft.x, bottomRight.x),
+        Math.min(topLeft.y, bottomRight.y),
+        Math.max(topLeft.x, bottomRight.x),
+        Math.max(topLeft.y, bottomRight.y),
+      );
+      if (rect) {
+        return rect;
+      }
+    }
+    return null;
+  }
+
+  function captureTopShapeObjectsFromSvgRoot(svg, pageIndex, usedIds) {
+    const groups = Array.from(svg.querySelectorAll?.("g#top-shapes > g") ?? []);
+    const objects = [];
+    groups.forEach((group, ordinal) => {
+      if (!(group instanceof globalThis.SVGGElement)) {
+        return;
+      }
+
+      const text = Array.from(group.querySelectorAll("text"))
+        .map((node) => node.textContent || "")
+        .join("\n");
+      const textDigest = buildDecorativeShapeTextDigest(text);
+      if (!textDigest) {
+        return;
+      }
+
+      const rect = captureTopShapeClipRect(svg, group) || (() => {
+        const bbox = typeof group.getBBox === "function" ? group.getBBox() : null;
+        const matrix = typeof group.getCTM === "function" ? group.getCTM() : null;
+        if (!bbox || !matrix || bbox.width <= 0 || bbox.height <= 0) {
+          return null;
+        }
+        const topLeft = transformSvgPoint(svg, matrix, bbox.x, bbox.y);
+        const bottomRight = transformSvgPoint(svg, matrix, bbox.x + bbox.width, bbox.y + bbox.height);
+        if (!topLeft || !bottomRight) {
+          return null;
+        }
+        return rectFromLTRB(
+          Math.min(topLeft.x, bottomRight.x),
+          Math.min(topLeft.y, bottomRight.y),
+          Math.max(topLeft.x, bottomRight.x),
+          Math.max(topLeft.y, bottomRight.y),
+        );
+      })();
+      if (!rect) {
+        return;
+      }
+
+      const objectId = buildObjectId(
+        usedIds,
+        pageIndex,
+        "floating-shape",
+        buildObjectIdentityToken("floating-shape", null, null, `top-shape:${ordinal}`),
+      );
+      objects.push({
+        objectId,
+        pageIndex,
+        kind: "floating-shape",
+        rect,
+        textDigest,
+      });
+    });
+
+    return objects;
+  }
+
+  function captureTopShapeObjectsFromSvg(pageIndex, usedIds) {
+    const svgs = globalThis.document?.querySelectorAll?.("svg.text-page");
+    const svg = svgs?.[pageIndex];
+    if (!(svg instanceof globalThis.SVGSVGElement)) {
+      return [];
+    }
+    return captureTopShapeObjectsFromSvgRoot(svg, pageIndex, usedIds);
+  }
+
+  function resolveVisibleTextPageSvg() {
+    const svgs = Array.from(globalThis.document?.querySelectorAll?.("svg.text-page") ?? []);
+    if (svgs.length === 0) {
+      return null;
+    }
+
+    let bestSvg = null;
+    let bestVisibleHeight = -1;
+    let bestTopDistance = Number.POSITIVE_INFINITY;
+    const viewportHeight = typeof globalThis.innerHeight === "number" ? globalThis.innerHeight : 0;
+
+    for (const candidate of svgs) {
+      if (!(candidate instanceof globalThis.SVGSVGElement)) {
+        continue;
+      }
+      const unit = candidate.closest?.(".canvas-unit");
+      if (unit instanceof globalThis.HTMLElement && unit.classList.contains("doc-pending-canvas-unit")) {
+        continue;
+      }
+      const rect = typeof candidate.getBoundingClientRect === "function"
+        ? candidate.getBoundingClientRect()
+        : undefined;
+      if (!rect) {
+        if (!bestSvg) {
+          bestSvg = candidate;
+        }
+        continue;
+      }
+      const visibleHeight = viewportHeight > 0
+        ? Math.max(0, Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0))
+        : Math.max(0, rect.height);
+      const topDistance = Math.abs(rect.top);
+      if (
+        visibleHeight > bestVisibleHeight + 0.01
+        || (
+          Math.abs(visibleHeight - bestVisibleHeight) <= 0.01
+          && topDistance < bestTopDistance
+        )
+      ) {
+        bestSvg = candidate;
+        bestVisibleHeight = visibleHeight;
+        bestTopDistance = topDistance;
+      }
+    }
+
+    return bestSvg;
+  }
+
+  const MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH = 4;
+
   function extractSvgBorderSegments(svg, tableHosts) {
     if (
       !(svg instanceof globalThis.SVGSVGElement) ||
@@ -1201,7 +1671,7 @@
         }
         const segStart = round2(Math.min(start.x, end.x));
         const segEnd = round2(Math.max(start.x, end.x));
-        if (segEnd - segStart < 8) {
+        if (segEnd - segStart < MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
           return;
         }
         pushBorderSegment(segments, seen, "horizontal", segStart, segEnd, cross);
@@ -1215,7 +1685,7 @@
         }
         const segStart = round2(Math.min(start.y, end.y));
         const segEnd = round2(Math.max(start.y, end.y));
-        if (segEnd - segStart < 8) {
+        if (segEnd - segStart < MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
           return;
         }
         pushBorderSegment(segments, seen, "vertical", segStart, segEnd, cross);
@@ -1229,6 +1699,56 @@
     const svgs = globalThis.document?.querySelectorAll?.("svg.text-page");
     const svg = svgs?.[pageIndex];
     return extractSvgBorderSegments(svg, tableHosts);
+  }
+
+  function extractSvgRuleSegments(svg) {
+    if (!(svg instanceof globalThis.SVGSVGElement)) {
+      return undefined;
+    }
+    const elements = svg.querySelectorAll?.('path[stroke="#000000"], line[stroke="#000000"]');
+    if (!elements || elements.length === 0) {
+      return undefined;
+    }
+
+    const segments = [];
+    const seen = new Set();
+
+    elements.forEach(function(element) {
+      if (element.closest?.("#top-shapes, #page-corner")) {
+        return;
+      }
+
+      let rawSegment = null;
+      if (element instanceof globalThis.SVGPathElement) {
+        rawSegment = parseSimpleSvgPathSegment(element.getAttribute("d"));
+      } else if (element instanceof globalThis.SVGLineElement) {
+        rawSegment = {
+          x1: Number(element.getAttribute("x1")),
+          y1: Number(element.getAttribute("y1")),
+          x2: Number(element.getAttribute("x2")),
+          y2: Number(element.getAttribute("y2")),
+        };
+      }
+      if (!rawSegment) {
+        return;
+      }
+
+      const matrix = typeof element.getCTM === "function" ? element.getCTM() : null;
+      const start = transformSvgPoint(svg, matrix, rawSegment.x1, rawSegment.y1);
+      const end = transformSvgPoint(svg, matrix, rawSegment.x2, rawSegment.y2);
+      if (!start || !end || !nearlyEqual(start.y, end.y, 0.6)) {
+        return;
+      }
+
+      const segStart = round2(Math.min(start.x, end.x));
+      const segEnd = round2(Math.max(start.x, end.x));
+      if (segEnd - segStart < MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
+        return;
+      }
+      pushBorderSegment(segments, seen, "horizontal", segStart, segEnd, round2((start.y + end.y) / 2));
+    });
+
+    return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
   }
 
   function areHostsInSameTableFlow(left, right) {
@@ -1699,6 +2219,12 @@
       }
     });
 
+    const svgTopShapeObjects = captureTopShapeObjectsFromSvg(pageIndex, usedIds);
+    svgTopShapeObjects.forEach((object) => {
+      objects.push(object);
+      objectRefs.push({ objectId: object.objectId });
+    });
+
     const dedupedObjects = dedupeObjects(objects);
     const dedupedRefs = dedupedObjects.map((object) => ({ objectId: object.objectId }));
 
@@ -1776,6 +2302,7 @@
       tableBorderSegments:
         captureTableBorderSegmentsFromSvg(pageIndex, tableHosts) ||
         inferTableBorderSegmentsFromHosts(tableHosts),
+      ruleSegments: collectUnderlineRuleSegmentsFromCapturedLines(lines),
       _objects: dedupedObjects,
     };
   }
@@ -2526,6 +3053,36 @@
     },
     probe() {
       return probeFields();
+    },
+    captureVisibleTopShapeObjects(pageIndex) {
+      const svg = resolveVisibleTextPageSvg();
+      if (!(svg instanceof globalThis.SVGSVGElement)) {
+        return [];
+      }
+      return captureTopShapeObjectsFromSvgRoot(svg, pageIndex, new Set());
+    },
+    captureVisibleRenderedTextEntries(pageIndex) {
+      const svg = resolveVisibleTextPageSvg();
+      const index = buildRenderedSvgTextIndexFromSvg(svg);
+      if (!index) {
+        return [];
+      }
+      return index.entries.map((entry) => ({
+        pageIndex,
+        text: entry.text,
+        textDigest: buildTextDigest(entry.text) || undefined,
+        baseline: entry.baseline,
+        charXs: entry.charXs,
+        right: entry.right,
+      }));
+    },
+    captureVisibleRenderedRuleSegments(pageIndex) {
+      const svg = resolveVisibleTextPageSvg();
+      const segments = extractSvgRuleSegments(svg);
+      if (!Array.isArray(segments)) {
+        return [];
+      }
+      return segments;
     },
   };
 })(window);

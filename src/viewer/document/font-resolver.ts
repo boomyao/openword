@@ -22,7 +22,13 @@ import { resolveWpsRenderFamily } from "../font/wps-web-font-common";
 const DEFAULT_LATIN = "Calibri";
 const DEFAULT_EA = "宋体";
 const DEFAULT_COMPLEX = "Arial";
+const WPS_LEGACY_CJK_CONCRETE_FALLBACK = "Arial Unicode MS";
 const SHARE_HINT_EAST_ASIA = 1;
+const LEGACY_CJK_ARIAL_UNICODE_FALLBACK_FAMILIES = new Set([
+  "楷体_GB2312",
+  "方正楷体_GBK",
+  "方正黑体_GBK",
+]);
 
 type FontSlot = "ascii" | "eastAsia" | "hAnsi" | "complex";
 
@@ -179,6 +185,17 @@ function shouldUseConcreteArialFallback(
   return !themeLatin || themeLatin === "Calibri";
 }
 
+function shouldUseArialUnicodeFallbackForLegacyCjkFamily(
+  family: string | undefined,
+  charCode: number,
+): boolean {
+  const normalized = normalizeFamilyName(family);
+  if (!normalized || !LEGACY_CJK_ARIAL_UNICODE_FALLBACK_FAMILIES.has(normalized)) {
+    return false;
+  }
+  return !isComplexScript(charCode);
+}
+
 export function resolveFontFamily(
   charCode: number,
   asciiFont: string | undefined,
@@ -204,5 +221,8 @@ export function resolveFontFamily(
     return "Arial";
   }
   const family = resolveSlotFamily(slot, slots);
+  if (shouldUseArialUnicodeFallbackForLegacyCjkFamily(family, charCode)) {
+    return WPS_LEGACY_CJK_CONCRETE_FALLBACK;
+  }
   return resolveWpsRenderFamily(family) ?? family;
 }

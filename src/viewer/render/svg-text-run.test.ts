@@ -228,3 +228,174 @@ test("batchGlyphs applies hosted WPS title-family bold render policy", () => {
   expect(runs[0]?.fontWeight).toBe("normal");
   expect(runs[0]?.isCJKBold).toBe(false);
 });
+
+test("batchGlyphs keeps leading underlined space runs for gov-style form rules", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 6 },
+    rect: { left: 120, top: 697.6, width: 64, height: 40 },
+    baseline: 32,
+    ascent: 21.33,
+    descent: 7.11,
+    glyphs: [
+      {
+        position: 0,
+        char: " ",
+        x: 0,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+      },
+      {
+        position: 1,
+        char: " ",
+        x: 10.67,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+      },
+      {
+        position: 2,
+        char: " ",
+        x: 21.33,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 3,
+        char: " ",
+        x: 32,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 4,
+        char: " ",
+        x: 42.67,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 5,
+        char: "\r",
+        x: 53.34,
+        width: 0,
+        font: FONT,
+        color: "#000000",
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(1);
+  expect(runs[0]?.chars.join("")).toBe("   ");
+  expect(runs[0]?.underline).toBe(true);
+  expect(runs[0]?.underlineType).toBe(1);
+});
+
+test("batchGlyphs splits trailing underlined whitespace into a separate tail run", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 10 },
+    rect: { left: 120, top: 640, width: 320, height: 40 },
+    baseline: 32,
+    ascent: 21.33,
+    descent: 7.11,
+    glyphs: [
+      {
+        position: 0,
+        char: "（",
+        x: 0,
+        width: 21.33,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 1,
+        char: "示",
+        x: 21.33,
+        width: 21.33,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 2,
+        char: "例",
+        x: 42.66,
+        width: 21.33,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 3,
+        char: "）",
+        x: 63.99,
+        width: 21.33,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 4,
+        char: " ",
+        x: 85.32,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 5,
+        char: " ",
+        x: 95.99,
+        width: 10.67,
+        font: FONT,
+        color: "#000000",
+        underline: true,
+        underlineType: 1,
+      },
+      {
+        position: 6,
+        char: "\r",
+        x: 106.66,
+        width: 0,
+        font: FONT,
+        color: "#000000",
+      },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 0,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  const runs = batchGlyphs(line);
+
+  expect(runs).toHaveLength(2);
+  expect(runs[0]?.chars.join("")).toBe("（示例）");
+  expect(runs[0]?.underline).toBe(true);
+  expect(runs[1]?.chars.join("")).toBe("  ");
+  expect(runs[1]?.underline).toBe(true);
+});

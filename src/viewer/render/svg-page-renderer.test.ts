@@ -82,6 +82,125 @@ test("renderPageToString preserves run-leading spaces after a font change", () =
   expect(svg).toContain("> word</text>");
 });
 
+test("renderPageToString applies positive first-line indent to rendered glyph positions", () => {
+  const line = createLine();
+  line.firstLineIndentPx = 24;
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 200,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 200, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="24.00 38.00 "');
+  expect(svg).toContain('x="52.00 59.00 69.00 76.00 80.50 "');
+});
+
+test("renderPageToString does not double-apply positive first-line indent when the line rect already includes it", () => {
+  const line = createLine();
+  line.rect.left = 42;
+  line.firstLineIndentPx = 42;
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 240,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 240, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="42.00 56.00 "');
+  expect(svg).not.toContain('x="84.00 98.00 "');
+});
+
+test("renderPageToString skips positive first-line indent for template enumerated heading sample lines", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 8 },
+    rect: { left: 140.93, top: 24, width: 558.27, height: 41.6 },
+    baseline: 30,
+    ascent: 21.5,
+    descent: 6.8,
+    glyphs: [
+      { position: 0, char: "（", x: 0, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 1, char: "一", x: 21.33, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 2, char: "）", x: 42.66, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 3, char: "标", x: 63.99, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 4, char: "题", x: 85.32, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 5, char: "（", x: 106.65, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 6, char: "二", x: 127.98, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 7, char: "）", x: 149.31, width: 21.33, font: { family: "Arial Unicode MS", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 42.67,
+  };
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 100,
+    contentRect: { left: 98.27, top: 0, width: 600.93, height: 100 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="140.93 162.26 183.59 204.92 226.25 247.58 268.91 290.24 "');
+  expect(svg).not.toContain('x="183.60 204.93 226.26 "');
+});
+
+test("renderPageToString preserves positive first-line indent for real outline item heading lines", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 19 },
+    rect: { left: 140.93, top: 24, width: 558.27, height: 41.6 },
+    baseline: 30,
+    ascent: 21.5,
+    descent: 6.8,
+    glyphs: [
+      { position: 0, char: "（", x: 0, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 1, char: "1", x: 21.33, width: 10.67, font: { family: "Times New Roman", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 2, char: "）", x: 32, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 3, char: "坚", x: 53.33, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 4, char: "持", x: 74.66, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 5, char: "X", x: 101.33, width: 15.41, font: { family: "Times New Roman", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 6, char: "X", x: 116.74, width: 15.41, font: { family: "Times New Roman", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 7, char: "X", x: 132.15, width: 15.41, font: { family: "Times New Roman", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 8, char: "高", x: 152.89, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 9, char: "质", x: 174.22, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 10, char: "量", x: 195.55, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 11, char: "发", x: 216.88, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 12, char: "展", x: 238.21, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 13, char: "（", x: 259.54, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 14, char: "四", x: 280.87, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 15, char: "级", x: 302.2, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 16, char: "标", x: 323.53, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 17, char: "题", x: 344.86, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+      { position: 18, char: "）", x: 366.19, width: 21.33, font: { family: "汉仪仿宋KW", sizePx: 21.33, bold: false, italic: false }, color: "#000000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 42.67,
+  };
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 100,
+    contentRect: { left: 98.27, top: 0, width: 600.93, height: 100 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="140.93 " y="54.00 ">（</text><text');
+  expect(svg).toContain('x="172.93 194.26 215.59 "');
+  expect(svg).not.toContain('x="97.60 118.93 129.27');
+});
+
 test("renderPageToString uses WPS strike positioning for revision deletes", () => {
   const svg = renderPageToString({
     pageIndex: 0,
@@ -169,7 +288,7 @@ test("renderPageToString uses native bold weight for CJK title runs", () => {
     }],
   });
 
-  expect(svg).toContain('font-family="STSong, 华文宋体"');
+  expect(svg).toContain('font-family="华文宋体"');
   expect(svg).toContain('font-weight="bold"');
   expect(svg).toContain('style="font-synthesis: weight;"');
   expect(svg).not.toContain("custom-stroke-bold");
@@ -252,7 +371,7 @@ test("renderPageToString applies hosted WPS title-family bold render policy", ()
   expect(svg).not.toContain('font-synthesis: weight');
 });
 
-test("renderPageToString prefers system Song rendering for regular CJK runs", () => {
+test("renderPageToString lets WPS webfont aliases handle regular CJK Song runs", () => {
   const svg = renderPageToString({
     pageIndex: 0,
     sectionIndex: 0,
@@ -281,7 +400,7 @@ test("renderPageToString prefers system Song rendering for regular CJK runs", ()
     }],
   });
 
-  expect(svg).toContain('font-family="STSong, 宋体"');
+  expect(svg).toContain('font-family="宋体"');
   expect(svg).not.toContain('font-synthesis: weight');
 });
 
@@ -314,7 +433,7 @@ test("renderPageToString marks italic CJK runs for style synthesis", () => {
     }],
   });
 
-  expect(svg).toContain('font-family="STSong, 华文宋体"');
+  expect(svg).toContain('font-family="华文宋体"');
   expect(svg).toContain('font-style="italic"');
   expect(svg).toContain('style="font-synthesis: style;"');
 });
@@ -521,6 +640,175 @@ test("renderPageToString skips space-only runs even when classic text-effect fla
   expect(svg).toContain(">A</text>");
   expect(svg).not.toContain('xml:space="preserve"');
   expect(svg.match(/<text\b/g)?.length ?? 0).toBe(1);
+});
+
+test("renderPageToString clamps tail underlined whitespace runs to the page content right edge", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 360,
+    pageHeight: 120,
+    contentRect: { left: 50, top: 0, width: 250, height: 120 },
+    lines: [
+      {
+        range: { begin: 0, end: 4 },
+        rect: { left: 50, top: 0, width: 200, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "正", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "文", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 2, char: "行", x: 28, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 3, char: "\r", x: 42, width: 0, font: SONG_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      },
+      {
+        range: { begin: 5, end: 31 },
+        rect: { left: 50, top: 30, width: 250, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "证", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "号", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 2, char: "：", x: 28, width: 14, font: SONG_FONT, color: "#000000" },
+          ...Array.from({ length: 24 }, (_, index) => ({
+            position: 3 + index,
+            char: " ",
+            x: 42 + index * 10,
+            width: 10,
+            font: CALIBRI_FONT,
+            color: "#000000",
+            underline: true,
+            underlineType: 1,
+          })),
+          { position: 27, char: "\r", x: 282, width: 0, font: CALIBRI_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      },
+    ],
+  });
+
+  expect(svg).toContain('<line x1="92.00" y1="50.50" x2="300.00" y2="50.50"');
+  expect(svg).not.toContain('<line x1="92.00" y1="50.50" x2="332.00" y2="50.50"');
+});
+
+test("renderPageToString clamps mixed underlined text runs after splitting their trailing whitespace", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 360,
+    pageHeight: 120,
+    contentRect: { left: 50, top: 0, width: 250, height: 120 },
+    lines: [
+      {
+        range: { begin: 0, end: 10 },
+        rect: { left: 50, top: 30, width: 250, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "说", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "明", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 2, char: "：", x: 28, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 3, char: "（", x: 42, width: 21, font: SONG_FONT, color: "#000000", underline: true, underlineType: 1 },
+          { position: 4, char: "示", x: 63, width: 21, font: SONG_FONT, color: "#000000", underline: true, underlineType: 1 },
+          { position: 5, char: "例", x: 84, width: 21, font: SONG_FONT, color: "#000000", underline: true, underlineType: 1 },
+          { position: 6, char: "）", x: 105, width: 21, font: SONG_FONT, color: "#000000", underline: true, underlineType: 1 },
+          ...Array.from({ length: 20 }, (_, index) => ({
+            position: 7 + index,
+            char: " ",
+            x: 126 + index * 10,
+            width: 10,
+            font: CALIBRI_FONT,
+            color: "#000000",
+            underline: true,
+            underlineType: 1,
+          })),
+          { position: 27, char: "\r", x: 326, width: 0, font: CALIBRI_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      },
+    ],
+  });
+
+  expect(svg).toContain('>（示例）</text>');
+  expect(svg).toContain('<line x1="92.00" y1="50.50" x2="176.00" y2="50.50"');
+  expect(svg).toContain('<line x1="176.00" y1="50.50" x2="300.00" y2="50.50"');
+  expect(svg).not.toContain('<line x1="176.00" y1="50.50" x2="376.00" y2="50.50"');
+});
+
+test("renderPageToString keeps first-line-indented blank underlines anchored to the content right edge", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 360,
+    pageHeight: 120,
+    contentRect: { left: 50, top: 0, width: 250, height: 120 },
+    lines: [
+      {
+        range: { begin: 0, end: 4 },
+        rect: { left: 50, top: 0, width: 200, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        glyphs: [
+          { position: 0, char: "正", x: 0, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 1, char: "文", x: 14, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 2, char: "行", x: 28, width: 14, font: SONG_FONT, color: "#000000" },
+          { position: 3, char: "\r", x: 42, width: 0, font: SONG_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      },
+      {
+        range: { begin: 5, end: 21 },
+        rect: { left: 50, top: 30, width: 250, height: 24 },
+        baseline: 18,
+        ascent: 14,
+        descent: 4,
+        firstLineIndentPx: 42,
+        glyphs: [
+          ...Array.from({ length: 24 }, (_, index) => ({
+            position: index,
+            char: " ",
+            x: index * 10,
+            width: 10,
+            font: CALIBRI_FONT,
+            color: "#000000",
+            underline: true,
+            underlineType: 1,
+          })),
+          { position: 24, char: "\r", x: 240, width: 0, font: CALIBRI_FONT, color: "#000000" },
+        ],
+        isParaFirst: true,
+        isParaLast: true,
+        alignment: 0,
+        beforeSpace: 0,
+        afterSpace: 0,
+      },
+    ],
+  });
+
+  expect(svg).toContain('<line x1="92.00" y1="50.50" x2="300.00" y2="50.50"');
+  expect(svg).not.toContain('xml:space="preserve">');
 });
 
 test("renderPageToString uses WPS footnote separator geometry from the page content rect", () => {
@@ -1823,6 +2111,62 @@ test("renderPageToString preserves symbol font family names in SVG output", () =
 
   expect(svg).toContain('font-family="Wingdings"');
   expect(svg).not.toContain("Kingsoft Confetti");
+});
+
+test("renderPageToString emits WPS square bullet uses for Wingdings list markers", () => {
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 160,
+    pageHeight: 80,
+    contentRect: { left: 0, top: 0, width: 160, height: 80 },
+    lines: [{
+      range: { begin: 0, end: 2 },
+      rect: { left: 27.93, top: 0, width: 64, height: 42.67 },
+      baseline: 34.13,
+      ascent: 21.33,
+      descent: 5.33,
+      glyphs: [
+        {
+          position: 0,
+          char: "正",
+          x: 0,
+          width: 21.33,
+          font: { family: "方正小标宋简体", sizePx: 21.33, bold: false, italic: false },
+          color: "#000000",
+        },
+        {
+          position: 1,
+          char: "文",
+          x: 21.33,
+          width: 21.33,
+          font: { family: "方正小标宋简体", sizePx: 21.33, bold: false, italic: false },
+          color: "#000000",
+        },
+      ],
+      autoNum: {
+        text: "\uF06E\t",
+        xPositions: [0, 10.54],
+        fontFamily: "Wingdings",
+        fontSizePx: 21.33,
+        fontWeight: "normal",
+        fontStyle: "normal",
+        color: "#000000",
+        isBullet: true,
+      },
+      isParaFirst: true,
+      isParaLast: true,
+      alignment: 0,
+      beforeSpace: 0,
+      afterSpace: 0,
+    }],
+  });
+
+  expect(svg).toContain('id="squareBullet"');
+  expect(svg).toContain('xlink:href="#squareBullet"');
+  expect(svg).toContain('width="10.54"');
+  expect(svg).toContain('height="10.54"');
+  expect(svg).toContain('x="27.93 49.26 "');
 });
 
 test("renderPageToString emits combined filters and mirrored reflections for floating images", () => {

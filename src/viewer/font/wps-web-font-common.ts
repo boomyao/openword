@@ -54,6 +54,13 @@ const SONG_FAMILY_NAMES = new Set([
   "华文宋体",
 ]);
 
+const SIMSUN_TIER1_FAMILY_NAMES = new Set([
+  "SimSun",
+  "宋体",
+  "NSimSun",
+  "新宋体",
+]);
+
 // Reverse notes:
 // analysis/issues/gov/gov-005-title-weight-wps-sdk.md
 //
@@ -64,8 +71,10 @@ const SONG_FAMILY_NAMES = new Set([
 // of a document-specific patch.
 const HOSTED_BOLD_RENDER_MODE_BY_FAMILY = new Map<string, WpsHostedBoldRenderMode>([
   ["方正小标宋简体", "render-regular"],
+  ["方正小标宋_GBK", "render-regular"],
   ["FZXiaoBiaoSong-B05S", "render-regular"],
   ["FZXBSJW--GB1-0", "render-regular"],
+  ["FZXBSK--GBK1-0", "render-regular"],
 ]);
 
 /**
@@ -75,6 +84,7 @@ const HOSTED_BOLD_RENDER_MODE_BY_FAMILY = new Map<string, WpsHostedBoldRenderMod
 const REMOTE_FONT_ALIASES = new Map<string, string>([
   ["FZXBSJW--GB1-0", "方正小标宋简体"],
   ["FZXiaoBiaoSong-B05S", "方正小标宋简体"],
+  ["FZXBSK--GBK1-0", "方正小标宋_GBK"],
   ["FangSong_GB2312", "汉仪仿宋KW"],
   ["方正仿宋_GB2312", "汉仪仿宋KW"],
   ["仿宋", "汉仪仿宋KW"],
@@ -124,6 +134,12 @@ export function isWpsSongFamily(requestedName: string): boolean {
   return SONG_FAMILY_NAMES.has(normalized);
 }
 
+export function isWpsSimSunTier1Family(requestedName: string): boolean {
+  const normalized = normalizeWpsRequestedName(requestedName);
+  if (!normalized) return false;
+  return SIMSUN_TIER1_FAMILY_NAMES.has(normalized);
+}
+
 export function resolveWpsHostedBoldRenderMode(requestedName: string): WpsHostedBoldRenderMode {
   const normalized = normalizeWpsRequestedName(requestedName);
   if (!normalized) return "default";
@@ -131,15 +147,20 @@ export function resolveWpsHostedBoldRenderMode(requestedName: string): WpsHosted
 }
 
 function isMacPlatform(): boolean {
-  if (typeof navigator === "undefined") {
-    return false;
-  }
-  const userAgentData = (navigator as Navigator & {
-    userAgentData?: { platform?: string };
-  }).userAgentData;
+  if (typeof navigator !== "undefined") {
+    const userAgentData = (navigator as Navigator & {
+      userAgentData?: { platform?: string };
+    }).userAgentData;
 
-  const platform = userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
-  return /mac/i.test(platform);
+    const platform = userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
+    return /mac/i.test(platform);
+  }
+
+  if (typeof process !== "undefined") {
+    return process.platform === "darwin";
+  }
+
+  return false;
 }
 
 export function resolveWpsRenderFamily(requestedName: string): string | undefined {
@@ -160,14 +181,24 @@ export function resolveWpsRenderFamily(requestedName: string): string | undefine
     return normalized;
   }
 
-  const knownFamily = resolveKnownWpsRemoteFamily(normalized);
-  if (knownFamily) return knownFamily;
-
   if (isMacPlatform()) {
     if (normalized === "黑体" || normalized === "SimHei") {
       return "冬青黑体简体中文";
     }
+    if (
+      normalized === "微软雅黑"
+      || normalized === "Microsoft YaHei"
+      || normalized === "微软雅黑 Light"
+      || normalized === "Microsoft YaHei Light"
+      || normalized === "PingFang SC"
+      || normalized === "苹方-简"
+    ) {
+      return "PingFang SC";
+    }
   }
+
+  const knownFamily = resolveKnownWpsRemoteFamily(normalized);
+  if (knownFamily) return knownFamily;
 
   return undefined;
 }

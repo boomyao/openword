@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "samples": {
+    "corpus-bid-001-procurement-needs-survey-template": {
+      "pageCountExpected": 2,
+      "pageCountActual": 2,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 6
+    },
+    "corpus-bid-002-tax-bureau-canteen-procurement": {
+      "pageCountExpected": 82,
+      "pageCountActual": 82,
+      "structural": 827,
+      "pageAnchor": 0,
+      "geometry": 3341,
+      "charGeometry": 7249,
+      "weak": 153,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-consulate-001-notarial-common-forms": {
+      "pageCountExpected": 2,
+      "pageCountActual": 2,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 28,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-consulate-002-power-of-attorney-single": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 12
+    },
+    "corpus-court-001-guarantee-insurance-complaint": {
+      "pageCountExpected": 4,
+      "pageCountActual": 4,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-edu-001-general-document-format": {
+      "pageCountExpected": 3,
+      "pageCountActual": 3,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-edu-002-speech-template": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-edu-003-sysu-document-processing-form": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 4
+    },
+    "corpus-edu-004-safety-board-template": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-edu-005-internship-application-form": {
+      "pageCountExpected": 2,
+      "pageCountActual": 2,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-edu-006-audit-rectification-report": {
+      "pageCountExpected": 3,
+      "pageCountActual": 3,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-gov-001-admin-inspection-format": {
+      "pageCountExpected": 23,
+      "pageCountActual": 23,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 6
+    },
+    "corpus-gov-002-apostille-application-form": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 144,
+      "charGeometry": 189,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-gov-003-name-credit-commitment": {
+      "pageCountExpected": 1,
+      "pageCountActual": 1,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 61,
+      "charGeometry": 19,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    },
+    "corpus-gov-004-medical-dual-channel-application": {
+      "pageCountExpected": 2,
+      "pageCountActual": 2,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 8
+    },
+    "corpus-gov-005-mortgage-registration-form": {
+      "pageCountExpected": 2,
+      "pageCountActual": 2,
+      "structural": 0,
+      "pageAnchor": 0,
+      "geometry": 0,
+      "charGeometry": 0,
+      "weak": 0,
+      "unexpectedTableBorderOverdraw": 0
+    }
+  }
+}

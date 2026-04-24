@@ -2,7 +2,8 @@
   "sampleId": "corpus-bid-001-procurement-needs-survey-template",
   "sourcePath": "raw/docx/phase1/corpus-bid-001-procurement-needs-survey-template.docx",
   "producer": "wps",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 2,
   "pages": [
     {
@@ -33,6 +34,7 @@
             "bottom": 137.6
           },
           "baseline": 123.99,
+          "ascent": 20.16,
           "glyphGroups": [
             {
               "x": 134.2,
@@ -278,7 +280,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "efa0f0d4",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 229.2,
+            "top": 106.99,
+            "right": 565.44,
+            "bottom": 126.99
+          }
         },
         {
           "lineId": "line:0:main:20:11:TextLine:root",
@@ -294,6 +302,7 @@
             "bottom": 179.2
           },
           "baseline": 165.59,
+          "ascent": 20.16,
           "glyphGroups": [
             {
               "x": 202.33,
@@ -404,7 +413,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "6b312dbf",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 297.33,
+            "top": 148.59,
+            "right": 497.33,
+            "bottom": 168.59
+          }
         },
         {
           "lineId": "line:0:main:31:47:TextLine:root",
@@ -420,6 +435,7 @@
             "bottom": 200
           },
           "baseline": 194.63,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -821,7 +837,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "9292e64d",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 182.63,
+            "right": 693.09,
+            "bottom": 196.63
+          }
         },
         {
           "lineId": "line:0:main:78:43:TextLine:root",
@@ -837,6 +859,7 @@
             "bottom": 220.8
           },
           "baseline": 215.43,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -1120,7 +1143,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "eb6480a9",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 203.43,
+            "right": 697,
+            "bottom": 217.43
+          }
         },
         {
           "lineId": "line:0:main:121:43:TextLine:root",
@@ -1136,6 +1165,7 @@
             "bottom": 241.6
           },
           "baseline": 236.23,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -1394,7 +1424,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "13a69546",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 224.23,
+            "right": 697,
+            "bottom": 238.23
+          }
         },
         {
           "lineId": "line:0:main:164:44:TextLine:root",
@@ -1410,6 +1446,7 @@
             "bottom": 262.4
           },
           "baseline": 257.03,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -1668,7 +1705,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "d83ed68b",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 245.03,
+            "right": 699.67,
+            "bottom": 259.03
+          }
         },
         {
           "lineId": "line:0:main:208:45:TextLine:root",
@@ -1684,6 +1727,7 @@
             "bottom": 283.2
           },
           "baseline": 277.83,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -1943,7 +1987,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "680dfd0a",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 265.83,
+            "right": 695.26,
+            "bottom": 279.83
+          }
         },
         {
           "lineId": "line:0:main:253:35:TextLine:root",
@@ -1959,6 +2009,7 @@
             "bottom": 304
           },
           "baseline": 298.63,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -2254,7 +2305,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "5d00e853",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 286.63,
+            "right": 515.03,
+            "bottom": 300.63
+          }
         },
         {
           "lineId": "line:0:main:288:9:TextLine:root",
@@ -2270,6 +2327,7 @@
             "bottom": 345.6
           },
           "baseline": 331.51,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -2377,7 +2435,67 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "ad8ad725",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 315.51,
+            "right": 244.33,
+            "bottom": 334.01
+          }
+        },
+        {
+          "lineId": "line:0:main:304:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 304,
+            "len": 1
+          },
+          "rect": {
+            "left": 226.53,
+            "top": 346.27,
+            "right": 684.13,
+            "bottom": 387.87
+          },
+          "baseline": 373.78,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.5,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
         },
         {
           "lineId": "line:0:main:297:7:TableLine:root",
@@ -2388,11 +2506,12 @@
           },
           "rect": {
             "left": 105.33,
-            "top": 346.27,
+            "top": 356.67,
             "right": 201.33,
-            "bottom": 367.07
+            "bottom": 377.47
           },
-          "baseline": 362.42,
+          "baseline": 372.82,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 10.8,
@@ -2464,59 +2583,6 @@
           }
         },
         {
-          "lineId": "line:0:main:304:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 304,
-            "len": 1
-          },
-          "rect": {
-            "left": 226.53,
-            "top": 346.27,
-            "right": 684.13,
-            "bottom": 387.87
-          },
-          "baseline": 373.78,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.5,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
           "lineId": "line:0:main:306:7:TableLine:root",
           "pageIndex": 0,
           "range": {
@@ -2525,11 +2591,12 @@
           },
           "rect": {
             "left": 105.33,
-            "top": 388.54,
+            "top": 397.04,
             "right": 201.33,
-            "bottom": 409.34
+            "bottom": 417.84
           },
-          "baseline": 404.69,
+          "baseline": 413.19,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 10.8,
@@ -2609,11 +2676,12 @@
           },
           "rect": {
             "left": 226.53,
-            "top": 388.54,
+            "top": 397.04,
             "right": 684.13,
-            "bottom": 409.34
+            "bottom": 417.84
           },
-          "baseline": 404.69,
+          "baseline": 413.19,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -2667,6 +2735,7 @@
             "bottom": 447.8
           },
           "baseline": 443.15,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 26.8,
@@ -2744,11 +2813,12 @@
           },
           "rect": {
             "left": 226.53,
-            "top": 427,
+            "top": 437.4,
             "right": 363.13,
-            "bottom": 447.8
+            "bottom": 458.2
           },
-          "baseline": 443.15,
+          "baseline": 453.55,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -2797,11 +2867,12 @@
           },
           "rect": {
             "left": 377.53,
-            "top": 427,
+            "top": 437.4,
             "right": 441.53,
-            "bottom": 447.8
+            "bottom": 458.2
           },
-          "baseline": 443.15,
+          "baseline": 453.55,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -2879,11 +2950,12 @@
           },
           "rect": {
             "left": 472.2,
-            "top": 427,
+            "top": 437.4,
             "right": 680.2,
-            "bottom": 447.8
+            "bottom": 458.2
           },
-          "baseline": 443.15,
+          "baseline": 453.55,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -3280,6 +3352,7 @@
             "bottom": 468.6
           },
           "baseline": 463.95,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 26.8,
@@ -3403,11 +3476,12 @@
           },
           "rect": {
             "left": 121.33,
-            "top": 469.27,
+            "top": 477.77,
             "right": 185.33,
-            "bottom": 490.07
+            "bottom": 498.57
           },
-          "baseline": 485.42,
+          "baseline": 493.92,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 26.8,
@@ -3485,11 +3559,12 @@
           },
           "rect": {
             "left": 226.53,
-            "top": 469.27,
+            "top": 477.77,
             "right": 626.53,
-            "bottom": 490.07
+            "bottom": 498.57
           },
-          "baseline": 485.42,
+          "baseline": 493.92,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -4175,11 +4250,12 @@
           },
           "rect": {
             "left": 121.33,
-            "top": 507.74,
+            "top": 516.24,
             "right": 185.33,
-            "bottom": 528.54
+            "bottom": 537.04
           },
-          "baseline": 523.89,
+          "baseline": 532.39,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 26.8,
@@ -4257,11 +4333,12 @@
           },
           "rect": {
             "left": 226.53,
-            "top": 507.74,
+            "top": 516.24,
             "right": 546.53,
-            "bottom": 528.54
+            "bottom": 537.04
           },
-          "baseline": 523.89,
+          "baseline": 532.39,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 0,
@@ -4652,88 +4729,6 @@
           }
         },
         {
-          "lineId": "line:0:main:423:5:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 423,
-            "len": 5
-          },
-          "rect": {
-            "left": 121.33,
-            "top": 546.2,
-            "right": 185.33,
-            "bottom": 567
-          },
-          "baseline": 562.35,
-          "glyphGroups": [
-            {
-              "x": 26.8,
-              "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 4,
-              "text": "调查人员",
-              "widths": [
-                16,
-                16,
-                16,
-                16
-              ],
-              "style": {
-                "fontSizeNormal": 240,
-                "isRealAsia": true,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            },
-            {
-              "x": 90.8,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 240,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "textDigest": "bce528df",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.67,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
           "lineId": "line:0:main:436:3:TableLine:root",
           "pageIndex": 0,
           "range": {
@@ -4742,11 +4737,12 @@
           },
           "rect": {
             "left": 282,
-            "top": 546.2,
+            "top": 554.7,
             "right": 314,
-            "bottom": 567
+            "bottom": 575.5
           },
-          "baseline": 562.35,
+          "baseline": 570.85,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 55.47,
@@ -4822,11 +4818,12 @@
           },
           "rect": {
             "left": 419.33,
-            "top": 546.2,
+            "top": 554.7,
             "right": 491.33,
-            "bottom": 567
+            "bottom": 575.5
           },
-          "baseline": 562.35,
+          "baseline": 570.85,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 35.47,
@@ -4952,11 +4949,12 @@
           },
           "rect": {
             "left": 596.67,
-            "top": 546.2,
+            "top": 554.7,
             "right": 628.67,
-            "bottom": 567
+            "bottom": 575.5
           },
-          "baseline": 562.35,
+          "baseline": 570.85,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 55.47,
@@ -5024,6 +5022,413 @@
           }
         },
         {
+          "lineId": "line:0:main:450:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 450,
+            "len": 1
+          },
+          "rect": {
+            "left": 226.53,
+            "top": 584.67,
+            "right": 369.46,
+            "bottom": 626.27
+          },
+          "baseline": 612.18,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.67,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:451:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 451,
+            "len": 1
+          },
+          "rect": {
+            "left": 383.86,
+            "top": 584.67,
+            "right": 526.79,
+            "bottom": 626.27
+          },
+          "baseline": 612.18,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.67,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:452:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 452,
+            "len": 1
+          },
+          "rect": {
+            "left": 541.2,
+            "top": 584.67,
+            "right": 684.13,
+            "bottom": 626.27
+          },
+          "baseline": 612.18,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.5,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:423:5:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 423,
+            "len": 5
+          },
+          "rect": {
+            "left": 121.33,
+            "top": 607.7,
+            "right": 185.33,
+            "bottom": 628.5
+          },
+          "baseline": 623.85,
+          "ascent": 16.13,
+          "glyphGroups": [
+            {
+              "x": 26.8,
+              "dispOffsetX": 0,
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "调查人员",
+              "widths": [
+                16,
+                16,
+                16,
+                16
+              ],
+              "style": {
+                "fontSizeNormal": 240,
+                "isRealAsia": true,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            },
+            {
+              "x": 90.8,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 240,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "bce528df",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.67,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:455:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 455,
+            "len": 1
+          },
+          "rect": {
+            "left": 226.53,
+            "top": 626.94,
+            "right": 369.46,
+            "bottom": 668.54
+          },
+          "baseline": 654.45,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.67,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:456:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 456,
+            "len": 1
+          },
+          "rect": {
+            "left": 383.86,
+            "top": 626.94,
+            "right": 526.79,
+            "bottom": 668.54
+          },
+          "baseline": 654.45,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.67,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:457:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 457,
+            "len": 1
+          },
+          "rect": {
+            "left": 541.2,
+            "top": 626.94,
+            "right": 684.13,
+            "bottom": 668.54
+          },
+          "baseline": 654.45,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.5,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
           "lineId": "line:0:main:428:8:TableLine:root",
           "pageIndex": 0,
           "range": {
@@ -5032,11 +5437,12 @@
           },
           "rect": {
             "left": 97.58,
-            "top": 567,
+            "top": 628.5,
             "right": 209.08,
-            "bottom": 587.8
+            "bottom": 649.3
           },
-          "baseline": 583.15,
+          "baseline": 644.65,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 3.05,
@@ -5202,324 +5608,6 @@
           }
         },
         {
-          "lineId": "line:0:main:450:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 450,
-            "len": 1
-          },
-          "rect": {
-            "left": 226.53,
-            "top": 584.67,
-            "right": 369.46,
-            "bottom": 626.27
-          },
-          "baseline": 612.18,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.67,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
-          "lineId": "line:0:main:451:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 451,
-            "len": 1
-          },
-          "rect": {
-            "left": 383.86,
-            "top": 584.67,
-            "right": 526.79,
-            "bottom": 626.27
-          },
-          "baseline": 612.18,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.67,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
-          "lineId": "line:0:main:452:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 452,
-            "len": 1
-          },
-          "rect": {
-            "left": 541.2,
-            "top": 584.67,
-            "right": 684.13,
-            "bottom": 626.27
-          },
-          "baseline": 612.18,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.5,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
-          "lineId": "line:0:main:455:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 455,
-            "len": 1
-          },
-          "rect": {
-            "left": 226.53,
-            "top": 626.94,
-            "right": 369.46,
-            "bottom": 668.54
-          },
-          "baseline": 654.45,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.67,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
-          "lineId": "line:0:main:456:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 456,
-            "len": 1
-          },
-          "rect": {
-            "left": 383.86,
-            "top": 626.94,
-            "right": 526.79,
-            "bottom": 668.54
-          },
-          "baseline": 654.45,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.67,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
-          "lineId": "line:0:main:457:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 457,
-            "len": 1
-          },
-          "rect": {
-            "left": 541.2,
-            "top": 626.94,
-            "right": 684.13,
-            "bottom": 668.54
-          },
-          "baseline": 654.45,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.5,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
           "lineId": "line:0:main:460:1:TableLine:root",
           "pageIndex": 0,
           "range": {
@@ -5533,6 +5621,7 @@
             "bottom": 710.8
           },
           "baseline": 696.71,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -5586,6 +5675,7 @@
             "bottom": 710.8
           },
           "baseline": 696.71,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -5639,6 +5729,61 @@
             "bottom": 710.8
           },
           "baseline": 696.71,
+          "ascent": 18.81,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r",
+              "widths": [
+                0
+              ],
+              "style": {
+                "fontSizeNormal": 280,
+                "font": {
+                  "fontFamily": "华文宋体",
+                  "fontWeight": "normal",
+                  "fontStyle": "normal"
+                },
+                "fontNameAscii": 1,
+                "fontNameEa": 1,
+                "fontNameComplex": 1,
+                "kerning": 20,
+                "language": "en-US",
+                "eastAsiaLanguage": "zh-CN"
+              }
+            }
+          ],
+          "layoutType": "TableLine",
+          "source": "main",
+          "cellBorder": {
+            "leftBdrWidth": 0.5,
+            "rightBdrWidth": 0.5,
+            "topBdrWidth": 0.5,
+            "bottomBdrWidth": 0.5,
+            "leftMargin": 7.2,
+            "rightMargin": 7.2,
+            "topMargin": 0,
+            "bottomMargin": 0
+          }
+        },
+        {
+          "lineId": "line:0:main:471:1:TableLine:root",
+          "pageIndex": 0,
+          "range": {
+            "pos": 471,
+            "len": 1
+          },
+          "rect": {
+            "left": 226.53,
+            "top": 711.47,
+            "right": 684.13,
+            "bottom": 753.07
+          },
+          "baseline": 738.98,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -5687,11 +5832,12 @@
           },
           "rect": {
             "left": 105.33,
-            "top": 711.47,
+            "top": 721.87,
             "right": 201.33,
-            "bottom": 732.27
+            "bottom": 742.67
           },
-          "baseline": 727.62,
+          "baseline": 738.02,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 10.8,
@@ -5763,19 +5909,20 @@
           }
         },
         {
-          "lineId": "line:0:main:471:1:TableLine:root",
+          "lineId": "line:0:main:486:1:TableLine:root",
           "pageIndex": 0,
           "range": {
-            "pos": 471,
+            "pos": 486,
             "len": 1
           },
           "rect": {
             "left": 226.53,
-            "top": 711.47,
+            "top": 753.74,
             "right": 684.13,
-            "bottom": 753.07
+            "bottom": 795.34
           },
-          "baseline": 738.98,
+          "baseline": 781.25,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -5824,11 +5971,12 @@
           },
           "rect": {
             "left": 97.33,
-            "top": 753.74,
+            "top": 791.94,
             "right": 217.33,
-            "bottom": 774.54
+            "bottom": 812.74
           },
-          "baseline": 769.89,
+          "baseline": 808.09,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 2.8,
@@ -5901,59 +6049,6 @@
           }
         },
         {
-          "lineId": "line:0:main:486:1:TableLine:root",
-          "pageIndex": 0,
-          "range": {
-            "pos": 486,
-            "len": 1
-          },
-          "rect": {
-            "left": 226.53,
-            "top": 753.74,
-            "right": 684.13,
-            "bottom": 795.34
-          },
-          "baseline": 781.25,
-          "glyphGroups": [
-            {
-              "x": 0,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r",
-              "widths": [
-                0
-              ],
-              "style": {
-                "fontSizeNormal": 280,
-                "font": {
-                  "fontFamily": "华文宋体",
-                  "fontWeight": "normal",
-                  "fontStyle": "normal"
-                },
-                "fontNameAscii": 1,
-                "fontNameEa": 1,
-                "fontNameComplex": 1,
-                "kerning": 20,
-                "language": "en-US",
-                "eastAsiaLanguage": "zh-CN"
-              }
-            }
-          ],
-          "layoutType": "TableLine",
-          "source": "main",
-          "cellBorder": {
-            "leftBdrWidth": 0.5,
-            "rightBdrWidth": 0.5,
-            "topBdrWidth": 0.5,
-            "bottomBdrWidth": 0.5,
-            "leftMargin": 7.2,
-            "rightMargin": 7.2,
-            "topMargin": 0,
-            "bottomMargin": 0
-          }
-        },
-        {
           "lineId": "line:0:main:481:5:TableLine:root",
           "pageIndex": 0,
           "range": {
@@ -5962,11 +6057,12 @@
           },
           "rect": {
             "left": 121.33,
-            "top": 774.54,
+            "top": 812.74,
             "right": 185.33,
-            "bottom": 795.34
+            "bottom": 833.54
           },
-          "baseline": 790.69,
+          "baseline": 828.89,
+          "ascent": 16.13,
           "glyphGroups": [
             {
               "x": 26.8,
@@ -6049,6 +6145,7 @@
             "bottom": 913.33
           },
           "baseline": 899.24,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -6156,7 +6253,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "eca5ebc8",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 883.24,
+            "right": 244.33,
+            "bottom": 901.74
+          }
         },
         {
           "lineId": "line:0:main:497:10:TextLine:root",
@@ -6172,6 +6275,7 @@
             "bottom": 954.93
           },
           "baseline": 940.84,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -6303,7 +6407,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "e58762a2",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 924.84,
+            "right": 262.99,
+            "bottom": 943.34
+          }
         },
         {
           "lineId": "line:0:main:507:42:TextLine:root",
@@ -6319,6 +6429,7 @@
             "bottom": 975.73
           },
           "baseline": 970.36,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -6659,7 +6770,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "f99c6548",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 958.36,
+            "right": 699.67,
+            "bottom": 972.36
+          }
         },
         {
           "lineId": "line:0:main:549:7:TextLine:root",
@@ -6675,6 +6792,7 @@
             "bottom": 996.53
           },
           "baseline": 991.16,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -6855,10 +6973,1926 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "57029f27",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 979.16,
+            "right": 158,
+            "bottom": 993.16
+          }
         }
       ],
-      "objects": []
+      "objects": [],
+      "tableHosts": [
+        {
+          "tableHostId": "table-host:0:main:297:9:root",
+          "pageIndex": 0,
+          "rowIndex": 9,
+          "source": "main",
+          "range": {
+            "pos": 297,
+            "len": 9
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 345.6,
+            "right": 691.33,
+            "bottom": 387.87
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:297:9:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 297,
+                "len": 7
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 345.6,
+                "right": 219.33,
+                "bottom": 387.87
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 346.27,
+                "right": 212.13,
+                "bottom": 367.07
+              },
+              "lineBoxRect": {
+                "left": 105.33,
+                "top": 356.67,
+                "right": 201.33,
+                "bottom": 377.47
+              },
+              "contentRect": {
+                "left": 105.33,
+                "top": 346.29,
+                "right": 201.33,
+                "bottom": 367.07
+              },
+              "textDigest": "0e363ef7",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 105.8,
+                "top": 358.75,
+                "right": 201.8,
+                "bottom": 374.75
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:297:9:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 304,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 345.6,
+                "right": 691.33,
+                "bottom": 387.87
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 346.27,
+                "right": 684.13,
+                "bottom": 387.87
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 346.27,
+                "right": 684.13,
+                "bottom": 387.87
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:306:9:root",
+          "pageIndex": 0,
+          "rowIndex": 10,
+          "source": "main",
+          "range": {
+            "pos": 306,
+            "len": 9
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 387.87,
+            "right": 691.33,
+            "bottom": 426.33
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:306:9:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 306,
+                "len": 7
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 387.87,
+                "right": 219.33,
+                "bottom": 426.34
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 388.54,
+                "right": 212.13,
+                "bottom": 409.34
+              },
+              "lineBoxRect": {
+                "left": 105.33,
+                "top": 397.04,
+                "right": 201.33,
+                "bottom": 417.84
+              },
+              "contentRect": {
+                "left": 105.33,
+                "top": 388.56,
+                "right": 201.33,
+                "bottom": 409.34
+              },
+              "textDigest": "dd3b1f9d",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 105.8,
+                "top": 399.02,
+                "right": 201.8,
+                "bottom": 415.02
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:306:9:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 313,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 387.87,
+                "right": 691.33,
+                "bottom": 426.34
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 388.54,
+                "right": 684.13,
+                "bottom": 409.34
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 397.04,
+                "right": 684.13,
+                "bottom": 417.84
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:315:35:root",
+          "pageIndex": 0,
+          "rowIndex": 11,
+          "source": "main",
+          "range": {
+            "pos": 315,
+            "len": 35
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 426.33,
+            "right": 691.33,
+            "bottom": 468.6
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:315:35:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 315,
+                "len": 10
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 426.33,
+                "right": 219.33,
+                "bottom": 468.6
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 427,
+                "right": 212.13,
+                "bottom": 468.6
+              },
+              "lineBoxRect": {
+                "left": 121.33,
+                "top": 427,
+                "right": 185.33,
+                "bottom": 468.6
+              },
+              "contentRect": {
+                "left": 121.33,
+                "top": 427.02,
+                "right": 185.33,
+                "bottom": 468.6
+              },
+              "textDigest": "c2de16f7",
+              "lineCount": 2,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 121.8,
+                "top": 429.48,
+                "right": 185.8,
+                "bottom": 466.28
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:315:35:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 325,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 426.33,
+                "right": 370.33,
+                "bottom": 468.6
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 427,
+                "right": 363.13,
+                "bottom": 447.8
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 437.4,
+                "right": 363.13,
+                "bottom": 458.2
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:315:35:root:cell:2",
+              "pageIndex": 0,
+              "cellIndex": 2,
+              "range": {
+                "pos": 326,
+                "len": 5
+              },
+              "rect": {
+                "left": 370.33,
+                "top": 426.33,
+                "right": 465,
+                "bottom": 468.6
+              },
+              "clipRect": {
+                "left": 377.53,
+                "top": 427,
+                "right": 457.8,
+                "bottom": 447.8
+              },
+              "lineBoxRect": {
+                "left": 377.53,
+                "top": 437.4,
+                "right": 441.53,
+                "bottom": 458.2
+              },
+              "contentRect": {
+                "left": 377.53,
+                "top": 427.02,
+                "right": 441.53,
+                "bottom": 447.8
+              },
+              "textDigest": "e9526e2c",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 378,
+                "top": 439.48,
+                "right": 442,
+                "bottom": 455.48
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:315:35:root:cell:3",
+              "pageIndex": 0,
+              "cellIndex": 3,
+              "range": {
+                "pos": 331,
+                "len": 18
+              },
+              "rect": {
+                "left": 465,
+                "top": 426.33,
+                "right": 691.33,
+                "bottom": 468.6
+              },
+              "clipRect": {
+                "left": 472.2,
+                "top": 427,
+                "right": 684.13,
+                "bottom": 447.8
+              },
+              "lineBoxRect": {
+                "left": 472.2,
+                "top": 437.4,
+                "right": 680.2,
+                "bottom": 458.2
+              },
+              "contentRect": {
+                "left": 472.2,
+                "top": 427.02,
+                "right": 680.2,
+                "bottom": 447.8
+              },
+              "textDigest": "d499b774",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 473,
+                "top": 439.48,
+                "right": 681,
+                "bottom": 455.48
+              }
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:350:41:root",
+          "pageIndex": 0,
+          "rowIndex": 12,
+          "source": "main",
+          "range": {
+            "pos": 350,
+            "len": 41
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 468.6,
+            "right": 691.33,
+            "bottom": 507.07
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:350:41:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 350,
+                "len": 5
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 468.6,
+                "right": 219.33,
+                "bottom": 507.07
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 469.27,
+                "right": 212.13,
+                "bottom": 490.07
+              },
+              "lineBoxRect": {
+                "left": 121.33,
+                "top": 477.77,
+                "right": 185.33,
+                "bottom": 498.57
+              },
+              "contentRect": {
+                "left": 121.33,
+                "top": 469.29,
+                "right": 185.33,
+                "bottom": 490.07
+              },
+              "textDigest": "6ff12b31",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 121.8,
+                "top": 479.75,
+                "right": 185.8,
+                "bottom": 495.75
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:350:41:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 355,
+                "len": 35
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 468.6,
+                "right": 691.33,
+                "bottom": 507.07
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 469.27,
+                "right": 684.13,
+                "bottom": 490.07
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 477.77,
+                "right": 626.53,
+                "bottom": 498.57
+              },
+              "contentRect": {
+                "left": 226.53,
+                "top": 469.29,
+                "right": 626.53,
+                "bottom": 490.07
+              },
+              "textDigest": "3f29a48d",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 227,
+                "top": 479.75,
+                "right": 627,
+                "bottom": 495.75
+              }
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:391:32:root",
+          "pageIndex": 0,
+          "rowIndex": 13,
+          "source": "main",
+          "range": {
+            "pos": 391,
+            "len": 32
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 507.07,
+            "right": 691.33,
+            "bottom": 545.53
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:391:32:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 391,
+                "len": 5
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 507.07,
+                "right": 219.33,
+                "bottom": 545.54
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 507.74,
+                "right": 212.13,
+                "bottom": 528.54
+              },
+              "lineBoxRect": {
+                "left": 121.33,
+                "top": 516.24,
+                "right": 185.33,
+                "bottom": 537.04
+              },
+              "contentRect": {
+                "left": 121.33,
+                "top": 507.76,
+                "right": 185.33,
+                "bottom": 528.54
+              },
+              "textDigest": "be454f5b",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 121.8,
+                "top": 518.22,
+                "right": 185.8,
+                "bottom": 534.22
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:391:32:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 396,
+                "len": 26
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 507.07,
+                "right": 691.33,
+                "bottom": 545.54
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 507.74,
+                "right": 684.13,
+                "bottom": 528.54
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 516.24,
+                "right": 546.53,
+                "bottom": 537.04
+              },
+              "contentRect": {
+                "left": 226.53,
+                "top": 507.76,
+                "right": 546.53,
+                "bottom": 528.54
+              },
+              "textDigest": "a1f6ebc1",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 227,
+                "top": 518.22,
+                "right": 547,
+                "bottom": 534.22
+              }
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:423:26:root",
+          "pageIndex": 0,
+          "rowIndex": 14,
+          "source": "main",
+          "range": {
+            "pos": 423,
+            "len": 26
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 545.53,
+            "right": 691.33,
+            "bottom": 584
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:423:26:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 423,
+                "len": 13
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 545.53,
+                "right": 219.33,
+                "bottom": 584
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 546.2,
+                "right": 212.13,
+                "bottom": 587.8
+              },
+              "lineBoxRect": {
+                "left": 97.58,
+                "top": 607.7,
+                "right": 209.08,
+                "bottom": 649.3
+              },
+              "contentRect": {
+                "left": 97.58,
+                "top": 546.22,
+                "right": 209.08,
+                "bottom": 587.8
+              },
+              "textDigest": "49d37aea",
+              "lineCount": 2,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 98.05,
+                "top": 609.68,
+                "right": 209.55,
+                "bottom": 647.12
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:423:26:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 436,
+                "len": 3
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 545.53,
+                "right": 376.66,
+                "bottom": 584
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 546.2,
+                "right": 369.46,
+                "bottom": 567
+              },
+              "lineBoxRect": {
+                "left": 282,
+                "top": 554.7,
+                "right": 314,
+                "bottom": 575.5
+              },
+              "contentRect": {
+                "left": 282,
+                "top": 546.22,
+                "right": 314,
+                "bottom": 567
+              },
+              "textDigest": "83e2a17d",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 282.47,
+                "top": 556.68,
+                "right": 314.47,
+                "bottom": 572.68
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:423:26:root:cell:2",
+              "pageIndex": 0,
+              "cellIndex": 2,
+              "range": {
+                "pos": 439,
+                "len": 6
+              },
+              "rect": {
+                "left": 376.66,
+                "top": 545.53,
+                "right": 534,
+                "bottom": 584
+              },
+              "clipRect": {
+                "left": 383.86,
+                "top": 546.2,
+                "right": 526.79,
+                "bottom": 567
+              },
+              "lineBoxRect": {
+                "left": 419.33,
+                "top": 554.7,
+                "right": 491.33,
+                "bottom": 575.5
+              },
+              "contentRect": {
+                "left": 419.33,
+                "top": 546.22,
+                "right": 491.33,
+                "bottom": 567
+              },
+              "textDigest": "13558097",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 419.47,
+                "top": 556.68,
+                "right": 491.47,
+                "bottom": 572.68
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:423:26:root:cell:3",
+              "pageIndex": 0,
+              "cellIndex": 3,
+              "range": {
+                "pos": 445,
+                "len": 3
+              },
+              "rect": {
+                "left": 534,
+                "top": 545.53,
+                "right": 691.33,
+                "bottom": 584
+              },
+              "clipRect": {
+                "left": 541.2,
+                "top": 546.2,
+                "right": 684.13,
+                "bottom": 567
+              },
+              "lineBoxRect": {
+                "left": 596.67,
+                "top": 554.7,
+                "right": 628.67,
+                "bottom": 575.5
+              },
+              "contentRect": {
+                "left": 596.67,
+                "top": 546.22,
+                "right": 628.67,
+                "bottom": 567
+              },
+              "textDigest": "5597ae04",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 597.47,
+                "top": 556.68,
+                "right": 629.47,
+                "bottom": 572.68
+              }
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:449:5:root",
+          "pageIndex": 0,
+          "rowIndex": 15,
+          "source": "main",
+          "range": {
+            "pos": 449,
+            "len": 5
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 584,
+            "right": 691.33,
+            "bottom": 626.27
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:449:5:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 450,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 584,
+                "right": 376.66,
+                "bottom": 626.27
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 584.67,
+                "right": 369.46,
+                "bottom": 626.27
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 584.67,
+                "right": 369.46,
+                "bottom": 626.27
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:449:5:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 451,
+                "len": 1
+              },
+              "rect": {
+                "left": 376.66,
+                "top": 584,
+                "right": 534,
+                "bottom": 626.27
+              },
+              "clipRect": {
+                "left": 383.86,
+                "top": 584.67,
+                "right": 526.79,
+                "bottom": 626.27
+              },
+              "lineBoxRect": {
+                "left": 383.86,
+                "top": 584.67,
+                "right": 526.79,
+                "bottom": 626.27
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:449:5:root:cell:2",
+              "pageIndex": 0,
+              "cellIndex": 2,
+              "range": {
+                "pos": 452,
+                "len": 1
+              },
+              "rect": {
+                "left": 534,
+                "top": 584,
+                "right": 691.33,
+                "bottom": 626.27
+              },
+              "clipRect": {
+                "left": 541.2,
+                "top": 584.67,
+                "right": 684.13,
+                "bottom": 626.27
+              },
+              "lineBoxRect": {
+                "left": 541.2,
+                "top": 584.67,
+                "right": 684.13,
+                "bottom": 626.27
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:454:5:root",
+          "pageIndex": 0,
+          "rowIndex": 16,
+          "source": "main",
+          "range": {
+            "pos": 454,
+            "len": 5
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 626.27,
+            "right": 691.33,
+            "bottom": 668.53
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:454:5:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 455,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 626.27,
+                "right": 376.66,
+                "bottom": 668.54
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 626.94,
+                "right": 369.46,
+                "bottom": 668.54
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 626.94,
+                "right": 369.46,
+                "bottom": 668.54
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:454:5:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 456,
+                "len": 1
+              },
+              "rect": {
+                "left": 376.66,
+                "top": 626.27,
+                "right": 534,
+                "bottom": 668.54
+              },
+              "clipRect": {
+                "left": 383.86,
+                "top": 626.94,
+                "right": 526.79,
+                "bottom": 668.54
+              },
+              "lineBoxRect": {
+                "left": 383.86,
+                "top": 626.94,
+                "right": 526.79,
+                "bottom": 668.54
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:454:5:root:cell:2",
+              "pageIndex": 0,
+              "cellIndex": 2,
+              "range": {
+                "pos": 457,
+                "len": 1
+              },
+              "rect": {
+                "left": 534,
+                "top": 626.27,
+                "right": 691.33,
+                "bottom": 668.54
+              },
+              "clipRect": {
+                "left": 541.2,
+                "top": 626.94,
+                "right": 684.13,
+                "bottom": 668.54
+              },
+              "lineBoxRect": {
+                "left": 541.2,
+                "top": 626.94,
+                "right": 684.13,
+                "bottom": 668.54
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:459:5:root",
+          "pageIndex": 0,
+          "rowIndex": 17,
+          "source": "main",
+          "range": {
+            "pos": 459,
+            "len": 5
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 668.53,
+            "right": 691.33,
+            "bottom": 710.8
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:459:5:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 460,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 668.53,
+                "right": 376.66,
+                "bottom": 710.8
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 669.2,
+                "right": 369.46,
+                "bottom": 710.8
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 669.2,
+                "right": 369.46,
+                "bottom": 710.8
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:459:5:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 461,
+                "len": 1
+              },
+              "rect": {
+                "left": 376.66,
+                "top": 668.53,
+                "right": 534,
+                "bottom": 710.8
+              },
+              "clipRect": {
+                "left": 383.86,
+                "top": 669.2,
+                "right": 526.79,
+                "bottom": 710.8
+              },
+              "lineBoxRect": {
+                "left": 383.86,
+                "top": 669.2,
+                "right": 526.79,
+                "bottom": 710.8
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            },
+            {
+              "tableCellId": "table-host:0:main:459:5:root:cell:2",
+              "pageIndex": 0,
+              "cellIndex": 2,
+              "range": {
+                "pos": 462,
+                "len": 1
+              },
+              "rect": {
+                "left": 534,
+                "top": 668.53,
+                "right": 691.33,
+                "bottom": 710.8
+              },
+              "clipRect": {
+                "left": 541.2,
+                "top": 669.2,
+                "right": 684.13,
+                "bottom": 710.8
+              },
+              "lineBoxRect": {
+                "left": 541.2,
+                "top": 669.2,
+                "right": 684.13,
+                "bottom": 710.8
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:464:9:root",
+          "pageIndex": 0,
+          "rowIndex": 18,
+          "source": "main",
+          "range": {
+            "pos": 464,
+            "len": 9
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 710.8,
+            "right": 691.33,
+            "bottom": 753.07
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:464:9:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 464,
+                "len": 7
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 710.8,
+                "right": 219.33,
+                "bottom": 753.07
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 711.47,
+                "right": 212.13,
+                "bottom": 732.27
+              },
+              "lineBoxRect": {
+                "left": 105.33,
+                "top": 721.87,
+                "right": 201.33,
+                "bottom": 742.67
+              },
+              "contentRect": {
+                "left": 105.33,
+                "top": 711.49,
+                "right": 201.33,
+                "bottom": 732.27
+              },
+              "textDigest": "a77ad6ce",
+              "lineCount": 1,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 105.8,
+                "top": 723.95,
+                "right": 201.8,
+                "bottom": 739.95
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:464:9:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 471,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 710.8,
+                "right": 691.33,
+                "bottom": 753.07
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 711.47,
+                "right": 684.13,
+                "bottom": 753.07
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 711.47,
+                "right": 684.13,
+                "bottom": 753.07
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        },
+        {
+          "tableHostId": "table-host:0:main:473:15:root",
+          "pageIndex": 0,
+          "rowIndex": 19,
+          "source": "main",
+          "range": {
+            "pos": 473,
+            "len": 15
+          },
+          "rect": {
+            "left": 87.33,
+            "top": 753.07,
+            "right": 691.33,
+            "bottom": 871.73
+          },
+          "cells": [
+            {
+              "tableCellId": "table-host:0:main:473:15:root:cell:0",
+              "pageIndex": 0,
+              "cellIndex": 0,
+              "range": {
+                "pos": 473,
+                "len": 13
+              },
+              "rect": {
+                "left": 87.33,
+                "top": 753.07,
+                "right": 219.33,
+                "bottom": 871.74
+              },
+              "clipRect": {
+                "left": 94.53,
+                "top": 753.74,
+                "right": 212.13,
+                "bottom": 795.34
+              },
+              "lineBoxRect": {
+                "left": 97.33,
+                "top": 791.94,
+                "right": 217.33,
+                "bottom": 833.54
+              },
+              "contentRect": {
+                "left": 97.33,
+                "top": 753.76,
+                "right": 217.33,
+                "bottom": 795.34
+              },
+              "textDigest": "107ef840",
+              "lineCount": 2,
+              "hasVisibleText": true,
+              "renderedTextRect": {
+                "left": 97.8,
+                "top": 794.22,
+                "right": 209.8,
+                "bottom": 831.02
+              }
+            },
+            {
+              "tableCellId": "table-host:0:main:473:15:root:cell:1",
+              "pageIndex": 0,
+              "cellIndex": 1,
+              "range": {
+                "pos": 486,
+                "len": 1
+              },
+              "rect": {
+                "left": 219.33,
+                "top": 753.07,
+                "right": 691.33,
+                "bottom": 871.74
+              },
+              "clipRect": {
+                "left": 226.53,
+                "top": 753.74,
+                "right": 684.13,
+                "bottom": 795.34
+              },
+              "lineBoxRect": {
+                "left": 226.53,
+                "top": 753.74,
+                "right": 684.13,
+                "bottom": 795.34
+              },
+              "lineCount": 1,
+              "hasVisibleText": false
+            }
+          ]
+        }
+      ],
+      "tableBorderSegments": [
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 345.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 387.87
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 426.33
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 468.6
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 507.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 545.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 584
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 584
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 584
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 584
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 584
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 626.27
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 626.27
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 626.27
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 626.27
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 626.27
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 668.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 668.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 668.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 668.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 668.53
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 710.8
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 753.07
+        },
+        {
+          "axis": "horizontal",
+          "start": 87.33,
+          "end": 219.33,
+          "cross": 871.73
+        },
+        {
+          "axis": "horizontal",
+          "start": 219.33,
+          "end": 370.33,
+          "cross": 871.73
+        },
+        {
+          "axis": "horizontal",
+          "start": 370.33,
+          "end": 376.66,
+          "cross": 871.73
+        },
+        {
+          "axis": "horizontal",
+          "start": 376.66,
+          "end": 465,
+          "cross": 871.73
+        },
+        {
+          "axis": "horizontal",
+          "start": 465,
+          "end": 534,
+          "cross": 871.73
+        },
+        {
+          "axis": "horizontal",
+          "start": 534,
+          "end": 691.33,
+          "cross": 871.73
+        },
+        {
+          "axis": "vertical",
+          "start": 345.6,
+          "end": 387.87,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 387.87,
+          "end": 426.33,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 426.33,
+          "end": 468.6,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 468.6,
+          "end": 507.07,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 507.07,
+          "end": 545.53,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 545.53,
+          "end": 584,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 584,
+          "end": 626.27,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 626.27,
+          "end": 668.53,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 668.53,
+          "end": 710.8,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 710.8,
+          "end": 753.07,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 753.07,
+          "end": 871.73,
+          "cross": 87.33
+        },
+        {
+          "axis": "vertical",
+          "start": 345.6,
+          "end": 387.87,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 387.87,
+          "end": 426.33,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 426.33,
+          "end": 468.6,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 468.6,
+          "end": 507.07,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 507.07,
+          "end": 545.53,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 545.53,
+          "end": 584,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 584,
+          "end": 626.27,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 626.27,
+          "end": 668.53,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 668.53,
+          "end": 710.8,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 710.8,
+          "end": 753.07,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 753.07,
+          "end": 871.73,
+          "cross": 219.33
+        },
+        {
+          "axis": "vertical",
+          "start": 426.33,
+          "end": 468.6,
+          "cross": 370.33
+        },
+        {
+          "axis": "vertical",
+          "start": 545.53,
+          "end": 584,
+          "cross": 376.66
+        },
+        {
+          "axis": "vertical",
+          "start": 584,
+          "end": 626.27,
+          "cross": 376.66
+        },
+        {
+          "axis": "vertical",
+          "start": 626.27,
+          "end": 668.53,
+          "cross": 376.66
+        },
+        {
+          "axis": "vertical",
+          "start": 668.53,
+          "end": 710.8,
+          "cross": 376.66
+        },
+        {
+          "axis": "vertical",
+          "start": 426.33,
+          "end": 468.6,
+          "cross": 465
+        },
+        {
+          "axis": "vertical",
+          "start": 545.53,
+          "end": 584,
+          "cross": 534
+        },
+        {
+          "axis": "vertical",
+          "start": 584,
+          "end": 626.27,
+          "cross": 534
+        },
+        {
+          "axis": "vertical",
+          "start": 626.27,
+          "end": 668.53,
+          "cross": 534
+        },
+        {
+          "axis": "vertical",
+          "start": 668.53,
+          "end": 710.8,
+          "cross": 534
+        },
+        {
+          "axis": "vertical",
+          "start": 345.6,
+          "end": 387.87,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 387.87,
+          "end": 426.33,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 426.33,
+          "end": 468.6,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 468.6,
+          "end": 507.07,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 507.07,
+          "end": 545.53,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 545.53,
+          "end": 584,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 584,
+          "end": 626.27,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 626.27,
+          "end": 668.53,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 668.53,
+          "end": 710.8,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 710.8,
+          "end": 753.07,
+          "cross": 691.33
+        },
+        {
+          "axis": "vertical",
+          "start": 753.07,
+          "end": 871.73,
+          "cross": 691.33
+        }
+      ]
     },
     {
       "pageIndex": 1,
@@ -6888,6 +8922,7 @@
             "bottom": 137.6
           },
           "baseline": 123.51,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -7043,7 +9078,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "089646b3",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 107.51,
+            "right": 262.99,
+            "bottom": 126.01
+          }
         },
         {
           "lineId": "line:1:main:567:47:TextLine:root",
@@ -7059,6 +9100,7 @@
             "bottom": 158.4
           },
           "baseline": 153.03,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -7498,7 +9540,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "0da09903",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 141.03,
+            "right": 699.67,
+            "bottom": 155.03
+          }
         },
         {
           "lineId": "line:1:main:614:9:TextLine:root",
@@ -7514,6 +9562,7 @@
             "bottom": 200
           },
           "baseline": 185.91,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -7667,7 +9716,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "5164ac73",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 169.91,
+            "right": 225.66,
+            "bottom": 188.41
+          }
         },
         {
           "lineId": "line:1:main:623:35:TextLine:root",
@@ -7683,6 +9738,7 @@
             "bottom": 220.8
           },
           "baseline": 215.43,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -8062,7 +10118,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "de4d1de5",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 203.43,
+            "right": 550,
+            "bottom": 217.43
+          }
         },
         {
           "lineId": "line:1:main:658:10:TextLine:root",
@@ -8078,6 +10140,7 @@
             "bottom": 262.4
           },
           "baseline": 248.31,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -8209,7 +10272,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "e85809f0",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 232.31,
+            "right": 262.99,
+            "bottom": 250.81
+          }
         },
         {
           "lineId": "line:1:main:668:9:TextLine:root",
@@ -8225,6 +10294,7 @@
             "bottom": 304
           },
           "baseline": 289.91,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -8332,7 +10402,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "50b7058f",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 273.91,
+            "right": 244.33,
+            "bottom": 292.41
+          }
         },
         {
           "lineId": "line:1:main:677:44:TextLine:root",
@@ -8348,6 +10424,7 @@
             "bottom": 324.8
           },
           "baseline": 319.43,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -8641,7 +10718,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "feab121b",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 307.43,
+            "right": 706.67,
+            "bottom": 321.43
+          }
         },
         {
           "lineId": "line:1:main:721:39:TextLine:root",
@@ -8657,6 +10740,7 @@
             "bottom": 345.6
           },
           "baseline": 340.23,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -8896,7 +10980,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "e2f579ed",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 328.23,
+            "right": 626.57,
+            "bottom": 342.23
+          }
         },
         {
           "lineId": "line:1:main:760:7:TextLine:root",
@@ -8912,6 +11002,7 @@
             "bottom": 387.2
           },
           "baseline": 373.11,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -9017,7 +11108,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "3b4aa80c",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 357.11,
+            "right": 206.99,
+            "bottom": 375.61
+          }
         },
         {
           "lineId": "line:1:main:767:43:TextLine:root",
@@ -9033,6 +11130,7 @@
             "bottom": 408
           },
           "baseline": 402.63,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -9350,7 +11448,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "07b14ac0",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 390.63,
+            "right": 699.67,
+            "bottom": 404.63
+          }
         },
         {
           "lineId": "line:1:main:810:21:TextLine:root",
@@ -9366,6 +11470,7 @@
             "bottom": 428.8
           },
           "baseline": 423.43,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -9611,7 +11716,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "0b7902e3",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 411.43,
+            "right": 375,
+            "bottom": 425.43
+          }
         },
         {
           "lineId": "line:1:main:831:5:TextLine:root",
@@ -9627,6 +11738,7 @@
             "bottom": 470.4
           },
           "baseline": 456.31,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 0,
@@ -9730,7 +11842,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "064a1090",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 440.31,
+            "right": 169.66,
+            "bottom": 458.81
+          }
         },
         {
           "lineId": "line:1:main:836:45:TextLine:root",
@@ -9746,6 +11864,7 @@
             "bottom": 491.2
           },
           "baseline": 485.83,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -10064,7 +12183,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "ca7e16c8",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 473.83,
+            "right": 699.67,
+            "bottom": 487.83
+          }
         },
         {
           "lineId": "line:1:main:881:15:TextLine:root",
@@ -10080,6 +12205,7 @@
             "bottom": 512
           },
           "baseline": 506.63,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -10294,7 +12420,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "5506a2e2",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 494.63,
+            "right": 277,
+            "bottom": 508.63
+          }
         },
         {
           "lineId": "line:1:main:896:28:TextLine:root",
@@ -10310,6 +12442,7 @@
             "bottom": 532.8
           },
           "baseline": 527.43,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -10561,7 +12694,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "99f91336",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 515.43,
+            "right": 454.63,
+            "bottom": 529.43
+          }
         },
         {
           "lineId": "line:1:main:924:17:TextLine:root",
@@ -10577,6 +12716,7 @@
             "bottom": 553.6
           },
           "baseline": 548.23,
+          "ascent": 14.11,
           "glyphGroups": [
             {
               "x": 0,
@@ -10719,7 +12859,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "9cb92080",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 95,
+            "top": 536.23,
+            "right": 300.63,
+            "bottom": 550.23
+          }
         },
         {
           "lineId": "line:1:main:941:17:TextLine:root",
@@ -10735,6 +12881,7 @@
             "bottom": 595.2
           },
           "baseline": 581.11,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 380.67,
@@ -11057,7 +13204,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "58095beb",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 475.67,
+            "top": 565.11,
+            "right": 634.33,
+            "bottom": 583.61
+          }
         },
         {
           "lineId": "line:1:main:958:18:TextLine:root",
@@ -11073,6 +13226,7 @@
             "bottom": 636.8
           },
           "baseline": 622.71,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 380.67,
@@ -11442,7 +13596,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "6bd5a92b",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 475.67,
+            "top": 606.71,
+            "right": 615.66,
+            "bottom": 625.21
+          }
         },
         {
           "lineId": "line:1:main:976:24:TextLine:root",
@@ -11458,6 +13618,7 @@
             "bottom": 678.4
           },
           "baseline": 664.31,
+          "ascent": 18.81,
           "glyphGroups": [
             {
               "x": 387.67,
@@ -12028,7 +14189,13 @@
           ],
           "layoutType": "TextLine",
           "textDigest": "07b927d7",
-          "source": "main"
+          "source": "main",
+          "renderedTextRect": {
+            "left": 482.67,
+            "top": 648.31,
+            "right": 538.66,
+            "bottom": 666.81
+          }
         },
         {
           "lineId": "line:1:main:1000:1:TextLine:root",
@@ -12044,6 +14211,7 @@
             "bottom": 699.2
           },
           "baseline": 693.15,
+          "ascent": 13.84,
           "glyphGroups": [
             {
               "x": 0,
@@ -12088,16 +14256,6 @@
       "footer",
       "textbox"
     ],
-    "docTitle": "corpus-bid-001-procurement-needs-survey-template",
-    "captureStrategy": "wait-materialize-double-capture",
-    "captureStableAttempts": 2,
-    "layoutStats": {
-      "pageCount": 2,
-      "materializedPageCount": 2,
-      "totalLineCount": 44,
-      "mainLineCount": 44,
-      "maxMainRangeEnd": 1001,
-      "maxPageNum": 2
-    }
+    "docTitle": "corpus-bid-001-procurement-needs-survey-template"
   }
 }

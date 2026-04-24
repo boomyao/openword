@@ -2,7 +2,8 @@
   "sampleId": "corpus-edu-004-safety-board-template",
   "sourcePath": "raw/docx/phase1/corpus-edu-004-safety-board-template.docx",
   "producer": "wps",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 1,
   "pages": [
     {
@@ -33,6 +34,7 @@
             "bottom": 122.12
           },
           "baseline": 95.39,
+          "ascent": 46.89,
           "glyphGroups": [
             {
               "x": 0,
@@ -216,6 +218,7 @@
             "bottom": 72.71
           },
           "baseline": 69.49,
+          "ascent": 11.43,
           "glyphGroups": [
             {
               "x": 0,
@@ -260,6 +263,7 @@
             "bottom": 115.65
           },
           "baseline": 103.48,
+          "ascent": 24.19,
           "glyphGroups": [
             {
               "x": 144,
@@ -513,6 +517,7 @@
             "bottom": 157.25
           },
           "baseline": 145.08,
+          "ascent": 24.19,
           "glyphGroups": [
             {
               "x": 0,
@@ -558,6 +563,7 @@
             "bottom": 282.05
           },
           "baseline": 254.15,
+          "ascent": 96.75,
           "glyphGroups": [
             {
               "x": 204.72,
@@ -631,6 +637,7 @@
             "bottom": 406.85
           },
           "baseline": 378.95,
+          "ascent": 96.75,
           "glyphGroups": [
             {
               "x": 58.61,
@@ -763,6 +770,7 @@
             "bottom": 531.65
           },
           "baseline": 503.75,
+          "ascent": 96.75,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -807,6 +815,7 @@
             "bottom": 594.05
           },
           "baseline": 571.05,
+          "ascent": 22.85,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -877,6 +886,7 @@
             "bottom": 656.45
           },
           "baseline": 633.45,
+          "ascent": 22.85,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -946,6 +956,7 @@
             "bottom": 684.52
           },
           "baseline": 657.79,
+          "ascent": 46.89,
           "glyphGroups": [
             {
               "x": 0,
@@ -1129,6 +1140,7 @@
             "bottom": 718.85
           },
           "baseline": 695.85,
+          "ascent": 22.85,
           "glyphGroups": [
             {
               "x": 0,
@@ -1173,6 +1185,7 @@
             "bottom": 843.65
           },
           "baseline": 815.75,
+          "ascent": 96.75,
           "glyphGroups": [
             {
               "x": 204.72,
@@ -1221,6 +1234,7 @@
             "bottom": 968.45
           },
           "baseline": 940.55,
+          "ascent": 96.75,
           "glyphGroups": [
             {
               "x": 62.16,

@@ -104,3 +104,19 @@ test("FontServer alias resolution", async () => {
   const m = server.getFontMetrics("MyAlias", 12);
   expect(m).not.toBeNull();
 });
+
+test("registerDefaultAliases prefers PingFang SC for YaHei-family aliases when available", async () => {
+  const pingfangData = await Bun.file("fonts/NotoSansSC.ttf").arrayBuffer();
+  const hiraginoData = await Bun.file("fonts/NotoSerifSC.ttf").arrayBuffer();
+
+  const server = new FontServer();
+  server.loadFont("PingFang SC", pingfangData);
+  server.loadFont("Hiragino Sans GB", hiraginoData);
+  server.registerDefaultAliases();
+
+  const pingfangMetrics = server.getFontMetrics("PingFang SC", 16);
+  expect(pingfangMetrics).not.toBeNull();
+  expect(server.getFontMetrics("微软雅黑", 16)).toEqual(pingfangMetrics);
+  expect(server.getFontMetrics("Microsoft YaHei", 16)).toEqual(pingfangMetrics);
+  expect(server.getFontMetrics("苹方-简", 16)).toEqual(pingfangMetrics);
+});

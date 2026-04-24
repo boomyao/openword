@@ -240,3 +240,66 @@ test("applyAlignment swaps left and right alignment for RTL paragraphs", () => {
 
   expect(rtlRightAligned.glyphs.map((glyph) => glyph.x)).toEqual([0, 10, 20]);
 });
+
+test("applyAlignment widens trailing spaces on right-aligned CJK fill-in labels", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 9 },
+    rect: { left: 0, top: 0, width: 90, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "时", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "间", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "：", x: 20, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 3, char: " ", x: 30, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 4, char: " ", x: 35, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 5, char: " ", x: 40, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 6, char: " ", x: 45, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 7, char: " ", x: 50, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 8, char: " ", x: 55, width: 5, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 2,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.glyphs.slice(3).every((glyph) => glyph.width === 8)).toBe(true);
+  expect(line.glyphs[0]!.x).toBeCloseTo(12, 6);
+  expect(computeRenderGlyphGeometry(line)[0]?.x).toBeCloseTo(12, 6);
+});
+
+test("applyAlignment leaves latin right-aligned trailing spaces at their measured width", () => {
+  const line: LayoutLine = {
+    range: { begin: 0, end: 9 },
+    rect: { left: 0, top: 0, width: 90, height: 20 },
+    baseline: 10,
+    ascent: 8,
+    descent: 2,
+    glyphs: [
+      { position: 0, char: "A", x: 0, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 1, char: "B", x: 10, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 2, char: "C", x: 20, width: 10, font: TEST_FONT, color: "#000" },
+      { position: 3, char: " ", x: 30, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 4, char: " ", x: 35, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 5, char: " ", x: 40, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 6, char: " ", x: 45, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 7, char: " ", x: 50, width: 5, font: TEST_FONT, color: "#000" },
+      { position: 8, char: " ", x: 55, width: 5, font: TEST_FONT, color: "#000" },
+    ],
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 2,
+    beforeSpace: 0,
+    afterSpace: 0,
+  };
+
+  applyAlignment(line);
+
+  expect(line.glyphs.slice(3).every((glyph) => glyph.width === 5)).toBe(true);
+  expect(line.glyphs[0]!.x).toBeCloseTo(30, 6);
+});

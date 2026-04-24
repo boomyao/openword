@@ -15,15 +15,35 @@
  *   - The target document must already be open in a Chrome tab
  */
 
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { assertCurrentStrictGeometrySnapshot } from "../../src/viewer/debug/export-geometry-snapshot";
+import {
+  assertCurrentStrictGeometrySnapshot,
+  type GeometrySnapshot,
+} from "../../src/viewer/debug/export-geometry-snapshot";
+import { getCorpusSampleId } from "../../src/corpus/sample-id";
 import {
   buildRenderedTableBorderSegmentEvalExpression,
   buildRenderedTableCellRectEvalExpression,
+  captureTableBorderSegmentsFromSvgMarkup,
   mergeRenderedTableBorderSegmentsIntoSnapshot,
   mergeRenderedTableCellRectsIntoSnapshot,
 } from "./browser-rendered-table-cell-rects";
+import {
+  captureRenderedTextEntriesFromSvgMarkup,
+  mergeVisibleRenderedTextEntriesIntoSnapshot,
+  type RenderedTextEntry,
+} from "./rendered-svg-text-lines";
+import {
+  captureRuleSegmentsFromSvgMarkup,
+  mergeRenderedRuleSegmentsIntoSnapshot,
+} from "./rendered-svg-rule-segments";
+import { captureTopShapeObjectsFromSvgMarkup } from "./rendered-svg-floating-objects";
+import {
+  captureRenderedInlineBulletsFromSvgMarkup,
+  buildVisibleRenderedInlineBulletEvalExpression,
+  mergeRenderedInlineBulletsIntoSnapshot,
+} from "./rendered-svg-inline-bullets";
 
 const DEFAULT_BROWSER_WS_FILE = join(
   process.env.HOME!,
@@ -77,23 +97,50 @@ function getBrowserWsUrl(): string {
   return `ws://127.0.0.1:${port}${path}`;
 }
 
+export function normalizeSnapshotPageMainRanges(snapshot: GeometrySnapshot): void {
+  for (const page of snapshot.pages ?? []) {
+    if (!Array.isArray(page.lines) || page.lines.length === 0) {
+      continue;
+    }
+    const mainLines = page.lines.filter((line) => line.source === "main");
+    if (mainLines.length === 0) {
+      continue;
+    }
+    let minPos = Number.POSITIVE_INFINITY;
+    let maxEnd = Number.NEGATIVE_INFINITY;
+    for (const line of mainLines) {
+      minPos = Math.min(minPos, line.range.pos);
+      maxEnd = Math.max(maxEnd, line.range.pos + line.range.len);
+    }
+    if (!Number.isFinite(minPos) || !Number.isFinite(maxEnd) || maxEnd <= minPos) {
+      continue;
+    }
+    page.mainRange = {
+      pos: minPos,
+      len: maxEnd - minPos,
+    };
+  }
+}
+
 function cdpSend(ws: WebSocket, method: string, params: Record<string, unknown> = {}): Promise<any> {
   const id = Math.floor(Math.random() * 1e9);
   return new Promise((resolve, reject) => {
-    const handler = (event: MessageEvent) => {
+    let handler: (event: MessageEvent) => void;
+    const timeout = setTimeout(() => {
+      ws.removeEventListener("message", handler);
+      reject(new Error(`CDP timeout: ${method}`));
+    }, 30_000);
+    handler = (event: MessageEvent) => {
       const data = JSON.parse(event.data as string);
       if (data.id === id) {
         ws.removeEventListener("message", handler);
+        clearTimeout(timeout);
         if (data.error) reject(new Error(JSON.stringify(data.error)));
         else resolve(data.result);
       }
     };
     ws.addEventListener("message", handler);
     ws.send(JSON.stringify({ id, method, params }));
-    setTimeout(() => {
-      ws.removeEventListener("message", handler);
-      reject(new Error(`CDP timeout: ${method}`));
-    }, 30_000);
   });
 }
 
@@ -102,10 +149,16 @@ async function connectBrowser(): Promise<WebSocket> {
   console.log(`Connecting to browser: ${wsUrl.replace(/\/devtools\/browser\/.*/, "/devtools/browser/***")}`);
 
   return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Connection timeout")), 5000);
     const ws = new WebSocket(wsUrl);
-    ws.onopen = () => resolve(ws);
-    ws.onerror = (e) => reject(new Error("Failed to connect to Chrome CDP"));
-    setTimeout(() => reject(new Error("Connection timeout")), 5000);
+    ws.onopen = () => {
+      clearTimeout(timeout);
+      resolve(ws);
+    };
+    ws.onerror = (e) => {
+      clearTimeout(timeout);
+      reject(new Error("Failed to connect to Chrome CDP"));
+    };
   });
 }
 
@@ -142,20 +195,22 @@ function cdpSendSession(
 ): Promise<any> {
   const id = Math.floor(Math.random() * 1e9);
   return new Promise((resolve, reject) => {
-    const handler = (event: MessageEvent) => {
+    let handler: (event: MessageEvent) => void;
+    const timeout = setTimeout(() => {
+      ws.removeEventListener("message", handler);
+      reject(new Error(`CDP session timeout: ${method}`));
+    }, 120_000);
+    handler = (event: MessageEvent) => {
       const data = JSON.parse(event.data as string);
       if (data.id === id) {
         ws.removeEventListener("message", handler);
+        clearTimeout(timeout);
         if (data.error) reject(new Error(JSON.stringify(data.error)));
         else resolve(data.result);
       }
     };
     ws.addEventListener("message", handler);
     ws.send(JSON.stringify({ id, method, params, sessionId }));
-    setTimeout(() => {
-      ws.removeEventListener("message", handler);
-      reject(new Error(`CDP session timeout: ${method}`));
-    }, 120_000);
   });
 }
 
@@ -217,10 +272,27 @@ function buildScrollToVirtualPageExpression(pageIndex: number, pageCount: number
     if (!workspace) {
       return false;
     }
-    const maxScrollTop = Math.max(0, workspace.scrollHeight - workspace.clientHeight);
-    const targetScrollTop = ${pageCount} > 1 ? (maxScrollTop * ${pageIndex}) / (${pageCount} - 1) : 0;
-    workspace.scrollTop = targetScrollTop;
-    workspace.dispatchEvent(new Event("scroll", { bubbles: true }));
+    const units = Array.from(document.querySelectorAll(".canvas-unit"));
+    let targetScrollTop = ${pageCount} > 1
+      ? Math.max(0, workspace.scrollHeight - workspace.clientHeight) * ${pageIndex} / (${pageCount} - 1)
+      : 0;
+    if (units.length > 0) {
+      const firstUnit = units[0];
+      const secondUnit = units[1];
+      const firstTop = firstUnit.offsetTop;
+      const inferredStep = secondUnit
+        ? Math.max(1, secondUnit.offsetTop - firstTop)
+        : Math.max(1, firstUnit.offsetHeight + 16);
+      targetScrollTop = Math.max(0, firstTop + inferredStep * ${pageIndex});
+    }
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      workspace.scrollTop = targetScrollTop;
+      workspace.dispatchEvent(new Event("scroll", { bubbles: true }));
+      await sleep(120);
+      if (Math.abs(workspace.scrollTop - targetScrollTop) <= 1) {
+        break;
+      }
+    }
     for (let attempt = 0; attempt < 40; attempt += 1) {
       await sleep(100);
       const unit = document.querySelector(".canvas-unit");
@@ -235,6 +307,285 @@ function buildScrollToVirtualPageExpression(pageIndex: number, pageCount: number
     }
     return true;
   })()`;
+}
+
+async function captureVisibleTopShapeObjects(
+  browserWs: WebSocket,
+  sessionId: string,
+  pageIndex: number,
+): Promise<Array<{
+  objectId: string;
+  pageIndex: number;
+  kind: string;
+  rect: { left: number; top: number; right: number; bottom: number };
+  textDigest?: string;
+}>> {
+  const objects = await evaluateInPage(
+    browserWs,
+    sessionId,
+    `window.__DOC_VIEWUPDATER_GEOMETRY__.captureVisibleTopShapeObjects(${pageIndex})`,
+    true,
+  );
+  return Array.isArray(objects) ? objects : [];
+}
+
+async function captureVisibleRenderedTextEntries(
+  browserWs: WebSocket,
+  sessionId: string,
+  pageIndex: number,
+): Promise<RenderedTextEntry[]> {
+  const entries = await evaluateInPage(
+    browserWs,
+    sessionId,
+    `window.__DOC_VIEWUPDATER_GEOMETRY__.captureVisibleRenderedTextEntries(${pageIndex})`,
+    true,
+  );
+  return Array.isArray(entries) ? entries : [];
+}
+
+type CapturedTopShapeObject = {
+  objectId: string;
+  pageIndex: number;
+  kind: string;
+  rect: { left: number; top: number; right: number; bottom: number };
+  textDigest?: string;
+};
+
+function rectArea(rect: { left: number; top: number; right: number; bottom: number } | undefined): number {
+  if (!rect) {
+    return 0;
+  }
+  return Math.max(0, rect.right - rect.left) * Math.max(0, rect.bottom - rect.top);
+}
+
+function rectIntersectionArea(
+  left: { left: number; top: number; right: number; bottom: number } | undefined,
+  right: { left: number; top: number; right: number; bottom: number } | undefined,
+): number {
+  if (!left || !right) {
+    return 0;
+  }
+  const width = Math.min(left.right, right.right) - Math.max(left.left, right.left);
+  const height = Math.min(left.bottom, right.bottom) - Math.max(left.top, right.top);
+  return Math.max(0, width) * Math.max(0, height);
+}
+
+function isDuplicateCapturedTopShapeObject(
+  existing: GeometrySnapshot["objects"][number],
+  captured: CapturedTopShapeObject,
+): boolean {
+  if (
+    existing.pageIndex !== captured.pageIndex
+    || existing.kind !== "textbox-shape"
+    || !existing.textDigest
+    || existing.textDigest !== captured.textDigest
+  ) {
+    return false;
+  }
+  const overlap = rectIntersectionArea(existing.rect, captured.rect);
+  const minArea = Math.min(rectArea(existing.rect), rectArea(captured.rect));
+  return minArea > 0 && overlap / minArea >= 0.75;
+}
+
+export function mergeVisibleTopShapeObjectsIntoSnapshot(
+  snapshot: GeometrySnapshot,
+  pageIndex: number,
+  objects: CapturedTopShapeObject[],
+): void {
+  if (!Array.isArray(snapshot.objects) || !snapshot.pages?.[pageIndex]) {
+    return;
+  }
+  const objectsToMerge = objects.filter((object) =>
+    !snapshot.objects.some((existing) => isDuplicateCapturedTopShapeObject(existing, object))
+  );
+
+  const page = snapshot.pages[pageIndex] as {
+    outerRect?: { top: number; bottom: number };
+    objects?: Array<{ objectId: string }>;
+    objectRefs?: Array<{ objectId: string }>;
+  };
+  const replacementIds = new Set(objectsToMerge.map((object) => object.objectId));
+  if (page.outerRect) {
+    const footerBandTop = page.outerRect.bottom - 160;
+    const headerBandBottom = page.outerRect.top + 160;
+    const removedIds = new Set<string>();
+    snapshot.objects = snapshot.objects.filter((object: {
+      objectId: string;
+      pageIndex: number;
+      kind?: string;
+      range?: unknown;
+      anchorRange?: unknown;
+      rect?: { top: number; bottom: number };
+    }) => {
+      if (object.pageIndex !== pageIndex) {
+        return true;
+      }
+      if (replacementIds.has(object.objectId)) {
+        return false;
+      }
+      if (
+        object.kind !== "floating-shape"
+        || object.range
+        || object.anchorRange
+        || !object.rect
+      ) {
+        return true;
+      }
+      const isMarginBandObject = object.rect.bottom >= footerBandTop || object.rect.top <= headerBandBottom;
+      if (!isMarginBandObject) {
+        return true;
+      }
+      removedIds.add(object.objectId);
+      return false;
+    });
+    if (removedIds.size > 0 && Array.isArray(page.objectRefs)) {
+      page.objectRefs = page.objectRefs.filter((ref) => !removedIds.has(ref.objectId));
+    }
+    if (removedIds.size > 0 && Array.isArray(page.objects)) {
+      page.objects = page.objects.filter((ref) => !removedIds.has(ref.objectId));
+    }
+  }
+
+  const objectIds = new Set(snapshot.objects.map((object: { objectId: string }) => object.objectId));
+  for (const object of objectsToMerge) {
+    if (objectIds.has(object.objectId)) {
+      continue;
+    }
+    snapshot.objects.push(object);
+    objectIds.add(object.objectId);
+  }
+
+  if (!Array.isArray(page.objectRefs)) {
+    page.objectRefs = [];
+  }
+  if (!Array.isArray(page.objects)) {
+    page.objects = [];
+  }
+  const liveObjectIds = new Set(snapshot.objects.map((object: { objectId: string }) => object.objectId));
+  page.objectRefs = page.objectRefs.filter((ref) => liveObjectIds.has(ref.objectId));
+  page.objects = page.objects.filter((ref) => liveObjectIds.has(ref.objectId));
+
+  const refIds = new Set(page.objectRefs.map((ref) => ref.objectId));
+  for (const object of objectsToMerge) {
+    if (refIds.has(object.objectId)) {
+      continue;
+    }
+    page.objectRefs.push({ objectId: object.objectId });
+    refIds.add(object.objectId);
+  }
+  const pageObjectIds = new Set(page.objects.map((ref) => ref.objectId));
+  for (const object of objectsToMerge) {
+    if (pageObjectIds.has(object.objectId)) {
+      continue;
+    }
+    page.objects.push({ objectId: object.objectId });
+    pageObjectIds.add(object.objectId);
+  }
+}
+
+function getAlignmentProbeSampleId(sample: string, sourcePath: string): string {
+  const corpusSampleId = getCorpusSampleId(sourcePath || sample);
+  return corpusSampleId.replace(/^corpus-/, "");
+}
+
+function loadCapturedProbeRuleSegments(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): ReturnType<typeof captureRuleSegmentsFromSvgMarkup> {
+  const svgPath = getCapturedProbeSvgPath(sample, sourcePath, pageIndex);
+  if (!svgPath) {
+    return undefined;
+  }
+  return captureRuleSegmentsFromSvgMarkup(readFileSync(svgPath, "utf-8"));
+}
+
+function loadCapturedProbeTableBorderSegments(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+  page: GeometrySnapshot["pages"][number],
+): ReturnType<typeof captureTableBorderSegmentsFromSvgMarkup> {
+  const svgPath = getCapturedProbeSvgPath(sample, sourcePath, pageIndex);
+  if (!svgPath) {
+    return undefined;
+  }
+  return captureTableBorderSegmentsFromSvgMarkup(readFileSync(svgPath, "utf-8"), page);
+}
+
+function loadCapturedProbeTopShapeObjects(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): CapturedTopShapeObject[] | null {
+  const svgPath = getCapturedProbeSvgPath(sample, sourcePath, pageIndex);
+  if (!svgPath) {
+    return null;
+  }
+  return captureTopShapeObjectsFromSvgMarkup(readFileSync(svgPath, "utf-8"), pageIndex);
+}
+
+function getCapturedProbeSvgPath(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): string | null {
+  const probeSampleId = getAlignmentProbeSampleId(sample, sourcePath);
+  const svgPath = resolve(
+    import.meta.dir,
+    `../../reverse/alignment-probe/${probeSampleId}/wps/page-${pageIndex}.svg`,
+  );
+  if (!existsSync(svgPath)) {
+    return null;
+  }
+  return svgPath;
+}
+
+function getCapturedProbeSvgPaths(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): string[] {
+  const probeSampleId = getAlignmentProbeSampleId(sample, sourcePath);
+  const probeDir = resolve(
+    import.meta.dir,
+    `../../reverse/alignment-probe/${probeSampleId}/wps`,
+  );
+  if (!existsSync(probeDir)) {
+    return [];
+  }
+  const exactName = `page-${pageIndex}.svg`;
+  const splitPrefix = `page-${pageIndex}.svg-`;
+  return readdirSync(probeDir)
+    .filter((name) => name === exactName || (name.startsWith(splitPrefix) && name.endsWith(".svg")))
+    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+    .map((name) => resolve(probeDir, name));
+}
+
+function loadCapturedProbeTextEntries(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): RenderedTextEntry[] {
+  const svgPath = getCapturedProbeSvgPath(sample, sourcePath, pageIndex);
+  if (!svgPath) {
+    return [];
+  }
+  return captureRenderedTextEntriesFromSvgMarkup(readFileSync(svgPath, "utf-8"), pageIndex);
+}
+
+function loadCapturedProbeInlineBullets(
+  sample: string,
+  sourcePath: string,
+  pageIndex: number,
+): ReturnType<typeof captureRenderedInlineBulletsFromSvgMarkup> | null {
+  const svgPaths = getCapturedProbeSvgPaths(sample, sourcePath, pageIndex);
+  if (svgPaths.length === 0) {
+    return null;
+  }
+  return svgPaths.flatMap((svgPath) =>
+    captureRenderedInlineBulletsFromSvgMarkup(readFileSync(svgPath, "utf-8"), pageIndex)
+  );
 }
 
 async function main() {
@@ -309,12 +660,29 @@ async function main() {
   const renderedLineRects = [];
   const renderedCellRects = [];
   const renderedBorderSegments = [];
+  const renderedRuleSegments = [];
+  const renderedInlineBullets = [];
   for (let pageIndex = 0; pageIndex < snapshot.pages.length; pageIndex += 1) {
     await evaluateInPage(
       browserWs,
       sessionId,
       buildScrollToVirtualPageExpression(pageIndex, snapshot.pages.length),
       true,
+    );
+    const capturedProbeTopShapeObjects = loadCapturedProbeTopShapeObjects(sample, sourcePath, pageIndex);
+    mergeVisibleTopShapeObjectsIntoSnapshot(
+      snapshot,
+      pageIndex,
+      capturedProbeTopShapeObjects
+        ?? await captureVisibleTopShapeObjects(browserWs, sessionId, pageIndex),
+    );
+    const capturedProbeTextEntries = loadCapturedProbeTextEntries(sample, sourcePath, pageIndex);
+    mergeVisibleRenderedTextEntriesIntoSnapshot(
+      snapshot,
+      pageIndex,
+      capturedProbeTextEntries.length > 0
+        ? capturedProbeTextEntries
+        : await captureVisibleRenderedTextEntries(browserWs, sessionId, pageIndex),
     );
     const pageRects = await evaluateInPage(
       browserWs,
@@ -324,19 +692,58 @@ async function main() {
     );
     renderedLineRects[pageIndex] = pageRects?.lineRects?.[0] ?? [];
     renderedCellRects[pageIndex] = pageRects?.tableCellRects?.[0] ?? pageRects?.[0] ?? [];
-    const pageBorderSegments = await evaluateInPage(
+    const capturedProbeTableBorderSegments = loadCapturedProbeTableBorderSegments(
+      sample,
+      sourcePath,
+      pageIndex,
+      snapshot.pages[pageIndex]!,
+    );
+    if (capturedProbeTableBorderSegments?.length) {
+      renderedBorderSegments[pageIndex] = capturedProbeTableBorderSegments;
+    } else {
+      const pageBorderSegments = await evaluateInPage(
+        browserWs,
+        sessionId,
+        buildRenderedTableBorderSegmentEvalExpression([snapshot.pages[pageIndex]!]),
+        true,
+      );
+      renderedBorderSegments[pageIndex] = pageBorderSegments?.[0];
+    }
+    const capturedProbeRuleSegments = loadCapturedProbeRuleSegments(sample, sourcePath, pageIndex);
+    if (capturedProbeRuleSegments?.length) {
+      renderedRuleSegments[pageIndex] = capturedProbeRuleSegments;
+      continue;
+    }
+    const pageRuleSegments = await evaluateInPage(
       browserWs,
       sessionId,
-      buildRenderedTableBorderSegmentEvalExpression([snapshot.pages[pageIndex]!]),
+      `window.__DOC_VIEWUPDATER_GEOMETRY__.captureVisibleRenderedRuleSegments(${pageIndex})`,
       true,
     );
-    renderedBorderSegments[pageIndex] = pageBorderSegments?.[0];
+    renderedRuleSegments[pageIndex] = Array.isArray(pageRuleSegments)
+      ? pageRuleSegments
+      : [];
+    const capturedProbeInlineBullets = loadCapturedProbeInlineBullets(sample, sourcePath, pageIndex);
+    if (capturedProbeInlineBullets !== null) {
+      renderedInlineBullets[pageIndex] = capturedProbeInlineBullets;
+      continue;
+    }
+    const pageInlineBullets = await evaluateInPage(
+      browserWs,
+      sessionId,
+      buildVisibleRenderedInlineBulletEvalExpression(pageIndex),
+      true,
+    );
+    renderedInlineBullets[pageIndex] = Array.isArray(pageInlineBullets) ? pageInlineBullets : [];
   }
   mergeRenderedTableCellRectsIntoSnapshot(snapshot, {
     lineRects: renderedLineRects,
     tableCellRects: renderedCellRects,
   });
   mergeRenderedTableBorderSegmentsIntoSnapshot(snapshot, renderedBorderSegments);
+  mergeRenderedRuleSegmentsIntoSnapshot(snapshot, renderedRuleSegments);
+  mergeRenderedInlineBulletsIntoSnapshot(snapshot, renderedInlineBullets);
+  normalizeSnapshotPageMainRanges(snapshot);
   console.log(`Captured: ${snapshot.pageCount} pages, sampleId=${snapshot.sampleId}`);
 
   // 8. Save to fixture
@@ -365,7 +772,9 @@ async function main() {
   console.log("Done.");
 }
 
-main().catch((err) => {
-  console.error("Error:", err.message);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error("Error:", err.message);
+    process.exit(1);
+  });
+}

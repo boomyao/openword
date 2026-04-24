@@ -62,10 +62,13 @@ test("collectRequestedFontNames includes symbol and ruby font families outside t
     "Traditional Arabic",
     "Calibri Light",
     "等线",
+    "汉仪中等线KW",
     "Arial",
     "Calibri",
     "Wingdings 2",
+    "Kingsoft Confetti",
     "黑体",
+    "冬青黑体简体中文",
   ]);
 });
 
@@ -85,6 +88,28 @@ test("collectRequestedFontNames preloads Arial for implicit western fallback run
   expect(names).toEqual([
     "宋体",
     "Calibri",
+    "Arial",
+  ]);
+});
+
+test("collectRequestedFontNames preloads concrete Arial Unicode fallback families for legacy CJK runs", () => {
+  const names = collectRequestedFontNames({
+    fontTable: {
+      reservedFonts: [],
+      fonts: [
+        { name: "楷体_GB2312" },
+        { name: "方正黑体_GBK" },
+      ],
+    },
+    theme: undefined,
+    chpxRuns: [],
+  });
+
+  expect(names).toEqual([
+    "楷体_GB2312",
+    "汉仪楷体KW",
+    "Arial Unicode MS",
+    "方正黑体_GBK",
     "Arial",
   ]);
 });

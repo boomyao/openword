@@ -834,6 +834,60 @@ test("resolveChpx applies hyperlink styling to internal bookmark hyperlink resul
   expect(chpx.underlineType).toBe(1);
 });
 
+test("resolveChpx uses textbox fontRef theme slots when textbox text has no explicit rFonts", () => {
+  const resolver = new PropertyResolver({
+    text: "—",
+    styles: [],
+    theme: {
+      name: "Office",
+      baseStyle: {
+        colorScheme: { name: "Office", colors: [] },
+        fontScheme: {
+          name: "Office",
+          majorFont: {
+            latinFont: { name: "Theme Major Latin" },
+            eastAsianFont: { name: "Theme Major East Asia" },
+            complexScriptFont: { name: "Theme Major Complex" },
+          },
+          minorFont: {
+            latinFont: { name: "Theme Minor Latin" },
+            eastAsianFont: { name: "Theme Minor East Asia" },
+            complexScriptFont: { name: "Theme Minor Complex" },
+          },
+        },
+      },
+    },
+    themeFontLang: {},
+    settings: {},
+    getPapxAt() {
+      return {};
+    },
+    getChpxAt() {
+      return {};
+    },
+    getStyleById() {
+      return undefined;
+    },
+    getNormalStyle() {
+      return undefined;
+    },
+    getFontName() {
+      return undefined;
+    },
+    getFontAltName() {
+      return undefined;
+    },
+    isInHyperlinkResult() {
+      return false;
+    },
+  } as any);
+  resolver.autoColorContext = {
+    outerFontRefKind: "minor",
+  };
+
+  expect(resolver.resolveChpx(0).font.family).toBe("Theme Minor East Asia");
+});
+
 test("resolvePapx folds negative hanging indent into the absolute left indent like WPS getBeforeIndent", () => {
   const resolver = new PropertyResolver({
     text: "A",

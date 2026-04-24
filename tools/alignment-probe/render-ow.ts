@@ -121,8 +121,6 @@ async function rasterizeViaChrome(
   // Create a new tab, attach, set content, screenshot, close.
   const { targetId } = await cdpSend(browserWs, "Target.createTarget", {
     url: "about:blank",
-    width: Math.max(1, Math.ceil(width)),
-    height: Math.max(1, Math.ceil(height)),
     newWindow: false,
     background: true,
   });

@@ -524,6 +524,7 @@ test("convertDocumentIRToWps recursively flattens nested group shapes and preser
                           ],
                           textboxBodyProperties: { verticalAlign: "ctr" },
                           fontRefColor: "#123456",
+                          fontRefKind: "minor",
                           presetGeometry: "rect",
                         },
                       ],
@@ -553,6 +554,7 @@ test("convertDocumentIRToWps recursively flattens nested group shapes and preser
   expect(nestedLeaf?.anchorData?.relVertPos).toBe(260);
   expect(nestedLeaf?.shapeData?.textboxVerticalAlign).toBe("ctr");
   expect(nestedLeaf?.shapeData?.fontRefColor).toBe("#123456");
+  expect(nestedLeaf?.shapeData?.fontRefKind).toBe("minor");
   expect(nestedLeaf?.shapeData?.hasTextbox).toBe(true);
   expect(nestedLeaf?.shapeData?.textRange).toEqual({ pos: expect.any(Number), len: 2, refId: expect.any(Number) });
 });
@@ -1357,7 +1359,7 @@ test("convertDocumentIRToWps inserts hidden row-end markers for positioned table
   expect(papxRuns.find((run) => run.pos === 2)?.len).toBe(2);
 });
 
-test("convertDocumentIRToWps inserts hidden row separators for the bid-001 inline form-table signature", () => {
+test("convertDocumentIRToWps inserts hidden row separators for the structural inline merged form-table pattern", () => {
   const paragraph = (text: string) => ({
     kind: "paragraph" as const,
     text,
@@ -1416,6 +1418,56 @@ test("convertDocumentIRToWps inserts hidden row separators for the bid-001 inlin
     special: true,
     vanish: 1,
   });
+});
+
+test("convertDocumentIRToWps skips hidden row separators when the inline form-table lacks the narrow separator grid", () => {
+  const paragraph = (text: string) => ({
+    kind: "paragraph" as const,
+    text,
+    runs: [{ kind: "run" as const, text }],
+    properties: {},
+    bookmarks: [],
+    bookmarkEndIds: [],
+    commentIds: [],
+    footnoteIds: [],
+    endnoteIds: [],
+  });
+
+  const doc = createDocumentIR({
+    mainPart: "/word/document.xml",
+    sections: [
+      {
+        sectionIndex: 0,
+        properties: {
+          headerReferences: [],
+          footerReferences: [],
+        },
+        blocks: [
+          {
+            kind: "table",
+            gridColumnsTwip: [1980, 2265, 240, 1325, 1035, 2360],
+            rows: [
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("A")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("B")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("C")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("D")] }, { properties: {}, blocks: [paragraph("E")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("F")] }, { properties: {}, blocks: [paragraph("G")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("H")] }, { properties: {}, blocks: [paragraph("I")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("J")] }, { properties: {}, blocks: [paragraph("K")] }, { properties: {}, blocks: [paragraph("L")] }, { properties: {}, blocks: [paragraph("M")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("N")] }, { properties: {}, blocks: [paragraph("")] }] },
+              { properties: {}, cells: [{ properties: {}, blocks: [paragraph("O")] }, { properties: {}, blocks: [paragraph("")] }] },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  const { wpsOutput } = convertDocumentIRToWps(doc);
+
+  expect(wpsOutput.textContent.text.includes("\b")).toBe(false);
 });
 
 test("convertDocumentIRToWps maps paragraph shading patterns into papx shading fields", () => {

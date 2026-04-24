@@ -1,3 +1,5 @@
+import { DOMParser } from "@xmldom/xmldom";
+
 import type {
   GeometryBorderSegment,
   GeometryPage,
@@ -17,6 +19,7 @@ type BrowserRenderedCellProbePage = {
   lines?: Array<{
     rect: { left: number; top: number; right: number; bottom: number };
     textDigest?: string;
+    leadingTrimmedTextDigest?: string;
   }>;
   tableHosts?: Array<{
     cells: Array<{
@@ -38,6 +41,7 @@ type BrowserRenderedTextCandidate = {
   bbox: BrowserRenderedTextRect;
   glyphRects: BrowserRenderedTextRect[];
   textDigest?: string;
+  leadingTrimmedTextDigest?: string;
 };
 
 type BrowserRenderedCellProbeRect = {
@@ -89,6 +93,12 @@ type BrowserRenderedMatrixLike = {
   e: number;
   f: number;
 };
+
+const MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH = 4;
+
+function round2Border(value: number): number {
+  return Math.round(value * 100) / 100;
+}
 
 function pickNearestTextCandidateToRegion(
   candidates: BrowserRenderedTextCandidate[],
@@ -311,20 +321,36 @@ export function matchRenderedTextCandidateForLine(
   line: {
     rect: BrowserRenderedCellProbeRect;
     textDigest?: string;
+    leadingTrimmedTextDigest?: string;
   },
   tolerance = 1,
 ): RenderedCellRect {
-  if (!line.textDigest) {
+  if (!line.textDigest && !line.leadingTrimmedTextDigest) {
     return null;
   }
-  const digestMatches = candidates.filter((candidate) => candidate.textDigest === line.textDigest);
-  const candidatePool = digestMatches.length > 0 ? digestMatches : candidates;
+  const digestMatches = line.textDigest
+    ? candidates.filter((candidate) => candidate.textDigest === line.textDigest)
+    : [];
+  const leadingTrimmedMatches = (
+    digestMatches.length === 0
+    && line.leadingTrimmedTextDigest
+  )
+    ? candidates.filter((candidate) => candidate.leadingTrimmedTextDigest === line.leadingTrimmedTextDigest)
+    : [];
+  const candidatePool = digestMatches.length > 0
+    ? digestMatches
+    : leadingTrimmedMatches.length > 0
+      ? leadingTrimmedMatches
+      : candidates;
   const matchedBounds = unionMatchingTextCandidates(candidatePool, line.rect, tolerance);
   if (matchedBounds) {
     return matchedBounds;
   }
   if (digestMatches.length === 1) {
     return digestMatches[0]!.bbox;
+  }
+  if (leadingTrimmedMatches.length === 1) {
+    return leadingTrimmedMatches[0]!.bbox;
   }
   return pickNearestTextCandidateToRegion(candidatePool, line.rect)?.bbox ?? null;
 }
@@ -429,6 +455,14 @@ function buildTextDigest(text: string): string | undefined {
 
 function normalizeVisibleText(text: string): string {
   return text.replace(/[\b\r\n\u0001\u00f7]/g, "");
+}
+
+function normalizeLeadingVisibleText(text: string): string {
+  return normalizeVisibleText(text).replace(/^[ \t\u00a0\u3000]+/u, "");
+}
+
+function buildLeadingTrimmedTextDigest(text: string): string | undefined {
+  return buildTextDigest(normalizeLeadingVisibleText(text));
 }
 
 export function unionMatchingTextRects(
@@ -653,6 +687,7 @@ function captureTextCandidatesFromSvgPage(svg: BrowserRenderedSvgPage): BrowserR
         bbox,
         glyphRects,
         textDigest: buildTextDigest(normalizeVisibleText(textNode.textContent ?? "")),
+        leadingTrimmedTextDigest: buildLeadingTrimmedTextDigest(textNode.textContent ?? ""),
       }];
     } catch {
       return [];
@@ -739,6 +774,21 @@ function normalizeToSvgUserSpace(
 ): BrowserRenderedMatrixLike | null {
   if (!elementMatrix) {
     return null;
+  }
+  if (
+    elementMatrix.a === 1
+    && elementMatrix.b === 0
+    && elementMatrix.c === 0
+    && elementMatrix.d === 1
+    && elementMatrix.e === 0
+    && elementMatrix.f === 0
+    && rootMatrix
+    && rootMatrix.a === 1
+    && rootMatrix.b === 0
+    && rootMatrix.c === 0
+    && rootMatrix.d === 1
+  ) {
+    return elementMatrix;
   }
   if (!rootMatrix) {
     return elementMatrix;
@@ -973,7 +1023,8 @@ function captureBorderSegmentsFromSvgPage(
       const rawEnd = Math.round(Math.max(start.x, end.x) * 100) / 100;
       const segStart = findApproxAnchor(anchors.vertical, rawStart, anchorTolerance) ?? rawStart;
       const segEnd = findApproxAnchor(anchors.vertical, rawEnd, anchorTolerance) ?? rawEnd;
-      if (segEnd - segStart < 8) {
+      // WPS emits 6px bridge paths that visually seal merged-cell seams.
+      if (segEnd - segStart < MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
         continue;
       }
       pushBorderSegment(segments, seen, "horizontal", segStart, segEnd, cross);
@@ -993,13 +1044,224 @@ function captureBorderSegmentsFromSvgPage(
       const rawEnd = Math.round(Math.max(start.y, end.y) * 100) / 100;
       const segStart = findApproxAnchor(anchors.horizontal, rawStart, anchorTolerance) ?? rawStart;
       const segEnd = findApproxAnchor(anchors.horizontal, rawEnd, anchorTolerance) ?? rawEnd;
-      if (segEnd - segStart < 8) {
+      if (segEnd - segStart < MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
         continue;
       }
       pushBorderSegment(segments, seen, "vertical", segStart, segEnd, cross);
     }
   }
   return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
+}
+
+function identityBorderMatrix(): BrowserRenderedMatrixLike {
+  return {
+    a: 1,
+    b: 0,
+    c: 0,
+    d: 1,
+    e: 0,
+    f: 0,
+  };
+}
+
+function parseTransformNumbers(args: string): number[] {
+  return args
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value));
+}
+
+function degreesToRadians(angle: number): number {
+  return angle * Math.PI / 180;
+}
+
+function parseTransformAttribute(transform: string | null | undefined): BrowserRenderedMatrixLike {
+  if (typeof transform !== "string" || transform.trim().length === 0) {
+    return identityBorderMatrix();
+  }
+  const commandPattern = /([a-zA-Z]+)\(([^)]*)\)/g;
+  let matrix = identityBorderMatrix();
+  let match: RegExpExecArray | null;
+  while ((match = commandPattern.exec(transform))) {
+    const command = match[1]?.toLowerCase();
+    const values = parseTransformNumbers(match[2] ?? "");
+    let nextMatrix = identityBorderMatrix();
+    if (command === "matrix" && values.length >= 6) {
+      nextMatrix = {
+        a: values[0]!,
+        b: values[1]!,
+        c: values[2]!,
+        d: values[3]!,
+        e: values[4]!,
+        f: values[5]!,
+      };
+    } else if (command === "translate" && values.length >= 1) {
+      nextMatrix = {
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 1,
+        e: values[0]!,
+        f: values[1] ?? 0,
+      };
+    } else if (command === "scale" && values.length >= 1) {
+      nextMatrix = {
+        a: values[0]!,
+        b: 0,
+        c: 0,
+        d: values[1] ?? values[0]!,
+        e: 0,
+        f: 0,
+      };
+    } else if (command === "rotate" && values.length >= 1) {
+      const radians = degreesToRadians(values[0]!);
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const cx = values[1] ?? 0;
+      const cy = values[2] ?? 0;
+      nextMatrix = multiplyMatrices(
+        multiplyMatrices(
+          { a: 1, b: 0, c: 0, d: 1, e: cx, f: cy },
+          { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 },
+        ),
+        { a: 1, b: 0, c: 0, d: 1, e: -cx, f: -cy },
+      );
+    }
+    matrix = multiplyMatrices(matrix, nextMatrix);
+  }
+  return matrix;
+}
+
+function transformPointWithMatrix(
+  matrix: BrowserRenderedMatrixLike,
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  return {
+    x: round2Border(matrix.a * x + matrix.c * y + matrix.e),
+    y: round2Border(matrix.b * x + matrix.d * y + matrix.f),
+  };
+}
+
+function isElementNode(node: Node | null | undefined): node is Element {
+  return !!node && typeof node === "object" && node.nodeType === 1;
+}
+
+function getLowerTagName(element: Element): string {
+  return element.tagName.toLowerCase();
+}
+
+function isSkippedOfflineTableBorderAncestor(element: Element): boolean {
+  for (let current: Node | null = element; isElementNode(current); current = current.parentNode) {
+    const tagName = getLowerTagName(current);
+    if (tagName === "defs" || tagName === "clippath") {
+      return true;
+    }
+    const id = current.getAttribute("id");
+    if (id === "top-shapes" || id === "page-corner") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function captureBorderSegmentsFromSvgDocument(
+  root: Element,
+  page: GeometryPage,
+): GeometryBorderSegment[] | undefined {
+  if (!page.tableHosts?.length) {
+    return undefined;
+  }
+  const anchors = buildTableBorderAnchorSet(page);
+  const segments: GeometryBorderSegment[] = [];
+  const seen = new Set<string>();
+  const anchorTolerance = 1.5;
+
+  function visit(element: Element, inheritedMatrix: BrowserRenderedMatrixLike): void {
+    const currentMatrix = multiplyMatrices(
+      inheritedMatrix,
+      parseTransformAttribute(element.getAttribute("transform")),
+    );
+    const tagName = getLowerTagName(element);
+    if (
+      !isSkippedOfflineTableBorderAncestor(element)
+      && element.getAttribute("stroke") === "#000000"
+      && (tagName === "path" || tagName === "line")
+    ) {
+      let rawSegment: { x1: number; y1: number; x2: number; y2: number } | null = null;
+      if (tagName === "path") {
+        rawSegment = parseSimpleSvgPathSegment(element.getAttribute("d"));
+      } else {
+        rawSegment = {
+          x1: Number(element.getAttribute("x1")),
+          y1: Number(element.getAttribute("y1")),
+          x2: Number(element.getAttribute("x2")),
+          y2: Number(element.getAttribute("y2")),
+        };
+      }
+      if (rawSegment) {
+        const start = transformPointWithMatrix(currentMatrix, rawSegment.x1, rawSegment.y1);
+        const end = transformPointWithMatrix(currentMatrix, rawSegment.x2, rawSegment.y2);
+        if (nearlyEqual(start.y, end.y, 0.6)) {
+          const cross = findApproxAnchor(
+            anchors.horizontal,
+            round2Border((start.y + end.y) / 2),
+            anchorTolerance,
+          );
+          if (cross != null) {
+            const rawStart = round2Border(Math.min(start.x, end.x));
+            const rawEnd = round2Border(Math.max(start.x, end.x));
+            const segStart = findApproxAnchor(anchors.vertical, rawStart, anchorTolerance) ?? rawStart;
+            const segEnd = findApproxAnchor(anchors.vertical, rawEnd, anchorTolerance) ?? rawEnd;
+            if (segEnd - segStart >= MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
+              pushBorderSegment(segments, seen, "horizontal", segStart, segEnd, cross);
+            }
+          }
+        } else if (nearlyEqual(start.x, end.x, 0.6)) {
+          const cross = findApproxAnchor(
+            anchors.vertical,
+            round2Border((start.x + end.x) / 2),
+            anchorTolerance,
+          );
+          if (cross != null) {
+            const rawStart = round2Border(Math.min(start.y, end.y));
+            const rawEnd = round2Border(Math.max(start.y, end.y));
+            const segStart = findApproxAnchor(anchors.horizontal, rawStart, anchorTolerance) ?? rawStart;
+            const segEnd = findApproxAnchor(anchors.horizontal, rawEnd, anchorTolerance) ?? rawEnd;
+            if (segEnd - segStart >= MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH) {
+              pushBorderSegment(segments, seen, "vertical", segStart, segEnd, cross);
+            }
+          }
+        }
+      }
+    }
+
+    for (let child = element.firstChild; child; child = child.nextSibling) {
+      if (isElementNode(child)) {
+        visit(child, currentMatrix);
+      }
+    }
+  }
+
+  visit(root, identityBorderMatrix());
+  return segments.length > 0 ? segments.sort(compareBorderSegments) : undefined;
+}
+
+export function captureTableBorderSegmentsFromSvgMarkup(
+  svgMarkup: string,
+  page: GeometryPage,
+): GeometryBorderSegment[] | undefined {
+  if (typeof svgMarkup !== "string" || svgMarkup.trim().length === 0) {
+    return undefined;
+  }
+  const document = new DOMParser().parseFromString(svgMarkup, "image/svg+xml");
+  const root = document.documentElement;
+  if (!root || root.tagName.toLowerCase() !== "svg") {
+    return undefined;
+  }
+  return captureBorderSegmentsFromSvgDocument(root, page);
 }
 
 function getCanvasUnitTop(unit: Element): number | null {
@@ -1264,6 +1526,11 @@ export function buildRenderedTableCellRectEvalExpression(
     lines: page.lines.map((line) => ({
       rect: line.rect,
       textDigest: line.layoutType === "TableLine" ? undefined : line.textDigest,
+      leadingTrimmedTextDigest: line.layoutType === "TableLine"
+        ? undefined
+        : buildLeadingTrimmedTextDigest(
+            line.glyphGroups?.map((group) => group.text ?? "").join("") ?? "",
+          ),
     })),
     tableHosts: page.tableHosts?.map((host) => ({
       cells: host.cells.map((cell) => ({
@@ -1341,6 +1608,7 @@ export function buildRenderedTableBorderSegmentEvalExpression(
   pages: GeometryPage[],
 ): string {
   return `(() => {
+    const MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH = ${MIN_RENDERED_TABLE_BORDER_SEGMENT_LENGTH};
     const compareBorderSegments = ${compareBorderSegments.toString()};
     const nearlyEqual = ${nearlyEqual.toString()};
     const addApproxUnique = ${addApproxUnique.toString()};

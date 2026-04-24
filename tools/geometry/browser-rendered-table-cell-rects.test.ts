@@ -2,12 +2,14 @@ import { expect, test } from "bun:test";
 import {
   GEOMETRY_SNAPSHOT_SCHEMA_VERSION,
   GEOMETRY_STRICT_STANDARD_VERSION,
+  type GeometryPage,
 } from "../../src/viewer/debug/export-geometry-snapshot";
 
 import {
   advanceVirtualizedCaptureStabilityState,
   buildRenderedTableCellRectEvalExpression,
   buildCellMatchRegions,
+  captureTableBorderSegmentsFromSvgMarkup,
   captureTextRectsFromTextNode,
   isVirtualizedCaptureSettled,
   matchRenderedTextCandidateForLine,
@@ -278,6 +280,34 @@ test("matchRenderedTextCandidateForLine prefers exact digest matches for ordinar
     top: 200,
     right: 220,
     bottom: 228,
+  });
+});
+
+test("matchRenderedTextCandidateForLine falls back to leading-space-trimmed digests for indented signature lines", () => {
+  const match = matchRenderedTextCandidateForLine([
+    {
+      bbox: { left: 414.87, top: 610.2, right: 666.87, bottom: 638.7, centerX: 540.87, centerY: 624.45 },
+      glyphRects: [],
+      textDigest: "candidate-without-indent",
+      leadingTrimmedTextDigest: "trimmed-signature",
+    },
+    {
+      bbox: { left: 297.23, top: 411.43, right: 333.23, bottom: 423.83, centerX: 315.23, centerY: 417.63 },
+      glyphRects: [],
+      textDigest: "nearest-fallback",
+      leadingTrimmedTextDigest: "nearest-fallback",
+    },
+  ], {
+    rect: { left: 120, top: 607.73, right: 673.73, bottom: 637.07 },
+    textDigest: "signature-with-leading-spaces",
+    leadingTrimmedTextDigest: "trimmed-signature",
+  });
+
+  expect(match).toEqual({
+    left: 414.87,
+    top: 610.2,
+    right: 666.87,
+    bottom: 638.7,
   });
 });
 
@@ -708,6 +738,37 @@ test("captureTextRectsFromTextNode normalizes root SVG viewport scaling back to 
   ]);
 });
 
+test("captureTextRectsFromTextNode keeps already page-local extents when only the root SVG is translated", () => {
+  const fakeSvg = {
+    getCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: -433.73, f: 96 }),
+  } as unknown as SVGSVGElement;
+  const fakeTextNode = {
+    ownerSVGElement: fakeSvg,
+    textContent: "标题",
+    getCTM: () => ({
+      a: 1,
+      b: 0,
+      c: 0,
+      d: 1,
+      e: 0,
+      f: 0,
+    }),
+    getNumberOfChars: () => 2,
+    getExtentOfChar: (index: number) => {
+      if (index === 0) {
+        return { x: 323.53, y: 100.37, width: 29.34, height: 34.5 };
+      }
+      return { x: 352.87, y: 100.37, width: 29.34, height: 34.5 };
+    },
+    getBBox: () => ({ x: 323.53, y: 100.37, width: 58.68, height: 34.5 }),
+  } as unknown as Element;
+
+  expect(captureTextRectsFromTextNode(fakeTextNode)).toEqual([
+    { left: 323.53, top: 100.37, right: 352.87, bottom: 134.87, centerX: 338.2, centerY: 117.62 },
+    { left: 352.87, top: 100.37, right: 382.21, bottom: 134.87, centerX: 367.54, centerY: 117.62 },
+  ]);
+});
+
 test("mergeRenderedTableCellRectsIntoSnapshot replaces per-cell rendered text rects", () => {
   const snapshot = {
     sampleId: "sample",
@@ -794,4 +855,31 @@ test("mergeRenderedTableBorderSegmentsIntoSnapshot replaces page border segments
     end: 60,
     cross: 40,
   }]);
+});
+
+test("captureTableBorderSegmentsFromSvgMarkup resolves translated WPS table borders", () => {
+  const page = {
+    tableHosts: [{
+      rect: { left: 94, top: 80, right: 194, bottom: 120 },
+      cells: [{
+        rect: { left: 94, top: 80, right: 194, bottom: 120 },
+      }],
+    }],
+  } as unknown as GeometryPage;
+  const svgMarkup = `
+    <svg class="text-page" width="794" height="1123" viewBox="0 0 794 1123" xmlns="http://www.w3.org/2000/svg">
+      <g id="top-shapes">
+        <path fill="none" stroke="#000000" d="M 0 0 L 100 0" />
+      </g>
+      <g transform="translate(94, 80)">
+        <path fill="none" stroke="#000000" d="M 0 0 L 100 0" />
+        <path fill="none" stroke="#000000" d="M 0 0 L 0 40" />
+      </g>
+    </svg>
+  `;
+
+  expect(captureTableBorderSegmentsFromSvgMarkup(svgMarkup, page)).toEqual([
+    { axis: "horizontal", start: 94, end: 194, cross: 80 },
+    { axis: "vertical", start: 80, end: 120, cross: 94 },
+  ]);
 });

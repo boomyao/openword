@@ -392,6 +392,8 @@ export interface DrawingIR {
   shapeReflection?: ShapeReflectionIR;
   /** Font color from shape style fontRef (a:style > a:fontRef color). */
   fontRefColor?: string;
+  /** Font scheme slot from shape style fontRef idx (for example "major" or "minor"). */
+  fontRefKind?: "major" | "minor";
 }
 
 export interface RunIR {

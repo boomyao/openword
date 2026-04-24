@@ -39,6 +39,8 @@ export interface FontMeasurer {
   measureChar(char: string, font: ResolvedFont): number;  // returns width in twips
   getFontMetrics(font: ResolvedFont): { ascent: number; descent: number };
   getDetailedFontMetrics?(font: ResolvedFont): DetailedFontMetrics | undefined;
+  getAvgCharWidth?(font: ResolvedFont): number | undefined;
+  getKerningAdjustment?(leftChar: string, rightChar: string, font: ResolvedFont): number | undefined;
   getScriptScale?(font: ResolvedFont, scriptPos: 1 | 2): number | undefined;
 }
 
@@ -206,6 +208,12 @@ export interface LayoutLine {
   tableHostId?: string;
   /** Floating positioned-table owner; excluded from top-level geometry line export. */
   floatingTableId?: string;
+  /** Decorative header/footer textbox source range for synthetic geometry objects. */
+  decorativeTextboxRange?: { pos: number; len: number };
+  /** Decorative header/footer textbox anchor source for synthetic geometry objects. */
+  decorativeTextboxAnchorRange?: { pos: number; len: number };
+  /** Decorative header/footer textbox object rect after autofit/anchor resolution. */
+  decorativeTextboxObjectRect?: { left: number; top: number; width: number; height: number };
   // Auto-numbering (bullets/lists)
   autoNum?: {
     text: string;           // rendered numbering text (e.g. "1.", "•", "a)")

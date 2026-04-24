@@ -2,7 +2,8 @@
   "sampleId": "corpus-edu-006",
   "sourcePath": "raw/docx/phase1/corpus-edu-006-audit-rectification-report.docx",
   "producer": "openword",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 3,
   "pages": [
     {
@@ -16,7 +17,7 @@
       },
       "mainRange": {
         "pos": 0,
-        "len": 461
+        "len": 460
       },
       "lines": [
         {
@@ -33,6 +34,8 @@
             "bottom": 95.4
           },
           "baseline": 87.67,
+          "ascent": 10.86,
+          "descent": 2.54,
           "glyphGroups": [
             {
               "x": 291.07,
@@ -59,6 +62,8 @@
             "bottom": 177.2
           },
           "baseline": 169.73,
+          "ascent": 21.39,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 40.97,
@@ -366,6 +371,8 @@
             "bottom": 214.53
           },
           "baseline": 207.07,
+          "ascent": 19.01,
+          "descent": 4.61,
           "glyphGroups": [
             {
               "x": 0,
@@ -392,6 +399,8 @@
             "bottom": 251.87
           },
           "baseline": 244.4,
+          "ascent": 30.59,
+          "descent": 13.06,
           "glyphGroups": [
             {
               "x": 134.25,
@@ -454,6 +463,8 @@
             "bottom": 289.2
           },
           "baseline": 281.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 227.07,
@@ -502,6 +513,8 @@
             "bottom": 326.53
           },
           "baseline": 319.07,
+          "ascent": 21.39,
+          "descent": 5.19,
           "glyphGroups": [
             {
               "x": 0,
@@ -528,123 +541,125 @@
             "bottom": 363.87
           },
           "baseline": 356.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
               "dispOffsetX": 0,
-              "widthSum": 86.48,
+              "widthSum": 90.37,
               "charCount": 4,
               "text": "我单位于"
             },
             {
-              "x": 133.62,
+              "x": 137.51,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 155.73,
+              "x": 158.84,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 169.38,
+              "x": 170.87,
               "dispOffsetX": 0,
-              "widthSum": 13.94,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 183.32,
+              "x": 182.9,
               "dispOffsetX": 0,
-              "widthSum": 21.62,
+              "widthSum": 22.59,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 204.94,
+              "x": 205.49,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 218.59,
+              "x": 217.52,
               "dispOffsetX": 0,
-              "widthSum": 13.94,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 232.53,
+              "x": 229.55,
               "dispOffsetX": 0,
-              "widthSum": 21.62,
+              "widthSum": 22.59,
               "charCount": 1,
               "text": "月"
             },
             {
-              "x": 254.15,
+              "x": 252.14,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 267.8,
+              "x": 264.17,
               "dispOffsetX": 0,
-              "widthSum": 13.94,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 281.74,
+              "x": 276.2,
               "dispOffsetX": 0,
-              "widthSum": 129.72,
+              "widthSum": 135.55,
               "charCount": 6,
               "text": "日收到审计处"
             },
             {
-              "x": 411.46,
+              "x": 411.75,
               "dispOffsetX": 0,
               "widthSum": 21.62,
               "charCount": 1,
               "text": "《"
             },
             {
-              "x": 433.08,
+              "x": 433.37,
               "dispOffsetX": 0,
-              "widthSum": 43.24,
+              "widthSum": 45.18,
               "charCount": 2,
               "text": "关于"
             },
             {
-              "x": 476.32,
+              "x": 478.56,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 489.97,
+              "x": 490.59,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 503.62,
+              "x": 502.62,
               "dispOffsetX": 0,
-              "widthSum": 13.94,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 517.56,
+              "x": 514.65,
               "dispOffsetX": 0,
-              "widthSum": 64.57,
+              "widthSum": 67.49,
               "charCount": 3,
               "text": "审计的"
             }
@@ -654,11 +669,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:main:93:32:TextLine:root:3d184faa",
+          "lineId": "line:0:main:93:30:TextLine:root:ce4fd760",
           "pageIndex": 0,
           "range": {
             "pos": 93,
-            "len": 32
+            "len": 30
           },
           "rect": {
             "left": 105.8,
@@ -667,158 +682,160 @@
             "bottom": 401.2
           },
           "baseline": 393.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 43.76,
+              "widthSum": 43.85,
               "charCount": 2,
               "text": "报告"
             },
             {
-              "x": 43.76,
+              "x": 43.85,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 10.83,
               "charCount": 1,
               "text": "》"
             },
             {
-              "x": 54.97,
+              "x": 54.68,
               "dispOffsetX": 0,
-              "widthSum": 21.88,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "（"
             },
             {
-              "x": 76.85,
+              "x": 76.17,
               "dispOffsetX": 0,
-              "widthSum": 43.76,
+              "widthSum": 43.85,
               "charCount": 2,
               "text": "审计"
             },
             {
-              "x": 120.61,
+              "x": 120.02,
               "dispOffsetX": 0,
-              "widthSum": 21.88,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "〔"
             },
             {
-              "x": 142.49,
+              "x": 141.52,
               "dispOffsetX": 0,
               "widthSum": 22.1,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 164.59,
+              "x": 163.62,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 178.25,
+              "x": 175.65,
               "dispOffsetX": 0,
-              "widthSum": 14.2,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 192.45,
+              "x": 187.68,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "〕"
             },
             {
-              "x": 203.66,
+              "x": 209.17,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 217.31,
+              "x": 221.2,
               "dispOffsetX": 0,
-              "widthSum": 14.2,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 231.51,
+              "x": 233.23,
               "dispOffsetX": 0,
-              "widthSum": 21.88,
+              "widthSum": 21.92,
               "charCount": 1,
               "text": "号"
             },
             {
-              "x": 253.39,
+              "x": 255.16,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 264.6,
+              "x": 276.65,
               "dispOffsetX": 0,
-              "widthSum": 21.88,
+              "widthSum": 21.92,
               "charCount": 1,
               "text": "后"
             },
             {
-              "x": 286.48,
+              "x": 298.58,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 297.7,
+              "x": 320.07,
               "dispOffsetX": 0,
-              "widthSum": 87.52,
+              "widthSum": 87.69,
               "charCount": 4,
               "text": "高度重视"
             },
             {
-              "x": 385.22,
+              "x": 407.77,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 396.43,
+              "x": 429.26,
               "dispOffsetX": 0,
-              "widthSum": 87.52,
+              "widthSum": 87.69,
               "charCount": 4,
               "text": "积极行动"
             },
             {
-              "x": 483.95,
+              "x": 516.95,
               "dispOffsetX": 0,
-              "widthSum": 11.21,
+              "widthSum": 21.5,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 495.16,
+              "x": 538.45,
               "dispOffsetX": 0,
-              "widthSum": 86.97,
-              "charCount": 4,
-              "text": "严格按报"
+              "widthSum": 43.68,
+              "charCount": 2,
+              "text": "严格"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "3d184faa",
+          "textDigest": "ce4fd760",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:125:31:TextLine:root:4b4f350f",
+          "lineId": "line:0:main:123:28:TextLine:root:8716a401",
           "pageIndex": 0,
           "range": {
-            "pos": 125,
-            "len": 31
+            "pos": 123,
+            "len": 28
           },
           "rect": {
             "left": 105.8,
@@ -827,123 +844,90 @@
             "bottom": 438.53
           },
           "baseline": 431.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 325.27,
-              "charCount": 15,
-              "text": "告要求逐一推进各项审计整改工作"
+              "widthSum": 397.76,
+              "charCount": 17,
+              "text": "按报告要求逐一推进各项审计整改工作"
             },
             {
-              "x": 325.27,
+              "x": 397.76,
               "dispOffsetX": 0,
-              "widthSum": 11.02,
+              "widthSum": 22.9,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 336.29,
+              "x": 420.66,
               "dispOffsetX": 0,
-              "widthSum": 43.37,
+              "widthSum": 46.8,
               "charCount": 2,
               "text": "截至"
             },
             {
-              "x": 379.65,
+              "x": 467.46,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 401.76,
+              "x": 488.79,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 415.41,
+              "x": 500.82,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 429.41,
+              "x": 512.85,
               "dispOffsetX": 0,
-              "widthSum": 21.68,
+              "widthSum": 23.4,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 451.1,
+              "x": 536.24,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 464.75,
+              "x": 548.27,
               "dispOffsetX": 0,
-              "widthSum": 14,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 478.76,
+              "x": 560.3,
               "dispOffsetX": 0,
-              "widthSum": 21.68,
+              "widthSum": 21.83,
               "charCount": 1,
               "text": "月"
-            },
-            {
-              "x": 500.44,
-              "dispOffsetX": 0,
-              "widthSum": 13.65,
-              "charCount": 1,
-              "text": "×"
-            },
-            {
-              "x": 514.09,
-              "dispOffsetX": 0,
-              "widthSum": 14,
-              "charCount": 1,
-              "text": "×"
-            },
-            {
-              "x": 528.1,
-              "dispOffsetX": 0,
-              "widthSum": 21.68,
-              "charCount": 1,
-              "text": "日"
-            },
-            {
-              "x": 549.78,
-              "dispOffsetX": 0,
-              "widthSum": 11.02,
-              "charCount": 1,
-              "text": "，"
-            },
-            {
-              "x": 560.8,
-              "dispOffsetX": 0,
-              "widthSum": 21.33,
-              "charCount": 1,
-              "text": "我"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "4b4f350f",
+          "textDigest": "8716a401",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:156:30:TextLine:root:ef82717c",
+          "lineId": "line:0:main:151:32:TextLine:root:a91bd546",
           "pageIndex": 0,
           "range": {
-            "pos": 156,
-            "len": 30
+            "pos": 151,
+            "len": 32
           },
           "rect": {
             "left": 105.8,
@@ -952,130 +936,153 @@
             "bottom": 475.87
           },
           "baseline": 468.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 154.78,
-              "charCount": 7,
-              "text": "单位已完成整改"
-            },
-            {
-              "x": 154.78,
-              "dispOffsetX": 0,
               "widthSum": 13.65,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 168.43,
+              "x": 13.65,
               "dispOffsetX": 0,
-              "widthSum": 14.43,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 182.86,
+              "x": 25.68,
               "dispOffsetX": 0,
-              "widthSum": 22.11,
+              "widthSum": 21.47,
               "charCount": 1,
-              "text": "项"
+              "text": "日"
             },
             {
-              "x": 204.97,
+              "x": 47.15,
               "dispOffsetX": 0,
-              "widthSum": 11.44,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 216.41,
+              "x": 68.48,
               "dispOffsetX": 0,
-              "widthSum": 88.44,
+              "widthSum": 171.73,
+              "charCount": 8,
+              "text": "我单位已完成整改"
+            },
+            {
+              "x": 240.21,
+              "dispOffsetX": 0,
+              "widthSum": 12.03,
+              "charCount": 1,
+              "text": "×"
+            },
+            {
+              "x": 252.24,
+              "dispOffsetX": 0,
+              "widthSum": 12.03,
+              "charCount": 1,
+              "text": "×"
+            },
+            {
+              "x": 264.27,
+              "dispOffsetX": 0,
+              "widthSum": 21.47,
+              "charCount": 1,
+              "text": "项"
+            },
+            {
+              "x": 285.73,
+              "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "，"
+            },
+            {
+              "x": 307.07,
+              "dispOffsetX": 0,
+              "widthSum": 85.86,
               "charCount": 4,
               "text": "正在整改"
             },
             {
-              "x": 304.86,
+              "x": 392.93,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 318.51,
+              "x": 404.96,
               "dispOffsetX": 0,
-              "widthSum": 14.43,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 332.94,
+              "x": 416.99,
               "dispOffsetX": 0,
-              "widthSum": 22.11,
+              "widthSum": 21.47,
               "charCount": 1,
               "text": "项"
             },
             {
-              "x": 355.05,
+              "x": 438.46,
               "dispOffsetX": 0,
-              "widthSum": 11.44,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 366.5,
+              "x": 459.79,
               "dispOffsetX": 0,
-              "widthSum": 88.44,
+              "widthSum": 85.86,
               "charCount": 4,
               "text": "尚未整改"
             },
             {
-              "x": 454.94,
+              "x": 545.65,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 468.59,
+              "x": 557.68,
               "dispOffsetX": 0,
-              "widthSum": 14.43,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 483.02,
+              "x": 569.71,
               "dispOffsetX": 0,
-              "widthSum": 22.11,
+              "widthSum": 21.47,
               "charCount": 1,
               "text": "项"
             },
             {
-              "x": 505.13,
+              "x": 591.18,
               "dispOffsetX": 0,
-              "widthSum": 11.44,
+              "widthSum": 10.67,
               "charCount": 1,
               "text": "。"
-            },
-            {
-              "x": 516.58,
-              "dispOffsetX": 0,
-              "widthSum": 65.55,
-              "charCount": 3,
-              "text": "现将整"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "ef82717c",
+          "textDigest": "a91bd546",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:186:11:TextLine:root:1b3b7e29",
+          "lineId": "line:0:main:183:14:TextLine:root:de88c6c1",
           "pageIndex": 0,
           "range": {
-            "pos": 186,
-            "len": 11
+            "pos": 183,
+            "len": 14
           },
           "rect": {
             "left": 105.8,
@@ -1084,23 +1091,25 @@
             "bottom": 513.2
           },
           "baseline": 505.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 192,
-              "charCount": 9,
-              "text": "改落实情况报告如下"
+              "widthSum": 256,
+              "charCount": 12,
+              "text": "现将整改落实情况报告如下"
             },
             {
-              "x": 192,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 213.33,
+              "x": 277.33,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -1108,7 +1117,7 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "1b3b7e29",
+          "textDigest": "de88c6c1",
           "source": "main"
         },
         {
@@ -1125,6 +1134,8 @@
             "bottom": 550.53
           },
           "baseline": 543.07,
+          "ascent": 24.01,
+          "descent": 8.22,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -1173,6 +1184,8 @@
             "bottom": 587.87
           },
           "baseline": 580.4,
+          "ascent": 21.58,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -1221,6 +1234,8 @@
             "bottom": 625.2
           },
           "baseline": 617.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1262,6 +1277,8 @@
             "bottom": 662.53
           },
           "baseline": 655.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1317,6 +1334,8 @@
             "bottom": 699.87
           },
           "baseline": 692.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1358,6 +1377,8 @@
             "bottom": 737.2
           },
           "baseline": 729.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1369,19 +1390,19 @@
             {
               "x": 213.33,
               "dispOffsetX": 0,
-              "widthSum": 10.67,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 224,
+              "x": 234.67,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 245.33,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -1406,6 +1427,8 @@
             "bottom": 774.53
           },
           "baseline": 767.07,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -1447,109 +1470,111 @@
             "bottom": 811.87
           },
           "baseline": 804.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
               "dispOffsetX": 0,
-              "widthSum": 213.33,
+              "widthSum": 214.8,
               "charCount": 10,
               "text": "我单位收到审计报告后"
             },
             {
-              "x": 260.48,
+              "x": 261.94,
               "dispOffsetX": 0,
-              "widthSum": 11.98,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 272.46,
+              "x": 283.28,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.48,
               "charCount": 1,
               "text": "于"
             },
             {
-              "x": 293.79,
+              "x": 304.76,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 315.89,
+              "x": 326.09,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 329.55,
+              "x": 338.12,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 343.2,
+              "x": 350.15,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.48,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 364.53,
+              "x": 371.63,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 378.19,
+              "x": 383.66,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 391.84,
+              "x": 395.69,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.48,
               "charCount": 1,
               "text": "月"
             },
             {
-              "x": 413.17,
+              "x": 417.17,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 426.83,
+              "x": 429.2,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 440.48,
+              "x": 441.23,
               "dispOffsetX": 0,
-              "widthSum": 42.67,
+              "widthSum": 42.96,
               "charCount": 2,
               "text": "日第"
             },
             {
-              "x": 483.15,
+              "x": 484.18,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 496.8,
+              "x": 496.21,
               "dispOffsetX": 0,
-              "widthSum": 85.33,
+              "widthSum": 85.92,
               "charCount": 4,
               "text": "次处长办"
             }
@@ -1572,6 +1597,8 @@
             "bottom": 849.2
           },
           "baseline": 841.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -1628,11 +1655,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:main:392:28:TextLine:root:fa96747b",
+          "lineId": "line:0:main:392:27:TextLine:root:21fd7cc3",
           "pageIndex": 0,
           "range": {
             "pos": 392,
-            "len": 28
+            "len": 27
           },
           "rect": {
             "left": 105.8,
@@ -1641,67 +1668,69 @@
             "bottom": 886.53
           },
           "baseline": 879.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 87.82,
+              "widthSum": 86.28,
               "charCount": 4,
               "text": "整改要求"
             },
             {
-              "x": 87.82,
+              "x": 86.28,
               "dispOffsetX": 0,
-              "widthSum": 11.29,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 99.11,
+              "x": 107.85,
               "dispOffsetX": 0,
-              "widthSum": 153.69,
+              "widthSum": 150.98,
               "charCount": 7,
               "text": "并建立问题台账"
             },
             {
-              "x": 252.8,
+              "x": 258.83,
               "dispOffsetX": 0,
-              "widthSum": 11.29,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 264.09,
+              "x": 280.4,
               "dispOffsetX": 0,
-              "widthSum": 197.6,
+              "widthSum": 194.12,
               "charCount": 9,
               "text": "明确整改责任和分工"
             },
             {
-              "x": 461.69,
+              "x": 474.52,
               "dispOffsetX": 0,
-              "widthSum": 11.29,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 472.98,
+              "x": 496.09,
               "dispOffsetX": 0,
-              "widthSum": 109.16,
-              "charCount": 5,
-              "text": "要求责任人"
+              "widthSum": 86.04,
+              "charCount": 4,
+              "text": "要求责任"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "fa96747b",
+          "textDigest": "21fd7cc3",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:420:15:TextLine:root:80dd2df5",
+          "lineId": "line:0:main:419:16:TextLine:root:c537c64d",
           "pageIndex": 0,
           "range": {
-            "pos": 420,
-            "len": 15
+            "pos": 419,
+            "len": 16
           },
           "rect": {
             "left": 105.8,
@@ -1710,37 +1739,39 @@
             "bottom": 923.87
           },
           "baseline": 916.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 128,
-              "charCount": 6,
-              "text": "采取整改措施"
+              "widthSum": 149.33,
+              "charCount": 7,
+              "text": "人采取整改措施"
             },
             {
-              "x": 128,
+              "x": 149.33,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 149.33,
+              "x": 170.67,
               "dispOffsetX": 0,
               "widthSum": 128,
               "charCount": 6,
               "text": "逐条落实整改"
             },
             {
-              "x": 277.33,
+              "x": 298.67,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 298.67,
+              "x": 320,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -1748,15 +1779,15 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "80dd2df5",
+          "textDigest": "c537c64d",
           "source": "main"
         },
         {
-          "lineId": "line:0:main:435:26:TextLine:root:f3cb0ae1",
+          "lineId": "line:0:main:435:25:TextLine:root:c0ef298b",
           "pageIndex": 0,
           "range": {
             "pos": 435,
-            "len": 26
+            "len": 25
           },
           "rect": {
             "left": 152.95,
@@ -1765,45 +1796,47 @@
             "bottom": 961.2
           },
           "baseline": 953.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
               "dispOffsetX": 0,
-              "widthSum": 213.33,
+              "widthSum": 214.02,
               "charCount": 10,
               "text": "为健全我单位管理制度"
             },
             {
-              "x": 260.48,
+              "x": 261.17,
               "dispOffsetX": 0,
-              "widthSum": 11.49,
+              "widthSum": 21.4,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 271.97,
+              "x": 282.57,
               "dispOffsetX": 0,
-              "widthSum": 128,
+              "widthSum": 128.41,
               "charCount": 6,
               "text": "建立长效机制"
             },
             {
-              "x": 399.97,
+              "x": 410.98,
               "dispOffsetX": 0,
-              "widthSum": 11.49,
+              "widthSum": 21.4,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 411.47,
+              "x": 432.39,
               "dispOffsetX": 0,
-              "widthSum": 170.67,
-              "charCount": 8,
-              "text": "杜绝本次审计发现"
+              "widthSum": 149.75,
+              "charCount": 7,
+              "text": "杜绝本次审计发"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "f3cb0ae1",
+          "textDigest": "c0ef298b",
           "source": "main"
         },
         {
@@ -1820,6 +1853,8 @@
             "bottom": 1012.93
           },
           "baseline": 1005.2,
+          "ascent": 16.9,
+          "descent": 3.96,
           "glyphGroups": [
             {
               "x": 534.42,
@@ -1867,8 +1902,8 @@
         "bottom": 1122.53
       },
       "mainRange": {
-        "pos": 461,
-        "len": 396
+        "pos": 460,
+        "len": 397
       },
       "lines": [
         {
@@ -1885,6 +1920,8 @@
             "bottom": 95.4
           },
           "baseline": 87.67,
+          "ascent": 10.86,
+          "descent": 2.54,
           "glyphGroups": [
             {
               "x": 291.07,
@@ -1898,10 +1935,10 @@
           "source": "header"
         },
         {
-          "lineId": "line:1:main:461:29:TextLine:root:69869d4f",
+          "lineId": "line:1:main:460:29:TextLine:root:4d0ffc5d",
           "pageIndex": 1,
           "range": {
-            "pos": 461,
+            "pos": 460,
             "len": 29
           },
           "rect": {
@@ -1911,109 +1948,104 @@
             "bottom": 177.2
           },
           "baseline": 169.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 128,
-              "charCount": 6,
-              "text": "问题再次发生"
+              "widthSum": 149.54,
+              "charCount": 7,
+              "text": "现问题再次发生"
             },
             {
-              "x": 128,
+              "x": 149.54,
               "dispOffsetX": 0,
-              "widthSum": 18.43,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 146.43,
+              "x": 170.87,
               "dispOffsetX": 0,
-              "widthSum": 149.33,
+              "widthSum": 149.54,
               "charCount": 7,
               "text": "我单位累计新建"
             },
             {
-              "x": 295.76,
+              "x": 320.41,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 309.41,
+              "x": 332.44,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 323.07,
+              "x": 344.47,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.36,
               "charCount": 1,
               "text": "项"
             },
             {
-              "x": 344.4,
+              "x": 365.84,
               "dispOffsetX": 0,
-              "widthSum": 106.67,
+              "widthSum": 106.81,
               "charCount": 5,
               "text": "制度或规范"
             },
             {
-              "x": 451.07,
+              "x": 472.65,
               "dispOffsetX": 0,
-              "widthSum": 18.43,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 469.49,
+              "x": 493.98,
               "dispOffsetX": 0,
-              "widthSum": 42.67,
+              "widthSum": 42.73,
               "charCount": 2,
               "text": "修订"
             },
             {
-              "x": 512.16,
+              "x": 536.71,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 525.81,
+              "x": 548.74,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 539.47,
+              "x": 560.77,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.36,
               "charCount": 1,
               "text": "项"
-            },
-            {
-              "x": 560.8,
-              "dispOffsetX": 0,
-              "widthSum": 21.33,
-              "charCount": 1,
-              "text": "制"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "69869d4f",
+          "textDigest": "4d0ffc5d",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:490:28:TextLine:root:962ef8f8",
+          "lineId": "line:1:main:489:27:TextLine:root:375a1933",
           "pageIndex": 1,
           "range": {
-            "pos": 490,
-            "len": 28
+            "pos": 489,
+            "len": 27
           },
           "rect": {
             "left": 105.8,
@@ -2022,53 +2054,55 @@
             "bottom": 214.53
           },
           "baseline": 207.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 85.33,
-              "charCount": 4,
-              "text": "度或规范"
+              "widthSum": 107.85,
+              "charCount": 5,
+              "text": "制度或规范"
             },
             {
-              "x": 85.33,
+              "x": 107.85,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 99.07,
+              "x": 129.42,
               "dispOffsetX": 0,
-              "widthSum": 256,
+              "widthSum": 258.83,
               "charCount": 12,
               "text": "并发文要求全单位严格执行"
             },
             {
-              "x": 355.07,
+              "x": 388.25,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 368.8,
+              "x": 409.82,
               "dispOffsetX": 0,
-              "widthSum": 213.33,
-              "charCount": 10,
-              "text": "按照学校相关制度要求"
+              "widthSum": 172.32,
+              "charCount": 8,
+              "text": "按照学校相关制度"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "962ef8f8",
+          "textDigest": "375a1933",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:518:29:TextLine:root:db849e49",
+          "lineId": "line:1:main:516:28:TextLine:root:d6dcb3e9",
           "pageIndex": 1,
           "range": {
-            "pos": 518,
-            "len": 29
+            "pos": 516,
+            "len": 28
           },
           "rect": {
             "left": 105.8,
@@ -2077,74 +2111,76 @@
             "bottom": 251.87
           },
           "baseline": 244.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 3,
-              "text": "问责的"
+              "widthSum": 107.38,
+              "charCount": 5,
+              "text": "要求问责的"
             },
             {
-              "x": 64,
+              "x": 107.38,
               "dispOffsetX": 0,
-              "widthSum": 10.75,
+              "widthSum": 21.34,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 74.75,
+              "x": 128.71,
               "dispOffsetX": 0,
-              "widthSum": 341.33,
+              "widthSum": 343.6,
               "charCount": 16,
               "text": "我单位本次整改累计退还不合理开支"
             },
             {
-              "x": 416.08,
+              "x": 472.31,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 429.73,
+              "x": 484.34,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 443.39,
+              "x": 496.37,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.48,
               "charCount": 1,
               "text": "元"
             },
             {
-              "x": 464.72,
+              "x": 517.85,
               "dispOffsetX": 0,
-              "widthSum": 10.75,
+              "widthSum": 21.34,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 475.47,
+              "x": 539.19,
               "dispOffsetX": 0,
-              "widthSum": 106.67,
-              "charCount": 5,
-              "text": "对有关责任"
+              "widthSum": 42.94,
+              "charCount": 2,
+              "text": "对有"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "db849e49",
+          "textDigest": "d6dcb3e9",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:547:14:TextLine:root:5202cc22",
+          "lineId": "line:1:main:544:17:TextLine:root:80b3e5d5",
           "pageIndex": 1,
           "range": {
-            "pos": 547,
-            "len": 14
+            "pos": 544,
+            "len": 17
           },
           "rect": {
             "left": 105.8,
@@ -2153,58 +2189,60 @@
             "bottom": 289.2
           },
           "baseline": 281.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 149.33,
-              "charCount": 7,
-              "text": "人员开展了谈话"
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "关责任人员开展了谈话"
             },
             {
-              "x": 149.33,
+              "x": 213.33,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 162.99,
+              "x": 225.36,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 176.64,
+              "x": 237.39,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "次"
             },
             {
-              "x": 197.97,
+              "x": 258.73,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "…"
             },
             {
-              "x": 219.31,
+              "x": 280.06,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "…"
             },
             {
-              "x": 240.64,
+              "x": 301.39,
               "dispOffsetX": 0,
               "widthSum": 10.67,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 251.31,
+              "x": 312.06,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -2212,7 +2250,7 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "5202cc22",
+          "textDigest": "80b3e5d5",
           "source": "main"
         },
         {
@@ -2229,6 +2267,8 @@
             "bottom": 326.53
           },
           "baseline": 319.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2256,6 +2296,8 @@
             "bottom": 363.87
           },
           "baseline": 356.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -2267,47 +2309,47 @@
             {
               "x": 22.1,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 35.75,
+              "x": 34.13,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 49.41,
+              "x": 46.16,
               "dispOffsetX": 0,
               "widthSum": 213.33,
               "charCount": 10,
               "text": "年民主生活会对照检查"
             },
             {
-              "x": 262.74,
+              "x": 259.49,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 284.07,
+              "x": 280.83,
               "dispOffsetX": 0,
               "widthSum": 277.33,
               "charCount": 13,
               "text": "班子成员述职述廉的重要内容"
             },
             {
-              "x": 561.41,
+              "x": 558.16,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 10.67,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 582.74,
+              "x": 568.83,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -2332,6 +2374,8 @@
             "bottom": 401.2
           },
           "baseline": 393.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2373,6 +2417,8 @@
             "bottom": 438.53
           },
           "baseline": 431.07,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2414,6 +2460,8 @@
             "bottom": 475.87
           },
           "baseline": 468.4,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 0,
@@ -2455,6 +2503,8 @@
             "bottom": 513.2
           },
           "baseline": 505.73,
+          "ascent": 24.01,
+          "descent": 8.22,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2494,33 +2544,33 @@
             {
               "x": 281.81,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 12.16,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 303.15,
+              "x": 293.97,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 12.16,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 324.48,
+              "x": 306.13,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 3,
               "text": "个问题"
             },
             {
-              "x": 388.48,
+              "x": 370.13,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 409.81,
+              "x": 391.47,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -2545,6 +2595,8 @@
             "bottom": 550.53
           },
           "baseline": 543.07,
+          "ascent": 20.97,
+          "descent": 6.76,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2607,6 +2659,8 @@
             "bottom": 587.87
           },
           "baseline": 580.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2635,11 +2689,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:1:main:696:28:TextLine:root:7d33c6ce",
+          "lineId": "line:1:main:696:27:TextLine:root:5ab07bfb",
           "pageIndex": 1,
           "range": {
             "pos": 696,
-            "len": 28
+            "len": 27
           },
           "rect": {
             "left": 105.8,
@@ -2648,81 +2702,83 @@
             "bottom": 625.2
           },
           "baseline": 617.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 64,
+              "widthSum": 64.71,
               "charCount": 3,
               "text": "改措施"
             },
             {
-              "x": 64,
+              "x": 64.71,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 77.73,
+              "x": 86.28,
               "dispOffsetX": 0,
-              "widthSum": 64,
+              "widthSum": 64.71,
               "charCount": 3,
               "text": "可包括"
             },
             {
-              "x": 141.73,
+              "x": 150.98,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "："
             },
             {
-              "x": 155.47,
+              "x": 172.55,
               "dispOffsetX": 0,
-              "widthSum": 85.33,
+              "widthSum": 86.28,
               "charCount": 4,
               "text": "退款整改"
             },
             {
-              "x": 240.8,
+              "x": 258.83,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 262.13,
+              "x": 280.4,
               "dispOffsetX": 0,
-              "widthSum": 128,
+              "widthSum": 129.42,
               "charCount": 6,
               "text": "调整账务处理"
             },
             {
-              "x": 390.13,
+              "x": 409.82,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 411.47,
+              "x": 431.38,
               "dispOffsetX": 0,
-              "widthSum": 170.67,
-              "charCount": 8,
-              "text": "完善制度和规范流"
+              "widthSum": 150.75,
+              "charCount": 7,
+              "text": "完善制度和规范"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "7d33c6ce",
+          "textDigest": "5ab07bfb",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:724:14:TextLine:root:e6368b85",
+          "lineId": "line:1:main:723:15:TextLine:root:bf275786",
           "pageIndex": 1,
           "range": {
-            "pos": 724,
-            "len": 14
+            "pos": 723,
+            "len": 15
           },
           "rect": {
             "left": 105.8,
@@ -2731,34 +2787,29 @@
             "bottom": 662.53
           },
           "baseline": 655.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
-              "charCount": 1,
-              "text": "程"
+              "widthSum": 42.67,
+              "charCount": 2,
+              "text": "流程"
             },
             {
-              "x": 21.33,
+              "x": 42.67,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "、"
             },
             {
-              "x": 42.67,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 192,
               "charCount": 9,
               "text": "加强业务培训学习等"
-            },
-            {
-              "x": 234.67,
-              "dispOffsetX": 0,
-              "widthSum": 21.33,
-              "charCount": 1,
-              "text": "…"
             },
             {
               "x": 256,
@@ -2770,13 +2821,20 @@
             {
               "x": 277.33,
               "dispOffsetX": 0,
+              "widthSum": 21.33,
+              "charCount": 1,
+              "text": "…"
+            },
+            {
+              "x": 298.67,
+              "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
               "text": "\r"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "e6368b85",
+          "textDigest": "bf275786",
           "source": "main"
         },
         {
@@ -2793,6 +2851,8 @@
             "bottom": 699.87
           },
           "baseline": 692.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2834,6 +2894,8 @@
             "bottom": 737.2
           },
           "baseline": 729.73,
+          "ascent": 20.97,
+          "descent": 6.76,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2896,6 +2958,8 @@
             "bottom": 774.53
           },
           "baseline": 767.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -2924,11 +2988,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:1:main:753:29:TextLine:root:8fe1b1ed",
+          "lineId": "line:1:main:753:28:TextLine:root:8e55cb46",
           "pageIndex": 1,
           "range": {
             "pos": 753,
-            "len": 29
+            "len": 28
           },
           "rect": {
             "left": 152.95,
@@ -2937,122 +3001,124 @@
             "bottom": 811.87
           },
           "baseline": 804.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
               "dispOffsetX": 0,
-              "widthSum": 43.04,
+              "widthSum": 44.29,
               "charCount": 2,
               "text": "综上"
             },
             {
-              "x": 90.19,
+              "x": 91.44,
               "dispOffsetX": 0,
-              "widthSum": 10.85,
+              "widthSum": 21.53,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 101.04,
+              "x": 112.97,
               "dispOffsetX": 0,
-              "widthSum": 43.04,
+              "widthSum": 44.29,
               "charCount": 2,
               "text": "截至"
             },
             {
-              "x": 144.08,
+              "x": 157.26,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 166.18,
+              "x": 178.59,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 179.84,
+              "x": 190.62,
               "dispOffsetX": 0,
-              "widthSum": 13.84,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 193.68,
+              "x": 202.65,
               "dispOffsetX": 0,
-              "widthSum": 21.52,
+              "widthSum": 22.15,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 215.2,
+              "x": 224.79,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 228.85,
+              "x": 236.82,
               "dispOffsetX": 0,
-              "widthSum": 13.84,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 242.69,
+              "x": 248.85,
               "dispOffsetX": 0,
-              "widthSum": 21.52,
+              "widthSum": 22.15,
               "charCount": 1,
               "text": "月"
             },
             {
-              "x": 264.21,
+              "x": 271,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 277.86,
+              "x": 283.03,
               "dispOffsetX": 0,
-              "widthSum": 13.84,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 291.7,
+              "x": 295.06,
               "dispOffsetX": 0,
-              "widthSum": 21.52,
+              "widthSum": 22.15,
               "charCount": 1,
               "text": "日"
             },
             {
-              "x": 313.22,
+              "x": 317.2,
               "dispOffsetX": 0,
-              "widthSum": 10.85,
+              "widthSum": 21.53,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 324.08,
+              "x": 338.73,
               "dispOffsetX": 0,
-              "widthSum": 258.06,
-              "charCount": 12,
-              "text": "我单位正在整改或尚未整改"
+              "widthSum": 243.4,
+              "charCount": 11,
+              "text": "我单位正在整改或尚未整"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "8fe1b1ed",
+          "textDigest": "8e55cb46",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:782:28:TextLine:root:85f617ad",
+          "lineId": "line:1:main:781:28:TextLine:root:e962fe6d",
           "pageIndex": 1,
           "range": {
-            "pos": 782,
+            "pos": 781,
             "len": 28
           },
           "rect": {
@@ -3062,67 +3128,69 @@
             "bottom": 849.2
           },
           "baseline": 841.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 298.75,
-              "charCount": 14,
-              "text": "事项的即为上文所述的问题序号"
+              "widthSum": 322.04,
+              "charCount": 15,
+              "text": "改事项的即为上文所述的问题序号"
             },
             {
-              "x": 298.75,
+              "x": 322.04,
               "dispOffsetX": 0,
-              "widthSum": 13.66,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 312.41,
+              "x": 334.07,
               "dispOffsetX": 0,
-              "widthSum": 21.34,
+              "widthSum": 21.47,
               "charCount": 1,
               "text": "和"
             },
             {
-              "x": 333.75,
+              "x": 355.54,
               "dispOffsetX": 0,
-              "widthSum": 13.66,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 347.41,
+              "x": 367.57,
               "dispOffsetX": 0,
-              "widthSum": 64.02,
+              "widthSum": 64.41,
               "charCount": 3,
               "text": "的问题"
             },
             {
-              "x": 411.43,
+              "x": 431.98,
               "dispOffsetX": 0,
               "widthSum": 21.34,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 432.76,
+              "x": 453.32,
               "dispOffsetX": 0,
-              "widthSum": 149.37,
-              "charCount": 7,
-              "text": "我单位将继续落"
+              "widthSum": 128.81,
+              "charCount": 6,
+              "text": "我单位将继续"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "85f617ad",
+          "textDigest": "e962fe6d",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:810:31:TextLine:root:d84798cb",
+          "lineId": "line:1:main:809:30:TextLine:root:7defe0ee",
           "pageIndex": 1,
           "range": {
-            "pos": 810,
-            "len": 31
+            "pos": 809,
+            "len": 30
           },
           "rect": {
             "left": 105.8,
@@ -3131,123 +3199,125 @@
             "bottom": 886.53
           },
           "baseline": 879.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 3,
-              "text": "实整改"
+              "widthSum": 89.12,
+              "charCount": 4,
+              "text": "落实整改"
             },
             {
-              "x": 64,
+              "x": 89.12,
               "dispOffsetX": 0,
-              "widthSum": 15.06,
+              "widthSum": 21.7,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 79.06,
+              "x": 110.82,
               "dispOffsetX": 0,
-              "widthSum": 42.67,
+              "widthSum": 44.56,
               "charCount": 2,
               "text": "拟于"
             },
             {
-              "x": 121.72,
+              "x": 155.38,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 143.82,
+              "x": 176.71,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 157.48,
+              "x": 188.74,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 171.13,
+              "x": 200.77,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 22.28,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 192.46,
+              "x": 223.05,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 206.12,
+              "x": 235.08,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 219.77,
+              "x": 247.11,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 22.28,
               "charCount": 1,
               "text": "月"
             },
             {
-              "x": 241.1,
+              "x": 269.39,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 254.76,
+              "x": 281.42,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 268.41,
+              "x": 293.45,
               "dispOffsetX": 0,
-              "widthSum": 128,
+              "widthSum": 133.68,
               "charCount": 6,
               "text": "日整改完毕后"
             },
             {
-              "x": 396.41,
+              "x": 427.12,
               "dispOffsetX": 0,
-              "widthSum": 15.06,
+              "widthSum": 21.7,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 411.47,
+              "x": 448.82,
               "dispOffsetX": 0,
-              "widthSum": 170.67,
-              "charCount": 8,
-              "text": "再次向审计处补充"
+              "widthSum": 133.31,
+              "charCount": 6,
+              "text": "再次向审计处"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "d84798cb",
+          "textDigest": "7defe0ee",
           "source": "main"
         },
         {
-          "lineId": "line:1:main:841:10:TextLine:root:4abba980",
+          "lineId": "line:1:main:839:12:TextLine:root:9ceb53b6",
           "pageIndex": 1,
           "range": {
-            "pos": 841,
-            "len": 10
+            "pos": 839,
+            "len": 12
           },
           "rect": {
             "left": 105.8,
@@ -3256,23 +3326,25 @@
             "bottom": 923.87
           },
           "baseline": 916.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 170.67,
-              "charCount": 8,
-              "text": "报送后续整改材料"
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "补充报送后续整改材料"
             },
             {
-              "x": 170.67,
+              "x": 213.33,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 192,
+              "x": 234.67,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -3280,7 +3352,7 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "4abba980",
+          "textDigest": "9ceb53b6",
           "source": "main"
         },
         {
@@ -3297,6 +3369,8 @@
             "bottom": 961.2
           },
           "baseline": 953.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -3338,6 +3412,8 @@
             "bottom": 1012.93
           },
           "baseline": 1005.2,
+          "ascent": 16.9,
+          "descent": 3.96,
           "glyphGroups": [
             {
               "x": 0,
@@ -3403,6 +3479,8 @@
             "bottom": 95.4
           },
           "baseline": 87.67,
+          "ascent": 10.86,
+          "descent": 2.54,
           "glyphGroups": [
             {
               "x": 291.07,
@@ -3429,6 +3507,8 @@
             "bottom": 177.2
           },
           "baseline": 169.73,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -3443,11 +3523,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:2:main:881:28:TextLine:root:a6f4d7d0",
+          "lineId": "line:2:main:881:27:TextLine:root:b2518fdf",
           "pageIndex": 2,
           "range": {
             "pos": 881,
-            "len": 28
+            "len": 27
           },
           "rect": {
             "left": 105.8,
@@ -3456,53 +3536,55 @@
             "bottom": 214.53
           },
           "baseline": 207.07,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 21.33,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "案"
             },
             {
-              "x": 21.33,
+              "x": 21.57,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "，"
             },
             {
-              "x": 35.07,
+              "x": 43.14,
               "dispOffsetX": 0,
-              "widthSum": 320,
+              "widthSum": 323.54,
               "charCount": 15,
               "text": "报告正文之后不列附件及参考资料"
             },
             {
-              "x": 355.07,
+              "x": 366.68,
               "dispOffsetX": 0,
-              "widthSum": 13.73,
+              "widthSum": 21.57,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 368.8,
+              "x": 388.25,
               "dispOffsetX": 0,
-              "widthSum": 213.33,
-              "charCount": 10,
-              "text": "整改落实情况的相应支"
+              "widthSum": 193.89,
+              "charCount": 9,
+              "text": "整改落实情况的相应"
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "a6f4d7d0",
+          "textDigest": "b2518fdf",
           "source": "main"
         },
         {
-          "lineId": "line:2:main:909:11:TextLine:root:5c848caf",
+          "lineId": "line:2:main:908:12:TextLine:root:e2ebfc3c",
           "pageIndex": 2,
           "range": {
-            "pos": 909,
-            "len": 11
+            "pos": 908,
+            "len": 12
           },
           "rect": {
             "left": 105.8,
@@ -3511,23 +3593,25 @@
             "bottom": 251.87
           },
           "baseline": 244.4,
+          "ascent": 21.58,
+          "descent": 6.16,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 192,
-              "charCount": 9,
-              "text": "撑材料请另附页说明"
+              "widthSum": 213.33,
+              "charCount": 10,
+              "text": "支撑材料请另附页说明"
             },
             {
-              "x": 192,
+              "x": 213.33,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "。"
             },
             {
-              "x": 213.33,
+              "x": 234.67,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -3535,7 +3619,7 @@
             }
           ],
           "layoutType": "TextLine",
-          "textDigest": "5c848caf",
+          "textDigest": "e2ebfc3c",
           "source": "main"
         },
         {
@@ -3552,6 +3636,8 @@
             "bottom": 289.2
           },
           "baseline": 281.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -3578,6 +3664,8 @@
             "bottom": 326.53
           },
           "baseline": 319.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -3604,6 +3692,8 @@
             "bottom": 363.87
           },
           "baseline": 356.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 0,
@@ -3630,6 +3720,8 @@
             "bottom": 401.2
           },
           "baseline": 393.73,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 170.67,
@@ -3655,26 +3747,26 @@
             {
               "x": 448,
               "dispOffsetX": 0,
-              "widthSum": 10.67,
+              "widthSum": 21.33,
               "charCount": 1,
               "text": "）"
             },
             {
-              "x": 458.67,
+              "x": 469.33,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "："
             },
             {
-              "x": 480,
+              "x": 490.67,
               "dispOffsetX": 0,
               "widthSum": 10.67,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 490.67,
+              "x": 501.33,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -3699,6 +3791,8 @@
             "bottom": 438.53
           },
           "baseline": 431.07,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -3838,6 +3932,8 @@
             "bottom": 475.87
           },
           "baseline": 468.4,
+          "ascent": 20.91,
+          "descent": 6.83,
           "glyphGroups": [
             {
               "x": 47.15,
@@ -3982,61 +4078,61 @@
             {
               "x": 260.48,
               "dispOffsetX": 0,
-              "widthSum": 22.1,
+              "widthSum": 21.33,
               "charCount": 2,
               "text": "20"
             },
             {
-              "x": 282.58,
+              "x": 281.81,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 296.23,
+              "x": 293.84,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 309.89,
+              "x": 305.87,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "年"
             },
             {
-              "x": 331.22,
+              "x": 327.2,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 344.87,
+              "x": 339.23,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "月"
             },
             {
-              "x": 366.21,
+              "x": 360.57,
               "dispOffsetX": 0,
-              "widthSum": 13.65,
+              "widthSum": 12.03,
               "charCount": 1,
               "text": "×"
             },
             {
-              "x": 379.86,
+              "x": 372.6,
               "dispOffsetX": 0,
               "widthSum": 21.33,
               "charCount": 1,
               "text": "日"
             },
             {
-              "x": 401.19,
+              "x": 393.93,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -4061,6 +4157,8 @@
             "bottom": 1012.93
           },
           "baseline": 1005.2,
+          "ascent": 16.9,
+          "descent": 3.96,
           "glyphGroups": [
             {
               "x": 534.42,

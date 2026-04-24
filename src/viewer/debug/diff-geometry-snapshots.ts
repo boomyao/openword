@@ -30,7 +30,7 @@ export interface GeometryDiffReport {
 
 export interface GeometryMismatch {
   bucket: "structural" | "page-anchor" | "geometry" | "charGeometry" | "weak-match";
-  entity: "page" | "line" | "object" | "section" | "tableHost" | "tableCell" | "tableBorder";
+  entity: "page" | "line" | "object" | "section" | "tableHost" | "tableCell" | "tableBorder" | "ruleSegment";
   id: string;
   pageIndex?: number;
   field: string;
@@ -144,7 +144,7 @@ function buildObjectMatchDescriptor(object: GeometryObject): MatchDescriptor {
   const rangeToken = formatRange(object.range);
   if (rangeToken) {
     return {
-      key: ["object", matchKind, "range", rangeToken].join("|"),
+      key: ["object", matchKind, `page:${object.pageIndex}`, "range", rangeToken].join("|"),
       strength: "range",
     };
   }
@@ -152,14 +152,14 @@ function buildObjectMatchDescriptor(object: GeometryObject): MatchDescriptor {
   const anchorToken = formatRange(object.anchorRange);
   if (anchorToken) {
     return {
-      key: ["object", matchKind, "anchor", anchorToken].join("|"),
+      key: ["object", matchKind, `page:${object.pageIndex}`, "anchor", anchorToken].join("|"),
       strength: "anchorRange",
     };
   }
 
   if (object.textDigest) {
     return {
-      key: ["object", matchKind, "text", object.textDigest].join("|"),
+      key: ["object", matchKind, `page:${object.pageIndex}`, "text", object.textDigest].join("|"),
       strength: "textDigest",
     };
   }
@@ -168,6 +168,7 @@ function buildObjectMatchDescriptor(object: GeometryObject): MatchDescriptor {
     key: [
       "object",
       matchKind,
+      `page:${object.pageIndex}`,
       "rect",
       round2(object.rect.left),
       round2(object.rect.top),
@@ -254,6 +255,35 @@ function hasRenderedTextRectLine(
   line: GeometryLine,
 ): line is GeometryLine & { renderedTextRect: NonNullable<GeometryLine["renderedTextRect"]> } {
   return !!line.renderedTextRect;
+}
+
+function isBenignTextboxLineTextFallback(
+  expectedLine: GeometryLine,
+  actualLine: GeometryLine,
+  tolerances: GeometryDiffTolerances,
+): boolean {
+  if (
+    expectedLine.source !== "textbox"
+    || actualLine.source !== "textbox"
+    || expectedLine.pageIndex !== actualLine.pageIndex
+    || !expectedLine.textDigest
+    || expectedLine.textDigest !== actualLine.textDigest
+  ) {
+    return false;
+  }
+  if (hasRenderedTextRectLine(expectedLine) && hasRenderedTextRectLine(actualLine)) {
+    return rectEdgesMatchWithinTolerance(
+      expectedLine.renderedTextRect,
+      actualLine.renderedTextRect,
+      tolerances.objectRectEdges,
+      tolerances.lineTopBottom,
+    );
+  }
+  return (
+    Math.abs(expectedLine.rect.left - actualLine.rect.left) <= tolerances.objectRectEdges
+    && Math.abs(expectedLine.rect.top - actualLine.rect.top) <= tolerances.lineTopBottom
+    && Math.abs(expectedLine.rect.bottom - actualLine.rect.bottom) <= tolerances.lineTopBottom
+  );
 }
 
 function shouldCompareLineBaseline(
@@ -389,6 +419,7 @@ function buildObjectFallbackKey(object: GeometryObject): string | undefined {
   return [
     "object",
     object.kind,
+    `page:${object.pageIndex}`,
     "text",
     object.textDigest,
   ].join("|");
@@ -398,6 +429,25 @@ function getObjectFallbackKind(kind: GeometryObject["kind"]): string {
   if (kind === "textbox-shape") return kind;
   if (kind === "floating-image" || kind === "floating-shape") return "floating-art";
   return kind;
+}
+
+function isBenignTextboxObjectTextFallback(
+  expectedObject: GeometryObject,
+  actualObject: GeometryObject,
+  tolerances: GeometryDiffTolerances,
+): boolean {
+  return (
+    expectedObject.kind === "textbox-shape"
+    && actualObject.kind === "textbox-shape"
+    && expectedObject.pageIndex === actualObject.pageIndex
+    && !!expectedObject.textDigest
+    && expectedObject.textDigest === actualObject.textDigest
+    && rectEdgesMatchWithinTolerance(
+      expectedObject.rect,
+      actualObject.rect,
+      tolerances.objectRectEdges,
+    )
+  );
 }
 
 function round1(value: number): number {
@@ -411,6 +461,7 @@ function buildObjectVisualFallbackKey(object: GeometryObject): string | undefine
   return [
     "object",
     getObjectFallbackKind(object.kind),
+    `page:${object.pageIndex}`,
     `left:${round1(object.rect.left)}`,
     `width:${width}`,
     `height:${height}`,
@@ -452,6 +503,21 @@ function buildTableBorderDescriptor(
   return {
     key: [
       "tableBorder",
+      segment.axis,
+      round2(segment.cross),
+      round2(segment.start),
+      round2(segment.end),
+    ].join("|"),
+    strength: "rect",
+  };
+}
+
+function buildRuleSegmentDescriptor(
+  segment: GeometryBorderSegment,
+): MatchDescriptor {
+  return {
+    key: [
+      "ruleSegment",
       segment.axis,
       round2(segment.cross),
       round2(segment.start),
@@ -516,6 +582,20 @@ function rectHeight(rect: GeometryTableCell["rect"] | undefined): number {
     return 0;
   }
   return Math.max(0, rect.bottom - rect.top);
+}
+
+function rectEdgesMatchWithinTolerance(
+  expectedRect: { left: number; top: number; right: number; bottom: number },
+  actualRect: { left: number; top: number; right: number; bottom: number },
+  horizontalTolerance: number,
+  verticalTolerance: number = horizontalTolerance,
+): boolean {
+  return (
+    Math.abs(expectedRect.left - actualRect.left) <= horizontalTolerance
+    && Math.abs(expectedRect.right - actualRect.right) <= horizontalTolerance
+    && Math.abs(expectedRect.top - actualRect.top) <= verticalTolerance
+    && Math.abs(expectedRect.bottom - actualRect.bottom) <= verticalTolerance
+  );
 }
 
 function unionCellRects(
@@ -620,6 +700,54 @@ function normalizeTableBorderSegmentsForDiff(
 
   normalized.push(current);
   return normalized;
+}
+
+function filterBorderSegmentsByAxes(
+  segments: GeometryBorderSegment[] | undefined,
+  allowedAxes?: ReadonlySet<GeometryBorderSegment["axis"]>,
+): GeometryBorderSegment[] {
+  return (segments ?? []).filter((segment) => !allowedAxes || allowedAxes.has(segment.axis));
+}
+
+function normalizeComparableBorderSegmentsForDiff(
+  primarySegments: GeometryBorderSegment[] | undefined,
+  fallbackSegments: GeometryBorderSegment[] | undefined,
+  tolerance: number,
+  allowedAxes?: ReadonlySet<GeometryBorderSegment["axis"]>,
+): GeometryBorderSegment[] {
+  const merged = [
+    ...filterBorderSegmentsByAxes(primarySegments, allowedAxes),
+    ...filterBorderSegmentsByAxes(fallbackSegments, allowedAxes),
+  ];
+  if (merged.length === 0) {
+    return [];
+  }
+  return normalizeTableBorderSegmentsForDiff(merged, tolerance);
+}
+
+function normalizePrimaryBorderSegmentsForDiff(
+  segments: GeometryBorderSegment[] | undefined,
+  tolerance: number,
+  allowedAxes?: ReadonlySet<GeometryBorderSegment["axis"]>,
+): GeometryBorderSegment[] {
+  const filtered = filterBorderSegmentsByAxes(segments, allowedAxes);
+  if (filtered.length === 0) {
+    return [];
+  }
+  return normalizeTableBorderSegmentsForDiff(filtered, tolerance);
+}
+
+function borderSegmentHasMatch(
+  segment: GeometryBorderSegment,
+  candidates: GeometryBorderSegment[],
+  tolerance: number,
+): boolean {
+  return findBestTableBorderMatch(
+    segment,
+    candidates,
+    new Set<number>(),
+    tolerance,
+  ) >= 0;
 }
 
 function pairFallbackEntries<T>(
@@ -942,6 +1070,15 @@ function compareLineGlyphGroups(
       actual: actualGroup.widthSum,
       tolerance,
     });
+    compareGlyphGroupFontFamily(
+      expectedLine,
+      expectedGroup,
+      actualGroup,
+      mismatches,
+      summary,
+      id,
+      index,
+    );
   }
 }
 
@@ -987,6 +1124,59 @@ function longestStandaloneSpaceRun(groups: NonNullable<GeometryLine["glyphGroups
 
 function buildGlyphGroupText(groups: NonNullable<GeometryLine["glyphGroups"]>): string {
   return groups.map((group) => group.text ?? "").join("");
+}
+
+function isGeometryControlText(text: string | undefined): boolean {
+  return text === "\r" || text === "\n" || text === "\b" || text === "\u0001" || text === "\u00f7";
+}
+
+function isGeometryWhitespaceOnlyText(text: string | undefined): boolean {
+  return typeof text === "string" && text.length > 0 && /^[\s\u00a0\u3000]+$/u.test(text);
+}
+
+function getGlyphGroupFontFamily(group: NonNullable<GeometryLine["glyphGroups"]>[number]): string | undefined {
+  if (typeof group.fontFamily === "string" && group.fontFamily.trim().length > 0) {
+    return group.fontFamily.trim();
+  }
+  const legacyStyleFamily = (group as {
+    style?: { font?: { fontFamily?: unknown } };
+  }).style?.font?.fontFamily;
+  return typeof legacyStyleFamily === "string" && legacyStyleFamily.trim().length > 0
+    ? legacyStyleFamily.trim()
+    : undefined;
+}
+
+function compareGlyphGroupFontFamily(
+  expectedLine: GeometryLine,
+  expectedGroup: NonNullable<GeometryLine["glyphGroups"]>[number],
+  actualGroup: NonNullable<GeometryLine["glyphGroups"]>[number],
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  id: string,
+  index: number,
+): void {
+  const expectedFamily = getGlyphGroupFontFamily(expectedGroup);
+  const actualFamily = getGlyphGroupFontFamily(actualGroup);
+  if (
+    expectedFamily === undefined
+    || actualFamily === undefined
+    || expectedFamily === actualFamily
+    || isGeometryControlText(expectedGroup.text)
+    || isGeometryControlText(actualGroup.text)
+    || isGeometryWhitespaceOnlyText(expectedGroup.text)
+    || isGeometryWhitespaceOnlyText(actualGroup.text)
+  ) {
+    return;
+  }
+  addMismatch(mismatches, summary, {
+    bucket: "structural",
+    entity: "line",
+    id,
+    pageIndex: expectedLine.pageIndex,
+    field: `glyphGroups[${index}].fontFamily`,
+    expected: expectedFamily,
+    actual: actualFamily,
+  });
 }
 
 function isCjkPunctuationOnlyGlyphGroup(group: NonNullable<GeometryLine["glyphGroups"]>[number]): boolean {
@@ -1101,6 +1291,15 @@ function compareFillerSpaceTableLineGlyphGroups(
       actual: actualGroup.widthSum,
       tolerance: widthTolerance,
     });
+    compareGlyphGroupFontFamily(
+      expectedLine,
+      expectedGroup,
+      actualGroup,
+      mismatches,
+      summary,
+      id,
+      index,
+    );
 
     previousComparableIndex = index;
     skippedFillerSpaceSinceComparable = false;
@@ -1171,7 +1370,7 @@ function compareLines(
     const actualLine = pair.actual.item;
     const id = pair.fallbackKey ?? pair.expected.descriptor.key;
 
-    if (pair.fallbackKey) {
+    if (pair.fallbackKey && !isBenignTextboxLineTextFallback(expectedLine, actualLine, tolerances)) {
       addMismatch(mismatches, summary, {
         bucket: "weak-match",
         entity: "line",
@@ -1350,8 +1549,14 @@ function compareObjects(
     const actualObject = pair.actual.item;
     const id = pair.fallbackKey ?? pair.expected.descriptor.key;
     const strength = pair.expected.descriptor.strength ?? pair.actual.descriptor.strength;
+    const isPrimaryTextDigestObjectMatch = !pair.fallbackKey
+      && strength === "textDigest"
+      && pair.expected.descriptor.key === pair.actual.descriptor.key;
 
-    if (pair.fallbackKey || strength === "textDigest" || strength === "rect") {
+    if (
+      (pair.fallbackKey && !isBenignTextboxObjectTextFallback(expectedObject, actualObject, tolerances))
+      || (!pair.fallbackKey && !isPrimaryTextDigestObjectMatch && (strength === "textDigest" || strength === "rect"))
+    ) {
       addMismatch(mismatches, summary, {
         bucket: "weak-match",
         entity: "object",
@@ -1661,7 +1866,7 @@ function comparePageTableBorders(
   summary: GeometryDiffReport["summary"],
   tolerances: GeometryDiffTolerances,
 ): void {
-  if (!Array.isArray(expectedPage.tableBorderSegments) || !Array.isArray(actualPage.tableBorderSegments)) {
+  if (!Array.isArray(expectedPage.tableBorderSegments)) {
     return;
   }
 
@@ -1669,9 +1874,23 @@ function comparePageTableBorders(
     expectedPage.tableBorderSegments,
     tolerances.tableRectEdges,
   );
-  const actualSegments = normalizeTableBorderSegmentsForDiff(
+  const tableBorderAxes = new Set(expectedPage.tableBorderSegments.map((segment) => segment.axis));
+  const actualSegments = normalizeComparableBorderSegmentsForDiff(
+    actualPage.tableBorderSegments,
+    actualPage.ruleSegments,
+    tolerances.tableRectEdges,
+    tableBorderAxes,
+  );
+  const actualPrimarySegments = normalizePrimaryBorderSegmentsForDiff(
     actualPage.tableBorderSegments,
     tolerances.tableRectEdges,
+    tableBorderAxes,
+  );
+  const expectedCoverageSegments = normalizeComparableBorderSegmentsForDiff(
+    expectedPage.tableBorderSegments,
+    expectedPage.ruleSegments,
+    tolerances.tableRectEdges,
+    tableBorderAxes,
   );
   const usedActualIndices = new Set<number>();
 
@@ -1730,15 +1949,119 @@ function comparePageTableBorders(
     });
   }
 
-  for (let index = 0; index < actualSegments.length; index += 1) {
-    if (usedActualIndices.has(index)) {
+  for (const actualSegment of actualPrimarySegments) {
+    if (borderSegmentHasMatch(actualSegment, expectedCoverageSegments, tolerances.tableRectEdges)) {
       continue;
     }
-    const actualSegment = actualSegments[index]!;
     addMismatch(mismatches, summary, {
       bucket: "structural",
       entity: "tableBorder",
       id: buildTableBorderDescriptor(actualSegment).key,
+      pageIndex: actualPage.pageIndex,
+      field: "presence",
+      expected: 0,
+      actual: 1,
+    });
+  }
+}
+
+function comparePageRuleSegments(
+  expectedPage: GeometryPage,
+  actualPage: GeometryPage,
+  mismatches: GeometryMismatch[],
+  summary: GeometryDiffReport["summary"],
+  tolerances: GeometryDiffTolerances,
+): void {
+  if (!Array.isArray(expectedPage.ruleSegments)) {
+    return;
+  }
+
+  const expectedSegments = normalizeTableBorderSegmentsForDiff(
+    expectedPage.ruleSegments,
+    tolerances.tableRectEdges,
+  );
+  const actualSegments = normalizeComparableBorderSegmentsForDiff(
+    actualPage.ruleSegments,
+    actualPage.tableBorderSegments,
+    tolerances.tableRectEdges,
+    new Set<GeometryBorderSegment["axis"]>(["horizontal"]),
+  );
+  const actualPrimarySegments = normalizePrimaryBorderSegmentsForDiff(
+    actualPage.ruleSegments,
+    tolerances.tableRectEdges,
+    new Set<GeometryBorderSegment["axis"]>(["horizontal"]),
+  );
+  const expectedCoverageSegments = normalizeComparableBorderSegmentsForDiff(
+    expectedPage.ruleSegments,
+    expectedPage.tableBorderSegments,
+    tolerances.tableRectEdges,
+    new Set<GeometryBorderSegment["axis"]>(["horizontal"]),
+  );
+  const usedActualIndices = new Set<number>();
+
+  for (const expectedSegment of expectedSegments) {
+    const id = buildRuleSegmentDescriptor(expectedSegment).key;
+    const actualIndex = findBestTableBorderMatch(
+      expectedSegment,
+      actualSegments,
+      usedActualIndices,
+      tolerances.tableRectEdges,
+    );
+    if (actualIndex < 0) {
+      addMismatch(mismatches, summary, {
+        bucket: "structural",
+        entity: "ruleSegment",
+        id,
+        pageIndex: expectedPage.pageIndex,
+        field: "presence",
+        expected: 1,
+        actual: 0,
+      });
+      continue;
+    }
+    usedActualIndices.add(actualIndex);
+
+    const actualSegment = actualSegments[actualIndex]!;
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "ruleSegment",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "cross",
+      expected: expectedSegment.cross,
+      actual: actualSegment.cross,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "ruleSegment",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "start",
+      expected: expectedSegment.start,
+      actual: actualSegment.start,
+      tolerance: tolerances.tableRectEdges,
+    });
+    compareNumericField(mismatches, summary, {
+      bucket: "geometry",
+      entity: "ruleSegment",
+      id,
+      pageIndex: expectedPage.pageIndex,
+      field: "end",
+      expected: expectedSegment.end,
+      actual: actualSegment.end,
+      tolerance: tolerances.tableRectEdges,
+    });
+  }
+
+  for (const actualSegment of actualPrimarySegments) {
+    if (borderSegmentHasMatch(actualSegment, expectedCoverageSegments, tolerances.tableRectEdges)) {
+      continue;
+    }
+    addMismatch(mismatches, summary, {
+      bucket: "structural",
+      entity: "ruleSegment",
+      id: buildRuleSegmentDescriptor(actualSegment).key,
       pageIndex: actualPage.pageIndex,
       field: "presence",
       expected: 0,
@@ -1923,6 +2246,7 @@ function compareTableHosts(
     }
     comparePageTableHosts(expectedPage, actualPage, mismatches, summary, tolerances);
     comparePageTableBorders(expectedPage, actualPage, mismatches, summary, tolerances);
+    comparePageRuleSegments(expectedPage, actualPage, mismatches, summary, tolerances);
   }
 }
 

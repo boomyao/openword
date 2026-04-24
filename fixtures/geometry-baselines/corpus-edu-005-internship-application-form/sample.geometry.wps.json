@@ -8730,12 +8730,7 @@
               },
               "textDigest": "83e2a17d",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 125.42,
-                "top": 168.83,
-                "right": 153.43,
-                "bottom": 182.83
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:19:9:root:cell:1",
@@ -8763,7 +8758,8 @@
                 "right": 397.07,
                 "bottom": 186.47
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             },
             {
               "tableCellId": "table-host:0:main:19:9:root:cell:2",
@@ -8799,12 +8795,7 @@
               },
               "textDigest": "4006e02a",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 427.59,
-                "top": 168.83,
-                "right": 455.6,
-                "bottom": 182.83
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:19:9:root:cell:3",
@@ -8832,7 +8823,8 @@
                 "right": 684.34,
                 "bottom": 179.87
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -8886,12 +8878,7 @@
               },
               "textDigest": "330b1b68",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 125.42,
-                "top": 204.5,
-                "right": 153.43,
-                "bottom": 218.5
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:28:9:root:cell:1",
@@ -8919,7 +8906,8 @@
                 "right": 397.07,
                 "bottom": 222.34
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             },
             {
               "tableCellId": "table-host:0:main:28:9:root:cell:2",
@@ -8955,12 +8943,7 @@
               },
               "textDigest": "f12ab78d",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 427.59,
-                "top": 204.5,
-                "right": 455.6,
-                "bottom": 218.5
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:28:9:root:cell:3",
@@ -8988,7 +8971,8 @@
                 "right": 684.34,
                 "bottom": 214.54
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -9042,12 +9026,7 @@
               },
               "textDigest": "0ae7ea8e",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 254.56,
-                "right": 167.45,
-                "bottom": 268.56
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:37:19:root:cell:1",
@@ -9075,7 +9054,8 @@
                 "right": 397.07,
                 "bottom": 272.4
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             },
             {
               "tableCellId": "table-host:0:main:37:19:root:cell:2",
@@ -9111,12 +9091,7 @@
               },
               "textDigest": "2533898e",
               "lineCount": 3,
-              "renderedTextRect": {
-                "left": 413.57,
-                "top": 234.56,
-                "right": 469.61,
-                "bottom": 290.16
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:37:19:root:cell:3",
@@ -9144,7 +9119,8 @@
                 "right": 684.34,
                 "bottom": 251.6
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -9198,12 +9174,7 @@
               },
               "textDigest": "f5631cb1",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 307.63,
-                "right": 167.45,
-                "bottom": 321.63
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:56:32:root:cell:1",
@@ -9239,12 +9210,7 @@
               },
               "textDigest": "2f854017",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 295.6,
-                "top": 307.63,
-                "right": 527.17,
-                "bottom": 321.63
-              }
+              "hasVisibleText": true
             }
           ]
         },
@@ -9298,12 +9264,7 @@
               },
               "textDigest": "e34213cd",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 346.83,
-                "right": 167.45,
-                "bottom": 360.83
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:88:13:root:cell:1",
@@ -9331,7 +9292,8 @@
                 "right": 397.07,
                 "bottom": 364.17
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             },
             {
               "tableCellId": "table-host:0:main:88:13:root:cell:2",
@@ -9367,12 +9329,7 @@
               },
               "textDigest": "1514fdf3",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 411,
-                "top": 346.83,
-                "right": 467.04,
-                "bottom": 360.83
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:88:13:root:cell:3",
@@ -9400,7 +9357,8 @@
                 "right": 684.34,
                 "bottom": 355.87
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -9454,12 +9412,7 @@
               },
               "textDigest": "b53ba9c0",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 384.9,
-                "right": 167.45,
-                "bottom": 398.9
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:101:7:root:cell:1",
@@ -9487,7 +9440,8 @@
                 "right": 684.34,
                 "bottom": 402.04
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         },
@@ -9541,12 +9495,7 @@
               },
               "textDigest": "e6d3c535",
               "lineCount": 16,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 564.56,
-                "right": 167.45,
-                "bottom": 620.16
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:108:312:root:cell:1",
@@ -9582,12 +9531,7 @@
               },
               "textDigest": "485057be",
               "lineCount": 18,
-              "renderedTextRect": {
-                "left": 185,
-                "top": 435.36,
-                "right": 684.67,
-                "bottom": 813.36
-              }
+              "hasVisibleText": true
             }
           ]
         },
@@ -9641,12 +9585,7 @@
               },
               "textDigest": "e575a899",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 913.63,
-                "right": 167.45,
-                "bottom": 927.63
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:0:main:420:65:root:cell:1",
@@ -9682,12 +9621,7 @@
               },
               "textDigest": "fc6b462c",
               "lineCount": 8,
-              "renderedTextRect": {
-                "left": 213,
-                "top": 883.23,
-                "right": 626,
-                "bottom": 1001.23
-              }
+              "hasVisibleText": true
             }
           ]
         }
@@ -9695,362 +9629,410 @@
       "tableBorderSegments": [
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 158.4
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 158.4
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 158.4
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 158.4
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 193.07
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 193.07
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 193.07
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 193.07
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 230.13
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 230.13
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 230.13
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 230.13
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 293.2
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 293.2
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 293.2
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 293.2
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 334.4
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 334.4
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 334.4
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 334.4
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 372.47
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 372.47
         },
         {
           "axis": "horizontal",
-          "start": 403.5,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 372.47
         },
         {
           "axis": "horizontal",
-          "start": 479.5,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 372.47
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 410.13
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 410.13
         },
         {
           "axis": "horizontal",
-          "start": 404,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 410.13
         },
         {
           "axis": "horizontal",
-          "start": 480,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 410.13
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 837.2
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 837.2
         },
         {
           "axis": "horizontal",
-          "start": 404,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 837.2
         },
         {
           "axis": "horizontal",
-          "start": 480,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 837.2
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 1004.27
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 404,
+          "start": 177.47,
+          "end": 404.27,
           "cross": 1004.27
         },
         {
           "axis": "horizontal",
-          "start": 404,
-          "end": 480,
+          "start": 404.27,
+          "end": 479.87,
           "cross": 1004.27
         },
         {
           "axis": "horizontal",
-          "start": 480,
-          "end": 692,
+          "start": 479.87,
+          "end": 691.53,
           "cross": 1004.27
         },
         {
           "axis": "vertical",
-          "start": 157.5,
-          "end": 193.5,
+          "start": 158.4,
+          "end": 193.07,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 192.5,
-          "end": 230.5,
+          "start": 193.07,
+          "end": 230.13,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 229.5,
-          "end": 293.5,
+          "start": 230.13,
+          "end": 293.2,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 292.5,
-          "end": 334.5,
+          "start": 293.2,
+          "end": 334.4,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 333.5,
-          "end": 372.5,
+          "start": 334.4,
+          "end": 372.47,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 371.5,
-          "end": 410.5,
+          "start": 372.47,
+          "end": 410.13,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 409.5,
-          "end": 837.5,
+          "start": 410.13,
+          "end": 837.2,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 836.5,
-          "end": 1004.5,
+          "start": 837.2,
+          "end": 1004.27,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 157.5,
-          "end": 192.5,
+          "start": 158.4,
+          "end": 193.07,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 193.07,
+          "end": 230.13,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 230.13,
+          "end": 293.2,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 293.2,
+          "end": 334.4,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 334.4,
+          "end": 372.47,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 372.47,
+          "end": 410.13,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 410.13,
+          "end": 837.2,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 837.2,
+          "end": 1004.27,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 158.4,
+          "end": 193.07,
           "cross": 404.27
         },
         {
           "axis": "vertical",
-          "start": 192.5,
-          "end": 229.5,
+          "start": 193.07,
+          "end": 230.13,
           "cross": 404.27
         },
         {
           "axis": "vertical",
-          "start": 229.5,
-          "end": 292.5,
+          "start": 230.13,
+          "end": 293.2,
           "cross": 404.27
         },
         {
           "axis": "vertical",
-          "start": 333.5,
-          "end": 371.5,
+          "start": 334.4,
+          "end": 372.47,
           "cross": 404.27
         },
         {
           "axis": "vertical",
-          "start": 157.5,
-          "end": 192.5,
+          "start": 158.4,
+          "end": 193.07,
           "cross": 479.87
         },
         {
           "axis": "vertical",
-          "start": 192.5,
-          "end": 229.5,
+          "start": 193.07,
+          "end": 230.13,
           "cross": 479.87
         },
         {
           "axis": "vertical",
-          "start": 229.5,
-          "end": 292.5,
+          "start": 230.13,
+          "end": 293.2,
           "cross": 479.87
         },
         {
           "axis": "vertical",
-          "start": 333.5,
-          "end": 371.5,
+          "start": 334.4,
+          "end": 372.47,
           "cross": 479.87
         },
         {
           "axis": "vertical",
-          "start": 158.5,
-          "end": 193.5,
+          "start": 158.4,
+          "end": 193.07,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 193.5,
-          "end": 230.5,
+          "start": 193.07,
+          "end": 230.13,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 230.5,
-          "end": 293.5,
+          "start": 230.13,
+          "end": 293.2,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 293.5,
-          "end": 334.5,
+          "start": 293.2,
+          "end": 334.4,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 334.5,
-          "end": 372.5,
+          "start": 334.4,
+          "end": 372.47,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 372.5,
-          "end": 410.5,
+          "start": 372.47,
+          "end": 410.13,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 410.5,
-          "end": 837.5,
+          "start": 410.13,
+          "end": 837.2,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 837.5,
-          "end": 1004.5,
+          "start": 837.2,
+          "end": 1004.27,
           "cross": 691.53
         }
       ]
@@ -13567,12 +13549,7 @@
               },
               "textDigest": "855a5d18",
               "lineCount": 2,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 162.43,
-                "right": 167.45,
-                "bottom": 197.23
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:1:main:485:72:root:cell:1",
@@ -13608,12 +13585,7 @@
               },
               "textDigest": "88f0a987",
               "lineCount": 8,
-              "renderedTextRect": {
-                "left": 206,
-                "top": 142.03,
-                "right": 628.67,
-                "bottom": 260.03
-              }
+              "hasVisibleText": true
             }
           ]
         },
@@ -13667,12 +13639,7 @@
               },
               "textDigest": "468d9de7",
               "lineCount": 2,
-              "renderedTextRect": {
-                "left": 111.41,
-                "top": 308.5,
-                "right": 167.45,
-                "bottom": 343.3
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:1:main:557:67:root:cell:1",
@@ -13708,12 +13675,7 @@
               },
               "textDigest": "e271068c",
               "lineCount": 6,
-              "renderedTextRect": {
-                "left": 206,
-                "top": 288.3,
-                "right": 558.67,
-                "bottom": 364.7
-              }
+              "hasVisibleText": true
             }
           ]
         },
@@ -13767,12 +13729,7 @@
               },
               "textDigest": "2834e28a",
               "lineCount": 1,
-              "renderedTextRect": {
-                "left": 125.42,
-                "top": 401.96,
-                "right": 153.43,
-                "bottom": 415.96
-              }
+              "hasVisibleText": true
             },
             {
               "tableCellId": "table-host:1:main:624:5:root:cell:1",
@@ -13800,7 +13757,8 @@
                 "right": 684.34,
                 "bottom": 419.5
               },
-              "lineCount": 1
+              "lineCount": 1,
+              "hasVisibleText": false
             }
           ]
         }
@@ -13808,86 +13766,104 @@
       "tableBorderSegments": [
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 96
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 692,
+          "start": 177.47,
+          "end": 691.53,
           "cross": 96
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 263.07
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 692,
+          "start": 177.47,
+          "end": 691.53,
           "cross": 263.07
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 388.53
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 692,
+          "start": 177.47,
+          "end": 691.53,
           "cross": 388.53
         },
         {
           "axis": "horizontal",
-          "start": 101.5,
-          "end": 177,
+          "start": 102.2,
+          "end": 177.47,
           "cross": 429
         },
         {
           "axis": "horizontal",
-          "start": 176.5,
-          "end": 692,
+          "start": 177.47,
+          "end": 691.53,
           "cross": 429
         },
         {
           "axis": "vertical",
-          "start": 95.5,
-          "end": 263.5,
+          "start": 96,
+          "end": 263.07,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 262.5,
-          "end": 389.5,
+          "start": 263.07,
+          "end": 388.53,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 388.5,
-          "end": 429.5,
+          "start": 388.53,
+          "end": 429,
           "cross": 102.2
         },
         {
           "axis": "vertical",
-          "start": 96.5,
-          "end": 263.5,
+          "start": 96,
+          "end": 263.07,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 263.07,
+          "end": 388.53,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 388.53,
+          "end": 429,
+          "cross": 177.47
+        },
+        {
+          "axis": "vertical",
+          "start": 96,
+          "end": 263.07,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 263.5,
-          "end": 389.5,
+          "start": 263.07,
+          "end": 388.53,
           "cross": 691.53
         },
         {
           "axis": "vertical",
-          "start": 389.5,
-          "end": 429.5,
+          "start": 388.53,
+          "end": 429,
           "cross": 691.53
         }
       ]

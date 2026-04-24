@@ -1315,6 +1315,10 @@ function readWspShapeProperties(
     if (fontRefNode) {
       const fontRefColor = readDrawingColor(fontRefNode, context.colorScheme);
       if (fontRefColor) target.fontRefColor = fontRefColor;
+      const fontRefKind = readStringAttribute(fontRefNode, "idx");
+      if (fontRefKind === "major" || fontRefKind === "minor") {
+        target.fontRefKind = fontRefKind;
+      }
     }
   }
 }

@@ -2,7 +2,8 @@
   "sampleId": "corpus-edu-004",
   "sourcePath": "raw/docx/phase1/corpus-edu-004-safety-board-template.docx",
   "producer": "openword",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 1,
   "pages": [
     {
@@ -20,57 +21,59 @@
       },
       "lines": [
         {
-          "lineId": "line:0:textbox:53:12:TextLine:obj:0:textbox-shape:range:54:12:75ed7a7c",
+          "lineId": "line:0:textbox:54:12:TextLine:obj:0:textbox-shape:range:54:12:75ed7a7c",
           "pageIndex": 0,
           "range": {
-            "pos": 53,
+            "pos": 54,
             "len": 12
           },
           "rect": {
             "left": 149.53,
             "top": 38.34,
             "right": 553.67,
-            "bottom": 100.74
+            "bottom": 121.54
           },
-          "baseline": 84.47,
+          "baseline": 95.39,
+          "ascent": 47.41,
+          "descent": 20.53,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 26.95,
+              "widthSum": 27.32,
               "charCount": 1,
               "text": "C"
             },
             {
-              "x": 26.95,
+              "x": 27.32,
               "dispOffsetX": 0,
-              "widthSum": 23.3,
+              "widthSum": 15.12,
               "charCount": 1,
               "text": "1"
             },
             {
-              "x": 50.25,
+              "x": 42.44,
               "dispOffsetX": 0,
-              "widthSum": 56.52,
+              "widthSum": 57.19,
               "charCount": 2,
               "text": "XX"
             },
             {
-              "x": 106.77,
+              "x": 99.62,
               "dispOffsetX": 0,
-              "widthSum": 224,
+              "widthSum": 224.88,
               "charCount": 6,
               "text": "实验室安全员"
             },
             {
-              "x": 330.77,
+              "x": 324.5,
               "dispOffsetX": 0,
-              "widthSum": 17.33,
+              "widthSum": 17.4,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 348.11,
+              "x": 341.91,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -96,6 +99,8 @@
             "bottom": 71.81
           },
           "baseline": 69.27,
+          "ascent": 10.86,
+          "descent": 2.54,
           "glyphGroups": [
             {
               "x": 0,
@@ -122,6 +127,8 @@
             "bottom": 115.08
           },
           "baseline": 102.95,
+          "ascent": 24.27,
+          "descent": 6.93,
           "glyphGroups": [
             {
               "x": 144,
@@ -191,6 +198,8 @@
             "bottom": 156.68
           },
           "baseline": 144.55,
+          "ascent": 24.27,
+          "descent": 6.93,
           "glyphGroups": [
             {
               "x": 0,
@@ -217,7 +226,16 @@
             "bottom": 281.48
           },
           "baseline": 253.77,
+          "ascent": 97.09,
+          "descent": 27.71,
           "glyphGroups": [
+            {
+              "x": 204.87,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\b"
+            },
             {
               "x": 204.87,
               "dispOffsetX": 0,
@@ -244,30 +262,32 @@
             "bottom": 406.28
           },
           "baseline": 378.57,
+          "ascent": 97.09,
+          "descent": 27.71,
           "glyphGroups": [
             {
-              "x": 63.07,
+              "x": 58.81,
               "dispOffsetX": 0,
-              "widthSum": 466.75,
+              "widthSum": 475.29,
               "charCount": 9,
               "text": "132468468"
             },
             {
-              "x": 529.83,
+              "x": 534.09,
               "dispOffsetX": 0,
               "widthSum": 52.42,
               "charCount": 1,
               "text": "0"
             },
             {
-              "x": 582.24,
+              "x": 586.51,
               "dispOffsetX": 0,
               "widthSum": 52.42,
               "charCount": 1,
               "text": "0"
             },
             {
-              "x": 634.66,
+              "x": 638.93,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -292,6 +312,8 @@
             "bottom": 531.08
           },
           "baseline": 503.37,
+          "ascent": 97.09,
+          "descent": 27.71,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -318,6 +340,8 @@
             "bottom": 593.48
           },
           "baseline": 570.6,
+          "ascent": 21.73,
+          "descent": 5.09,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -344,6 +368,8 @@
             "bottom": 655.88
           },
           "baseline": 633,
+          "ascent": 21.73,
+          "descent": 5.09,
           "glyphGroups": [
             {
               "x": 348.87,
@@ -357,57 +383,59 @@
           "source": "main"
         },
         {
-          "lineId": "line:0:textbox:65:12:TextLine:obj:0:textbox-shape:range:66:12:75ed7a7c",
+          "lineId": "line:0:textbox:66:12:TextLine:obj:0:textbox-shape:range:66:12:75ed7a7c",
           "pageIndex": 0,
           "range": {
-            "pos": 65,
+            "pos": 66,
             "len": 12
           },
           "rect": {
             "left": 123.67,
             "top": 600.74,
             "right": 545,
-            "bottom": 663.14
+            "bottom": 683.94
           },
-          "baseline": 646.87,
+          "baseline": 657.79,
+          "ascent": 47.41,
+          "descent": 20.53,
           "glyphGroups": [
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 26.95,
+              "widthSum": 27.32,
               "charCount": 1,
               "text": "C"
             },
             {
-              "x": 26.95,
+              "x": 27.32,
               "dispOffsetX": 0,
-              "widthSum": 23.3,
+              "widthSum": 15.12,
               "charCount": 1,
               "text": "1"
             },
             {
-              "x": 50.25,
+              "x": 42.44,
               "dispOffsetX": 0,
-              "widthSum": 56.52,
+              "widthSum": 57.19,
               "charCount": 2,
               "text": "XX"
             },
             {
-              "x": 106.77,
+              "x": 99.62,
               "dispOffsetX": 0,
-              "widthSum": 224,
+              "widthSum": 224.88,
               "charCount": 6,
               "text": "实验室安全员"
             },
             {
-              "x": 330.77,
+              "x": 324.5,
               "dispOffsetX": 0,
-              "widthSum": 17.33,
+              "widthSum": 17.4,
               "charCount": 1,
               "text": " "
             },
             {
-              "x": 348.11,
+              "x": 341.91,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -433,6 +461,8 @@
             "bottom": 718.28
           },
           "baseline": 695.4,
+          "ascent": 21.73,
+          "descent": 5.09,
           "glyphGroups": [
             {
               "x": 0,
@@ -459,6 +489,8 @@
             "bottom": 843.08
           },
           "baseline": 815.37,
+          "ascent": 97.09,
+          "descent": 27.71,
           "glyphGroups": [
             {
               "x": 204.87,
@@ -486,30 +518,32 @@
             "bottom": 967.88
           },
           "baseline": 940.17,
+          "ascent": 97.09,
+          "descent": 27.71,
           "glyphGroups": [
             {
-              "x": 63.27,
+              "x": 62.2,
               "dispOffsetX": 0,
-              "widthSum": 480.58,
+              "widthSum": 482.71,
               "charCount": 9,
               "text": "132468400"
             },
             {
-              "x": 543.84,
+              "x": 544.91,
               "dispOffsetX": 0,
               "widthSum": 45.31,
               "charCount": 1,
               "text": "5"
             },
             {
-              "x": 589.15,
+              "x": 590.22,
               "dispOffsetX": 0,
               "widthSum": 45.31,
               "charCount": 1,
               "text": "8"
             },
             {
-              "x": 634.47,
+              "x": 635.53,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,

@@ -2,7 +2,8 @@
   "sampleId": "corpus-edu-002-speech-template",
   "sourcePath": "raw/docx/phase1/corpus-edu-002-speech-template.docx",
   "producer": "wps",
-  "version": 1,
+  "version": 2,
+  "standardVersion": "strict-2026-04-19",
   "pageCount": 1,
   "pages": [
     {
@@ -33,6 +34,7 @@
             "bottom": 171.2
           },
           "baseline": 162.66,
+          "ascent": 30.59,
           "glyphGroups": [
             {
               "x": 158.69,
@@ -158,6 +160,7 @@
             "bottom": 208.53
           },
           "baseline": 201.07,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 94.69,
@@ -621,6 +624,7 @@
             "bottom": 245.86
           },
           "baseline": 238.4,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 277.36,
@@ -691,6 +695,7 @@
             "bottom": 283.2
           },
           "baseline": 275.73,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -734,6 +739,7 @@
             "bottom": 320.53
           },
           "baseline": 313.07,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 0,
@@ -880,6 +886,7 @@
             "bottom": 357.86
           },
           "baseline": 350.4,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -977,6 +984,7 @@
             "bottom": 395.2
           },
           "baseline": 387.73,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -1056,6 +1064,7 @@
             "bottom": 432.53
           },
           "baseline": 425.07,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 0,
@@ -1138,6 +1147,7 @@
             "bottom": 469.86
           },
           "baseline": 462.4,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 0,
@@ -1220,6 +1230,7 @@
             "bottom": 507.2
           },
           "baseline": 499.73,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 0,
@@ -1302,6 +1313,7 @@
             "bottom": 544.53
           },
           "baseline": 537.07,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 0,
@@ -1407,6 +1419,7 @@
             "bottom": 581.86
           },
           "baseline": 574.4,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -1486,6 +1499,7 @@
             "bottom": 619.2
           },
           "baseline": 611.73,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 0,
@@ -1568,6 +1582,7 @@
             "bottom": 656.53
           },
           "baseline": 649.07,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 0,
@@ -1671,6 +1686,7 @@
             "bottom": 693.86
           },
           "baseline": 686.4,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -1714,6 +1730,7 @@
             "bottom": 731.2
           },
           "baseline": 723.73,
+          "ascent": 19.92,
           "glyphGroups": [
             {
               "x": 42.67,
@@ -1757,6 +1774,7 @@
             "bottom": 768.53
           },
           "baseline": 761.07,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 97.8,
@@ -1968,6 +1986,7 @@
             "bottom": 805.86
           },
           "baseline": 798.4,
+          "ascent": 21.5,
           "glyphGroups": [
             {
               "x": 95.23,
@@ -2426,6 +2445,7 @@
             "bottom": 1020.46
           },
           "baseline": 1016.07,
+          "ascent": 11.86,
           "glyphGroups": [
             {
               "x": 297.47,
@@ -2541,6 +2561,16 @@
       "footer",
       "textbox"
     ],
-    "docTitle": "corpus-edu-002-speech-template"
+    "docTitle": "corpus-edu-002-speech-template",
+    "captureStrategy": "wait-materialize-double-capture",
+    "captureStableAttempts": 2,
+    "layoutStats": {
+      "pageCount": 1,
+      "materializedPageCount": 1,
+      "totalLineCount": 19,
+      "mainLineCount": 18,
+      "maxMainRangeEnd": 366,
+      "maxPageNum": 1
+    }
   }
 }

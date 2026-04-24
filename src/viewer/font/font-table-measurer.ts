@@ -84,6 +84,29 @@ export class FontTableMeasurer implements FontMeasurer {
     return result;
   }
 
+  getAvgCharWidth(font: ResolvedFont): number | undefined {
+    const fontName = this.extractFontName(font.family);
+    const rawMetrics = this.fontServer.getRawMetrics(fontName);
+    if (rawMetrics) {
+      return this.fontServer.getAvgCharWidth(fontName, font.sizePx);
+    }
+    return this.fallback.getAvgCharWidth?.(font);
+  }
+
+  getKerningAdjustment(leftChar: string, rightChar: string, font: ResolvedFont): number | undefined {
+    const leftCode = leftChar.codePointAt(0);
+    const rightCode = rightChar.codePointAt(0);
+    if (leftCode === undefined || rightCode === undefined) {
+      return undefined;
+    }
+    const fontName = this.extractFontName(font.family);
+    const rawMetrics = this.fontServer.getRawMetrics(fontName);
+    if (rawMetrics) {
+      return this.fontServer.getKerning(fontName, font.sizePx, leftCode, rightCode);
+    }
+    return this.fallback.getKerningAdjustment?.(leftChar, rightChar, font);
+  }
+
   /** Extract primary font family name from CSS font-family string. */
   private extractFontName(family: string): string {
     return (family.split(",")[0] ?? "").replace(/'/g, "").trim();

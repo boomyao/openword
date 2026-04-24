@@ -7,6 +7,7 @@ import { createXmldomXmlParser } from "../../ooxml/xml/xmldom-parser";
 import { createLayoutDocument, type LayoutDocument } from "../document/layout-document";
 import { PropertyResolver } from "../document/property-resolver";
 import { createNodeWpsFontMeasurer } from "../font/node-wps-font-measurer";
+import { computeRenderGlyphGeometry } from "../line-md";
 import { EstimationFontMeasurer } from "../measurement/canvas-measurer";
 import { twipsToPixels, type FontMeasurer, type ResolvedFont } from "../types";
 import {
@@ -42,6 +43,7 @@ import type {
 
 const SAMPLE_DOCX = "raw/docx/phase1/corpus-edu-003-sysu-document-processing-form.docx";
 const GOV005_DOCX = "raw/docx/phase1/corpus-gov-005-mortgage-registration-form.docx";
+const BID002_DOCX = "raw/docx/phase1/corpus-bid-002-tax-bureau-canteen-procurement.docx";
 
 let samplePromise: Promise<{ doc: LayoutDocument; table: Table; tableLeft: number; startY: number }> | null = null;
 let gov005Promise: Promise<{ doc: LayoutDocument; table: Table }> | null = null;
@@ -940,6 +942,318 @@ test("buildTableRowHost projects the gov-005 host row into logical cells with pr
   expect(host.cells[0]!.lines[0]!.rect.left).toBeLessThan(host.cells[1]!.rect.left);
 });
 
+test("buildTableRowHost extends split fragments to the retained line bottom and bottom border band", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 93.93,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 20,
+        tcPr: {},
+        widthPx: 182.27,
+        lines: [
+          { rect: { left: 114.93, top: 910.73, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 0, end: 4 } },
+          { rect: { left: 114.93, top: 931.53, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 4, end: 8 } },
+          { rect: { left: 114.93, top: 952.33, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 8, end: 12 } },
+          { rect: { left: 114.93, top: 973.13, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 12, end: 16 } },
+          { rect: { left: 114.93, top: 993.93, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 16, end: 20 } },
+        ],
+        contentHeight: 104.33,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 20,
+        endPos: 36,
+        tcPr: {},
+        widthPx: 413.53,
+        lines: [
+          { rect: { left: 297.2, top: 910.73, width: 336, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 20, end: 24 } },
+          { rect: { left: 297.2, top: 931.53, width: 336, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 24, end: 28 } },
+          { rect: { left: 297.2, top: 952.33, width: 336, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 28, end: 32 } },
+          { rect: { left: 297.2, top: 973.13, width: 336, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 32, end: 36 } },
+        ],
+        contentHeight: 83.53,
+        colIndex: 1,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 36,
+    totalWidthPx: 595.8,
+    columnWidthsPx: [182.27, 413.53],
+    tblPr: {
+      borderInsideH: { type: 1, size: 4, color: "#000000" },
+      borderBottom: { type: 1, size: 4, color: "#000000" },
+    },
+    rows: [row],
+  } as any;
+
+  const host = buildTableRowHost(
+    table,
+    row,
+    0,
+    107.73,
+    {
+      isLastVisible: true,
+      borders: [
+        '<line x1="0.00" y1="93.93" x2="595.80" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="0.00" y1="0.00" x2="0.00" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="182.27" y1="0.00" x2="182.27" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="595.80" y1="0.00" x2="595.80" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+      ],
+    },
+  );
+
+  expect(host.rect.height).toBeCloseTo(104.66, 1);
+  expect(host.cells[0]!.rect.height).toBeCloseTo(104.66, 1);
+  expect(host.borders).toContain(
+    '<line x1="0.00" y1="104.66" x2="595.80" y2="104.66" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(host.borders).toContain(
+    '<line x1="182.27" y1="0.00" x2="182.27" y2="104.66" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("buildTableRowHost extends split fragments to the retained line-box bottom when text bottom is shallower", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 103.0,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 4,
+        tcPr: {},
+        widthPx: 182.27,
+        lines: [
+          { rect: { left: 114.93, top: 910.73, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 0, end: 1 }, glyphs: [] },
+          { rect: { left: 114.93, top: 941.93, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 1, end: 2 }, glyphs: [] },
+          { rect: { left: 114.93, top: 973.13, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 2, end: 3 }, glyphs: [] },
+        ],
+        contentHeight: 103.0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 4,
+        endPos: 24,
+        tcPr: {},
+        widthPx: 413.53,
+        lines: [
+          { rect: { left: 297.2, top: 910.73, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 4, end: 8 }, glyphs: [] },
+          { rect: { left: 297.2, top: 931.53, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 8, end: 12 }, glyphs: [] },
+          { rect: { left: 297.2, top: 952.33, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 12, end: 16 }, glyphs: [] },
+          { rect: { left: 297.2, top: 973.13, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 16, end: 20 }, glyphs: [] },
+          { rect: { left: 297.2, top: 993.93, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 20, end: 24 }, glyphs: [] },
+        ],
+        contentHeight: 103.0,
+        colIndex: 1,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 24,
+    totalWidthPx: 595.8,
+    columnWidthsPx: [182.27, 413.53],
+    tblPr: {
+      borderInsideH: { type: 1, size: 4, color: "#000000" },
+      borderBottom: { type: 1, size: 4, color: "#000000" },
+    },
+    rows: [row],
+  } as any;
+
+  const host = buildTableRowHost(
+    table,
+    row,
+    0,
+    107.73,
+    {
+      borders: [
+        '<line x1="0.00" y1="103.00" x2="595.80" y2="103.00" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="0.00" y1="0.00" x2="0.00" y2="103.00" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="182.27" y1="0.00" x2="182.27" y2="103.00" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="595.80" y1="0.00" x2="595.80" y2="103.00" stroke="#000000" stroke-width="0.67"/>',
+      ],
+    },
+  );
+
+  expect(host.rect.height).toBeCloseTo(104.66, 1);
+  expect(host.cells[1]!.rect.height).toBeCloseTo(104.66, 1);
+  expect(host.borders).toContain(
+    '<line x1="0.00" y1="104.66" x2="595.80" y2="104.66" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(host.borders).toContain(
+    '<line x1="182.27" y1="0.00" x2="182.27" y2="104.66" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("buildTableRowHost does not extend non-terminal split fragments into the next row band", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 40.67,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 5,
+        tcPr: {},
+        widthPx: 95.67,
+        lines: [
+          { rect: { left: 120, top: 977.67, width: 74.67, height: 26.67 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 0, end: 5 }, glyphs: [] },
+        ],
+        contentHeight: 40.67,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 5,
+        endPos: 18,
+        tcPr: {},
+        widthPx: 472.13,
+        lines: [
+          { rect: { left: 215.67, top: 911.07, width: 198.99, height: 40 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 5, end: 18 }, glyphs: [] },
+        ],
+        contentHeight: 40.67,
+        colIndex: 1,
+        gridSpan: 3,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 40,
+    totalWidthPx: 568.13,
+    columnWidthsPx: [95.67, 184.73, 154.67, 133.06],
+    tblPr: {
+      borderInsideH: { type: 1, size: 4, color: "#000000" },
+      borderBottom: { type: 1, size: 4, color: "#000000" },
+    },
+    rows: [
+      row,
+      {
+        topPx: 951.07,
+        heightPx: 120.66,
+        trPr: {},
+        cells: [],
+      },
+    ],
+  } as any;
+
+  const host = buildTableRowHost(
+    table,
+    row,
+    0,
+    112.8,
+    {
+      borders: [
+        '<line x1="95.67" y1="40.67" x2="568.13" y2="40.67" stroke="#000000" stroke-width="0.67"/>',
+      ],
+    },
+  );
+
+  expect(host.rect.height).toBeCloseTo(40.67, 2);
+  expect(host.cells[0]!.rect.height).toBeCloseTo(40.67, 2);
+  expect(host.borders).toContain(
+    '<line x1="95.67" y1="40.67" x2="568.13" y2="40.67" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("buildTableRowHost extends non-terminal split fragments when the retained line crosses the row band", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 93.93,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 20,
+        tcPr: {},
+        widthPx: 182.27,
+        lines: [
+          { rect: { left: 114.93, top: 973.13, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 0, end: 4 }, glyphs: [] },
+          { rect: { left: 114.93, top: 993.93, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 4, end: 8 }, glyphs: [] },
+        ],
+        contentHeight: 104.33,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 20,
+        endPos: 36,
+        tcPr: {},
+        widthPx: 413.53,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 1,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 36,
+    totalWidthPx: 595.8,
+    columnWidthsPx: [182.27, 413.53],
+    tblPr: {
+      borderInsideH: { type: 1, size: 4, color: "#000000" },
+      borderBottom: { type: 1, size: 4, color: "#000000" },
+    },
+    rows: [
+      row,
+      {
+        topPx: 1004.33,
+        heightPx: 125.47,
+        trPr: {},
+        cells: [],
+      },
+    ],
+  } as any;
+
+  const host = buildTableRowHost(
+    table,
+    row,
+    0,
+    107.73,
+    {
+      isLastVisible: true,
+      borders: [
+        '<line x1="0.00" y1="93.93" x2="595.80" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="0.00" y1="0.00" x2="0.00" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="182.27" y1="0.00" x2="182.27" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+        '<line x1="595.80" y1="0.00" x2="595.80" y2="93.93" stroke="#000000" stroke-width="0.67"/>',
+      ],
+    },
+  );
+
+  expect(host.rect.height).toBeCloseTo(104.66, 1);
+  expect(host.borders).toContain(
+    '<line x1="0.00" y1="104.66" x2="595.80" y2="104.66" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
 test("layoutTableRow records inner positioned table height on nested host sidecars in CSS px", async () => {
   const { doc, table } = await loadGov005Table();
   const row = table.rows[0]!;
@@ -1600,6 +1914,46 @@ test("layoutTableRow uses the projected outer width for the gov-005 merge-contin
   expect(host.cells[1]!.rect.width).toBeCloseTo(twipsToPixels(7433), 4);
 });
 
+test("layoutTable keeps gov-005 projected header row borders on the logical cell band", async () => {
+  const { doc, table } = await loadGov005Table();
+  const resolver = new PropertyResolver(doc);
+  const measurer = new EstimationFontMeasurer();
+  const section = doc.getSectionGeometry(0);
+  const pageLeft = twipsToPixels(section.marginLeft);
+  const contentWidth = twipsToPixels(section.contentWidth);
+  const laidOut = layoutTable(
+    table,
+    doc,
+    resolver,
+    measurer,
+    pageLeft,
+    twipsToPixels(section.marginTop),
+    contentWidth,
+  );
+
+  const row0Host = laidOut.tableHosts[0]!;
+  const row1Host = laidOut.tableHosts[1]!;
+
+  expect(row0Host.borders).toContain(
+    '<line x1="94.20" y1="82.60" x2="238.67" y2="82.60" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(row0Host.borders).toContain(
+    '<line x1="238.67" y1="82.60" x2="734.20" y2="82.60" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(row1Host.borders).toContain(
+    '<line x1="238.67" y1="148.94" x2="734.20" y2="148.94" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(row1Host.borders).toContain(
+    '<line x1="94.20" y1="186.27" x2="238.67" y2="186.27" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(row1Host.borders).toContain(
+    '<line x1="238.67" y1="186.27" x2="734.20" y2="186.27" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(row1Host.borders).not.toContain(
+    '<line x1="153.13" y1="148.94" x2="355.27" y2="148.94" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
 test("resolveProjectedRowWidthOverrides returns undefined for ordinary sample rows", async () => {
   const { doc, table } = await loadSampleTable();
 
@@ -1665,6 +2019,239 @@ test("scanTable keeps near-full-width fixed-layout pct grids unscaled and applie
     twipsToPixels(1176),
   ]);
   expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(517 + 702 + 5132 + 482 + 944 + 1176), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(108), 4);
+});
+
+test("scanTable keeps centered near-full-width pct grids on their explicit tblGrid when wider than the content area", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+      ],
+    ],
+    {
+      width: { type: 2, width: 4999 },
+      layout: 0,
+      jc: 1,
+      gridColumnsTwip: [457, 1021, 1183, 6295],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(true);
+  expect(table?.columnWidthsPx).toEqual([
+    twipsToPixels(457),
+    twipsToPixels(1021),
+    twipsToPixels(1183),
+    twipsToPixels(6295),
+  ]);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(457 + 1021 + 1183 + 6295), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(108), 4);
+});
+
+test("scanTable still scales left-aligned auto-layout pct grids to the preferred table width", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+      ],
+    ],
+    {
+      width: { type: 2, width: 4999 },
+      layout: 0,
+      jc: 0,
+      gridColumnsTwip: [457, 1021, 1183, 6295],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(false);
+  expect(table?.totalWidthPx).toBeCloseTo(572 * 4999 / 5000, 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(0, 4);
+});
+
+test("scanTable keeps left-aligned near-full-width pct grids when raw tblGrid includes default cell margins", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+      ],
+    ],
+    {
+      width: { type: 2, width: 4997 },
+      layout: 0,
+      jc: 0,
+      cellMarginLeft: 108,
+      cellMarginRight: 108,
+      gridColumnsTwip: [888, 4739, 2287, 1039],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 582.8);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(true);
+  expect(table?.columnWidthsPx).toEqual([
+    twipsToPixels(888),
+    twipsToPixels(4739),
+    twipsToPixels(2287),
+    twipsToPixels(1039),
+  ]);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(888 + 4739 + 2287 + 1039), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(108), 4);
+});
+
+test("scanTable offsets preserved pct grids by their actual left cell margin", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+        { text: "E" },
+      ],
+    ],
+    {
+      width: { type: 2, width: 4997 },
+      layout: 0,
+      jc: 0,
+      cellMarginLeft: 15,
+      cellMarginRight: 15,
+      gridColumnsTwip: [531, 1065, 5582, 575, 1028],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 582.8);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(true);
+  expect(table?.totalWidthPx).toBeCloseTo(twipsToPixels(531 + 1065 + 5582 + 575 + 1028), 4);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(15), 4);
+});
+
+test("scanTable keeps centered auto-width tables on their explicit tblGrid widths", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { width: { type: 1, width: 1522 } } },
+        { text: "B", tcPr: { width: { type: 1, width: 3005 } } },
+        { text: "C", tcPr: { width: { type: 1, width: 2488 } } },
+        { text: "D", tcPr: { width: { type: 1, width: 2159 } } },
+      ],
+      [
+        { text: "E", tcPr: { width: { type: 1, width: 1522 }, verticalMerge: 2 } },
+        { text: "F", tcPr: { width: { type: 1, width: 7652 }, gridSpan: 3 } },
+      ],
+    ],
+    {
+      width: { type: 0, width: 0 },
+      jc: 1,
+      gridColumnsTwip: [1435, 2771, 2320, 1996],
+      cellMarginLeft: 108,
+      cellMarginRight: 108,
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.columnWidthsPx).toEqual([
+    twipsToPixels(1435),
+    twipsToPixels(2771),
+    twipsToPixels(2320),
+    twipsToPixels(1996),
+  ]);
+  expect(table?.rows[1]?.cells[1]?.widthPx).toBeCloseTo(
+    twipsToPixels(2771 + 2320 + 1996),
+    4,
+  );
+});
+
+test("scanTable applies the extra auto rgdxa offset for dxa form tables with negative tblInd", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+        { text: "E" },
+      ],
+    ],
+    {
+      width: { type: 1, width: 8580 },
+      indent: -108,
+      cellMarginLeft: 108,
+      cellMarginRight: 61,
+      gridColumnsTwip: [804, 1142, 2556, 1271, 2807],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(false);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(216), 4);
+});
+
+test("scanTable applies the extra auto rgdxa offset for fixed-width form tables with mildly negative tblInd", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+      ],
+    ],
+    {
+      width: { type: 1, width: 8937 },
+      indent: -76,
+      cellMarginLeft: 108,
+      cellMarginRight: 108,
+      gridColumnsTwip: [2734, 11, 6192],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(false);
+  expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(184), 4);
+});
+
+test("scanTable applies the auto rgdxa offset for left-aligned auto-width tables without explicit cell margins", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+      ],
+    ],
+    {
+      width: { type: 0, width: 0 },
+      gridColumnsTwip: [1980, 2265, 4815],
+    },
+  );
+
+  const table = scanTable(doc, 0, doc.text.length, 572);
+
+  expect(table).not.toBeNull();
+  expect(table?.preserveWpsPctGridLayout).toBe(false);
   expect(table?.leftOffsetPx).toBeCloseTo(-twipsToPixels(108), 4);
 });
 
@@ -2298,6 +2885,107 @@ test("layoutTableRow uses measured-ascent bands for auto-360 short CJK labels", 
   expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(25.5, 3);
 });
 
+test("layoutTableRow uses the section grid band for regular Song auto-240 table text", () => {
+  const doc = createStubTableDocument(
+    [[{ text: "普通宋体" }]],
+    { gridColumnsTwip: [2400] },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 240)!;
+  const resolver = {
+    ...createStubResolver(),
+    resolveChpx() {
+      return {
+        ...TEST_CHPX,
+        font: {
+          family: "宋体",
+          sizePx: 16,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: {
+          rule: "auto" as const,
+          value: 240,
+        },
+        snapToGrid: false,
+      };
+    },
+  } as unknown as PropertyResolverType;
+
+  layoutTableRow(table.rows[0]!, table, doc, resolver, {
+    measureChar() {
+      return 16;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 18,
+        descent: 5,
+      };
+    },
+  }, 0, 0, 0, 0, {
+    gridHeightTw: 312,
+    gridSnapMode: 2,
+    gridCharWidthPx: 0,
+  });
+
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(twipsToPixels(312), 4);
+});
+
+test("layoutTableRow keeps small regular Song auto-240 table baselines on natural metrics", () => {
+  const doc = createStubTableDocument(
+    [[{ text: "小号宋体" }]],
+    { gridColumnsTwip: [2400] },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 240)!;
+  const resolver = {
+    ...createStubResolver(),
+    resolveChpx() {
+      return {
+        ...TEST_CHPX,
+        font: {
+          family: "宋体",
+          sizePx: 12,
+          bold: false,
+          italic: false,
+        },
+      };
+    },
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        lineSpacing: {
+          rule: "auto" as const,
+          value: 240,
+        },
+      };
+    },
+  } as unknown as PropertyResolverType;
+
+  layoutTableRow(table.rows[0]!, table, doc, resolver, {
+    measureChar() {
+      return 12;
+    },
+    getFontMetrics() {
+      return {
+        ascent: 13,
+        descent: 4,
+      };
+    },
+  }, 0, 0, 0, 0, {
+    gridHeightTw: 312,
+    gridSnapMode: 2,
+    gridCharWidthPx: 0,
+  });
+
+  const line = table.rows[0]!.cells[0]!.lines[0]!;
+  expect(line.rect.height).toBeCloseTo(twipsToPixels(312), 4);
+  expect(line.baseline).toBeCloseTo(13 + (twipsToPixels(312) - 17) / 2, 4);
+});
+
 test("layoutTableRow uses fixed-middle measured-ascent bands for auto-360 mask/date labels", () => {
   const doc = {
     text: "**\x072019-10-12\r",
@@ -2722,6 +3410,29 @@ test("layoutTableRow keeps cell top and bottom margins outside exact and atLeast
   expect(atLeastTable.rows[0]!.heightPx).toBeCloseTo(twipsToPixels(240 + 120 + 180), 4);
 });
 
+test("layoutTableRow uses one collapsed border band for zero-margin centered atLeast rows", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID002_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const doc = createLayoutDocument(wpsOutput);
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+  const section = doc.getSectionGeometry(0);
+  const table = scanTable(doc, 50411, 51386, twipsToPixels(section.contentWidth))!;
+  const tableLeft = getTableLeft(table, twipsToPixels(section.marginLeft), twipsToPixels(section.contentWidth));
+
+  layoutTableRow(table.rows[1]!, table, doc, resolver, measurer, tableLeft, 0, 1, 80, {
+    gridHeightTw: section.gridHeightTw,
+    gridSnapMode: section.gridSnapMode,
+    gridCharWidthPx: twipsToPixels(section.gridCharWidthTw),
+  }, new Map());
+
+  expect(table.rows[1]!.heightPx).toBeCloseTo(twipsToPixels(322), 4);
+});
+
 test("layoutTableRow accounts for WPS page-bottom text height inside tight auto-spaced cells", () => {
   const doc = createStubLayoutDocument("A\r");
   const resolver = {
@@ -2823,7 +3534,7 @@ test("layoutTableRow clamps centered auto-216 table lines to their line box heig
 
 test("layoutTableRow rebalances top-aligned auto-261 Fangsong CJK table baselines before calcBaseLinePos", () => {
   const doc = createStubTableDocument(
-    [[{ text: "抵", tcPr: { vertAlign: 0 } }]],
+    [[{ text: "询问抵押人", tcPr: { vertAlign: 0 } }]],
     {
       gridColumnsTwip: [1200],
     },
@@ -2845,6 +3556,7 @@ test("layoutTableRow rebalances top-aligned auto-261 Fangsong CJK table baseline
     resolvePapx() {
       return {
         ...TEST_PAPX,
+        alignMode: 3,
         lineSpacing: { rule: "auto", value: 261 },
       };
     },
@@ -2854,11 +3566,12 @@ test("layoutTableRow rebalances top-aligned auto-261 Fangsong CJK table baseline
 
   expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(19.7925, 4);
   expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(13.72007, 4);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.renderBaselineOverride).toBeCloseTo(14.66007, 4);
 });
 
 test("layoutTableRow rebalances top-aligned auto-261 HanYi Fangsong CJK table baselines before calcBaseLinePos", () => {
   const doc = createStubTableDocument(
-    [[{ text: "抵", tcPr: { vertAlign: 0 } }]],
+    [[{ text: "询问抵押人", tcPr: { vertAlign: 0 } }]],
     {
       gridColumnsTwip: [1200],
     },
@@ -2880,6 +3593,7 @@ test("layoutTableRow rebalances top-aligned auto-261 HanYi Fangsong CJK table ba
     resolvePapx() {
       return {
         ...TEST_PAPX,
+        alignMode: 3,
         lineSpacing: { rule: "auto", value: 261 },
       };
     },
@@ -2889,6 +3603,7 @@ test("layoutTableRow rebalances top-aligned auto-261 HanYi Fangsong CJK table ba
 
   expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(19.7925, 4);
   expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(13.72007, 4);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.renderBaselineOverride).toBeCloseTo(14.66007, 4);
 });
 
 test("layoutTableRow promotes slash-only auto-261 Fangsong table lines to the WPS CJK-font line band", () => {
@@ -2924,6 +3639,7 @@ test("layoutTableRow promotes slash-only auto-261 Fangsong table lines to the WP
 
   expect(table.rows[0]!.cells[0]!.lines[0]!.rect.height).toBeCloseTo(19.7925, 4);
   expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(13.72007, 4);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.renderBaselineOverride).toBeCloseTo(14.76007, 4);
 });
 
 test("layoutTableRow rebalances empty top-aligned auto-261 Fangsong table lines before calcBaseLinePos", () => {
@@ -3098,17 +3814,7 @@ test("layoutTableRow applies raw paragraph before-space inside table cells", () 
   expect(table.rows[0]!.heightPx - baseTable.rows[0]!.heightPx).toBeCloseTo(twipsToPixels(120), 4);
 });
 
-test("layoutTableRow ignores table-level horizontal cell margins from tblPr for non-canonical full-row cells", () => {
-  const baseDoc = createStubTableDocument(
-    [[{ text: "A" }]],
-    {
-      gridColumnsTwip: [1200],
-    },
-  );
-  const baseTable = scanTable(baseDoc, 0, baseDoc.text.length, 0)!;
-  layoutTableRow(baseTable.rows[0]!, baseTable, baseDoc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
-  const baseLeft = baseTable.rows[0]!.cells[0]!.lines[0]!.rect.left;
-
+test("layoutTableRow keeps table-level horizontal cell margins for full-row auto-wrap cells", () => {
   const doc = createStubTableDocument(
     [[{ text: "A" }]],
     {
@@ -3121,7 +3827,7 @@ test("layoutTableRow ignores table-level horizontal cell margins from tblPr for 
 
   layoutTableRow(table.rows[0]!, table, doc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
 
-  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.left).toBeCloseTo(baseLeft, 4);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.left).toBeCloseTo(twipsToPixels(108), 4);
 });
 
 test("layoutTableRow keeps table-level horizontal cell margins for non-full-row cells", () => {
@@ -3227,6 +3933,47 @@ test("layoutTableRow still honors per-cell horizontal margins from tcPr", () => 
   expect(table.rows[0]!.cells[0]!.lines[0]!.rect.left).toBeCloseTo(twipsToPixels(108), 4);
 });
 
+test("layoutTableRow expands small collapsed top cell margins to the WPS visual band", () => {
+  const doc = createStubTableDocument(
+    [[{ text: "A" }]],
+    {
+      gridColumnsTwip: [1200],
+      cellMarginTop: 15,
+      cellMarginBottom: 15,
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 120)!;
+
+  layoutTableRow(table.rows[0]!, table, doc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+
+  expect(table.rows[0]!.heightPx).toBeCloseTo(11.4, 6);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.top).toBeCloseTo(2, 6);
+});
+
+test("layoutTableRow adds explicit top border width to small collapsed top margins", () => {
+  const singleBorder = { type: 1, size: 6, color: "#000000", space: 0 } as const;
+  const doc = createStubTableDocument(
+    [[{
+      text: "A",
+      tcPr: {
+        marginTop: 22,
+        marginBottom: 22,
+        borderTop: singleBorder,
+        borderBottom: singleBorder,
+      },
+    }]],
+    {
+      gridColumnsTwip: [1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 120)!;
+
+  layoutTableRow(table.rows[0]!, table, doc, createStubResolver(), createStubMeasurer(), 0, 0, 0);
+
+  expect(table.rows[0]!.heightPx).toBeCloseTo(12.333333, 6);
+  expect(table.rows[0]!.cells[0]!.lines[0]!.rect.top).toBeCloseTo(2.466667, 6);
+});
+
 test("layoutTableRow keeps explicit table paragraph textAlignment on the alphabetic web baseline path", () => {
   const doc = createStubTableDocument(
     [[{ text: "A" }]],
@@ -3273,6 +4020,51 @@ test("layoutTableRow keeps visible CJK table text on the fixed-middle auto-240 b
   layoutTableRow(table.rows[0]!, table, doc, resolver, createStubMeasurer(), 0, 0, 0);
 
   expect(table.rows[0]!.cells[0]!.lines[0]!.baseline).toBeCloseTo(5.2, 4);
+});
+
+test("layoutTableRow uses WPS SVG baseline for vertically aligned Fangsong auto-240 labels", () => {
+  const doc = createStubTableDocument(
+    [[{
+      text: "受理意见",
+      tcPr: {
+        rawVerticalAlign: "center",
+        width: { type: 1, width: 3289 },
+        gridSpan: 2,
+      },
+      trPr: { height: { val: 468, hRule: "atLeast" } },
+    }]],
+    {
+      gridColumnsTwip: [1644, 1645],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  const resolver = {
+    ...createStubResolver(),
+    resolveChpx() {
+      return {
+        ...TEST_CHPX,
+        font: { family: "汉仪仿宋KW", sizePx: 14, bold: false, italic: false },
+        position: 25,
+      };
+    },
+    resolvePapx() {
+      return {
+        ...TEST_PAPX,
+        textAlign: 2,
+        lineSpacing: { rule: "auto", value: 240 },
+      };
+    },
+  } as PropertyResolverType;
+
+  layoutTableRow(table.rows[0]!, table, doc, resolver, createStubFangsongMeasurer(), 0, 0, 0, 0, {
+    gridHeightTw: 456,
+    gridSnapMode: 1,
+    gridCharWidthPx: 0,
+  });
+
+  const line = table.rows[0]!.cells[0]!.lines[0]!;
+  expect(line.renderBaselineOverride).toBeCloseTo(line.ascent + 2.1, 4);
+  expect(line.renderBaselineOverride).toBeLessThan(line.baseline);
 });
 
 test("layoutTableRow keeps empty explicit textAlignment table paragraphs on the web auto baseline path", () => {
@@ -3553,6 +4345,157 @@ test("layoutTableRow lets edu-003 sibling cells drive merged restart row advance
   expect(table.rows[3]!.heightPx).toBeLessThan(50);
   expect(table.rows[4]!.topPx).toBeCloseTo(
     table.rows[3]!.topPx + table.rows[3]!.heightPx,
+    4,
+  );
+});
+
+test("layoutTableRow compresses edu-003 auto259 blank filler lines in large para-mark filler cells", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const isBlankLine = (line: NonNullable<(typeof table.rows)[number]>["cells"][number]["lines"][number]) =>
+    line.glyphs.every((glyph) => !glyph.isInlineObject && glyph.char.trim().length === 0);
+
+  const findBlankLine = (begin: number, end: number) =>
+    table.rows
+      .flatMap((row) => row.cells)
+      .flatMap((cell) => cell.lines)
+      .find((line) => isBlankLine(line) && line.range.begin === begin && line.range.end === end);
+
+  expect(findBlankLine(43, 44)?.rect.height).toBeLessThan(42);
+  expect(findBlankLine(48, 50)?.rect.height).toBeLessThan(42);
+
+  const stampBlankLines = table.rows[5]!.cells[2]!.lines.filter(isBlankLine);
+  expect(stampBlankLines).toHaveLength(4);
+  for (const line of stampBlankLines.slice(0, 3)) {
+    expect(line.rect.height).toBeLessThan(20);
+  }
+  expect(stampBlankLines[3]!.rect.height).toBeLessThan(42);
+
+  const approvalBlankLines = table.rows[6]!.cells[1]!.lines.filter(isBlankLine);
+  expect(approvalBlankLines).toHaveLength(2);
+  for (const line of approvalBlankLines) {
+    expect(line.rect.height).toBeLessThan(42);
+  }
+});
+
+test("layoutTableRow uses ascent render baselines for edu-003 narrow centered auto360 labels", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const labelLines = [
+    ...table.rows[4]!.cells[1]!.lines,
+    ...table.rows[4]!.cells[3]!.lines,
+  ];
+  expect(labelLines).toHaveLength(4);
+  for (const line of labelLines) {
+    expect(line.renderBaselineOverride).toBeCloseTo(line.ascent, 4);
+  }
+});
+
+test("layoutTableRow uses font-table metrics for edu-003 narrow Song auto259 labels and placeholders", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const mergedLabelLines = table.rows[3]!.cells[0]!.lines.filter((line) => {
+    return line.glyphs.some((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0);
+  });
+  expect(mergedLabelLines.length).toBeGreaterThan(0);
+  for (const line of mergedLabelLines) {
+    expect(line.rect.height).toBeGreaterThan(19.55);
+    expect(line.rect.height).toBeLessThan(19.75);
+  }
+
+  const narrowPlaceholder = table.rows[3]!.cells[4]!.lines[0];
+  expect(narrowPlaceholder).toBeDefined();
+  expect(narrowPlaceholder!.rect.height).toBeGreaterThan(19.55);
+  expect(narrowPlaceholder!.rect.height).toBeLessThan(19.75);
+});
+
+test("layoutTableRow shifts edu-003 stamp and note labels onto the WPS render bands", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const stampLine = table.rows[5]!.cells
+    .flatMap((cell) => cell.lines)
+    .find((line) => line.glyphs.some((glyph) => !glyph.isInlineObject && glyph.char === "（"));
+  expect(stampLine).toBeDefined();
+  const stampFirstSpaceGlyph = stampLine!.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char === " ");
+  expect(stampFirstSpaceGlyph).toBeDefined();
+  expect(stampLine!.renderBaselineOverride).toBeCloseTo(
+    stampLine!.baseline + stampFirstSpaceGlyph!.width * 0.42,
+    4,
+  );
+
+  const noteLine = table.rows[8]!.cells[0]!.lines[0];
+  expect(noteLine).toBeDefined();
+  const noteRenderedGlyphs = computeRenderGlyphGeometry(noteLine!).filter((_, index) => {
+    const char = noteLine!.glyphs[index]!.char;
+    return char !== "\r" && char !== " ";
+  });
+  expect(noteRenderedGlyphs).toHaveLength(2);
+  expect(noteRenderedGlyphs[0]!.x).toBeCloseTo(119.9, 1);
+});
+
+test("layoutTableRow shifts edu-003 auto360 value cells and tall auto317 first labels onto the WPS render bands", async () => {
+  const { doc, table, tableLeft, startY } = await loadSampleTable();
+  const resolver = new PropertyResolver(doc);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => doc.getFontMetricsByName(name),
+  });
+
+  let currentY = startY;
+  for (const [rowIndex, row] of table.rows.entries()) {
+    layoutTableRow(row, table, doc, resolver, measurer, tableLeft, currentY, rowIndex);
+    currentY += row.heightPx;
+  }
+
+  const auto360ValueLines = table.rows[4]!.cells[2]!.lines;
+  expect(auto360ValueLines).toHaveLength(2);
+  for (const line of auto360ValueLines) {
+    expect(line.renderBaselineOverride).toBeCloseTo(line.baseline + 14 * 0.079, 4);
+  }
+
+  const tallAuto317FirstLine = table.rows[5]!.cells[1]!.lines[0];
+  expect(tallAuto317FirstLine).toBeDefined();
+  expect(tallAuto317FirstLine!.renderBaselineOverride).toBeCloseTo(
+    tallAuto317FirstLine!.baseline - 14 * 0.078,
     4,
   );
 });
@@ -3850,6 +4793,258 @@ test("renderRowBorders resolves collapsed horizontal borders per overlapping gri
   expect(result.borders.some((border) => border.includes('x1="0.00"') && border.includes('x2="100.00"') && border.includes('y1="20.00"'))).toBe(false);
 });
 
+test("renderRowBorders extends split fragments to the retained line-box bottom when text bottom is shallower", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 103.0,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 4,
+        tcPr: {},
+        widthPx: 182.27,
+        lines: [
+          { rect: { left: 114.93, top: 910.73, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 0, end: 1 }, glyphs: [] },
+          { rect: { left: 114.93, top: 941.93, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 1, end: 2 }, glyphs: [] },
+          { rect: { left: 114.93, top: 973.13, width: 168, height: 31.2 }, baseline: 24.03, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 2, end: 3 }, glyphs: [] },
+        ],
+        contentHeight: 103.0,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 4,
+        endPos: 24,
+        tcPr: {},
+        widthPx: 413.53,
+        lines: [
+          { rect: { left: 297.2, top: 910.73, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 4, end: 8 }, glyphs: [] },
+          { rect: { left: 297.2, top: 931.53, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 8, end: 12 }, glyphs: [] },
+          { rect: { left: 297.2, top: 952.33, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 12, end: 16 }, glyphs: [] },
+          { rect: { left: 297.2, top: 973.13, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 16, end: 20 }, glyphs: [] },
+          { rect: { left: 297.2, top: 993.93, width: 399.1, height: 20.8 }, baseline: 14.71, ascent: 13.05, descent: 4.42, cellTransform: undefined, range: { begin: 20, end: 24 }, glyphs: [] },
+        ],
+        contentHeight: 103.0,
+        colIndex: 1,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 24,
+    totalWidthPx: 595.8,
+    columnWidthsPx: [182.27, 413.53],
+    tblPr: {
+      borderTop: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderLeft: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderRight: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideH: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideV: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [row],
+  } as any;
+
+  const result = renderRowBorders(row, 0, table, 107.73, true, true);
+
+  expect(result.borders).toContain(
+    '<line x1="290.00" y1="1015.06" x2="703.53" y2="1015.06" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(result.borders).toContain(
+    '<line x1="290.00" y1="910.40" x2="290.00" y2="1015.06" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("renderRowBorders keeps non-terminal split fragments on the row band bottom", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 40.67,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 5,
+        tcPr: {},
+        widthPx: 95.67,
+        lines: [
+          { rect: { left: 120, top: 977.67, width: 74.67, height: 26.67 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 0, end: 5 }, glyphs: [] },
+        ],
+        contentHeight: 40.67,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 5,
+        endPos: 18,
+        tcPr: {},
+        widthPx: 472.13,
+        lines: [
+          { rect: { left: 215.67, top: 911.07, width: 198.99, height: 40 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 5, end: 18 }, glyphs: [] },
+        ],
+        contentHeight: 40.67,
+        colIndex: 1,
+        gridSpan: 3,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 40,
+    totalWidthPx: 568.13,
+    columnWidthsPx: [95.67, 184.73, 154.67, 133.06],
+    tblPr: {
+      borderTop: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderLeft: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderRight: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideH: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideV: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [
+      row,
+      {
+        topPx: 951.07,
+        heightPx: 120.66,
+        trPr: {},
+        cells: [],
+      },
+    ],
+  } as any;
+
+  const result = renderRowBorders(row, 0, table, 112.8, true, false);
+
+  expect(result.borders).toContain(
+    '<line x1="208.47" y1="951.07" x2="680.93" y2="951.07" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(result.borders).not.toContain(
+    '<line x1="208.47" y1="1004.67" x2="680.93" y2="1004.67" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("renderRowBorders can retain a split-head fragment without using page-bottom border semantics", () => {
+  const row = {
+    topPx: 910.4,
+    heightPx: 93.93,
+    trPr: {},
+    cells: [
+      {
+        startPos: 0,
+        endPos: 8,
+        tcPr: {},
+        widthPx: 182.27,
+        lines: [
+          { rect: { left: 114.93, top: 993.93, width: 168, height: 20.8 }, baseline: 14.8, ascent: 14, descent: 6, cellTransform: undefined, range: { begin: 0, end: 8 }, glyphs: [] },
+        ],
+        contentHeight: 104.33,
+        colIndex: 0,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+      {
+        startPos: 8,
+        endPos: 16,
+        tcPr: {},
+        widthPx: 413.53,
+        lines: [],
+        contentHeight: 0,
+        colIndex: 1,
+        gridSpan: 1,
+        rowSpan: 1,
+        isMergeContinue: false,
+      },
+    ],
+  } as any;
+  const table = {
+    startPos: 0,
+    endPos: 16,
+    totalWidthPx: 595.8,
+    columnWidthsPx: [182.27, 413.53],
+    tblPr: {
+      borderTop: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderLeft: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderRight: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderBottom: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideH: { type: 1, size: 4, color: "#000000", space: 0 },
+      borderInsideV: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [
+      row,
+      {
+        topPx: 1004.33,
+        heightPx: 125.47,
+        trPr: {},
+        cells: [],
+      },
+    ],
+  } as any;
+
+  const result = renderRowBorders(row, 0, table, 107.73, true, false, true);
+
+  expect(result.borders).toContain(
+    '<line x1="107.73" y1="1015.06" x2="290.00" y2="1015.06" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(result.borders).toContain(
+    '<line x1="290.00" y1="1015.06" x2="703.53" y2="1015.06" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(result.borders).not.toContain(
+    '<line x1="107.73" y1="1004.33" x2="703.53" y2="1004.33" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("renderRowBorders bridges a narrow spacer grid column inside spanning cells", () => {
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A" },
+        { text: "B", tcPr: { borderTop: { type: 1, size: 4, color: "#000000", space: 0 }, gridSpan: 5 } },
+      ],
+      [
+        { text: "C" },
+        { text: "D" },
+        { text: "E", tcPr: { gridSpan: 2 } },
+        { text: "F", tcPr: { gridSpan: 2 } },
+      ],
+      [
+        { text: "G" },
+        { text: "H", tcPr: { gridSpan: 2 } },
+        { text: "I", tcPr: { gridSpan: 2 } },
+        { text: "J" },
+      ],
+    ],
+    {
+      width: { type: 0, width: 0 },
+      gridColumnsTwip: [1980, 2265, 95, 1325, 1035, 2360],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 572)!;
+
+  expect(table.horizontalBorderGapColumns).toEqual([2]);
+
+  table.rows[0]!.topPx = 0;
+  table.rows[0]!.heightPx = 20;
+  table.rows[1]!.topPx = 20;
+  table.rows[1]!.heightPx = 20;
+  table.rows[2]!.topPx = 40;
+  table.rows[2]!.heightPx = 20;
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
+
+  expect(result.borders.some((border) => border.includes('x1="132.00"') && border.includes('x2="604.00"') && border.includes('y1="0.00"'))).toBe(true);
+  expect(result.borders.some((border) => border.includes('x1="132.00"') && border.includes('x2="283.00"') && border.includes('y1="0.00"'))).toBe(false);
+  expect(result.borders.some((border) => border.includes('x1="289.33"') && border.includes('x2="604.00"') && border.includes('y1="0.00"'))).toBe(false);
+});
+
 test("renderRowBorders compares rowspan bottoms against the row after the merged region", () => {
   const table: Table = {
     tblPr: {
@@ -3922,6 +5117,193 @@ test("renderRowBorders compares rowspan bottoms against the row after the merged
   const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
 
   expect(result.borders.some((border) => border.includes('y1="40.00"') && border.includes('y2="40.00"'))).toBe(false);
+});
+
+test("renderRowBorders does not add hidden top borders inside single-column vertical merges", () => {
+  const table: Table = {
+    tblPr: {
+      borderInsideH: { type: 1, size: 4, color: "#000000", space: 0 },
+    },
+    rows: [
+      {
+        cells: [{
+          startPos: 0,
+          endPos: 1,
+          tcPr: {},
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 2,
+          isMergeContinue: false,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 0,
+      },
+      {
+        cells: [{
+          startPos: 1,
+          endPos: 2,
+          tcPr: {},
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: true,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 20,
+      },
+    ],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const result = renderRowBorders(table.rows[1]!, 1, table, 0, false, true);
+
+  expect(result.borders.some((border) =>
+    border.includes('x1="0.00"')
+    && border.includes('y1="20.00"')
+    && border.includes('x2="80.00"')
+    && border.includes('y2="20.00"')
+  )).toBe(false);
+});
+
+test("renderRowBorders fragments vertical-merge side borders per row band", () => {
+  const border = { type: 1, size: 4, color: "#000000", space: 0 };
+  const table: Table = {
+    tblPr: {
+      borderLeft: border,
+      borderRight: border,
+      borderInsideV: border,
+      borderInsideH: border,
+    },
+    rows: [
+      {
+        cells: [{
+          startPos: 0,
+          endPos: 1,
+          tcPr: {},
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 2,
+          isMergeContinue: false,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 0,
+      },
+      {
+        cells: [{
+          startPos: 1,
+          endPos: 2,
+          tcPr: {},
+          widthPx: 80,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: true,
+        }],
+        trPr: {},
+        heightPx: 20,
+        topPx: 20,
+      },
+    ],
+    startPos: 0,
+    endPos: 2,
+    totalWidthPx: 80,
+    leftOffsetPx: 0,
+    columnWidthsPx: [80],
+  };
+
+  const restart = renderRowBorders(table.rows[0]!, 0, table, 0, true, false);
+  const continuation = renderRowBorders(table.rows[1]!, 1, table, 0, false, true);
+
+  expect(restart.borders).toContain(
+    '<line x1="0.00" y1="0.00" x2="0.00" y2="20.00" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(restart.borders).not.toContain(
+    '<line x1="0.00" y1="0.00" x2="0.00" y2="40.00" stroke="#000000" stroke-width="0.67"/>',
+  );
+  expect(continuation.borders).toContain(
+    '<line x1="0.00" y1="20.00" x2="0.00" y2="40.00" stroke="#000000" stroke-width="0.67"/>',
+  );
+});
+
+test("renderRowBorders resolves shared vertical borders for merge continuations", () => {
+  const border = { type: 1, size: 4, color: "#000000", space: 0 };
+  const table = {
+    tblPr: {
+      borderRight: border,
+      borderInsideV: border,
+    },
+    rows: [{
+      cells: [
+        {
+          startPos: 0,
+          endPos: 1,
+          tcPr: {},
+          widthPx: 70,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 0,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: false,
+        },
+        {
+          startPos: 1,
+          endPos: 2,
+          tcPr: {},
+          widthPx: 140,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 1,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: false,
+        },
+        {
+          startPos: 2,
+          endPos: 3,
+          tcPr: {},
+          widthPx: 50,
+          lines: [],
+          contentHeight: 0,
+          colIndex: 2,
+          gridSpan: 1,
+          rowSpan: 1,
+          isMergeContinue: true,
+        },
+      ],
+      trPr: {},
+      heightPx: 30,
+      topPx: 0,
+    }],
+    startPos: 0,
+    endPos: 3,
+    totalWidthPx: 260,
+    leftOffsetPx: 0,
+    columnWidthsPx: [70, 140, 50],
+  } as any;
+
+  const result = renderRowBorders(table.rows[0]!, 0, table, 0, true, true);
+  const sharedEdge = '<line x1="210.00" y1="0.00" x2="210.00" y2="30.00" stroke="#000000" stroke-width="0.67"/>';
+
+  expect(result.borders.filter((borderLine) => borderLine === sharedEdge)).toHaveLength(1);
 });
 
 test("renderRowBorders emits cell shading and lets explicit cell borders beat table defaults", () => {

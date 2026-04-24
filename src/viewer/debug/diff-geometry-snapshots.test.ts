@@ -739,6 +739,245 @@ test("diffGeometrySnapshots treats split-vs-merged contiguous table border segme
   expect(report.mismatches).toHaveLength(0);
 });
 
+test("diffGeometrySnapshots does not forgive a missing bridge segment that creates a visible table gap", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 124.5, end: 276, cross: 250 },
+          { axis: "horizontal", start: 276, end: 282, cross: 250 },
+          { axis: "horizontal", start: 282, end: 370, cross: 250 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 124.5, end: 276, cross: 250 },
+          { axis: "horizontal", start: 282, end: 370, cross: 250 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "tableBorder",
+    field: "presence",
+  }));
+});
+
+test("diffGeometrySnapshots compares page-level underline rule segments when available", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [
+          { axis: "horizontal", start: 162.67, end: 673.73, cross: 731.91 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "ruleSegment",
+    field: "presence",
+  }));
+});
+
+test("diffGeometrySnapshots lets matching table borders satisfy expected rule segments", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 256 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+        tableBorderSegments: [
+          { axis: "horizontal", start: 112.8, end: 208.47, cross: 256 },
+          { axis: "horizontal", start: 208.47, end: 393.2, cross: 256 },
+          { axis: "horizontal", start: 393.2, end: 547.87, cross: 256 },
+          { axis: "horizontal", start: 547.87, end: 680.93, cross: 256 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots does not count fallback table borders as extra rule segments", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 256 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+        tableBorderSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 256 },
+          { axis: "horizontal", start: 112.5, end: 681, cross: 300 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches.filter((item) =>
+    item.bucket === "structural" && item.entity === "ruleSegment"
+  )).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots does not count fallback rule segments as extra table borders", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableBorderSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 256 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 300 },
+        ],
+        tableBorderSegments: [
+          { axis: "horizontal", start: 112.5, end: 681, cross: 256 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.mismatches.filter((item) =>
+    item.bucket === "structural" && item.entity === "tableBorder"
+  )).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots still reports a rule segment when the fallback table border is visibly longer", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [
+          { axis: "horizontal", start: 386.67, end: 673.73, cross: 651.6 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+        tableBorderSegments: [
+          { axis: "horizontal", start: 386.67, end: 717.33, cross: 651.91 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "ruleSegment",
+    field: "presence",
+    expected: 1,
+    actual: 0,
+  }));
+});
+
+test("diffGeometrySnapshots does not treat vertical table borders as fallback rule segments", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        ruleSegments: [],
+        tableBorderSegments: [
+          { axis: "vertical", start: 256, end: 1014.67, cross: 112.8 },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches.filter((item) =>
+    item.bucket === "structural" && item.entity === "ruleSegment"
+  )).toHaveLength(0);
+});
+
 test("diffGeometrySnapshots falls back to contentRect when lineBoxRect is unavailable", () => {
   const expectedHost = makeTableHost({
     cells: makeTableHost().cells.map((cell) => ({
@@ -1190,6 +1429,264 @@ test("diffGeometrySnapshots reports charGeometry mismatches when glyph group wid
   }));
 });
 
+test("diffGeometrySnapshots reports glyph-group font family mismatches", () => {
+  const expected = makeSnapshot({
+    producer: "wps",
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            glyphGroups: [
+              {
+                x: 0,
+                dispOffsetX: 0,
+                widthSum: 10,
+                text: "A",
+                charCount: 1,
+                style: {
+                  font: {
+                    fontFamily: "Arial Unicode MS",
+                  },
+                },
+              } as any,
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            glyphGroups: [
+              {
+                x: 0,
+                dispOffsetX: 0,
+                widthSum: 10,
+                text: "A",
+                charCount: 1,
+                fontFamily: "汉仪楷体KW",
+              },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(false);
+  expect(report.summary.structuralMismatchCount).toBe(1);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "structural",
+    entity: "line",
+    field: "glyphGroups[0].fontFamily",
+    expected: "Arial Unicode MS",
+    actual: "汉仪楷体KW",
+  }));
+});
+
+test("diffGeometrySnapshots ignores glyph-group font family mismatches on whitespace-only groups", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            glyphGroups: [
+              {
+                x: 0,
+                dispOffsetX: 0,
+                widthSum: 5,
+                text: " ",
+                charCount: 1,
+                fontFamily: "Times New Roman",
+              },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [
+          {
+            ...makeSnapshot().pages[0]!.lines[0]!,
+            glyphGroups: [
+              {
+                x: 0,
+                dispOffsetX: 0,
+                widthSum: 5,
+                text: " ",
+                charCount: 1,
+                fontFamily: "方正小标宋_GBK",
+              },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    field: "glyphGroups[0].fontFamily",
+  }));
+});
+
+test("diffGeometrySnapshots treats matching textbox text and rects as stable despite range drift", () => {
+  const baseLine = makeSnapshot().pages[0]!.lines[0]!;
+  const expectedLine = {
+    ...baseLine,
+    lineId: "line:0:textbox:10:4",
+    range: { pos: 10, len: 4 },
+    source: "textbox" as const,
+    hostPath: "obj:0:textbox-shape:range:10:4",
+    textDigest: "unit-text",
+    rect: { left: 100, top: 80, right: 220, bottom: 110 },
+  };
+  const actualLine = {
+    ...expectedLine,
+    lineId: "line:0:textbox:11:4",
+    range: { pos: 11, len: 4 },
+    hostPath: "obj:0:textbox-shape:range:11:4",
+    rect: { left: 100, top: 80, right: 260, bottom: 110 },
+  };
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [expectedLine],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+    objects: [{
+      objectId: "obj:0:textbox-shape:range:10:4",
+      pageIndex: 0,
+      kind: "textbox-shape",
+      range: { pos: 10, len: 4 },
+      rect: { left: 100, top: 80, right: 220, bottom: 110 },
+      textDigest: "unit-text",
+    }],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        lines: [actualLine],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+    objects: [{
+      objectId: "obj:0:textbox-shape:range:11:4",
+      pageIndex: 0,
+      kind: "textbox-shape",
+      range: { pos: 11, len: 4 },
+      rect: { left: 100, top: 80, right: 220, bottom: 110 },
+      textDigest: "unit-text",
+    }],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.summary.weakMatchCount).toBe(0);
+  expect(report.mismatches).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots keeps duplicate decorative object text digests separated by page", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        objects: [{ objectId: "obj:footer-0" }],
+      },
+      {
+        ...makeSnapshot().pages[1]!,
+        objects: [{ objectId: "obj:footer-1" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:footer-0",
+        pageIndex: 0,
+        kind: "floating-shape",
+        rect: { left: 40, top: 100, right: 80, bottom: 120 },
+        textDigest: "same-page-number",
+      },
+      {
+        objectId: "obj:footer-1",
+        pageIndex: 1,
+        kind: "floating-shape",
+        rect: { left: 40, top: 240, right: 80, bottom: 260 },
+        textDigest: "same-page-number",
+      },
+    ],
+  });
+  const actual = structuredClone(expected);
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.structuralMismatchCount).toBe(0);
+  expect(report.summary.weakMatchCount).toBe(0);
+  expect(report.mismatches).toHaveLength(0);
+});
+
+test("diffGeometrySnapshots keeps duplicate decorative object ranges separated by page", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        objects: [{ objectId: "obj:footer-0" }],
+      },
+      {
+        ...makeSnapshot().pages[1]!,
+        objects: [{ objectId: "obj:footer-1" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:footer-0",
+        pageIndex: 0,
+        kind: "floating-shape",
+        range: { pos: 500, len: 31 },
+        rect: { left: 40, top: 100, right: 80, bottom: 120 },
+      },
+      {
+        objectId: "obj:footer-1",
+        pageIndex: 1,
+        kind: "floating-shape",
+        range: { pos: 500, len: 31 },
+        rect: { left: 40, top: 240, right: 80, bottom: 260 },
+      },
+    ],
+  });
+  const actual = structuredClone(expected);
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.ok).toBe(true);
+  expect(report.summary.structuralMismatchCount).toBe(0);
+  expect(report.summary.weakMatchCount).toBe(0);
+  expect(report.mismatches).toHaveLength(0);
+});
+
 test("diffGeometrySnapshots reports centered table title glyph x drift under strict mode", () => {
   const expected = makeSnapshot({
     pages: [
@@ -1457,6 +1954,108 @@ test("diffGeometrySnapshots weak-matches near-identical visual floating art with
 
   expect(structuralPresence).toHaveLength(0);
   expect(report.summary.weakMatchCount).toBeGreaterThanOrEqual(1);
+});
+
+test("diffGeometrySnapshots weak-matches decorative floating shapes by text digest when one side lacks ranges", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        pageIndex: 0,
+        pageNum: 1,
+        outerRect: { left: 0, top: 0, right: 100, bottom: 140 },
+        lines: [],
+        objects: [{ objectId: "obj:shape-expected" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:shape-expected",
+        pageIndex: 0,
+        kind: "floating-shape",
+        rect: { left: 36.4, top: 1042, right: 100.75, bottom: 1069.18 },
+        textDigest: "b5bb1820",
+      },
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        pageIndex: 0,
+        pageNum: 1,
+        outerRect: { left: 0, top: 0, right: 100, bottom: 140 },
+        lines: [],
+        objects: [{ objectId: "obj:shape-actual" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:shape-actual",
+        pageIndex: 0,
+        kind: "floating-shape",
+        range: { pos: 7727, len: 31 },
+        anchorRange: { pos: 7597, len: 1 },
+        rect: { left: 36.4, top: 1042, right: 100.75, bottom: 1069.18 },
+        textDigest: "b5bb1820",
+      },
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+  const structuralPresence = report.mismatches.filter(
+    (item) => item.bucket === "structural" && item.field === "presence",
+  );
+
+  expect(structuralPresence).toHaveLength(0);
+  expect(report.summary.weakMatchCount).toBeGreaterThanOrEqual(1);
+});
+
+test("diffGeometrySnapshots treats primary text-digest decorative floating shape matches as strong when both sides lack ranges", () => {
+  const expected = makeSnapshot({
+    pages: [
+      {
+        pageIndex: 0,
+        pageNum: 1,
+        outerRect: { left: 0, top: 0, right: 100, bottom: 140 },
+        lines: [],
+        objects: [{ objectId: "obj:shape-expected" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:shape-expected",
+        pageIndex: 0,
+        kind: "floating-shape",
+        rect: { left: 36.4, top: 1042, right: 100.75, bottom: 1069.18 },
+        textDigest: "b5bb1820",
+      },
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        pageIndex: 0,
+        pageNum: 1,
+        outerRect: { left: 0, top: 0, right: 100, bottom: 140 },
+        lines: [],
+        objects: [{ objectId: "obj:shape-actual" }],
+      },
+    ],
+    objects: [
+      {
+        objectId: "obj:shape-actual",
+        pageIndex: 0,
+        kind: "floating-shape",
+        rect: { left: 36.4, top: 1042, right: 100.75, bottom: 1069.18 },
+        textDigest: "b5bb1820",
+      },
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+  const weakMatches = report.mismatches.filter((item) => item.bucket === "weak-match");
+
+  expect(weakMatches).toHaveLength(0);
+  expect(report.summary.weakMatchCount).toBe(0);
 });
 
 test("diffGeometrySnapshots primary-matches floating art across image-vs-shape kind differences when ranges align", () => {

@@ -133,6 +133,41 @@ function getAutoColorSurface(
   return normalized.back;
 }
 
+interface ThemeFontRefFallbacks {
+  asciiFont?: string;
+  eastAsiaFont?: string;
+  hAnsiFont?: string;
+  complexFont?: string;
+}
+
+function getThemeFontRefFallbacks(
+  theme: LayoutDocument["theme"] | undefined,
+  kind: "major" | "minor" | undefined,
+): ThemeFontRefFallbacks | undefined {
+  if (!kind) {
+    return undefined;
+  }
+  const fontScheme = theme?.baseStyle?.fontScheme;
+  const fontCollection = kind === "major" ? fontScheme?.majorFont : fontScheme?.minorFont;
+  const latinFont = fontCollection?.latinFont?.name;
+  const eastAsiaFont = fontCollection?.eastAsianFont?.name;
+  const complexFont = fontCollection?.complexScriptFont?.name;
+  if (!latinFont && !eastAsiaFont && !complexFont) {
+    return undefined;
+  }
+
+  // WPS textbox/theme fallback prefers the East Asian face when the textbox
+  // text has no explicit rFonts, which prevents punctuation/digits from
+  // dropping to a generic Latin face inside CJK decorative textboxes.
+  const westernFallback = eastAsiaFont ?? latinFont;
+  return {
+    asciiFont: westernFallback ?? latinFont,
+    eastAsiaFont: eastAsiaFont ?? latinFont,
+    hAnsiFont: westernFallback ?? latinFont,
+    complexFont: complexFont ?? eastAsiaFont ?? latinFont,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Resolved properties
 // ---------------------------------------------------------------------------
@@ -261,6 +296,8 @@ export interface AutoColorContext {
   /** Outer font color from shape style (WPS typoContext.outFontColor).
    *  Takes priority over outerShadingColor — returned directly, not isDarkColor checked. */
   outerFontColor?: string;
+  /** Outer textbox shape fontRef theme slot (major/minor) used for missing rFonts fallback. */
+  outerFontRefKind?: "major" | "minor";
   /** Page background color. */
   pageBackgroundColor?: string;
 }
@@ -308,12 +345,24 @@ export class PropertyResolver {
 
     // Resolve font family
     const charCode = pos < this.doc.text.length ? this.doc.text.charCodeAt(pos) : 0x41;
+    const asciiFont = this.doc.getFontName(direct.fontNameAscii ?? styleChpx.fontNameAscii);
+    const eastAsiaFont = this.doc.getFontName(direct.fontNameAsiaEast ?? styleChpx.fontNameAsiaEast);
+    const complexFont = this.doc.getFontName(direct.fontNameFtcbi ?? styleChpx.fontNameFtcbi);
+    const hAnsiFont = this.doc.getFontName(direct.fontNameComplex ?? styleChpx.fontNameComplex);
+    const hasExplicitFontSlots =
+      asciiFont !== undefined
+      || eastAsiaFont !== undefined
+      || complexFont !== undefined
+      || hAnsiFont !== undefined;
+    const themeFontRefFallbacks = hasExplicitFontSlots
+      ? undefined
+      : getThemeFontRefFallbacks(this.doc.theme, this.autoColorContext.outerFontRefKind);
     const family = resolveFontFamily(
       charCode,
-      this.doc.getFontName(direct.fontNameAscii ?? styleChpx.fontNameAscii),
-      this.doc.getFontName(direct.fontNameAsiaEast ?? styleChpx.fontNameAsiaEast),
-      this.doc.getFontName(direct.fontNameFtcbi ?? styleChpx.fontNameFtcbi),
-      this.doc.getFontName(direct.fontNameComplex ?? styleChpx.fontNameComplex),
+      asciiFont ?? themeFontRefFallbacks?.asciiFont,
+      eastAsiaFont ?? themeFontRefFallbacks?.eastAsiaFont,
+      complexFont ?? themeFontRefFallbacks?.complexFont,
+      hAnsiFont ?? themeFontRefFallbacks?.hAnsiFont,
       direct.shareHint ?? styleChpx.shareHint,
       direct.complexScript ?? styleChpx.complexScript,
       direct.rightToLeftText ?? styleChpx.rightToLeftText,

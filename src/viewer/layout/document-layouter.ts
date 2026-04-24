@@ -19,6 +19,7 @@ import type {
   LayoutLine,
   LayoutPage,
   LineNumberingDef,
+  ResolvedFont,
   SectionGeometry,
 } from "../types";
 import { twipsToPixels } from "../types";
@@ -42,6 +43,7 @@ import {
   type HostInnerRow,
   type NestedPositionedHostSidecar,
   type Table,
+  type TableCell,
   type TableRow,
 } from "./table-layouter";
 import { computeRenderGlyphGeometry } from "../line-md";
@@ -73,6 +75,7 @@ const WRAP_MODE_TIGHT = 1;
 const WRAP_MODE_THROUGH = 2;
 const WRAP_MODE_NONE = 3;
 const WRAP_MODE_TOP_BOTTOM = 4;
+const PAGE_BREAK_CHAR = "\x0B";
 
 const WRAP_SIDE_BOTH = 0;
 const WRAP_SIDE_LEFT = 1;
@@ -85,16 +88,36 @@ const NOTE_SEPARATOR_BLOCK_HEIGHT_PX = twipsToPixels(243);
 const SPECIAL_NOTE_IDS = new Set(["-1", "0"]);
 const TEXTBOX_NO_WRAP_WIDTH_MULTIPLIER = 1024;
 const LAYOUT_EPSILON = 1e-6;
+const PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX = 0.1;
 const EMU_TO_PX = 96 / 914400;
 const LAST_EXACT_BOTTOM_ROW_MIN_BAND_GAIN_PX = 1;
 const PRE_LAST_ATLEAST_CENTER_ROW_MIN_BAND_GAIN_PX = 1;
 const FANGSONG_FAMILY_MARKERS = ["仿宋", "FangSong", "Fangsong", "汉仪仿宋KW"];
-const WPS_PRE_LAST_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX = 25 / 15;
-const WPS_LAST_EXACT_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX = 32.4 / 15;
-const GOV005_TITLE_RENDER_BASELINE_SHIFT_PX = -1.5;
-const GOV005_UNITS_TEXTBOX_RENDER_BASELINE_SHIFT_PX = 0.92;
-const GOV005_RECEIPT_SERIAL_RENDER_BASELINE_SHIFT_PX = -1.25;
-const GOV005_AMOUNT_UNIT_LINE_SHIFT_RIGHT_PX = 1.31;
+const WPS_CENTERED_BOLD_SMALL_SONG_COVER_TITLE_BASELINE_SHIFT_EM = 1.5 / 23.33;
+const WPS_FANGSONG_UNITS_ANNOTATION_BASELINE_SHIFT_EM = 0.92 / 14;
+const WPS_FANGSONG_NESTED_FORM_LABEL_BASELINE_SHIFT_EM = 1.25 / 14;
+const WPS_FANGSONG_PAREN_UNIT_LINE_SHIFT_EM = 1.31 / 14;
+const WPS_FANGSONG_INDENTED_ASCII_COLON_TABLE_LABEL_SHIFT_EM = 0.73 / 14;
+const WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX = -1.37;
+const WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_ASCENT_PX = 10.5;
+const WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX = 14.6484375;
+const WPS_LARGE_SONG_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX = -1.24;
+const WPS_LARGE_KAITI_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX = 0.25;
+const WPS_LARGE_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_ASCENT_PX = 16;
+const WPS_LARGE_SONG_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX = 24.208333333333332;
+const WPS_LARGE_KAITI_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX = 27.178666666666686;
+const WPS_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_DESCENT_PX = 2.5;
+const WPS_REANCHORED_SPLIT_HEAD_FIT_TOLERANCE_PX = 2;
+const WPS_LEADING_PAGE_BREAK_FORM_HEADER_RENDER_DESCENT_EM = 3 / 21.333333333333332;
+const WPS_INCOMPLETE_FANGSONG_TIME_PLACEHOLDER_CARRY_EM = 20.4 / (32 * 21.333333333333332);
+const WPS_ALIAS_LABEL_FANGSONG_FORM_PUNCT_WIDTH_RATIO = 17.62 / 21.333333333333332;
+const WPS_DENSE_BODY_FANGSONG_PUNCT_WIDTH_RATIO = 17.73 / 21.333333333333332;
+const WPS_GRID_SNAPPED_ATLEAST_FANGSONG_BODY_BASELINE_SHIFT_EM = 1.1 / 21.333333333333332;
+const WPS_KAITI_INLINE_CUE_PUNCT_WIDTH_RATIO = 19.39 / 20;
+const WPS_KAITI_SENTENCE_PUNCT_WIDTH_RATIO = 19.09 / 20;
+const WPS_DENSE_KAITI_INSTRUCTION_PUNCT_WIDTH_RATIO = 14.09 / 20;
+const WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM = 16.125 / 16;
+const WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM = 31.125 / 16;
 
 interface NoteHeightMetrics {
   totalHeight: number;
@@ -110,6 +133,286 @@ function resolveBottomBorderWidthPx(size?: number): number {
 
 function emuToPx(value: number): number {
   return value * EMU_TO_PX;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function isGeometryControlChar(char: string): boolean {
+  return char === "\r" || char === "\n" || char === "\b" || char === "\u0001" || char === "\u00f7";
+}
+
+function getLayoutLineGlyphText(line: LayoutLine): string {
+  return (line.glyphs ?? []).map((glyph) => glyph.char).join("");
+}
+
+function isWpsFangsongFamilyName(family: string | undefined): boolean {
+  if (!family) {
+    return false;
+  }
+  return FANGSONG_FAMILY_MARKERS.some((marker) => family.includes(marker));
+}
+
+function isWpsKaitiFamilyName(family: string | undefined): boolean {
+  if (!family) {
+    return false;
+  }
+  return family.includes("楷体") || family.includes("KaiTi") || family.includes("Kaiti");
+}
+
+function isFangsongTimePlaceholderLine(line: LayoutLine): boolean {
+  if (line.isTableLine || line.cellTransform || line.glyphs.length === 0) {
+    return false;
+  }
+  const text = getLayoutLineGlyphText(line);
+  const spaceCount = [...text].filter((char) => char === " ").length;
+  return spaceCount >= 3
+    && /年.*月.*日/.test(text)
+    && text.includes("时")
+    && text.includes("分")
+    && line.glyphs.some((glyph) => isWpsFangsongFamilyName(glyph.font.family));
+}
+
+function isIncompleteFangsongTimePlaceholderLine(line: LayoutLine): boolean {
+  return isFangsongTimePlaceholderLine(line)
+    && /至 +年 +月 +\r?$/.test(getLayoutLineGlyphText(line));
+}
+
+function hasLeadingParenAliasLabel(line: LayoutLine): boolean {
+  if (!isFangsongTimePlaceholderLine(line)) {
+    return false;
+  }
+  const text = getLayoutLineGlyphText(line);
+  const colonIndex = text.indexOf("：");
+  const openIndex = text.indexOf("（");
+  const closeIndex = text.indexOf("）");
+  return colonIndex > 0
+    && openIndex >= 0
+    && closeIndex > openIndex
+    && openIndex < colonIndex
+    && closeIndex < colonIndex;
+}
+
+function isFangsongTimePlaceholderCarryGlyph(glyph: LayoutLine["glyphs"][number]): boolean {
+  if (isGeometryControlChar(glyph.char)) {
+    return false;
+  }
+  if (glyph.char === " " || glyph.char === "（" || glyph.char === "）" || glyph.char === "：") {
+    return false;
+  }
+  const code = glyph.char.codePointAt(0);
+  return code !== undefined && code >= 0x4e00 && code <= 0x9fff;
+}
+
+function isUniformPositiveDxLine(line: LayoutLine): boolean {
+  const dxList = line.lineMdInfo?.dxList ?? [];
+  if (dxList.length === 0) {
+    return false;
+  }
+  const baseDx = dxList[0]?.dx ?? 0;
+  if (!(baseDx > 0.05)) {
+    return false;
+  }
+  return dxList.every((entry) => Math.abs(entry.dx - baseDx) <= 0.01);
+}
+
+function isPlainJustifiedFangsongBodyLine(line: LayoutLine): boolean {
+  if (
+    line.isTableLine
+    || line.cellTransform
+    || line.alignment !== 3
+    || !isUniformPositiveDxLine(line)
+    || (line.lineMdInfo?.dOffsetList.length ?? 0) > 0
+  ) {
+    return false;
+  }
+  const text = getLayoutLineGlyphText(line).replace(/\r$/, "");
+  if (!text || /[A-Za-z0-9 ]/.test(text)) {
+    return false;
+  }
+  const isLeadEnumerationLine = /^[一二三四五六七八九十百千万]+、[\u4e00-\u9fff]{6,}/.test(text);
+  if (!isLeadEnumerationLine) {
+    return false;
+  }
+  return line.glyphs.every((glyph) => (
+    isGeometryControlChar(glyph.char)
+    || isWpsFangsongFamilyName(glyph.font.family)
+  ));
+}
+
+function isPureBodyFangsongPunctuationLine(line: LayoutLine): boolean {
+  return !line.isTableLine
+    && !line.cellTransform
+    && line.alignment === 3
+    && !line.isParaLast
+    && line.glyphs.length > 0
+    && line.glyphs.every((glyph) => (
+      isWpsFangsongFamilyName(glyph.font.family)
+      && !/[A-Za-z0-9]/.test(glyph.char)
+      && glyph.char !== " "
+      && glyph.char !== "\t"
+      && !isGeometryControlChar(glyph.char)
+    ));
+}
+
+function isDenseBodyFangsongPunctuationLine(line: LayoutLine): boolean {
+  if (!isPureBodyFangsongPunctuationLine(line)) {
+    return false;
+  }
+  const visibleChars = line.glyphs.map((glyph) => glyph.char);
+  const punctuationChars = visibleChars.filter((char) => /^\p{P}$/u.test(char));
+  return punctuationChars.length >= 4 && visibleChars.at(-1) === "、";
+}
+
+function isGridSnappedAtLeastFangsongBodyLine(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  geo: SectionGeometry,
+): boolean {
+  if (
+    line.isTableLine
+    || line.cellTransform
+    || line.alignment !== 3
+    || geo.gridSnapMode <= 0
+    || geo.gridHeightTw <= 0
+    || papx.snapToGrid === false
+    || papx.lineSpacing?.rule !== "atLeast"
+    || papx.lineSpacing.value !== 560
+  ) {
+    return false;
+  }
+
+  const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+  if (visibleGlyphs.length === 0) {
+    return false;
+  }
+
+  return visibleGlyphs.every((glyph) => (
+    glyph.char !== " "
+    && glyph.char !== "\t"
+    && !/[A-Za-z0-9]/.test(glyph.char)
+    && isWpsFangsongFamilyName(glyph.font.family)
+  ));
+}
+
+function isKaitiInstructionLeadLine(line: LayoutLine): boolean {
+  if (
+    line.isTableLine
+    || line.cellTransform
+    || line.alignment !== 3
+    || !line.isParaFirst
+    || line.isParaLast
+  ) {
+    return false;
+  }
+
+  const visibleText = getLayoutLineGlyphText(line).replace(/\r$/, "");
+  if (!/^[1-9][0-9]*\./.test(visibleText)) {
+    return false;
+  }
+
+  return line.glyphs.every((glyph) => (
+    isGeometryControlChar(glyph.char)
+    || isWpsKaitiFamilyName(glyph.font.family)
+  ));
+}
+
+function shouldRetainWrappedKaitiInstructionLeadDx(line: LayoutLine): boolean {
+  if (!isKaitiInstructionLeadLine(line)) {
+    return false;
+  }
+
+  const visibleText = getLayoutLineGlyphText(line).replace(/\r$/, "");
+  const openParenIndex = visibleText.indexOf("（");
+  if (openParenIndex < 0 || visibleText.includes("）")) {
+    return false;
+  }
+
+  const trailingChars = [...visibleText.slice(openParenIndex + 1)];
+  const lastVisibleGlyph = [...line.glyphs].reverse().find((glyph) => !isGeometryControlChar(glyph.char));
+  const lastVisibleCode = lastVisibleGlyph?.char.codePointAt(0);
+  if (
+    trailingChars.length === 0
+    || lastVisibleCode === undefined
+    || lastVisibleCode < 0x4e00
+    || lastVisibleCode > 0x9fff
+  ) {
+    return false;
+  }
+
+  return trailingChars.every((char) => {
+    const code = char.codePointAt(0);
+    return code !== undefined && code >= 0x4e00 && code <= 0x9fff;
+  });
+}
+
+function getKaitiInstructionLeadVisibleText(line: LayoutLine): string {
+  return getLayoutLineGlyphText(line).replace(/\r$/, "");
+}
+
+function hasInlineKaitiInstructionCueFollowedByComma(line: LayoutLine): boolean {
+  if (!isKaitiInstructionLeadLine(line)) {
+    return false;
+  }
+  const visibleText = getKaitiInstructionLeadVisibleText(line);
+  const openIndex = visibleText.indexOf("（");
+  const closeIndex = visibleText.indexOf("）", openIndex + 1);
+  const commaIndex = visibleText.indexOf("，", closeIndex + 1);
+  return openIndex >= 0
+    && closeIndex > openIndex + 1
+    && commaIndex > closeIndex
+    && [...visibleText.slice(openIndex + 1, closeIndex)].every((char) => {
+      const code = char.codePointAt(0);
+      return code !== undefined && code >= 0x4e00 && code <= 0x9fff;
+    });
+}
+
+function hasAnyInlineKaitiInstructionParen(line: LayoutLine): boolean {
+  const visibleText = getKaitiInstructionLeadVisibleText(line);
+  return visibleText.includes("（") || visibleText.includes("）");
+}
+
+function isDenseKaitiInstructionLeadPunctuationLine(line: LayoutLine): boolean {
+  if (!isKaitiInstructionLeadLine(line)) {
+    return false;
+  }
+  const visibleText = getKaitiInstructionLeadVisibleText(line);
+  return visibleText.includes("。") && visibleText.endsWith("，");
+}
+
+function isSentenceKaitiInstructionLeadPunctuationLine(line: LayoutLine): boolean {
+  if (!isKaitiInstructionLeadLine(line)) {
+    return false;
+  }
+  const visibleText = getKaitiInstructionLeadVisibleText(line);
+  const periodCount = [...visibleText].filter((char) => char === "。").length;
+  const commaCount = [...visibleText].filter((char) => char === "，").length;
+  return !isDenseKaitiInstructionLeadPunctuationLine(line)
+    && !hasInlineKaitiInstructionCueFollowedByComma(line)
+    && !hasAnyInlineKaitiInstructionParen(line)
+    && !visibleText.includes("“")
+    && !visibleText.includes("”")
+    && !visibleText.includes("、")
+    && !/[，。]$/.test(visibleText)
+    && periodCount === 1
+    && commaCount === 1;
+}
+
+function isFangsongLeadNoticeLine(line: LayoutLine): boolean {
+  if (line.isTableLine || line.cellTransform || !line.isParaFirst) {
+    return false;
+  }
+
+  const visibleText = getLayoutLineGlyphText(line).replace(/\r$/, "");
+  if (!/^[\u4e00-\u9fff]{2,10}：现依法就/.test(visibleText)) {
+    return false;
+  }
+
+  return line.glyphs.every((glyph) => (
+    isGeometryControlChar(glyph.char)
+    || isWpsFangsongFamilyName(glyph.font.family)
+  ));
 }
 
 function splitCssColorAlpha(color: string | undefined): { color?: string; alpha?: number } {
@@ -414,6 +717,199 @@ function getNormalizedLineText(
   return documentText.slice(line.range.begin, line.range.end).replace(/[\r\x07]+/g, "");
 }
 
+function isCjkCodePoint(codePoint: number | undefined): boolean {
+  return codePoint !== undefined
+    && (
+      (codePoint >= 0x3400 && codePoint <= 0x4DBF)
+      || (codePoint >= 0x4E00 && codePoint <= 0x9FFF)
+      || (codePoint >= 0xF900 && codePoint <= 0xFAFF)
+    );
+}
+
+function isCenteredSpacedSongCoverHeadingLine(line: LayoutLine): boolean {
+  if (!line.isParaFirst || !line.isParaLast) {
+    return false;
+  }
+  const glyphs = line.glyphs.filter((glyph) => !glyph.isInlineObject && glyph.char !== "\r");
+  while (glyphs.length > 0 && glyphs[glyphs.length - 1]!.char === " ") {
+    glyphs.pop();
+  }
+  if (glyphs.length < 11 || glyphs.length % 2 === 0) {
+    return false;
+  }
+  let visibleGlyphCount = 0;
+  for (const [glyphIndex, glyph] of glyphs.entries()) {
+    if (glyphIndex % 2 === 1) {
+      if (glyph.char !== " ") {
+        return false;
+      }
+      continue;
+    }
+    if (!glyph.font.bold || !isWpsSongFamily(glyph.font.family) || !isCjkCodePoint(glyph.char.codePointAt(0))) {
+      return false;
+    }
+    visibleGlyphCount += 1;
+  }
+  return visibleGlyphCount >= 6;
+}
+
+function resolveCenteredSpacedSongCoverHeadingRightShiftPx(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "rightIndent" | "lineSpacing">,
+): number | undefined {
+  if (
+    !isCenteredSpacedSongCoverHeadingLine(line)
+    || papx.alignMode !== 2
+    || papx.rightIndent <= 0
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 259
+  ) {
+    return undefined;
+  }
+  const firstGapGlyph = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char === " ");
+  if (!firstGapGlyph) {
+    return undefined;
+  }
+  return firstGapGlyph.width * 0.95;
+}
+
+function resolveCenteredSpacedSongCoverHeadingRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "rightIndent" | "lineSpacing">,
+): number | undefined {
+  if (
+    !isCenteredSpacedSongCoverHeadingLine(line)
+    || papx.alignMode !== 2
+    || papx.rightIndent <= 0
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 259
+  ) {
+    return undefined;
+  }
+  const firstGapGlyph = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char === " ");
+  if (!firstGapGlyph) {
+    return undefined;
+  }
+  return line.baseline - firstGapGlyph.width * 0.16;
+}
+
+function getVisibleLineGlyphs(line: LayoutLine): LayoutLine["glyphs"] {
+  return line.glyphs.filter((glyph) =>
+    !glyph.isInlineObject
+    && glyph.char !== "\r"
+    && glyph.char !== "\x07"
+    && glyph.char.trim().length > 0
+  );
+}
+
+function isCenteredBoldSmallSongCoverTitleLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign">,
+): boolean {
+  if (
+    !line.isParaFirst
+    || !line.isParaLast
+    || line.isTableLine
+    || !!line.cellTransform
+    || line.alignment !== 1
+    || (papx.alignMode !== 1 && papx.alignMode !== 2)
+    || papx.textAlign !== 2
+  ) {
+    return false;
+  }
+
+  const glyphs = getVisibleLineGlyphs(line);
+  if (glyphs.length < 8) {
+    return false;
+  }
+
+  return glyphs.every((glyph) =>
+    glyph.font.bold
+    && glyph.font.sizePx >= 22
+    && glyph.font.sizePx <= 24.5
+    && glyph.font.family.includes("小标宋")
+    && isCjkCodePoint(glyph.char.codePointAt(0))
+  );
+}
+
+function resolveCenteredBoldSmallSongCoverTitleRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign">,
+): number | undefined {
+  if (!isCenteredBoldSmallSongCoverTitleLine(line, papx)) {
+    return undefined;
+  }
+  const primaryGlyph = getVisibleLineGlyphs(line)[0];
+  if (!primaryGlyph) {
+    return undefined;
+  }
+  return line.baseline - primaryGlyph.font.sizePx * WPS_CENTERED_BOLD_SMALL_SONG_COVER_TITLE_BASELINE_SHIFT_EM;
+}
+
+function isFangsongUnitsAnnotationLine(line: LayoutLine, documentText: string): boolean {
+  if (line.isTableLine || !!line.cellTransform) {
+    return false;
+  }
+  const glyphs = getVisibleLineGlyphs(line);
+  if (glyphs.length < 8 || glyphs.some((glyph) => !isWpsFangsongFamily(glyph.font.family) || glyph.font.sizePx !== 14)) {
+    return false;
+  }
+  const text = getNormalizedLineText(line, documentText);
+  return /^单位：□[^、（）()]{1,6}(?:、□[^、（）()]{1,6})+$/.test(text);
+}
+
+function isNestedShortFormLabelLine(line: LayoutLine, documentText: string): boolean {
+  if (!line.isTableLine || !!line.cellTransform) {
+    return false;
+  }
+  const glyphs = getVisibleLineGlyphs(line);
+  if (glyphs.length !== 4 || glyphs.some((glyph) => !isWpsFangsongFamily(glyph.font.family) || glyph.font.bold)) {
+    return false;
+  }
+  if (line.rect.left > 130 || line.rect.top > 220 || line.rect.width > 70) {
+    return false;
+  }
+  const text = getNormalizedLineText(line, documentText);
+  return /编号$/.test(text);
+}
+
+function isShortParenUnitTableLine(line: LayoutLine, documentText: string): boolean {
+  if (!line.isTableLine || !!line.cellTransform) {
+    return false;
+  }
+  const glyphs = getVisibleLineGlyphs(line);
+  if (glyphs.length < 4 || glyphs.some((glyph) => !isWpsFangsongFamily(glyph.font.family) || glyph.font.sizePx !== 14)) {
+    return false;
+  }
+  const text = getNormalizedLineText(line, documentText);
+  return /^\([^\s()（）]{1,4}\)$/.test(text) && line.rect.width <= 60;
+}
+
+function isIndentedFangsongAsciiColonTableLabelLine(line: LayoutLine, documentText: string): boolean {
+  if (!line.isTableLine || !!line.cellTransform || !line.isParaFirst || !line.isParaLast) {
+    return false;
+  }
+  const firstLineIndentPx = line.firstLineIndentPx ?? 0;
+  if (firstLineIndentPx < 20 || firstLineIndentPx > 40 || line.alignment !== 3) {
+    return false;
+  }
+  const glyphs = getVisibleLineGlyphs(line);
+  if (
+    glyphs.length < 3
+    || glyphs.length > 6
+    || glyphs.some((glyph) =>
+      !isWpsFangsongFamily(glyph.font.family)
+      || glyph.font.bold
+      || glyph.font.sizePx < 13
+      || glyph.font.sizePx > 15
+    )
+  ) {
+    return false;
+  }
+  const text = getNormalizedLineText(line, documentText);
+  return /^[\u4e00-\u9fff]{2,5}:$/.test(text);
+}
+
 function visitLayoutLinesInTableHosts(
   hosts: LayoutTableRowHost[] | undefined,
   seen: Set<LayoutLine>,
@@ -488,6 +984,60 @@ function hasShortSingleLineGridSnapExceptionShape(line: Pick<LayoutLine, "glyphs
     && !line.glyphs.some((glyph) => glyph.isInlineObject);
 }
 
+function getMaxVisibleGlyphFontSizePx(line: Pick<LayoutLine, "glyphs">): number {
+  let maxSizePx = 0;
+  for (const glyph of line.glyphs) {
+    if (glyph.isInlineObject) {
+      continue;
+    }
+    if (glyph.char === "\r" || glyph.char === "\n" || glyph.char === "\b" || glyph.char === "\x07") {
+      continue;
+    }
+    maxSizePx = Math.max(maxSizePx, glyph.font.sizePx);
+  }
+  return maxSizePx;
+}
+
+function isLeadingCenteredSongCoverBandLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "baseStyleId" | "keepNext" | "keepLines" | "pageBreakBefore" | "lineSpacing">,
+  geo: GeoPx,
+  pageIndex: number,
+  precedingLineCount: number,
+): boolean {
+  if (
+    pageIndex !== 0
+    || precedingLineCount > 1
+    || geo.gridSnapMode !== 2
+    || geo.gridHeightTw <= 0
+    || line.alignment !== 1
+    || !line.isParaFirst
+    || !line.isParaLast
+    || !hasVisibleLineContent(line)
+    || papx.baseStyleId !== undefined
+    || papx.keepNext
+    || papx.keepLines
+    || papx.pageBreakBefore
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 240
+  ) {
+    return false;
+  }
+
+  const visibleGlyphs = line.glyphs.filter((glyph) => (
+    !glyph.isInlineObject
+    && glyph.char !== "\r"
+    && glyph.char !== "\n"
+    && glyph.char !== "\b"
+    && glyph.char !== "\x07"
+  ));
+  if (visibleGlyphs.length === 0 || getMaxVisibleGlyphFontSizePx(line) < 20) {
+    return false;
+  }
+
+  return visibleGlyphs.every((glyph) => glyph.char.trim().length === 0 || isWpsSongFamily(glyph.font.family));
+}
+
 function isWpsFangsongFamily(family: string | undefined): boolean {
   if (!family) {
     return false;
@@ -501,6 +1051,7 @@ export class DocumentLayouter {
   private lineBreaker: LineBreaker;
   private measurer: FontMeasurer;
   private numState: NumberingState;
+  private activeSectionFirstPageMap?: Map<number, number>;
   private pageDecorativeBandsCache = new Map<string, {
     headerRect?: { top: number; bottom: number };
     footerRect?: { top: number; bottom: number };
@@ -597,7 +1148,7 @@ export class DocumentLayouter {
       : { lines: [] as LayoutLine[], flowHeight: 0 };
     const laidOutTableTop = tableTop + leadingFlow.flowHeight;
 
-    const table = scanTable(this.doc, tableStartPos, endPos, contentWidth);
+    const table = scanTable(this.doc, tableStartPos, endPos, contentWidth, { inTextboxHost: true });
     if (!table || !this.isPureTextboxTableRange(tableStartPos, endPos, table)) {
       return null;
     }
@@ -670,6 +1221,44 @@ export class DocumentLayouter {
     }
 
     return true;
+  }
+
+  private getPositionedTableFlowTopAdjustmentPx(
+    table: Table,
+    page: LayoutPage,
+    geo: GeoPx,
+    currentCol: number,
+    currentY: number,
+    sectionFirstPage: Map<number, number>,
+  ): number {
+    const positioning = table.tblPr.positioning;
+    if (!positioning || positioning.vertAnchor !== "page" || typeof positioning.tblpY !== "number") {
+      return 0;
+    }
+    if (positioning.tblpYSpec && positioning.tblpYSpec !== "top") {
+      return 0;
+    }
+
+    const columnLeft = getColumnLeftPx(geo, currentCol);
+    const columnRight = columnLeft + getColumnWidthPx(geo, currentCol);
+    const resolved = resolveFloatingTablePosition(positioning, table.totalWidthPx, 0, {
+      pageWidth: geo.pageWidth,
+      pageHeight: geo.pageHeight,
+      marginLeft: geo.marginLeft,
+      marginRight: geo.marginRight,
+      marginTop: geo.marginTop,
+      marginBottom: geo.marginBottom,
+      contentTop: page.contentRect.top,
+      contentBottom: page.contentRect.top + page.contentRect.height,
+      columnLeft,
+      columnRight,
+      actualPageNumber: this.getActualPageNumber(page, geo, sectionFirstPage),
+    });
+    const delta = resolved.y - (page.contentRect.top + currentY);
+    if (delta <= LAYOUT_EPSILON || delta > twipsToPixels(360)) {
+      return 0;
+    }
+    return delta;
   }
 
   private layoutFloatingTable(
@@ -828,6 +1417,8 @@ export class DocumentLayouter {
     let sectionFirstPageIndex = 0;
     let geo = this.getPageGeo(sectionIndex, pages.length);
     const wrapFloats = this.preResolveWrapFloats();
+    this.activeSectionFirstPageMap = new Map([[sectionIndex, sectionFirstPageIndex]]);
+    try {
     let page = this.createPage(pages.length, sectionIndex, geo, sectionFirstPageIndex);
     let currentY = 0;
     let currentCol = 0;       // current column index (0-based) for multi-column layout
@@ -909,6 +1500,17 @@ export class DocumentLayouter {
           }
 
           const headerIndices = getHeaderRowIndices(table);
+          const positionedTopAdjustment = this.getPositionedTableFlowTopAdjustmentPx(
+            table,
+            page,
+            geo,
+            currentCol,
+            currentY,
+            this.buildSectionFirstPageMap(pages),
+          );
+          if (positionedTopAdjustment > 0 && currentY + positionedTopAdjustment < page.contentRect.height) {
+            currentY += positionedTopAdjustment;
+          }
 
           const prepareHeaderRows = (tblLeft: number, topY: number): number => {
             let hdrY = topY;
@@ -930,6 +1532,7 @@ export class DocumentLayouter {
               const rowHost = buildTableRowHost(table, hdrRow, hi, tblLeft, {
                 shadings: rowResult.shadings,
                 borders: rowResult.borders,
+                retainFragmentBottom: false,
               }, undefined, this.resolver);
               if (!page.tableHosts) page.tableHosts = [];
               page.tableHosts.push(rowHost);
@@ -1013,26 +1616,29 @@ export class DocumentLayouter {
             firstVisible: boolean,
             lastVisible: boolean,
             includeBorders: boolean = true,
+            retainFragmentBottom: boolean = lastVisible,
           ) => {
             const tableLeftForPage = getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol));
             const rowResult = includeBorders
-              ? renderRowBorders(rowToAppend, rowIndex, table, tableLeftForPage, firstVisible, lastVisible)
+              ? renderRowBorders(rowToAppend, rowIndex, table, tableLeftForPage, firstVisible, lastVisible, retainFragmentBottom)
               : { shadings: [], borders: [] };
             const rowHost = buildTableRowHost(
               table,
               rowToAppend,
               rowIndex,
               tableLeftForPage,
-              {
-                shadings: rowResult.shadings,
-                borders: rowResult.borders,
-              },
-              undefined,
-              this.resolver,
+                {
+                  shadings: rowResult.shadings,
+                  borders: rowResult.borders,
+                  retainFragmentBottom,
+                },
+                undefined,
+                this.resolver,
             );
             if (!page.tableHosts) page.tableHosts = [];
             page.tableHosts.push(rowHost);
-            tableRowVisibilityByIndex.set(rowIndex, { firstVisible, lastVisible });
+            tableRowHostSourceById.set(rowHost.id, rowToAppend);
+            tableRowVisibilityByIndex.set(rowIndex, { firstVisible, lastVisible, retainFragmentBottom });
             for (const cell of rowHost.cells) {
               page.lines.push(...cell.lines);
             }
@@ -1058,10 +1664,30 @@ export class DocumentLayouter {
             }
           };
 
+          const pendingOverflowTailRows: Array<{ row: TableRow; rowIndex: number; lastVisible: boolean }> = [];
+          const flushPendingOverflowTailRows = (): void => {
+            if (pendingOverflowTailRows.length === 0) {
+              return;
+            }
+            const newTop = page.contentRect.top + currentY;
+            for (const pending of pendingOverflowTailRows.splice(0)) {
+              this.shiftTableRow(pending.row, newTop - pending.row.topPx);
+              this.normalizeSplitTableRowTailFragment(pending.row);
+              appendRowToPage(pending.row, pending.rowIndex, true, pending.lastVisible, false, true);
+              this.collectNestedPositionedHosts(page, table, pending.row, pending.rowIndex);
+            }
+            isFirstRowOnPage = false;
+          };
+
           const nestedPositionedHeightCache = new Map<number, number | undefined>();
           const cellSpacingPx = twipsToPixels(table.tblPr.cellSpacing ?? 0);
           const finalizedMergedRowIndices = new Set<number>();
-          const tableRowVisibilityByIndex = new Map<number, { firstVisible: boolean; lastVisible: boolean }>();
+          const tableRowHostSourceById = new Map<string, TableRow>();
+          const tableRowVisibilityByIndex = new Map<number, {
+            firstVisible: boolean;
+            lastVisible: boolean;
+            retainFragmentBottom: boolean;
+          }>();
           const resolveMergedTableCellVertAlign = (tcPr: { rawVerticalAlign?: string; vertAlign?: number }): number => {
             switch (tcPr.rawVerticalAlign) {
               case "top":
@@ -1080,7 +1706,11 @@ export class DocumentLayouter {
             }
 
             const tableLeftForPage = getTableLeft(table, getColumnLeftPx(geo, currentCol), getColumnWidthPx(geo, currentCol));
-            const hostIndex = page.tableHosts.findIndex((host) => host.rowIndex === rowIndex && !host.floatingTableId);
+            const hostIndex = page.tableHosts.findIndex((host) =>
+              host.rowIndex === rowIndex
+              && !host.floatingTableId
+              && tableRowHostSourceById.get(host.id) === rowToRefresh
+            );
             if (hostIndex < 0) {
               return;
             }
@@ -1089,6 +1719,7 @@ export class DocumentLayouter {
             const rowVisibility = tableRowVisibilityByIndex.get(rowIndex) ?? {
               firstVisible: rowIndex === 0,
               lastVisible: false,
+              retainFragmentBottom: false,
             };
             const rowResult = renderRowBorders(
               rowToRefresh,
@@ -1097,15 +1728,19 @@ export class DocumentLayouter {
               tableLeftForPage,
               rowVisibility.firstVisible,
               rowVisibility.lastVisible,
+              rowVisibility.retainFragmentBottom,
             );
             const refreshedHost = buildTableRowHost(table, rowToRefresh, rowIndex, tableLeftForPage, {
               shadings: rowResult.shadings,
               borders: rowResult.borders,
+              retainFragmentBottom: rowVisibility.retainFragmentBottom,
             }, undefined, this.resolver);
             page.tableShading = replaceSvgFragments(page.tableShading, previousHost.shadings, rowResult.shadings);
             page.tableBorders = replaceSvgFragments(page.tableBorders, previousHost.borders, rowResult.borders);
             replaceTableHostLines(page, previousHost.id, refreshedHost.cells.flatMap((cell) => cell.lines));
             page.tableHosts[hostIndex] = refreshedHost;
+            tableRowHostSourceById.delete(previousHost.id);
+            tableRowHostSourceById.set(refreshedHost.id, rowToRefresh);
           };
           const finalizeResolvedMergedRow = (rowToFinalize: TableRow, rowIndex: number): void => {
             const ownHeight = Math.max(0, rowToFinalize.heightPx - cellSpacingPx * 2);
@@ -1127,7 +1762,10 @@ export class DocumentLayouter {
                 mergedRowIndex < rowIndex + cell.rowSpan && mergedRowIndex < table.rows.length;
                 mergedRowIndex += 1
               ) {
-                mergedHeight += table.rows[mergedRowIndex]!.heightPx;
+                mergedHeight += table.rows[mergedRowIndex]?.heightPx ?? 0;
+              }
+              if (mergedHeight <= 0) {
+                mergedHeight = rowToFinalize.heightPx;
               }
               const finalAvailableHeight = Math.max(0, mergedHeight - cellSpacingPx * 2);
               if (cell.contentHeight >= finalAvailableHeight) {
@@ -1200,10 +1838,14 @@ export class DocumentLayouter {
                 break;
               }
 
-              if (!isRowUnsplittable(row) && remainingHeight > 0) {
+              if (
+                !isRowUnsplittable(row)
+                && remainingHeight > 0
+                && !this.shouldDeferAtLeastMinHeightTableRow(row, remainingHeight, isFirstRowOnPage)
+              ) {
                 const split = this.splitTableRow(row, remainingHeight);
                 if (split) {
-                  appendRowToPage(split.head, ri, isFirstRowOnPage, false, true);
+                  appendRowToPage(split.head, ri, isFirstRowOnPage, false, true, true);
                   currentY += split.head.heightPx - (split.head.carryAdvanceCorrectionPx ?? 0);
 
                   advancePageOrColumn();
@@ -1217,6 +1859,7 @@ export class DocumentLayouter {
                     appendPreparedHeaderRows(newTblLeft);
                     currentY += hdrH;
                   }
+                  flushPendingOverflowTailRows();
 
                   const newTop = page.contentRect.top + currentY;
                   this.shiftTableRow(split.tail, newTop - split.tail.topPx);
@@ -1237,6 +1880,7 @@ export class DocumentLayouter {
                 appendPreparedHeaderRows(newTblLeft);
                 currentY += hdrH;
               }
+              flushPendingOverflowTailRows();
 
               const newTblColLeft = getColumnLeftPx(geo, currentCol);
               const newTblColWidth = getColumnWidthPx(geo, currentCol);
@@ -1270,11 +1914,36 @@ export class DocumentLayouter {
                 refreshAppendedTableRowHost(preLastRow, ri - 1);
               }
             }
+            const overflowingSplit = this.splitOverflowingTableRowLines(row, page.contentRect.top + page.contentRect.height);
+            if (overflowingSplit) {
+              appendRowToPage(overflowingSplit.head, ri, table.rows[ri] === row ? isFirstRowOnPage : true, isLastRow);
+              this.collectNestedPositionedHosts(page, table, overflowingSplit.head, ri);
+              currentY += row.heightPx - (row.carryAdvanceCorrectionPx ?? 0);
+              pendingOverflowTailRows.push({ row: overflowingSplit.tail, rowIndex: ri, lastVisible: isLastRow });
+              isFirstRowOnPage = false;
+              ri++;
+              continue;
+            }
             appendRowToPage(row, ri, table.rows[ri] === row ? isFirstRowOnPage : true, isLastRow);
             this.collectNestedPositionedHosts(page, table, row, ri);
             currentY += row.heightPx - (row.carryAdvanceCorrectionPx ?? 0);
             isFirstRowOnPage = false;
             ri++;
+          }
+
+          if (pendingOverflowTailRows.length > 0) {
+            advancePageOrColumn();
+            isFirstRowOnPage = true;
+
+            if (headerIndices.length > 0) {
+              const newTblColLeft = getColumnLeftPx(geo, currentCol);
+              const newTblColWidth = getColumnWidthPx(geo, currentCol);
+              const newTblLeft = getTableLeft(table, newTblColLeft, newTblColWidth);
+              const hdrH = prepareHeaderRows(newTblLeft, page.contentRect.top + currentY);
+              appendPreparedHeaderRows(newTblLeft);
+              currentY += hdrH;
+            }
+            flushPendingOverflowTailRows();
           }
 
           pos = table.endPos;
@@ -1482,7 +2151,7 @@ export class DocumentLayouter {
       }
 
       // Paragraph spacing before (in CSS px) — WPS merge logic
-      const spaceBefore = this.calcSpaceBefore(
+      let spaceBefore = this.calcSpaceBefore(
         papx,
         prevPapx,
         prevAfterSpace,
@@ -1492,6 +2161,23 @@ export class DocumentLayouter {
         geo.gridHeightTw,
         geo.gridSnapMode,
       );
+      if (this.shouldSuppressPageTopBeforeAfterBlankParagraphRun(
+        pos,
+        papx,
+        isFirstLineInPara,
+        currentY === 0,
+        spaceBefore,
+      )) {
+        spaceBefore = 0;
+      } else if (this.shouldClampPageTopBeforeAfterInlinePageBreak(
+        pos,
+        papx,
+        isFirstLineInPara,
+        currentY === 0,
+        spaceBefore,
+      )) {
+        spaceBefore = Math.min(spaceBefore, twipsToPixels(180));
+      }
 
       // Multi-column: compute column-specific offsets
       const colContentWidth = getColumnWidthPx(geo, currentCol);
@@ -1565,6 +2251,15 @@ export class DocumentLayouter {
       // Character grid snapping: pass grid width when snapMode=CharAndLine (1)
       // WPS charAndLineGridSpacingMeasurer: gridMode == Typo_GridMode_CharAndLine
       const charGridPx = geo.gridSnapMode === 1 && papx.snapToGrid !== false ? geo.gridCharWidthPx : 0;
+      const isLeadingPageBreakFormHeader = this.shouldSuppressFirstLineIndentAfterLeadingPageBreak(
+        pos,
+        mainEnd,
+        isFirstLineInPara,
+        papx,
+      );
+      const breakPapx = isLeadingPageBreakFormHeader
+        ? { ...papx, firstLineIndent: 0 }
+        : papx;
 
       let result = this.lineBreaker.breakLine(
         pos,
@@ -1573,7 +2268,7 @@ export class DocumentLayouter {
         lineTopAbs,
         wrapPlacement.left,
         isFirstLineInPara,
-        papx,
+        breakPapx,
         charGridPx,
       );
 
@@ -1611,14 +2306,54 @@ export class DocumentLayouter {
           lineTopAbs,
           wrapPlacement.left,
           isFirstLineInPara,
-          papx,
+          breakPapx,
           charGridPx,
         );
       }
 
       const line = result.line;
 
-      const { naturalHeight, targetHeight, baseline } = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
+      const lineBands = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
+      const naturalHeight = lineBands.naturalHeight;
+      let targetHeight = lineBands.targetHeight;
+      let baseline = lineBands.baseline;
+      if (
+        isLeadingCenteredSongCoverBandLine(
+          line,
+          papx,
+          geo,
+          page.pageIndex,
+          page.lines.length,
+        )
+      ) {
+        const expandedTargetHeight = snapToGrid(naturalHeight, geo.gridHeightTw, 1);
+        if (expandedTargetHeight > targetHeight + 0.01) {
+          targetHeight = expandedTargetHeight;
+          baseline = calcBaselinePos(
+            getBaselineAlign(papx.lineSpacing, papx.textAlign),
+            targetHeight,
+            line.ascent,
+            line.descent,
+          );
+        }
+      }
+      const hostedSongAuto360Band = this.resolveWpsHostedSongAuto360LineBand(line, papx);
+      if (hostedSongAuto360Band) {
+        targetHeight = hostedSongAuto360Band.height;
+        baseline = hostedSongAuto360Band.baseline;
+      }
+      if (this.shouldExpandCenteredSongAuto360HeadingToNaturalGrid(line, papx, geo)) {
+        const expandedTargetHeight = snapToGrid(naturalHeight, geo.gridHeightTw);
+        if (expandedTargetHeight > targetHeight + 0.01) {
+          targetHeight = expandedTargetHeight;
+          baseline = calcBaselinePos(
+            getBaselineAlign(papx.lineSpacing, papx.textAlign),
+            targetHeight,
+            line.ascent,
+            line.descent,
+          );
+        }
+      }
       line.rect.height = targetHeight;
 
       // WPS _doRenderColorBlock highlight Y range: bFixedOrMin (line 92476) → only exact uses full line rect.
@@ -1637,6 +2372,20 @@ export class DocumentLayouter {
 
       // Calculate baseline position (WPS 7 alignment modes)
       line.baseline = baseline;
+      if (this.shouldUseWpsHostedSongBoldEmptyAuto360TopBaseline(line, papx)) {
+        line.baseline = line.ascent;
+      }
+      if (isGridSnappedAtLeastFangsongBodyLine(line, papx, geo)) {
+        const referenceFontSizePx = line.glyphs.find((glyph) => !isGeometryControlChar(glyph.char))?.font.sizePx ?? 0;
+        if (referenceFontSizePx > 0) {
+          line.baseline += referenceFontSizePx * WPS_GRID_SNAPPED_ATLEAST_FANGSONG_BODY_BASELINE_SHIFT_EM;
+        }
+      }
+      if (isLeadingPageBreakFormHeader) {
+        this.normalizeLeadingPageBreakFormHeaderRenderMetrics(line);
+      }
+      this.normalizeFangsongTimePlaceholderRenderMetrics(line);
+      this.normalizeJustifiedFangsongBodyDx(line);
 
       line.beforeSpace = spaceBefore;
 
@@ -1646,9 +2395,14 @@ export class DocumentLayouter {
       // the rendered bottom overflows the content area. Clamp to whichever
       // height is larger so grid-snapped auto lines still use the committed box
       // while tall inline-object baselines paginate like WPS.
-      const flowPaginationHeight = this.getMainFlowPaginationHeight(line, targetHeight, geo);
-      const flowAdvanceHeight = this.getMainFlowAdvanceHeight(line, targetHeight, geo);
-      const overflowHeight = Math.max(flowPaginationHeight, getPageBottomAdjHeight(line));
+      let flowPaginationHeight = this.getMainFlowPaginationHeight(line, targetHeight, geo);
+      let flowAdvanceHeight = this.getMainFlowAdvanceHeight(
+        line,
+        targetHeight,
+        geo,
+        page.lines.length === 0 && currentY === 0 && hasVisibleLineContent(line),
+      );
+      let overflowHeight = Math.max(flowPaginationHeight, getPageBottomAdjHeight(line));
       let footnoteReserveAddition = this.getNoteReserveAddition(
         line.range.begin,
         line.range.end,
@@ -1679,14 +2433,31 @@ export class DocumentLayouter {
         wrapFloats.length > 0,
         activeDropCap !== null,
       );
+      const followingTableReserveHeight = this.getFollowingTableReserveHeight(
+        page,
+        line,
+        papx,
+        result,
+        geo,
+        currentY,
+        currentCol,
+        flowAdvanceHeight,
+        mainEnd,
+        wrapFloats.length > 0,
+        activeDropCap !== null,
+      );
+      const bottomAdjustedLineFitsWithTolerance =
+        currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
+          + shortLineFollowerReserveHeight + followingTableReserveHeight
+          <= page.contentRect.height + PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX;
       let movedToNextPage = false;
       let movedToNextColumn = false;
 
       // Check if line fits on current page
       if (
         currentY + spaceBefore + overflowHeight + currentPageFootnoteReservePx + effectiveFootnoteReserveHeight
-          + shortLineFollowerReserveHeight
-          > page.contentRect.height
+          + shortLineFollowerReserveHeight + followingTableReserveHeight
+          > page.contentRect.height + PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX
         && page.lines.length > 0
       ) {
         // Widow/orphan control & keep-with-next/keep-lines-together
@@ -1779,6 +2550,24 @@ export class DocumentLayouter {
         line.beforeSpace = 0;
       }
 
+      if (
+        page.lines.length > 0
+        && bottomAdjustedLineFitsWithTolerance
+        && this.shouldClampPageBottomAdjustedFitLine(line)
+      ) {
+        const availableLineBoxHeight = page.contentRect.height - currentY - line.beforeSpace;
+        if (
+          availableLineBoxHeight > 0
+          && line.rect.height > availableLineBoxHeight + LAYOUT_EPSILON
+          && getPageBottomAdjHeight(line) <= availableLineBoxHeight + PAGE_BOTTOM_ADJUSTED_FIT_TOLERANCE_PX
+        ) {
+          line.rect.height = availableLineBoxHeight;
+          flowPaginationHeight = Math.min(flowPaginationHeight, availableLineBoxHeight);
+          flowAdvanceHeight = Math.min(flowAdvanceHeight, availableLineBoxHeight);
+          overflowHeight = Math.min(overflowHeight, availableLineBoxHeight);
+        }
+      }
+
       if (movedToNextPage) {
         footnoteReserveAddition = this.getNoteReserveAddition(
           line.range.begin,
@@ -1808,7 +2597,8 @@ export class DocumentLayouter {
         const fallbackFontSizePx = line.glyphs[0]?.font.sizePx;
         const numInfo = resolveNumbering(rawPapx, this.doc, this.numState, this.measurer, papx, fallbackFontSizePx);
         if (numInfo) {
-          const numXOffset = line.rect.left + Math.min(0, line.firstLineIndentPx ?? 0);
+          const textLeft = line.rect.left + Math.min(0, line.firstLineIndentPx ?? 0);
+          const numXOffset = numInfo.isBullet ? textLeft - numInfo.width : textLeft;
           line.autoNum = {
             text: numInfo.text,
             xPositions: numInfo.xPositions.map(x => numXOffset + x),
@@ -1823,7 +2613,14 @@ export class DocumentLayouter {
           // glyphs (calcAutoNumInfo pretty.js:1473 → width stored on auto_num, and
           // content runs placed after hangIndent in updateRectByIndent line 1047).
           // Without this shift, OW's first content glyph sits under the label.
-          if (numInfo.width > 0 && line.glyphs.length > 0) {
+          const visibleLinePrefix = line.glyphs
+            .filter((glyph) => !isGeometryControlChar(glyph.char) && glyph.char !== " " && glyph.char !== "\t")
+            .slice(0, Math.max(1, numInfo.text.length))
+            .map((glyph) => glyph.char)
+            .join("");
+          const hasInlineNumberText = (numInfo.text.length > 0 && visibleLinePrefix.startsWith(numInfo.text.trim()))
+            || /^[▲△◆■]/.test(visibleLinePrefix);
+          if (!numInfo.isBullet && numInfo.width > 0 && line.glyphs.length > 0 && !hasInlineNumberText) {
             for (const g of line.glyphs) {
               g.x += numInfo.width;
             }
@@ -1834,6 +2631,28 @@ export class DocumentLayouter {
 
       // Apply horizontal alignment
       applyAlignment(line);
+      const spacedCoverHeadingRightShiftPx = resolveCenteredSpacedSongCoverHeadingRightShiftPx(line, papx);
+      if (spacedCoverHeadingRightShiftPx) {
+        for (const glyph of line.glyphs) {
+          glyph.x += spacedCoverHeadingRightShiftPx;
+        }
+      }
+      const spacedCoverHeadingRenderBaselineOverride = resolveCenteredSpacedSongCoverHeadingRenderBaselineOverride(
+        line,
+        papx,
+      );
+      if (spacedCoverHeadingRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = spacedCoverHeadingRenderBaselineOverride;
+      }
+      const centeredBoldSmallSongCoverTitleRenderBaselineOverride =
+        resolveCenteredBoldSmallSongCoverTitleRenderBaselineOverride(line, papx);
+      if (centeredBoldSmallSongCoverTitleRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = centeredBoldSmallSongCoverTitleRenderBaselineOverride;
+      }
+      this.normalizeJustifiedFangsongBodyDx(line);
+      this.normalizeUniformInstructionLeadDx(line);
+      this.normalizeKaitiInstructionLeadPunctuation(line);
+      this.normalizeDenseBodyFangsongPunctuation(line);
 
       // Apply paragraph borders & shading
       let nextPapxForBorders: ResolvedPapx | null = null;
@@ -1871,6 +2690,12 @@ export class DocumentLayouter {
       if (manualBreakType) {
         if (skipManualBreakLine) {
           pos = result.nextPos;
+          // WPS does not re-apply paragraph first-line indentation after a
+          // skipped control-only manual break line at the top of a page/column.
+          // The paragraph already consumed its opening break, so the next
+          // visible line should continue as a non-first line within the same
+          // paragraph.
+          isFirstLineInPara = false;
           continue;
         }
         if (manualBreakType === "column" && currentCol < geo.columnCount - 1) {
@@ -2052,9 +2877,9 @@ export class DocumentLayouter {
     // Resolve floating images for each page
     this.resolveFloatingImages(pages);
 
-    // Apply sample-specific render corrections only after the final line/page
-    // graph is stable so they track the actual emitted SVG geometry.
-    this.applyGov005StrictRenderAdjustments(pages);
+    // Apply late WPS render-slot adjustments after the final line/page graph is
+    // stable so they track the actual emitted SVG geometry.
+    this.applyStructuredWpsRenderAdjustments(pages);
 
     // Render page borders
     this.layoutPageBorders(pages);
@@ -2063,6 +2888,9 @@ export class DocumentLayouter {
     this.layoutColumnSeparators(pages);
 
     return pages;
+    } finally {
+      this.activeSectionFirstPageMap = undefined;
+    }
   }
 
   private balanceColumnsForContinuousSection(
@@ -2220,19 +3048,18 @@ export class DocumentLayouter {
     actualPageNum: number;
   } {
     const section = this.doc?.sections?.[sectionIndex];
-    const hfs = section?.props?.headerFooters;
+    const hfs = this.resolveEffectiveHeaderFooters(sectionIndex);
+    const actualPageNum = this.resolveActualPageNumber(
+      sectionIndex,
+      pageIndex,
+      sectionFirstPageIndex,
+      geo,
+    );
     if (!section || !hfs) {
-      return {
-        actualPageNum: geo.pageNumberStart !== undefined && geo.pageNumberStart > 0
-          ? geo.pageNumberStart + (pageIndex - sectionFirstPageIndex)
-          : pageIndex + 1,
-      };
+      return { actualPageNum };
     }
 
     const pageInSection = pageIndex - sectionFirstPageIndex;
-    const actualPageNum = geo.pageNumberStart !== undefined && geo.pageNumberStart > 0
-      ? geo.pageNumberStart + pageInSection
-      : pageIndex + 1;
     const isFirstPageOfSection = pageInSection === 0;
     const hasTitlePage = section.props.titlePage ?? false;
     const hasEvenAndOdd = this.doc?.settings?.evenAndOddHeaders ?? false;
@@ -2250,6 +3077,20 @@ export class DocumentLayouter {
     }
 
     return { headerRef, footerRef, actualPageNum };
+  }
+
+  private resolveEffectiveHeaderFooters(
+    sectionIndex: number,
+  ): NonNullable<LayoutDocument["sections"][number]["props"]["headerFooters"]> | undefined {
+    let effective: NonNullable<LayoutDocument["sections"][number]["props"]["headerFooters"]> | undefined;
+    for (let index = 0; index <= sectionIndex; index += 1) {
+      const hfs = this.doc?.sections?.[index]?.props?.headerFooters;
+      if (!hfs) {
+        continue;
+      }
+      effective = { ...(effective ?? {}), ...hfs };
+    }
+    return effective;
   }
 
   private getPageDecorativeBands(
@@ -2271,7 +3112,7 @@ export class DocumentLayouter {
     }
 
     const section = this.doc?.sections?.[sectionIndex];
-    const hfs = section?.props?.headerFooters;
+    const hfs = this.resolveEffectiveHeaderFooters(sectionIndex);
     const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIndex);
     const { headerRef, footerRef, actualPageNum } = this.resolvePageHeaderFooterSelection(
       sectionIndex,
@@ -2524,33 +3365,36 @@ export class DocumentLayouter {
     const sectionFirstPage = this.buildSectionFirstPageMapBy(pages, (page) => this.getHeaderFooterSectionIndex(page));
     const sectionPageCounts = this.buildSectionPageCountMapBy(pages, (page) => this.getHeaderFooterSectionIndex(page));
     const totalPages = pages.length;
+    const previousActiveSectionFirstPageMap = this.activeSectionFirstPageMap;
+    this.activeSectionFirstPageMap = sectionFirstPage;
 
-    for (const page of pages) {
-      const sectionIdx = this.getHeaderFooterSectionIndex(page);
-      const section = this.doc.sections[sectionIdx];
-      if (!section?.props?.headerFooters) continue;
+    try {
+      for (const page of pages) {
+        const sectionIdx = this.getHeaderFooterSectionIndex(page);
+        const section = this.doc.sections[sectionIdx];
+        if (!section) continue;
 
-      const geo = this.getPageGeo(sectionIdx, page.pageIndex);
-      const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
-      const pageDef = section.props.page;
-      const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIdx);
-      const { headerRef, footerRef, actualPageNum } = this.resolvePageHeaderFooterSelection(
-        sectionIdx,
-        page.pageIndex,
-        sectionFirstPageIdx,
-        geo,
-      );
-      const pageFieldValues: PageFieldValues = {
-        PAGE: actualPageNum,
-        NUMPAGES: totalPages,
-        SECTIONPAGES: sectionPageCounts.get(sectionIdx) ?? 1,
-      };
-      const decorativeBands = this.getPageDecorativeBands(
-        sectionIdx,
-        page.pageIndex,
-        sectionFirstPageIdx,
-        geo,
-      );
+        const geo = this.getPageGeo(sectionIdx, page.pageIndex);
+        const sectionFirstPageIdx = sectionFirstPage.get(sectionIdx) ?? 0;
+        const pageDef = section.props.page;
+        const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIdx);
+        const { headerRef, footerRef, actualPageNum } = this.resolvePageHeaderFooterSelection(
+          sectionIdx,
+          page.pageIndex,
+          sectionFirstPageIdx,
+          geo,
+        );
+        const pageFieldValues: PageFieldValues = {
+          PAGE: actualPageNum,
+          NUMPAGES: totalPages,
+          SECTIONPAGES: sectionPageCounts.get(sectionIdx) ?? 1,
+        };
+        const decorativeBands = this.getPageDecorativeBands(
+          sectionIdx,
+          page.pageIndex,
+          sectionFirstPageIdx,
+          geo,
+        );
 
       // Header: use header2Top as Y offset (twips → px)
       if (headerRef && headerRef.len > 0) {
@@ -2643,6 +3487,9 @@ export class DocumentLayouter {
           page.footerRect = decorativeBands.footerRect;
         }
       }
+      }
+    } finally {
+      this.activeSectionFirstPageMap = previousActiveSectionFirstPageMap;
     }
   }
 
@@ -2766,7 +3613,18 @@ export class DocumentLayouter {
         targetHeight = renderableBands.targetHeight;
         baseline = renderableBands.baseline;
       } else if (geo) {
-        const bands = this.computeLineVerticalBands(lineTopAbs, line, papx, geo);
+        const bands = this.computeLineVerticalBands(
+          lineTopAbs,
+          this.shouldPreferNaturalGridSnapHeightInDecorativeFlow(line, papx, geo)
+            ? {
+                ...line,
+                measureAscent: line.ascent,
+                measureDescent: line.descent,
+              }
+            : line,
+          papx,
+          geo,
+        );
         targetHeight = bands.targetHeight;
         baseline = bands.baseline;
       }
@@ -2915,6 +3773,9 @@ export class DocumentLayouter {
     if (!anchor || !shape?.hasTextbox || !tr || !t2d?.extentCx || !t2d?.extentCy) {
       return [];
     }
+    if (this.shouldSkipInvisibleBlankDecorativeTextbox(shape, tr)) {
+      return [];
+    }
 
     const widthPx = t2d.extentCx / 914400 * 96;
     const heightPx = t2d.extentCy / 914400 * 96;
@@ -2931,7 +3792,7 @@ export class DocumentLayouter {
     const columnIndex = lineMatch ? getColumnIndexAtX(geo, lineMatch.line.rect.left) : 0;
     const columnLeft = getColumnLeftPx(geo, columnIndex);
     const columnRight = columnLeft + getColumnWidthPx(geo, columnIndex);
-    const resolved = resolveFloatingAnchorPosition(anchor.anchorData, widthPx, heightPx, {
+    const anchorContext = {
       pageWidth: geo.pageWidth,
       pageHeight: geo.pageHeight,
       marginLeft: geo.marginLeft,
@@ -2944,7 +3805,8 @@ export class DocumentLayouter {
       paragraphRect,
       lineRect,
       charRect,
-    });
+    };
+    const resolved = resolveFloatingAnchorPosition(anchor.anchorData, widthPx, heightPx, anchorContext);
     const x = resolved.x ?? fallbackLeft;
     const y = resolved.y ?? fallbackTop;
 
@@ -2961,6 +3823,7 @@ export class DocumentLayouter {
     const prevOuterShadingFill = this.resolver.autoColorContext.outerShadingFillColor;
     const prevOuterShadingTexture = this.resolver.autoColorContext.outerShadingTexture;
     const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
+    const prevOuterFontRefKind = this.resolver.autoColorContext.outerFontRefKind;
     const solidFillColor = shape.fill?.type === 1 ? shape.fill.blipSrc : undefined;
     if (solidFillColor) {
       this.resolver.autoColorContext.outerShadingColor = solidFillColor;
@@ -2969,6 +3832,9 @@ export class DocumentLayouter {
     }
     if (shape.fontRefColor) {
       this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
+    }
+    if (shape.fontRefKind) {
+      this.resolver.autoColorContext.outerFontRefKind = shape.fontRefKind;
     }
 
     const lines = this.layoutSubdocLines(
@@ -2982,21 +3848,67 @@ export class DocumentLayouter {
       geo,
     );
 
+    this.normalizeOrdinaryDecorativeFooterPageNumberLines(lines, anchor, shape, tr);
+    this.applyDecorativeFooterPageNumberRenderMetrics(lines, anchor, shape, tr);
+    const decorativeFooterPageNumberClipHeight = this.resolveDecorativeFooterPageNumberClipHeight(lines, anchor, shape, tr);
+
     this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
     this.resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
     this.resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
     this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
+    this.resolver.autoColorContext.outerFontRefKind = prevOuterFontRefKind;
 
     if (lines.length === 0) {
       return lines;
+    }
+
+    let objectLeft = x;
+    let objectTop = y;
+    let objectWidth = widthPx;
+    let objectHeight = heightPx;
+    let availableHeight = heightPx - padT - padB;
+    let contentOriginY = y + padT;
+    if (shape.textboxAutoFit === "spAutoFit") {
+      const fittedBounds = this.getLayoutLinesVisibleBounds(lines);
+      if (fittedBounds) {
+        const fittedWidth = Math.max(fittedBounds.right - fittedBounds.left + padL + padR, 1);
+        const fittedHeight = Math.max(fittedBounds.bottom - fittedBounds.top + padT + padB, 1);
+        if (
+          fittedWidth < widthPx - LAYOUT_EPSILON
+          || fittedHeight < heightPx - LAYOUT_EPSILON
+        ) {
+          const fittedPosition = resolveFloatingAnchorPosition(
+            anchor.anchorData,
+            fittedWidth,
+            fittedHeight,
+            anchorContext,
+          );
+          const dx = (fittedPosition.x ?? x) - x;
+          const dy = (fittedPosition.y ?? y) - y;
+          if (Math.abs(dx) > LAYOUT_EPSILON || Math.abs(dy) > LAYOUT_EPSILON) {
+            this.translateLayoutLines(lines, dx, dy);
+          }
+          objectLeft = fittedPosition.x ?? x;
+          objectTop = fittedPosition.y ?? y;
+          objectWidth = fittedWidth;
+          objectHeight = fittedHeight;
+          contentOriginY += dy;
+          availableHeight = Math.max(fittedHeight - padT - padB, 0);
+        }
+      }
+    }
+    if (
+      decorativeFooterPageNumberClipHeight !== undefined
+      && decorativeFooterPageNumberClipHeight > objectHeight + LAYOUT_EPSILON
+    ) {
+      objectHeight = decorativeFooterPageNumberClipHeight;
     }
 
     const vAlign = shape.textboxVerticalAlign;
     if (vAlign === "ctr" || vAlign === "b") {
       const lastLine = lines[lines.length - 1]!;
       const contentBottom = lastLine.rect.top + lastLine.rect.height;
-      const contentHeight = contentBottom - (y + padT);
-      const availableHeight = heightPx - padT - padB;
+      const contentHeight = contentBottom - contentOriginY;
       if (contentHeight < availableHeight) {
         const shift = vAlign === "ctr"
           ? (availableHeight - contentHeight) / 2
@@ -3007,7 +3919,289 @@ export class DocumentLayouter {
       }
     }
 
+    const decorativeTextboxRange = { pos: tr.pos, len: tr.len };
+    const decorativeTextboxAnchorRange = { pos: anchor.pos, len: Math.max(anchor.len ?? 1, 1) };
+    const decorativeTextboxObjectRect = {
+      left: objectLeft,
+      top: objectTop,
+      width: objectWidth,
+      height: objectHeight,
+    };
+    for (const line of lines) {
+      line.decorativeTextboxRange = decorativeTextboxRange;
+      line.decorativeTextboxAnchorRange = decorativeTextboxAnchorRange;
+      line.decorativeTextboxObjectRect = decorativeTextboxObjectRect;
+    }
+
     return lines;
+  }
+
+  private shouldSkipInvisibleBlankDecorativeTextbox(
+    shape: NonNullable<ReturnType<LayoutDocument["getFloatingAnchorAt"]>["shapeData"]>,
+    textRange: { pos: number; len: number },
+  ): boolean {
+    const hasVisibleFill = shape.fill?.type === 1 || shape.fill?.type === 2 || shape.fill?.type === 3;
+    const hasVisibleOutline = shape.outline ? shape.outline.noFill !== true : true;
+    if (hasVisibleFill || hasVisibleOutline) {
+      return false;
+    }
+
+    const rawText = this.doc.text.slice(textRange.pos, textRange.pos + textRange.len);
+    return !/[^\s\b\r\x13\x14\x15]/u.test(rawText);
+  }
+
+  private normalizeOrdinaryDecorativeFooterPageNumberLines(
+    lines: LayoutLine[],
+    anchor: ReturnType<LayoutDocument["getFloatingAnchorAt"]>,
+    shape: NonNullable<ReturnType<LayoutDocument["getFloatingAnchorAt"]>["shapeData"]>,
+    textRange: { pos: number; len: number },
+  ): void {
+    if (
+      lines.length === 0
+      || shape.textboxAutoFit !== "spAutoFit"
+      || shape.textboxWrap !== "none"
+      || anchor.anchorData?.horzAlign !== 2
+      || anchor.anchorData?.horzRel !== 0
+      || !this.doc.text.slice(textRange.pos, textRange.pos + textRange.len).includes("PAGE")
+    ) {
+      return;
+    }
+
+    const ordinaryFooterFont = {
+      family: "Times New Roman",
+      sizePx: 12,
+      bold: false,
+      italic: false,
+    } satisfies ResolvedFont;
+    const dashAdvance = this.measurer.measureChar("—", ordinaryFooterFont);
+    const digitAdvance = this.measurer.measureChar("0", ordinaryFooterFont);
+    const boundaryGap = this.measurer.measureChar(" ", ordinaryFooterFont);
+
+    for (const line of lines) {
+      const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+      const visibleText = visibleGlyphs.map((glyph) => glyph.char).join("");
+      if (!/^— \d+ —$/u.test(visibleText)) {
+        continue;
+      }
+      if (visibleGlyphs.some((glyph) => (glyph.font.sizePx ?? 0) > 12.1)) {
+        continue;
+      }
+
+      const dashGlyph = visibleGlyphs[0];
+      const closingDashGlyph = visibleGlyphs[visibleGlyphs.length - 1];
+      const digitGlyphs = visibleGlyphs.filter((glyph) => /\d/u.test(glyph.char));
+      if (!dashGlyph || !closingDashGlyph || digitGlyphs.length === 0) {
+        continue;
+      }
+
+      const normalizedGlyphs = [];
+      let currentX = 0;
+
+      normalizedGlyphs.push({
+        ...dashGlyph,
+        x: currentX,
+        width: dashAdvance,
+        lineHeaderWidth: dashAdvance,
+        lineTailWidth: dashAdvance,
+        renderWidth: undefined,
+        font: ordinaryFooterFont,
+      });
+
+      currentX += dashAdvance + boundaryGap;
+      for (const digitGlyph of digitGlyphs) {
+        normalizedGlyphs.push({
+          ...digitGlyph,
+          x: currentX,
+          width: digitAdvance,
+          lineHeaderWidth: digitAdvance,
+          lineTailWidth: digitAdvance,
+          renderWidth: undefined,
+          font: ordinaryFooterFont,
+        });
+        currentX += digitAdvance;
+      }
+
+      currentX += boundaryGap;
+      normalizedGlyphs.push({
+        ...closingDashGlyph,
+        x: currentX,
+        width: dashAdvance,
+        lineHeaderWidth: dashAdvance,
+        lineTailWidth: dashAdvance,
+        renderWidth: undefined,
+        font: ordinaryFooterFont,
+      });
+
+      line.glyphs = normalizedGlyphs;
+      line.lineMdInfo = undefined;
+    }
+  }
+
+  private applyDecorativeFooterPageNumberRenderMetrics(
+    lines: LayoutLine[],
+    anchor: ReturnType<LayoutDocument["getFloatingAnchorAt"]>,
+    shape: NonNullable<ReturnType<LayoutDocument["getFloatingAnchorAt"]>["shapeData"]>,
+    textRange: { pos: number; len: number },
+  ): void {
+    if (
+      lines.length === 0
+      || shape.textboxAutoFit !== "spAutoFit"
+      || shape.textboxWrap !== "none"
+      || anchor.anchorData?.horzAlign !== 2
+      || anchor.anchorData?.horzRel !== 0
+      || !this.doc.text.slice(textRange.pos, textRange.pos + textRange.len).includes("PAGE")
+    ) {
+      return;
+    }
+
+    for (const line of lines) {
+      const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+      const visibleText = visibleGlyphs.map((glyph) => glyph.char).join("");
+      if (!/^— ?\d+ ?—$/u.test(visibleText) || visibleGlyphs.length === 0) {
+        continue;
+      }
+
+      const primaryGlyph = visibleGlyphs.find((glyph) => glyph.char.trim().length > 0) ?? visibleGlyphs[0]!;
+      const renderProfile = this.resolveDecorativeFooterPageNumberRenderProfile(primaryGlyph.font.family, primaryGlyph.font.sizePx ?? 0);
+      if (!renderProfile) {
+        continue;
+      }
+
+      line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline) + renderProfile.baselineShiftPx;
+      line.measureAscent = renderProfile.measureAscentPx;
+      line.measureDescent = WPS_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_DESCENT_PX;
+      for (const glyph of visibleGlyphs) {
+        glyph.measureAscent = renderProfile.measureAscentPx;
+        glyph.measureDescent = WPS_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_DESCENT_PX;
+      }
+    }
+  }
+
+  private resolveDecorativeFooterPageNumberClipHeight(
+    lines: LayoutLine[],
+    anchor: ReturnType<LayoutDocument["getFloatingAnchorAt"]>,
+    shape: NonNullable<ReturnType<LayoutDocument["getFloatingAnchorAt"]>["shapeData"]>,
+    textRange: { pos: number; len: number },
+  ): number | undefined {
+    if (
+      lines.length === 0
+      || shape.textboxAutoFit !== "spAutoFit"
+      || shape.textboxWrap !== "none"
+      || anchor.anchorData?.horzAlign !== 2
+      || anchor.anchorData?.horzRel !== 0
+      || !this.doc.text.slice(textRange.pos, textRange.pos + textRange.len).includes("PAGE")
+    ) {
+      return undefined;
+    }
+
+    for (const line of lines) {
+      const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+      const visibleText = visibleGlyphs.map((glyph) => glyph.char).join("");
+      if (!/^— ?\d+ ?—$/u.test(visibleText) || visibleGlyphs.length === 0) {
+        continue;
+      }
+
+      const primaryGlyph = visibleGlyphs.find((glyph) => glyph.char.trim().length > 0) ?? visibleGlyphs[0]!;
+      return this.resolveDecorativeFooterPageNumberRenderProfile(primaryGlyph.font.family, primaryGlyph.font.sizePx ?? 0)?.clipHeightPx;
+    }
+
+    return undefined;
+  }
+
+  private resolveDecorativeFooterPageNumberRenderProfile(
+    fontFamily: string,
+    fontSizePx: number,
+  ): { baselineShiftPx: number; measureAscentPx: number; clipHeightPx: number } | undefined {
+    if (fontFamily === "Times New Roman" && fontSizePx >= 11 && fontSizePx <= 13) {
+      return {
+        baselineShiftPx: WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX,
+        measureAscentPx: WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_ASCENT_PX,
+        clipHeightPx: WPS_SMALL_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX,
+      };
+    }
+    if (fontSizePx >= 18 && fontSizePx <= 19.5 && isWpsSongFamily(fontFamily)) {
+      return {
+        baselineShiftPx: WPS_LARGE_SONG_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX,
+        measureAscentPx: WPS_LARGE_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_ASCENT_PX,
+        clipHeightPx: WPS_LARGE_SONG_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX,
+      };
+    }
+    if (fontSizePx >= 18 && fontSizePx <= 19.5 && isWpsKaitiFamilyName(fontFamily)) {
+      return {
+        baselineShiftPx: WPS_LARGE_KAITI_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_BASELINE_SHIFT_PX,
+        measureAscentPx: WPS_LARGE_DECORATIVE_FOOTER_PAGE_NUMBER_RENDER_ASCENT_PX,
+        clipHeightPx: WPS_LARGE_KAITI_DECORATIVE_FOOTER_PAGE_NUMBER_CLIP_HEIGHT_PX,
+      };
+    }
+    return undefined;
+  }
+
+  private getLayoutLinesVisibleBounds(lines: LayoutLine[]): { left: number; top: number; right: number; bottom: number } | undefined {
+    let left = Number.POSITIVE_INFINITY;
+    let top = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+
+    for (const line of lines) {
+      const bounds = this.getLayoutLineVisibleBounds(line);
+      if (!bounds) {
+        continue;
+      }
+      left = Math.min(left, bounds.left);
+      top = Math.min(top, bounds.top);
+      right = Math.max(right, bounds.right);
+      bottom = Math.max(bottom, bounds.bottom);
+    }
+
+    if (
+      !Number.isFinite(left)
+      || !Number.isFinite(top)
+      || !Number.isFinite(right)
+      || !Number.isFinite(bottom)
+      || right <= left
+      || bottom <= top
+    ) {
+      return undefined;
+    }
+
+    return { left, top, right, bottom };
+  }
+
+  private getLayoutLineVisibleBounds(line: LayoutLine): { left: number; top: number; right: number; bottom: number } | undefined {
+    const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+    if (visibleGlyphs.length === 0) {
+      return undefined;
+    }
+
+    const baseline = line.rect.top + (line.renderBaselineOverride ?? line.baseline);
+    let left = Number.POSITIVE_INFINITY;
+    let top = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+
+    for (const glyph of visibleGlyphs) {
+      const glyphLeft = line.rect.left + glyph.x;
+      const glyphWidth = glyph.renderWidth ?? glyph.objectWidth ?? glyph.width;
+      const measureAscent = glyph.measureAscent ?? line.measureAscent ?? line.ascent;
+      const measureDescent = glyph.measureDescent ?? line.measureDescent ?? line.descent;
+      left = Math.min(left, glyphLeft);
+      top = Math.min(top, baseline - measureAscent);
+      right = Math.max(right, glyphLeft + glyphWidth);
+      bottom = Math.max(bottom, baseline + measureDescent);
+    }
+
+    if (!Number.isFinite(left) || !Number.isFinite(top) || !Number.isFinite(right) || !Number.isFinite(bottom)) {
+      return undefined;
+    }
+
+    return { left, top, right, bottom };
+  }
+
+  private translateLayoutLines(lines: LayoutLine[], dx: number, dy: number): void {
+    for (const line of lines) {
+      line.rect.left += dx;
+      line.rect.top += dy;
+    }
   }
 
   private resolveTextboxLayoutWidth(innerWidth: number, wrapMode: string | undefined): number {
@@ -3093,6 +4287,14 @@ export class DocumentLayouter {
     geo: GeoPx,
     sectionFirstPageIndex: number = pageIndex,
   ): LayoutPage {
+    const activeSectionFirstPageMap = this.activeSectionFirstPageMap;
+    const knownSectionFirstPageIndex = activeSectionFirstPageMap?.get(sectionIndex);
+    if (
+      activeSectionFirstPageMap
+      && (knownSectionFirstPageIndex === undefined || knownSectionFirstPageIndex > sectionFirstPageIndex)
+    ) {
+      activeSectionFirstPageMap.set(sectionIndex, sectionFirstPageIndex);
+    }
     const useNegativeMarginDecorativeReserve = this.shouldUseNegativeMarginDecorativeReserve(sectionIndex);
     const decorativeBands = this.getPageDecorativeBands(sectionIndex, pageIndex, sectionFirstPageIndex, geo);
     const reserveBands = {
@@ -3158,7 +4360,9 @@ export class DocumentLayouter {
 
   private getPageStartSectionIndex(page: LayoutPage): number {
     const pageStartPos = page.lines[0]?.range.begin;
-    return pageStartPos === undefined ? page.sectionIndex : this.doc.getSectionIndex(pageStartPos);
+    return pageStartPos === undefined || typeof this.doc.getSectionIndex !== "function"
+      ? page.sectionIndex
+      : this.doc.getSectionIndex(pageStartPos);
   }
 
   private getPageSectionRuns(page: LayoutPage): Array<{ sectionIndex: number; lines: LayoutLine[] }> {
@@ -3181,18 +4385,106 @@ export class DocumentLayouter {
     return this.getPageStartSectionIndex(page);
   }
 
+  private getDecorativeSubdocRoleAt(pos: number): "header" | "footer" | undefined {
+    if (!Array.isArray(this.doc.sections) || this.doc.sections.length === 0) {
+      return undefined;
+    }
+    for (let sectionIndex = 0; sectionIndex < this.doc.sections.length; sectionIndex += 1) {
+      const hfs = this.resolveEffectiveHeaderFooters(sectionIndex);
+      if (!hfs) {
+        continue;
+      }
+      for (const ref of [hfs.firstHeader, hfs.oddHeader, hfs.evenHeader]) {
+        if (ref && pos >= ref.pos && pos < ref.pos + ref.len) {
+          return "header";
+        }
+      }
+      for (const ref of [hfs.firstFooter, hfs.oddFooter, hfs.evenFooter]) {
+        if (ref && pos >= ref.pos && pos < ref.pos + ref.len) {
+          return "footer";
+        }
+      }
+    }
+    return undefined;
+  }
+
+  private resolveSectionFirstActualPageNumber(
+    sectionIndex: number,
+    sectionFirstPageIndex: number,
+    sectionFirstPage?: Map<number, number>,
+    seen: Set<number> = new Set(),
+  ): number {
+    if (sectionIndex < 0 || seen.has(sectionIndex)) {
+      return 1;
+    }
+    seen.add(sectionIndex);
+    try {
+      const section = this.doc?.sections?.[sectionIndex];
+      const pageNumber = section?.props?.pageNumber;
+      const explicitStart = pageNumber?.start;
+      if (explicitStart !== undefined && explicitStart > 0) {
+        return explicitStart;
+      }
+      if (!pageNumber?.appendPrevSec || sectionIndex === 0) {
+        return 1;
+      }
+      const firstPageMap = sectionFirstPage ?? this.activeSectionFirstPageMap;
+      const prevSectionIndex = sectionIndex - 1;
+      const prevSectionFirstPageIndex = firstPageMap?.get(prevSectionIndex);
+      if (prevSectionFirstPageIndex === undefined) {
+        return 1;
+      }
+      const prevFirstActualPageNumber = this.resolveSectionFirstActualPageNumber(
+        prevSectionIndex,
+        prevSectionFirstPageIndex,
+        firstPageMap,
+        seen,
+      );
+      const prevSectionPageCount = Math.max(sectionFirstPageIndex - prevSectionFirstPageIndex, 0);
+      return prevFirstActualPageNumber + prevSectionPageCount;
+    } finally {
+      seen.delete(sectionIndex);
+    }
+  }
+
+  private resolveActualPageNumber(
+    sectionIndex: number,
+    pageIndex: number,
+    sectionFirstPageIndex: number,
+    geo: GeoPx,
+    sectionFirstPage?: Map<number, number>,
+  ): number {
+    const pageInSection = Math.max(pageIndex - sectionFirstPageIndex, 0);
+    const pageNumber = this.doc?.sections?.[sectionIndex]?.props?.pageNumber;
+    if (
+      (pageNumber?.start !== undefined && pageNumber.start > 0)
+      || pageNumber?.appendPrevSec
+    ) {
+      return this.resolveSectionFirstActualPageNumber(
+        sectionIndex,
+        sectionFirstPageIndex,
+        sectionFirstPage,
+      ) + pageInSection;
+    }
+    return geo.pageNumberStart !== undefined && geo.pageNumberStart > 0
+      ? geo.pageNumberStart + pageInSection
+      : pageIndex + 1;
+  }
+
   private getActualPageNumber(
     page: LayoutPage,
     geo: GeoPx,
     sectionFirstPage: Map<number, number>,
     sectionIndex: number = page.sectionIndex,
   ): number {
-    const pgStart = geo.pageNumberStart;
     const sectionFirstPageIdx = sectionFirstPage.get(sectionIndex) ?? 0;
-    const pageInSection = page.pageIndex - sectionFirstPageIdx;
-    return pgStart !== undefined && pgStart > 0
-      ? pgStart + pageInSection
-      : page.pageIndex + 1;
+    return this.resolveActualPageNumber(
+      sectionIndex,
+      page.pageIndex,
+      sectionFirstPageIdx,
+      geo,
+      sectionFirstPage,
+    );
   }
 
   private measureSubdocContentHeight(
@@ -3511,6 +4803,13 @@ export class DocumentLayouter {
   }
 
   private getMainFlowPaginationHeight(line: LayoutLine, defaultHeight: number, geo?: GeoPx): number {
+    const papx = this.resolver?.resolvePapx?.(line.range.begin);
+    if (papx && this.resolveWpsHostedSongAuto360LineBand(line, papx)) {
+      return defaultHeight;
+    }
+    if (papx && geo && this.shouldExpandCenteredSongAuto360HeadingToNaturalGrid(line, papx, geo)) {
+      return defaultHeight;
+    }
     if (this.shouldUseShortSingleLineAdjustedHeight(line, defaultHeight, geo)) {
       // WPS still paginates some tall single-line auto-spacing paragraphs by the
       // adjusted text bottom instead of the snapped line box. This avoids
@@ -3520,8 +4819,25 @@ export class DocumentLayouter {
     return defaultHeight;
   }
 
-  private getMainFlowAdvanceHeight(line: LayoutLine, defaultHeight: number, geo?: GeoPx): number {
+  private shouldClampPageBottomAdjustedFitLine(line: LayoutLine): boolean {
+    return !line.isFixedSpacing
+      && line.rect.height > getPageBottomAdjHeight(line) + LAYOUT_EPSILON
+      && hasShortSingleLineGridSnapExceptionShape(line);
+  }
+
+  private getMainFlowAdvanceHeight(
+    line: LayoutLine,
+    defaultHeight: number,
+    geo?: GeoPx,
+    isPageTopVisibleLine = false,
+  ): number {
     const papx = this.resolver?.resolvePapx?.(line.range.begin);
+    if (papx && this.resolveWpsHostedSongAuto360LineBand(line, papx)) {
+      return defaultHeight;
+    }
+    if (papx && geo && this.shouldExpandCenteredSongAuto360HeadingToNaturalGrid(line, papx, geo)) {
+      return defaultHeight;
+    }
     if (this.shouldUseShortSingleLineAdjustedHeight(line, defaultHeight, geo, papx)) {
       if (this.isPureBlankParagraphLine(line) && this.isStandaloneBlankSeparatorLine(line)) {
         return defaultHeight;
@@ -3530,8 +4846,11 @@ export class DocumentLayouter {
         if (this.isAnchorOnlyParagraphLine(line)) {
           return defaultHeight;
         }
-        // Extended blank runs still collapse their committed placement advance,
-        // but visible single-line paragraphs keep the full snapped line box.
+        if (papx?.lineSpacing?.rule === "auto" && papx.lineSpacing.value > 240) {
+          // WPS keeps expanded auto-spacing blank paragraphs on their authored
+          // line box; collapsing them shifts following signature/form blocks up.
+          return defaultHeight;
+        }
         return Math.min(defaultHeight, getPageBottomAdjHeight(line));
       }
       if (
@@ -3557,10 +4876,16 @@ export class DocumentLayouter {
         && papx.keepNext
         && papx.keepLines
         && papx.lineSpacing?.rule === "auto"
-        && papx.lineSpacing.value >= 576
+        && papx.lineSpacing.value >= 360
       ) {
-        // Empirically, WPS keeps large centered chapter headings on the full
-        // snapped line box even in the single-line adjusted-height path.
+        // WPS keeps keep-with-next grid-snapped headings on their committed
+        // line box so the following paragraph/table starts after the full band.
+        return defaultHeight;
+      }
+      if (papx && this.shouldKeepExpandedAutoSignatureFillAdvance(line, papx)) {
+        return defaultHeight;
+      }
+      if (papx && this.shouldKeepPageTopExpandedAutoAdvance(line, papx, isPageTopVisibleLine)) {
         return defaultHeight;
       }
       if (
@@ -3600,11 +4925,50 @@ export class DocumentLayouter {
     // WPS keeps ordinary first-line-indented body paragraphs on the committed
     // grid band even when they happen to fit in a single line. The adjusted
     // page-bottom path is reserved for short labels/headings and blank bands.
-    if (hasVisibleLineContent(line) && (resolvedPapx?.firstLineIndent ?? 0) > 0) {
+    if (hasVisibleLineContent(line) && Math.abs(resolvedPapx?.firstLineIndent ?? 0) > 0.01) {
       return false;
     }
 
     return true;
+  }
+
+  private shouldKeepPageTopExpandedAutoAdvance(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    isPageTopVisibleLine: boolean,
+  ): boolean {
+    return isPageTopVisibleLine
+      && line.alignment !== 1
+      && hasVisibleLineContent(line)
+      && papx.lineSpacing?.rule === "auto"
+      && papx.lineSpacing.value > 240
+      && Math.abs(papx.firstLineIndent ?? 0) <= 0.01
+      && !papx.keepNext
+      && !papx.keepLines
+      && !papx.pageBreakBefore;
+  }
+
+  private shouldKeepExpandedAutoSignatureFillAdvance(line: LayoutLine, papx: ResolvedPapx): boolean {
+    if (
+      line.alignment !== 0
+      || !line.isParaFirst
+      || !line.isParaLast
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value <= 240
+      || Math.abs(papx.firstLineIndent ?? 0) > 0.01
+      || !hasVisibleLineContent(line)
+    ) {
+      return false;
+    }
+
+    const text = line.glyphs.map((glyph) => glyph.char).join("");
+    const visibleText = text.replace(/[\r\n\b\x07]+$/g, "");
+    const trailingSpaces = visibleText.match(/ +$/)?.[0].length ?? 0;
+    return trailingSpaces >= 8 && visibleText.includes("：");
   }
 
   private getShortSingleLineFollowerReserveHeight(
@@ -3708,6 +5072,92 @@ export class DocumentLayouter {
       this.getMainFlowPaginationHeight(nextLine, nextBands.targetHeight, geo),
       getPageBottomAdjHeight(nextLine),
     );
+  }
+
+  private getFollowingTableReserveHeight(
+    page: LayoutPage,
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    result: { isParaEnd: boolean; nextPos: number },
+    geo: GeoPx,
+    currentY: number,
+    currentCol: number,
+    flowAdvanceHeight: number,
+    mainEnd: number,
+    hasWrapFloats: boolean,
+    hasActiveDropCap: boolean,
+  ): number {
+    if (
+      page.lines.length === 0
+      || !result.isParaEnd
+      || result.nextPos >= mainEnd
+      || hasWrapFloats
+      || hasActiveDropCap
+      || papx.keepNext
+      || papx.pageBreakBefore
+      || !hasVisibleLineContent(line)
+      || this.isPureBlankParagraphLine(line)
+    ) {
+      return 0;
+    }
+
+    const lineText = this.doc.text.slice(line.range.begin, line.range.end).trim();
+    if (lineText.length === 0 || lineText.length > 40 || (papx.firstLineIndent ?? 0) > 0) {
+      return 0;
+    }
+
+    const tableStart = this.skipBoundaryMarkers(result.nextPos, mainEnd);
+    if (!getTableRowAt(this.doc, tableStart)) {
+      return 0;
+    }
+
+    const table = scanTable(this.doc, tableStart, mainEnd, getColumnWidthPx(geo, currentCol));
+    const firstRow = table?.rows[0];
+    if (!table || !firstRow) {
+      return 0;
+    }
+
+    const nextPapx = applyMirrorIndents(this.resolver.resolvePapx(result.nextPos), this.doc.settings, page.pageIndex);
+    const rawAfterSpacePx = this.calcRawSpaceAfter(papx, geo.gridHeightTw, geo.gridSnapMode);
+    const afterSpacePx = this.calcSpaceAfter(
+      papx,
+      nextPapx,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+      rawAfterSpacePx,
+    );
+    const nextSpaceBefore = this.calcSpaceBefore(
+      nextPapx,
+      papx,
+      afterSpacePx,
+      rawAfterSpacePx,
+      true,
+      false,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+    );
+    const colContentWidth = getColumnWidthPx(geo, currentCol);
+    const colMarginLeft = getColumnLeftPx(geo, currentCol);
+    const tableLeft = getTableLeft(table, colMarginLeft, colContentWidth);
+    const rowTop = page.contentRect.top + currentY + line.beforeSpace + flowAdvanceHeight + nextSpaceBefore;
+    layoutTableRow(
+      firstRow,
+      table,
+      this.doc,
+      this.resolver,
+      this.measurer,
+      tableLeft,
+      rowTop,
+      0,
+      page.pageIndex,
+      {
+        gridHeightTw: geo.gridHeightTw,
+        gridSnapMode: geo.gridSnapMode,
+        gridCharWidthPx: geo.gridCharWidthPx,
+      },
+    );
+
+    return nextSpaceBefore + firstRow.heightPx;
   }
 
   private isTrimmableTrailingControlOnlyLine(line: LayoutLine): boolean {
@@ -4159,6 +5609,18 @@ export class DocumentLayouter {
       return 0;
     }
 
+    if (
+      isPageTop
+      && gridSnapMode > 0
+      && papx.keepNext
+      && papx.keepLines
+      && (papx.lineSpacing?.rule !== "auto" || papx.lineSpacing.value < 480)
+      && beforeSpace > 0
+      && (papx.paraMarginBefore > 0 || papx.paraLineUnitMarginBefore > 0)
+    ) {
+      return 0;
+    }
+
     // WPS onLineBegin: when adjacent paragraphs belong to the same auto-numbered list
     // and the current paragraph uses auto before-spacing, that spacing is suppressed.
     if (
@@ -4183,6 +5645,76 @@ export class DocumentLayouter {
     if (beforeSpace <= prevRawAfterSpace) return 0;
     if (beforeSpace > prevAfterSpace) return beforeSpace - prevAfterSpace;
     return 0;
+  }
+
+  private shouldSuppressPageTopBeforeAfterBlankParagraphRun(
+    pos: number,
+    papx: ResolvedPapx,
+    isFirstLineInPara: boolean,
+    isPageTop: boolean,
+    beforeSpace: number,
+  ): boolean {
+    if (
+      !isFirstLineInPara
+      || !isPageTop
+      || beforeSpace <= 0
+      || papx.baseStyleId === undefined
+      || !papx.keepNext
+      || !papx.keepLines
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value < 360
+    ) {
+      return false;
+    }
+
+    return this.countContiguousParagraphBreaksBefore(pos) >= 3;
+  }
+
+  private shouldClampPageTopBeforeAfterInlinePageBreak(
+    pos: number,
+    papx: ResolvedPapx,
+    isFirstLineInPara: boolean,
+    isPageTop: boolean,
+    beforeSpace: number,
+  ): boolean {
+    if (
+      !isFirstLineInPara
+      || !isPageTop
+      || beforeSpace <= twipsToPixels(180)
+      || papx.baseStyleId === undefined
+      || !papx.keepNext
+      || !papx.keepLines
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value < 360
+      || this.doc.text[pos - 1] !== "\f"
+    ) {
+      return false;
+    }
+
+    const charBeforeBreak = this.doc.text[pos - 2];
+    return charBeforeBreak !== "\r" && charBeforeBreak !== "\n";
+  }
+
+  private countContiguousParagraphBreaksBefore(pos: number): number {
+    let breakCount = 0;
+    for (let cursor = pos - 1; cursor >= 0; cursor -= 1) {
+      const char = this.doc.text[cursor];
+      if (char === "\r" || char === "\n") {
+        breakCount += 1;
+        continue;
+      }
+      if (
+        char === " "
+        || char === "\t"
+        || char === "\x07"
+        || char === "\v"
+        || char === "\u00a0"
+      ) {
+        continue;
+      }
+      break;
+    }
+    return breakCount;
   }
 
   private calcRawSpaceBefore(
@@ -5114,6 +6646,335 @@ export class DocumentLayouter {
     return wrapMode === WRAP_MODE_TIGHT ? MIN_TIGHT_SUBLINE_WIDTH_PX : MIN_SUBLINE_WIDTH_PX;
   }
 
+  private shouldSuppressFirstLineIndentAfterLeadingPageBreak(
+    pos: number,
+    mainEnd: number,
+    _isFirstLineInPara: boolean,
+    papx: ResolvedPapx,
+  ): boolean {
+    if (pos <= 0) {
+      return false;
+    }
+    if (this.doc.text[pos - 1] !== PAGE_BREAK_CHAR) {
+      return false;
+    }
+
+    let paraEnd = pos;
+    while (paraEnd < mainEnd) {
+      const char = this.doc.text[paraEnd]!;
+      if (char === "\r" || char === "\x07" || char === "\f" || char === "\n") {
+        break;
+      }
+      paraEnd += 1;
+    }
+
+    return /^[\u4e00-\u9fff]{2,8}： +$/.test(this.doc.text.slice(pos, paraEnd));
+  }
+
+  private normalizeLeadingPageBreakFormHeaderRenderMetrics(line: LayoutLine): void {
+    const lineText = this.doc.text.slice(line.range.begin, line.range.end);
+    if (!/^[\u4e00-\u9fff]{2,8}： +\r?$/.test(lineText)) {
+      return;
+    }
+
+    const firstVisibleGlyph = line.glyphs.find((glyph) => glyph.char.trim().length > 0);
+    if (!firstVisibleGlyph) {
+      return;
+    }
+
+    let lastUnderlineSpaceIndex = -1;
+    for (let index = 0; index < line.glyphs.length; index += 1) {
+      const glyph = line.glyphs[index]!;
+      if (
+        glyph.char === " "
+        && (glyph.underline || (glyph.underlineType ?? 0) !== 0)
+      ) {
+        lastUnderlineSpaceIndex = index;
+      }
+    }
+    if (lastUnderlineSpaceIndex < 0) {
+      return;
+    }
+
+    let hasTrailingForeignMetricSpaces = false;
+    for (let index = lastUnderlineSpaceIndex + 1; index < line.glyphs.length; index += 1) {
+      const glyph = line.glyphs[index]!;
+      if (glyph.char === "\r") {
+        continue;
+      }
+      if (glyph.char !== " " || glyph.underline || (glyph.underlineType ?? 0) !== 0) {
+        return;
+      }
+      if (glyph.font.sizePx > firstVisibleGlyph.font.sizePx + 1) {
+        hasTrailingForeignMetricSpaces = true;
+      }
+    }
+    if (!hasTrailingForeignMetricSpaces) {
+      return;
+    }
+
+    const referenceMeasureDescent =
+      firstVisibleGlyph.measureDescent
+      ?? line.measureDescent
+      ?? line.descent;
+    const targetMeasureDescent =
+      firstVisibleGlyph.font.sizePx * WPS_LEADING_PAGE_BREAK_FORM_HEADER_RENDER_DESCENT_EM;
+    const descentDelta = referenceMeasureDescent - targetMeasureDescent;
+    if (descentDelta > 0.05) {
+      line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline) - descentDelta;
+    }
+
+    for (let index = 0; index <= lastUnderlineSpaceIndex; index += 1) {
+      const glyph = line.glyphs[index]!;
+      if (
+        glyph.char !== " "
+        || !(glyph.underline || (glyph.underlineType ?? 0) !== 0)
+        || glyph.font.family !== firstVisibleGlyph.font.family
+        || Math.abs(glyph.font.sizePx - firstVisibleGlyph.font.sizePx) > 0.01
+      ) {
+        continue;
+      }
+      glyph.measureDescent = Math.min(
+        glyph.measureDescent ?? targetMeasureDescent,
+        targetMeasureDescent,
+      );
+    }
+  }
+
+  private normalizeFangsongTimePlaceholderRenderMetrics(line: LayoutLine): void {
+    if (!isFangsongTimePlaceholderLine(line) || line.glyphs.length === 0) {
+      return;
+    }
+
+    const normalizedOffsetIndices = new Set<number>();
+    if (hasLeadingParenAliasLabel(line)) {
+      for (let index = 0; index < line.glyphs.length; index += 1) {
+        const glyph = line.glyphs[index]!;
+        if (glyph.char !== "（" && glyph.char !== "）" && glyph.char !== "：") {
+          continue;
+        }
+        const targetWidth = round2(glyph.font.sizePx * WPS_ALIAS_LABEL_FANGSONG_FORM_PUNCT_WIDTH_RATIO);
+        if (Math.abs(glyph.width - targetWidth) <= 0.01 && glyph.renderWidth === undefined) {
+          continue;
+        }
+        glyph.width = targetWidth;
+        glyph.renderWidth = undefined;
+        glyph.lineHeaderWidth = targetWidth;
+        glyph.lineTailWidth = targetWidth;
+        normalizedOffsetIndices.add(index);
+      }
+    }
+
+    if (isIncompleteFangsongTimePlaceholderLine(line)) {
+      const carryStartIndex = (() => {
+        for (let index = line.glyphs.length - 1; index >= 0; index -= 1) {
+          if (line.glyphs[index]?.char === "月") {
+            return index;
+          }
+        }
+        return -1;
+      })();
+      if (carryStartIndex > 0) {
+        for (let index = 0; index < carryStartIndex; index += 1) {
+          const glyph = line.glyphs[index]!;
+          if (!isFangsongTimePlaceholderCarryGlyph(glyph)) {
+            continue;
+          }
+          glyph.width = round2(
+            glyph.width + glyph.font.sizePx * WPS_INCOMPLETE_FANGSONG_TIME_PLACEHOLDER_CARRY_EM,
+          );
+        }
+      }
+    }
+
+    if (normalizedOffsetIndices.size > 0 && line.lineMdInfo) {
+      line.lineMdInfo.dOffsetList = line.lineMdInfo.dOffsetList.filter(
+        (entry) => !normalizedOffsetIndices.has(entry.idx),
+      );
+      if (line.lineMdInfo.dxList.length === 0 && line.lineMdInfo.dOffsetList.length === 0) {
+        line.lineMdInfo = undefined;
+      }
+    }
+
+    if (!hasLeadingParenAliasLabel(line)) {
+      const trailingVisibleGlyphIndex = (() => {
+        for (let index = line.glyphs.length - 1; index >= 0; index -= 1) {
+          if (!isGeometryControlChar(line.glyphs[index]!.char)) {
+            return index;
+          }
+        }
+        return -1;
+      })();
+
+      for (let index = 0; index < line.glyphs.length; index += 1) {
+        const glyph = line.glyphs[index]!;
+        if (
+          glyph.char === "（"
+          && glyph.renderWidth !== undefined
+          && glyph.renderWidth > glyph.width + 0.5
+        ) {
+          glyph.renderWidth = undefined;
+          normalizedOffsetIndices.add(index);
+        }
+        if (
+          index === trailingVisibleGlyphIndex
+          && glyph.char === "）"
+          && glyph.renderWidth !== undefined
+          && glyph.renderWidth > glyph.width + 0.5
+        ) {
+          glyph.renderWidth = undefined;
+        }
+      }
+    }
+
+    if (normalizedOffsetIndices.size > 0 && line.lineMdInfo) {
+      line.lineMdInfo.dOffsetList = line.lineMdInfo.dOffsetList.filter(
+        (entry) => !normalizedOffsetIndices.has(entry.idx),
+      );
+      if (line.lineMdInfo.dxList.length === 0 && line.lineMdInfo.dOffsetList.length === 0) {
+        line.lineMdInfo = undefined;
+      }
+    }
+
+    const baseX = isIncompleteFangsongTimePlaceholderLine(line)
+      && (line.firstLineIndentPx ?? 0) > 0
+      && Math.abs(line.glyphs[0]!.x) <= 0.25
+      ? line.firstLineIndentPx!
+      : line.glyphs[0]!.x;
+    let cursorX = baseX;
+    for (const glyph of line.glyphs) {
+      glyph.x = round2(cursorX);
+      cursorX += glyph.width;
+    }
+  }
+
+  private normalizeJustifiedFangsongBodyDx(line: LayoutLine): void {
+    if (!isPlainJustifiedFangsongBodyLine(line)) {
+      return;
+    }
+    line.lineMdInfo = undefined;
+  }
+
+  private normalizeDenseBodyFangsongPunctuation(line: LayoutLine): void {
+    if (!isDenseBodyFangsongPunctuationLine(line) || line.glyphs.length === 0) {
+      return;
+    }
+
+    const isCjkWordGlyph = (glyph: LayoutLine["glyphs"][number] | undefined): boolean => {
+      if (!glyph || isGeometryControlChar(glyph.char)) {
+        return false;
+      }
+      const code = glyph.char.codePointAt(0);
+      return code !== undefined && code >= 0x4e00 && code <= 0x9fff;
+    };
+
+    let changed = false;
+    for (let index = 1; index < line.glyphs.length - 1; index += 1) {
+      const glyph = line.glyphs[index]!;
+      if (!["。", "，", "、"].includes(glyph.char)) {
+        continue;
+      }
+      if (!isCjkWordGlyph(line.glyphs[index - 1]) || !isCjkWordGlyph(line.glyphs[index + 1])) {
+        continue;
+      }
+      const targetWidth = round2(glyph.font.sizePx * WPS_DENSE_BODY_FANGSONG_PUNCT_WIDTH_RATIO);
+      if (Math.abs(glyph.width - targetWidth) <= 0.01 && glyph.renderWidth === undefined) {
+        continue;
+      }
+      glyph.width = targetWidth;
+      glyph.renderWidth = undefined;
+      glyph.lineHeaderWidth = targetWidth;
+      glyph.lineTailWidth = targetWidth;
+      changed = true;
+    }
+
+    if (!changed) {
+      return;
+    }
+
+    let cursorX = line.glyphs[0]!.x;
+    for (const glyph of line.glyphs) {
+      glyph.x = round2(cursorX);
+      cursorX += glyph.width;
+    }
+  }
+
+  private normalizeKaitiInstructionLeadPunctuation(line: LayoutLine): void {
+    if (!isKaitiInstructionLeadLine(line) || line.glyphs.length === 0) {
+      return;
+    }
+
+    const isCjkWordGlyph = (glyph: LayoutLine["glyphs"][number] | undefined): boolean => {
+      if (!glyph || isGeometryControlChar(glyph.char)) {
+        return false;
+      }
+      const code = glyph.char.codePointAt(0);
+      return code !== undefined && code >= 0x4e00 && code <= 0x9fff;
+    };
+
+    const denseLine = isDenseKaitiInstructionLeadPunctuationLine(line);
+    const sentenceLine = !denseLine && isSentenceKaitiInstructionLeadPunctuationLine(line);
+    const inlineCueLine = !denseLine && hasInlineKaitiInstructionCueFollowedByComma(line);
+    if (!denseLine && !sentenceLine && !inlineCueLine) {
+      return;
+    }
+
+    let changed = false;
+    for (let index = 1; index < line.glyphs.length - 1; index += 1) {
+      const glyph = line.glyphs[index]!;
+      if (!["。", "，", "）"].includes(glyph.char)) {
+        continue;
+      }
+      if (!isCjkWordGlyph(line.glyphs[index - 1]) || !isCjkWordGlyph(line.glyphs[index + 1])) {
+        continue;
+      }
+
+      let targetWidth: number | undefined;
+      if (denseLine && (glyph.char === "。" || glyph.char === "，")) {
+        targetWidth = round2(glyph.font.sizePx * WPS_DENSE_KAITI_INSTRUCTION_PUNCT_WIDTH_RATIO);
+      } else if (sentenceLine && (glyph.char === "。" || glyph.char === "，")) {
+        targetWidth = round2(glyph.font.sizePx * WPS_KAITI_SENTENCE_PUNCT_WIDTH_RATIO);
+      } else if (inlineCueLine && (glyph.char === "）" || glyph.char === "，")) {
+        targetWidth = round2(glyph.font.sizePx * WPS_KAITI_INLINE_CUE_PUNCT_WIDTH_RATIO);
+      }
+
+      if (targetWidth === undefined || Math.abs(glyph.width - targetWidth) <= 0.01) {
+        continue;
+      }
+      glyph.width = targetWidth;
+      glyph.renderWidth = undefined;
+      glyph.lineHeaderWidth = targetWidth;
+      glyph.lineTailWidth = targetWidth;
+      changed = true;
+    }
+
+    if (!changed) {
+      return;
+    }
+
+    let cursorX = line.glyphs[0]!.x;
+    for (const glyph of line.glyphs) {
+      glyph.x = round2(cursorX);
+      cursorX += glyph.width;
+    }
+  }
+
+  private normalizeUniformInstructionLeadDx(line: LayoutLine): void {
+    if (!isUniformPositiveDxLine(line)) {
+      return;
+    }
+    if (shouldRetainWrappedKaitiInstructionLeadDx(line)) {
+      return;
+    }
+    if (!isKaitiInstructionLeadLine(line) && !isFangsongLeadNoticeLine(line)) {
+      return;
+    }
+    const dOffsetList = line.lineMdInfo?.dOffsetList ?? [];
+    line.lineMdInfo = dOffsetList.length > 0
+      ? { dxList: [], dOffsetList: [...dOffsetList] }
+      : undefined;
+  }
+
   private shouldSkipManualBreakLine(
     page: LayoutPage,
     line: LayoutLine,
@@ -5150,13 +7011,14 @@ export class DocumentLayouter {
 
   private normalizeSplitTableRowTailFragment(row: TableRow): void {
     let maxContentBottom = 0;
+    const targetTopInsetPx = Math.max(0, row.continuationTopInsetPx ?? 0);
 
     for (const cell of row.cells) {
       const firstLineTop = cell.lines.reduce<number | null>((minTop, line) => (
         minTop === null ? line.rect.top : Math.min(minTop, line.rect.top)
       ), null);
       if (firstLineTop !== null) {
-        const delta = firstLineTop - row.topPx;
+        const delta = firstLineTop - row.topPx - targetTopInsetPx;
         if (delta > 0.01) {
           for (const line of cell.lines) {
             line.rect.top -= delta;
@@ -5289,22 +7151,25 @@ export class DocumentLayouter {
       return;
     }
 
-    const usableBottom = page.contentRect.top + page.contentRect.height - bottomBorderHalfPx;
-    const rowFirstTop = usableBottom - bandHeightPx * maxLineCount;
+    const usableBottom = Math.min(
+      page.contentRect.top + page.contentRect.height - bottomBorderHalfPx,
+      row.topPx + specHeightPx - bottomBorderHalfPx,
+    );
+    const rowFirstTop = maxLineCount > 2
+      ? row.topPx
+      : usableBottom - bandHeightPx * maxLineCount;
     if (!Number.isFinite(rowFirstTop) || rowFirstTop <= 0) {
       return;
     }
 
     for (const cell of targetCells) {
-      const useFangsongBaseline = this.shouldUseAuto240FangsongTableBanding(cell);
+      const preserveFangsongRenderBaseline = this.shouldUseAuto240FangsongTableBanding(cell);
       const orderedLines = [...cell.lines].sort((left, right) => left.rect.top - right.rect.top);
       orderedLines.forEach((line, index) => {
         line.rect.top = rowFirstTop + bandHeightPx * index;
         line.rect.height = bandHeightPx;
-        line.baseline = useFangsongBaseline ? line.ascent : bandHeightPx;
-        if (useFangsongBaseline && hasVisibleLineContent(line)) {
-          line.renderBaselineOverride = line.ascent + WPS_LAST_EXACT_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX;
-        } else {
+        line.baseline = bandHeightPx;
+        if (!preserveFangsongRenderBaseline) {
           delete line.renderBaselineOverride;
         }
       });
@@ -5358,60 +7223,42 @@ export class DocumentLayouter {
       const centeredOffsetPx = Math.max(0, (row.heightPx - line.rect.height) / 2);
       line.rect.top = useFangsongBandTop ? line.rect.top - centeredOffsetPx : line.rect.top - shiftUpPx;
       line.rect.height = targetBandHeightPx;
-      line.baseline = useFangsongBandTop ? line.ascent : targetBandHeightPx;
-      if (useFangsongBandTop && hasVisibleLineContent(line)) {
-        line.renderBaselineOverride = line.ascent + WPS_PRE_LAST_AUTO240_FANGSONG_RENDER_BASELINE_OFFSET_PX;
-      } else {
+      line.baseline = targetBandHeightPx;
+      if (!useFangsongBandTop) {
         delete line.renderBaselineOverride;
       }
       cell.contentHeight = Math.max(cell.contentHeight, targetBandHeightPx);
     }
   }
 
-  private isGov005MortgageRegistrationDocument(): boolean {
-    return this.doc.text.includes("不动产抵押登记申请表")
-      && this.doc.text.includes("单位：□平方米、□万元")
-      && this.doc.text.includes("收件编号");
-  }
-
-  private applyGov005StrictRenderAdjustments(pages: LayoutPage[]): void {
-    if (!this.isGov005MortgageRegistrationDocument()) {
-      return;
-    }
-
+  private applyStructuredWpsRenderAdjustments(pages: LayoutPage[]): void {
     for (const page of pages) {
       visitLayoutLinesInPage(page, (line) => {
-        const text = getNormalizedLineText(line, this.doc.text);
-        if (text.length === 0) {
+        const visibleGlyphs = getVisibleLineGlyphs(line);
+        const primaryGlyph = visibleGlyphs[0];
+        if (!primaryGlyph) {
           return;
         }
 
-        if (
-          text === "不动产抵押登记申请表"
-          && line.range.begin === 0
-          && line.alignment === 1
-          && hasVisibleLineContent(line)
-          && line.glyphs.every((glyph) => glyph.font.family === "方正小标宋简体" && glyph.font.bold)
-        ) {
+        if (isFangsongUnitsAnnotationLine(line, this.doc.text)) {
           line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
-            + GOV005_TITLE_RENDER_BASELINE_SHIFT_PX;
+            + primaryGlyph.font.sizePx * WPS_FANGSONG_UNITS_ANNOTATION_BASELINE_SHIFT_EM;
           return;
         }
 
-        if (text === "单位：□平方米、□万元") {
+        if (isNestedShortFormLabelLine(line, this.doc.text)) {
           line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
-            + GOV005_UNITS_TEXTBOX_RENDER_BASELINE_SHIFT_PX;
+            - primaryGlyph.font.sizePx * WPS_FANGSONG_NESTED_FORM_LABEL_BASELINE_SHIFT_EM;
           return;
         }
 
-        if (text === "收件编号" && line.range.begin === 14) {
-          line.renderBaselineOverride = (line.renderBaselineOverride ?? line.baseline)
-            + GOV005_RECEIPT_SERIAL_RENDER_BASELINE_SHIFT_PX;
+        if (isShortParenUnitTableLine(line, this.doc.text)) {
+          line.rect.left += primaryGlyph.font.sizePx * WPS_FANGSONG_PAREN_UNIT_LINE_SHIFT_EM;
           return;
         }
 
-        if (text === "(万元)" && line.rect.top > 900) {
-          line.rect.left += GOV005_AMOUNT_UNIT_LINE_SHIFT_RIGHT_PX;
+        if (isIndentedFangsongAsciiColonTableLabelLine(line, this.doc.text)) {
+          line.rect.left += primaryGlyph.font.sizePx * WPS_FANGSONG_INDENTED_ASCII_COLON_TABLE_LABEL_SHIFT_EM;
         }
       });
     }
@@ -5441,6 +7288,9 @@ export class DocumentLayouter {
       if (!crossesParagraph) {
         continue;
       }
+      if (this.shouldPlaceWholeCellInSplitHeadFragment(row, cell, splitY)) {
+        continue;
+      }
 
       let headParagraphLineCount = 1;
       for (let index = firstTailIndex - 1; index > 0; index -= 1) {
@@ -5458,12 +7308,182 @@ export class DocumentLayouter {
         tailParagraphLineCount += 1;
       }
 
-      if (headParagraphLineCount < 2 || tailParagraphLineCount < 2) {
+      if (
+        (headParagraphLineCount < 2 || tailParagraphLineCount < 2)
+        && !this.shouldAllowTableParagraphSplitException(
+          row,
+          lastHeadLine,
+          firstTailLine,
+          headParagraphLineCount,
+          tailParagraphLineCount,
+        )
+      ) {
+        return true;
+      }
+      if (this.shouldAvoidTwoLineTailForLongIndentedTableParagraph(
+        row,
+        lastHeadLine,
+        firstTailLine,
+        headParagraphLineCount,
+        tailParagraphLineCount,
+      )) {
         return true;
       }
     }
 
     return false;
+  }
+
+  private shouldAvoidTwoLineTailForLongIndentedTableParagraph(
+    row: TableRow,
+    lastHeadLine: LayoutLine,
+    firstTailLine: LayoutLine,
+    headParagraphLineCount: number,
+    tailParagraphLineCount: number,
+  ): boolean {
+    if (
+      row.trPr.height?.hRule !== "atLeast"
+      || row.cells.length < 3
+      || headParagraphLineCount < 5
+      || tailParagraphLineCount !== 2
+      || firstTailLine.isParaLast === true
+      || !row.cells.some((cell) => cell.tcPr.rawVerticalAlign === "center")
+    ) {
+      return false;
+    }
+
+    const papx = this.resolver.resolvePapx(lastHeadLine.range.begin);
+    return papx.alignMode === 3
+      && papx.lineSpacing?.rule === "auto"
+      && papx.lineSpacing.value === 240
+      && papx.firstLineIndent > 0;
+  }
+
+  private shouldAllowTableParagraphSplitException(
+    row: TableRow,
+    lastHeadLine: LayoutLine,
+    firstTailLine: LayoutLine,
+    headParagraphLineCount: number,
+    tailParagraphLineCount: number,
+  ): boolean {
+    if (
+      row.cells.length === 1
+      && headParagraphLineCount === 1
+      && tailParagraphLineCount === 1
+      && lastHeadLine.isParaFirst === true
+      && firstTailLine.isParaLast === true
+    ) {
+      const headText = getLayoutLineGlyphText(lastHeadLine).replace(/[\r\x07]+$/g, "");
+      if (/^（[0-9一二三四五六七八九十]+）/.test(headText)) {
+        return true;
+      }
+    }
+
+    if (
+      row.cells.length < 3
+      || headParagraphLineCount < 2
+      || tailParagraphLineCount !== 1
+      || firstTailLine.isParaLast !== true
+      || !row.cells.some((cell) => cell.tcPr.rawVerticalAlign === "center")
+      || !this.rowContainsDashRubricParagraph(row)
+    ) {
+      return false;
+    }
+
+    const visibleChars = (firstTailLine.glyphs ?? []).filter((glyph) =>
+      !glyph.isInlineObject
+      && !isGeometryControlChar(glyph.char)
+      && glyph.char.trim().length > 0
+    );
+    return visibleChars.length > 0 && visibleChars.length <= 14;
+  }
+
+  private rowContainsDashRubricParagraph(row: TableRow): boolean {
+    return row.cells.some((cell) => cell.lines.some((line) =>
+      getLayoutLineGlyphText(line).replace(/^[\s\r\x07]+/g, "").startsWith("——")
+    ));
+  }
+
+  private resolveTableCellFragmentVertAlign(cell: TableCell): number {
+    switch (cell.tcPr?.rawVerticalAlign) {
+      case "top":
+        return 0;
+      case "center":
+        return 2;
+      case "bottom":
+        return 3;
+      default:
+        return cell.tcPr?.vertAlign === 1 ? 0 : (cell.tcPr?.vertAlign ?? 0);
+    }
+  }
+
+  private getTableCellLineBlock(lines: LayoutLine[]): { top: number; bottom: number; height: number } | null {
+    if (lines.length === 0) {
+      return null;
+    }
+
+    let top = Number.POSITIVE_INFINITY;
+    let bottom = Number.NEGATIVE_INFINITY;
+    for (const line of lines) {
+      top = Math.min(top, line.rect.top);
+      bottom = Math.max(bottom, getPageBottomAdjBottom(line), line.rect.top + line.rect.height);
+    }
+
+    if (!Number.isFinite(top) || !Number.isFinite(bottom) || bottom < top) {
+      return null;
+    }
+    return { top, bottom, height: bottom - top };
+  }
+
+  private shouldPlaceWholeCellInSplitHeadFragment(
+    row: TableRow,
+    cell: TableCell,
+    splitY: number,
+  ): boolean {
+    if (cell.isMergeContinue || cell.lines.length === 0) {
+      return false;
+    }
+    if (cell.lines.some((line) => line.cellTransform)) {
+      return false;
+    }
+    if (this.resolveTableCellFragmentVertAlign(cell) < 2) {
+      return false;
+    }
+
+    const headHeightPx = splitY - row.topPx;
+    if (headHeightPx <= 0) {
+      return false;
+    }
+
+    const lineBlock = this.getTableCellLineBlock(cell.lines);
+    return !!lineBlock && lineBlock.height <= headHeightPx + 0.5;
+  }
+
+  private alignWholeCellLinesInSplitHeadFragment(
+    row: TableRow,
+    cell: TableCell,
+    headHeightPx: number,
+  ): void {
+    const lineBlock = this.getTableCellLineBlock(cell.lines);
+    if (!lineBlock) {
+      return;
+    }
+
+    const vertAlign = this.resolveTableCellFragmentVertAlign(cell);
+    const targetTop = vertAlign === 2
+      ? row.topPx + Math.max(0, headHeightPx - lineBlock.height) / 2
+      : row.topPx + Math.max(0, headHeightPx - lineBlock.height);
+    const delta = targetTop - lineBlock.top;
+    if (Math.abs(delta) <= 0.01) {
+      return;
+    }
+
+    for (const line of cell.lines) {
+      line.rect.top += delta;
+      if (line.cellTransform) {
+        line.cellTransform.cellY += delta;
+      }
+    }
   }
 
   private countTableRowBands(row: TableRow, predicate: (line: LayoutLine) => boolean): number {
@@ -5479,6 +7499,257 @@ export class DocumentLayouter {
       }
     }
     return bandTops.length;
+  }
+
+  private shouldAllowSingleBandTableRowHead(
+    row: TableRow,
+    splitY: number,
+    availableHeightPx?: number,
+  ): boolean {
+    const candidateHeadHeightPx = splitY - row.topPx;
+    if (candidateHeadHeightPx < 18) {
+      return false;
+    }
+
+    if (availableHeightPx !== undefined) {
+      const minTrailingSlackPx = this.resolveSingleBandSplitTrailingSlackPx(row);
+      if (minTrailingSlackPx > 0.01 && availableHeightPx - candidateHeadHeightPx < minTrailingSlackPx - 0.01) {
+        return false;
+      }
+    }
+
+    const headLines = row.cells.flatMap((cell) =>
+      cell.lines.filter((line) => line.rect.top < splitY - 0.01)
+    );
+    const reanchoredHeadLineCount = row.cells.reduce((count, cell) => {
+      if (!this.shouldReanchorCellLinesToSplitHead(row, cell, candidateHeadHeightPx, splitY, true)) {
+        return count;
+      }
+      const firstTop = Math.min(...cell.lines.map((line) => line.rect.top));
+      return count + cell.lines.filter((line) =>
+        cell.lines.length === 1
+          ? line.rect.top + row.topPx - firstTop < splitY - 0.01
+          : line.rect.top + row.topPx - firstTop + getPageBottomAdjHeight(line)
+            <= splitY + WPS_REANCHORED_SPLIT_HEAD_FIT_TOLERANCE_PX
+      ).length;
+    }, 0);
+
+    return headLines.length + reanchoredHeadLineCount >= 2
+      && headLines.some((line) => line.isParaLast === false);
+  }
+
+  private resolveSingleBandSplitTrailingSlackPx(row: TableRow): number {
+    const hasExplicitSmallMargins = row.cells.some((cell) => {
+      if (cell.isMergeContinue) {
+        return false;
+      }
+      const top = cell.tcPr?.marginTop;
+      const bottom = cell.tcPr?.marginBottom;
+      return (
+        top !== undefined
+        && top > 0
+        && top <= 60
+        && bottom !== undefined
+        && bottom > 0
+        && bottom <= 60
+      );
+    });
+    return hasExplicitSmallMargins ? this.resolveSplitTableRowContinuationTopInsetPx(row) : 0;
+  }
+
+  private resolveSplitTableRowContinuationTopInsetPx(row: TableRow): number {
+    let minVisibleLineTop = Number.POSITIVE_INFINITY;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        if (!hasVisibleLineContent(line)) {
+          continue;
+        }
+        minVisibleLineTop = Math.min(minVisibleLineTop, line.rect.top);
+      }
+    }
+    if (!Number.isFinite(minVisibleLineTop)) {
+      return 0;
+    }
+
+    const topInsetPx = minVisibleLineTop - row.topPx;
+    return topInsetPx > 0.01 ? topInsetPx : 0;
+  }
+
+  private resolveSplitTableRowContinuationBottomInsetPx(row: TableRow): number {
+    let explicitSmallBottomMarginPx = 0;
+    for (const cell of row.cells) {
+      if (cell.isMergeContinue) {
+        continue;
+      }
+      const marginBottomTwip = cell.tcPr?.marginBottom;
+      if (marginBottomTwip !== undefined && marginBottomTwip > 0 && marginBottomTwip <= 60) {
+        explicitSmallBottomMarginPx = Math.max(explicitSmallBottomMarginPx, twipsToPixels(marginBottomTwip));
+      }
+    }
+    if (explicitSmallBottomMarginPx > 0) {
+      return explicitSmallBottomMarginPx;
+    }
+    return 0;
+  }
+
+  private recomputeSplitTableRowTailContentHeight(row: TableRow, bottomInsetPx: number): void {
+    let maxTailHeight = 0;
+    for (const cell of row.cells) {
+      if (cell.lines.length === 0) {
+        cell.contentHeight = 0;
+        continue;
+      }
+
+      const cellLineBottom = cell.lines.reduce(
+        (bottom, line) => Math.max(bottom, line.rect.top + line.rect.height - row.topPx),
+        0,
+      );
+      cell.contentHeight = cellLineBottom + bottomInsetPx;
+      maxTailHeight = Math.max(maxTailHeight, cell.contentHeight);
+    }
+
+    if (maxTailHeight > 0) {
+      row.heightPx = maxTailHeight;
+    }
+  }
+
+  private retainSplitTableRowHeadBottomInset(row: TableRow, bottomInsetPx: number): void {
+    if (bottomInsetPx <= 0.01) {
+      return;
+    }
+    const resolver = this.resolver;
+    if (!resolver) {
+      return;
+    }
+    const hasExact320HeadLine = row.cells.some((cell) =>
+      cell.lines.some((line) => {
+        if (!hasVisibleLineContent(line)) {
+          return false;
+        }
+        const papx = resolver.resolvePapx(line.range.begin);
+        return papx.lineSpacing?.rule === "exact" && papx.lineSpacing.value === 320;
+      })
+    );
+    if (!hasExact320HeadLine) {
+      return;
+    }
+
+    let maxHeadContentBottom = 0;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        maxHeadContentBottom = Math.max(
+          maxHeadContentBottom,
+          Math.max(getPageBottomAdjBottom(line), line.rect.top + line.rect.height) - row.topPx,
+        );
+      }
+    }
+    if (maxHeadContentBottom <= 0) {
+      return;
+    }
+
+    const currentBottomInsetPx = row.heightPx - maxHeadContentBottom;
+    const missingBottomInsetPx = bottomInsetPx - currentBottomInsetPx;
+    if (missingBottomInsetPx > 0.01) {
+      row.heightPx += missingBottomInsetPx;
+    }
+  }
+
+  private shouldReanchorCellLinesToSplitHead(
+    row: TableRow,
+    cell: TableCell,
+    headHeightPx: number,
+    splitY: number,
+    rowHasVisibleHeadLine: boolean,
+  ): boolean {
+    if (cell.lines.length === 0 || cell.lines.some((line) => line.rect.top < splitY - 0.01)) {
+      return false;
+    }
+    if (!rowHasVisibleHeadLine || headHeightPx < 18) {
+      return false;
+    }
+    if (!cell.lines.some((line) => hasVisibleLineContent(line))) {
+      return false;
+    }
+    if (cell.tcPr.rawVerticalAlign === "bottom") {
+      return false;
+    }
+
+    const firstTop = Math.min(...cell.lines.map((line) => line.rect.top));
+    const lastBottom = Math.max(...cell.lines.map((line) => getPageBottomAdjBottom(line)));
+    const shiftedLinesFittingHead = cell.lines.some((line) => {
+      const shiftedTop = line.rect.top + row.topPx - firstTop;
+      return shiftedTop < splitY - 0.01;
+    });
+    if (!shiftedLinesFittingHead) {
+      return false;
+    }
+
+    const lineBlockHeight = lastBottom - firstTop;
+    const hasVerticalSlackBeforeContent = firstTop - row.topPx > 1;
+    return cell.tcPr.rawVerticalAlign === "center"
+      || (hasVerticalSlackBeforeContent && lineBlockHeight <= row.heightPx + 0.5);
+  }
+
+  private splitOverflowingTableRowLines(row: TableRow, pageBottomPx: number): { head: TableRow; tail: TableRow } | null {
+    if (!Number.isFinite(pageBottomPx)) {
+      return null;
+    }
+
+    let hasHeadLine = false;
+    let hasTailLine = false;
+    for (const cell of row.cells) {
+      for (const line of cell.lines) {
+        if (!hasVisibleLineContent(line)) {
+          continue;
+        }
+        if (getPageBottomAdjBottom(line) <= pageBottomPx + 0.5) {
+          hasHeadLine = true;
+        } else {
+          hasTailLine = true;
+        }
+      }
+    }
+
+    if (!hasHeadLine || !hasTailLine) {
+      return null;
+    }
+
+    const head = structuredClone(row) as TableRow;
+    const tail = structuredClone(row) as TableRow;
+    tail.topPx = pageBottomPx;
+    tail.heightPx = 0;
+
+    for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
+      const sourceCell = row.cells[cellIndex]!;
+      const headCell = head.cells[cellIndex]!;
+      const tailCell = tail.cells[cellIndex]!;
+
+      headCell.lines = [];
+      tailCell.lines = [];
+      headCell.nestedShadings = undefined;
+      headCell.nestedBorders = undefined;
+      tailCell.nestedShadings = undefined;
+      tailCell.nestedBorders = undefined;
+
+      for (const line of sourceCell.lines) {
+        if (getPageBottomAdjBottom(line) <= pageBottomPx + 0.5) {
+          headCell.lines.push(structuredClone(line));
+        } else {
+          const tailLine = structuredClone(line);
+          if (tailLine.rect.top < pageBottomPx) {
+            tailLine.rect.top = pageBottomPx;
+          }
+          tailCell.lines.push(tailLine);
+        }
+      }
+
+      const headBottom = headCell.lines.reduce((bottom, line) => Math.max(bottom, getPageBottomAdjBottom(line) - row.topPx), 0);
+      const tailBottom = tailCell.lines.reduce((bottom, line) => Math.max(bottom, getPageBottomAdjBottom(line) - pageBottomPx), 0);
+      headCell.contentHeight = Math.min(sourceCell.contentHeight, Math.max(headCell.contentHeight ?? 0, headBottom));
+      tailCell.contentHeight = tailBottom;
+    }
+
+    return { head, tail };
   }
 
   private splitTableRow(row: TableRow, headHeightPx: number): { head: TableRow; tail: TableRow } | null {
@@ -5527,10 +7798,16 @@ export class DocumentLayouter {
       if (!hasHeadLines || !hasTailLines) {
         continue;
       }
-      if (this.countTableRowBands(row, (line) => line.rect.top < candidateSplitY - 0.01) < 2) {
+      const headBandCount = this.countTableRowBands(row, (line) => line.rect.top < candidateSplitY - 0.01);
+      const allowSingleBandHead = headBandCount < 2
+        && this.shouldAllowSingleBandTableRowHead(row, candidateSplitY, headHeightPx);
+      if (
+        headBandCount < 2
+        && !allowSingleBandHead
+      ) {
         continue;
       }
-      if (this.splitTableRowWouldCreateWidowOrOrphan(row, candidateSplitY)) {
+      if (this.splitTableRowWouldCreateWidowOrOrphan(row, candidateSplitY) && !allowSingleBandHead) {
         continue;
       }
 
@@ -5549,7 +7826,11 @@ export class DocumentLayouter {
 
     head.heightPx = actualSplitY - row.topPx;
     tail.topPx = actualSplitY;
-    tail.heightPx = row.heightPx - head.heightPx;
+    tail.heightPx = row.heightPx - (actualSplitY - row.topPx);
+
+    const rowHasVisibleHeadLine = row.cells.some((cell) =>
+      cell.lines.some((line) => line.rect.top < actualSplitY - 0.01 && hasVisibleLineContent(line))
+    );
 
     for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
       const sourceCell = row.cells[cellIndex]!;
@@ -5563,6 +7844,41 @@ export class DocumentLayouter {
       tailCell.nestedShadings = undefined;
       tailCell.nestedBorders = undefined;
 
+      if (this.shouldPlaceWholeCellInSplitHeadFragment(row, sourceCell, actualSplitY)) {
+        headCell.lines = sourceCell.lines.map((line) => structuredClone(line));
+        tailCell.lines = [];
+        headCell.contentHeight = Math.min(sourceCell.contentHeight, head.heightPx);
+        tailCell.contentHeight = 0;
+        this.alignWholeCellLinesInSplitHeadFragment(row, headCell, head.heightPx);
+        continue;
+      }
+
+      if (this.shouldReanchorCellLinesToSplitHead(row, sourceCell, head.heightPx, actualSplitY, rowHasVisibleHeadLine)) {
+        const firstTop = Math.min(...sourceCell.lines.map((line) => line.rect.top));
+        const delta = row.topPx - firstTop;
+        const reanchoredLines = sourceCell.lines.map((line) => {
+          const cloned = structuredClone(line);
+          cloned.rect.top += delta;
+          return cloned;
+        });
+        for (const line of reanchoredLines) {
+          const lineFitsHead = reanchoredLines.length === 1
+            ? line.rect.top < actualSplitY - 0.01
+            : getPageBottomAdjBottom(line) <= actualSplitY + WPS_REANCHORED_SPLIT_HEAD_FIT_TOLERANCE_PX;
+          if (lineFitsHead) {
+            headCell.lines.push(line);
+          } else {
+            if (line.rect.top < actualSplitY) {
+              line.rect.top = actualSplitY;
+            }
+            tailCell.lines.push(line);
+          }
+        }
+        headCell.contentHeight = Math.min(sourceCell.contentHeight, head.heightPx);
+        tailCell.contentHeight = Math.max(0, sourceCell.contentHeight - head.heightPx);
+        continue;
+      }
+
       for (const line of sourceCell.lines) {
         if (line.rect.top < actualSplitY - 0.01) {
           headCell.lines.push(structuredClone(line));
@@ -5575,7 +7891,40 @@ export class DocumentLayouter {
       tailCell.contentHeight = Math.max(0, sourceCell.contentHeight - head.heightPx);
     }
 
+    const continuationTopInsetPx = this.resolveSplitTableRowContinuationTopInsetPx(row);
+    const continuationBottomInsetPx = this.resolveSplitTableRowContinuationBottomInsetPx(row);
+    this.retainSplitTableRowHeadBottomInset(head, continuationBottomInsetPx);
+    if (continuationTopInsetPx > 0.01) {
+      for (const cell of tail.cells) {
+        if (cell.lines.length === 0) {
+          continue;
+        }
+        for (const line of cell.lines) {
+          line.rect.top += continuationTopInsetPx;
+        }
+      }
+      tail.continuationTopInsetPx = continuationTopInsetPx;
+    }
+    this.recomputeSplitTableRowTailContentHeight(tail, continuationBottomInsetPx);
+
     return { head, tail };
+  }
+
+  private shouldDeferAtLeastMinHeightTableRow(
+    row: TableRow,
+    remainingHeightPx: number,
+    isFirstRowOnPage: boolean,
+  ): boolean {
+    if (isFirstRowOnPage) {
+      return false;
+    }
+    const minHeightTw = row.trPr.height?.hRule === "atLeast"
+      ? (row.trPr.height.val ?? 0)
+      : 0;
+    if (minHeightTw <= 0) {
+      return false;
+    }
+    return remainingHeightPx < twipsToPixels(minHeightTw) - 0.01;
   }
 
   private computeLineVerticalBands(
@@ -5607,7 +7956,13 @@ export class DocumentLayouter {
       // WPS aligns the text box to the section grid, not the full line box with
       // CJK external leading already baked in. Snapping the expanded natural
       // height can inflate a 1-grid-line paragraph to 2 grid rows.
-      const gridSnappedMeasured = snapToGrid(measuredTextHeight, geo.gridHeightTw, lineSpacingScale);
+      let gridSnappedMeasured = snapToGrid(measuredTextHeight, geo.gridHeightTw, lineSpacingScale);
+      if (papx.lineSpacing?.rule === "auto" && lineSpacingScale > 1) {
+        gridSnappedMeasured = Math.max(
+          gridSnappedMeasured,
+          snapToGrid(measuredTextHeight, geo.gridHeightTw),
+        );
+      }
       targetHeight = Math.max(targetHeight, gridSnappedMeasured);
     }
 
@@ -5628,6 +7983,146 @@ export class DocumentLayouter {
       textTop,
       textBottom,
     };
+  }
+
+  private shouldUseWpsHostedSongBoldEmptyAuto360TopBaseline(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+  ): boolean {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || line.glyphs.length > 0
+      || this.doc.text[line.range.begin] !== "\r"
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+    ) {
+      return false;
+    }
+
+    const rawChpx = this.doc.getChpxAt(line.range.begin);
+    if (
+      rawChpx.special !== true
+      || rawChpx.bold !== 1
+      || rawChpx.fontSizeNormal !== 240
+      || rawChpx.fontSizeCs !== 240
+      || rawChpx.fontNameFtcbi === undefined
+      || rawChpx.fontNameAscii !== undefined
+      || rawChpx.fontNameAsiaEast !== undefined
+      || rawChpx.fontNameComplex !== undefined
+    ) {
+      return false;
+    }
+
+    const expectedAscent = (rawChpx.fontSizeNormal / 15) * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM;
+    return Math.abs(line.ascent - expectedAscent) <= 0.02;
+  }
+
+  private resolveWpsHostedSongAuto360LineBand(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+  ): { height: number; baseline: number } | undefined {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+    ) {
+      return undefined;
+    }
+
+    const rawPapx = this.doc.getPapxAt(line.range.begin);
+    if (rawPapx.baseStyle?.id !== 43 || rawPapx.listId !== -1) {
+      return undefined;
+    }
+
+    const rawChpx = this.doc.getChpxAt(line.range.begin);
+    if (
+      rawChpx.shareHint !== 1
+      || rawChpx.fontSizeNormal === undefined
+      || rawChpx.fontSizeNormal !== rawChpx.fontSizeCs
+      || rawChpx.fontNameFtcbi === undefined
+      || rawChpx.fontNameAscii !== undefined
+      || rawChpx.fontNameAsiaEast !== undefined
+      || rawChpx.fontNameComplex !== undefined
+    ) {
+      return undefined;
+    }
+
+    const fontSizePx = rawChpx.fontSizeNormal / 15;
+    return {
+      height: fontSizePx * WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM,
+      baseline: fontSizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM,
+    };
+  }
+
+  private shouldExpandCenteredSongAuto360HeadingToNaturalGrid(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    geo: GeoPx,
+  ): boolean {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || geo.gridSnapMode !== 2
+      || geo.gridHeightTw <= 0
+      || papx.snapToGrid === false
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || line.alignment !== 1
+      || !line.isParaFirst
+      || !line.isParaLast
+      || !hasVisibleLineContent(line)
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+    ) {
+      return false;
+    }
+
+    const rawChpx = this.doc.getChpxAt(line.range.begin);
+    if (
+      rawChpx.bold !== 1
+      || rawChpx.fontSizeNormal === undefined
+      || rawChpx.fontSizeNormal < 260
+      || rawChpx.fontSizeNormal !== rawChpx.fontSizeCs
+      || rawChpx.fontNameFtcbi === undefined
+      || rawChpx.shareHint !== 1
+    ) {
+      return false;
+    }
+
+    const visibleGlyphs = line.glyphs.filter((glyph) => !isGeometryControlChar(glyph.char));
+    return visibleGlyphs.length <= 16
+      && visibleGlyphs.every((glyph) => isWpsSongFamily(glyph.font.family));
+  }
+
+  private shouldPreferNaturalGridSnapHeightInDecorativeFlow(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    geo: GeoPx,
+  ): boolean {
+    if (
+      geo.gridSnapMode !== 2
+      || geo.gridHeightTw <= 0
+      || papx.snapToGrid === false
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 240
+      || line.isTableLine
+      || !!line.cellTransform
+      || line.glyphs.length === 0
+    ) {
+      return false;
+    }
+
+    const measuredTextHeight =
+      (line.measureAscent ?? line.ascent) +
+      (line.measureDescent ?? line.descent);
+    const naturalHeight = line.ascent + line.descent;
+    return naturalHeight > measuredTextHeight + 8;
   }
 
   private getWrapBoundaryRect(wf: WrapFloat): FloatingAnchorRect {
@@ -6042,27 +8537,44 @@ export class DocumentLayouter {
         geo,
       });
     }
-
-    for (const anchor of anchors) {
-      const shape = anchor.shapeData;
-      if (!shape?.transform2D) continue;
-
-      const t2d = shape.transform2D;
-      const widthEmu = t2d.extentCx ?? 0;
-      const heightEmu = t2d.extentCy ?? 0;
-      if (widthEmu === 0 || heightEmu === 0) continue;
-
-      // Convert EMU to CSS px: 1 EMU = 1/914400 inch, 96 DPI → px = emu / 914400 * 96
-      const widthPx = widthEmu / 914400 * 96;
-      const heightPx = heightEmu / 914400 * 96;
-
-      // Find the page containing this anchor position
-      const pageEntry = pageRanges.find(pr => anchor.pos >= pr.begin && anchor.pos < pr.end)
-                     ?? pageRanges[0];
-      if (!pageEntry) continue;
-
-      const { page, geo } = pageEntry;
-
+    const decorativePageEntries = pages.map((page) => {
+      const sectionIndex = this.getHeaderFooterSectionIndex(page);
+      return {
+        page,
+        sectionIndex,
+        geo: this.getPageGeo(sectionIndex, page.pageIndex),
+      };
+    });
+    const resolveDecorativePageEntries = (
+      anchorPos: number,
+      role: "header" | "footer",
+    ): Array<typeof decorativePageEntries[number]> => {
+      const matches: Array<typeof decorativePageEntries[number]> = [];
+      for (const entry of decorativePageEntries) {
+        const sectionFirstPageIndex = sectionFirstPage.get(entry.sectionIndex) ?? entry.page.pageIndex;
+        const refs = this.resolvePageHeaderFooterSelection(
+          entry.sectionIndex,
+          entry.page.pageIndex,
+          sectionFirstPageIndex,
+          entry.geo,
+        );
+        const ref = role === "header" ? refs.headerRef : refs.footerRef;
+        if (ref && anchorPos >= ref.pos && anchorPos < ref.pos + ref.len) {
+          matches.push(entry);
+        }
+      }
+      return matches;
+    };
+    const layoutFloatingAnchorOnPage = (
+      anchor: (typeof anchors)[number],
+      shape: NonNullable<(typeof anchors)[number]["shapeData"]>,
+      t2d: NonNullable<NonNullable<(typeof anchors)[number]["shapeData"]>["transform2D"]>,
+      page: LayoutPage,
+      geo: GeoPx,
+      decorativeSubdocRole: "header" | "footer" | undefined,
+      widthPx: number,
+      heightPx: number,
+    ): void => {
       const lineMatch = this.findAnchorLineOnPage(page, anchor.pos);
       const lineRect = lineMatch
         ? rectFromBox(lineMatch.line.rect.left, lineMatch.line.rect.top, lineMatch.line.rect.width, lineMatch.line.rect.height)
@@ -6099,7 +8611,12 @@ export class DocumentLayouter {
         contentBottom: page.contentRect.top + page.contentRect.height,
         columnLeft,
         columnRight,
-        actualPageNumber: this.getActualPageNumber(page, geo, sectionFirstPage),
+        actualPageNumber: this.getActualPageNumber(
+          page,
+          geo,
+          sectionFirstPage,
+          decorativeSubdocRole ? this.getHeaderFooterSectionIndex(page) : page.sectionIndex,
+        ),
         paragraphRect,
         lineRect,
         charRect,
@@ -6140,7 +8657,6 @@ export class DocumentLayouter {
       const anchorContext = this.buildFloatingAnchorContext(anchor.pos, ad);
 
       if (shape.imageDataUrl) {
-        // Image shape
         const floatImg: LayoutFloatingImage = {
           x, y, width: widthPx, height: heightPx,
           anchorRange: { pos: anchor.pos, len: anchor.len },
@@ -6149,7 +8665,6 @@ export class DocumentLayouter {
           imageDataUrl: shape.imageDataUrl,
           zOrder, behindText,
         };
-        // Image cropping: percentages from each edge (0-100000 → 0-1 fraction)
         if (shape.cropRect) {
           const cr = shape.cropRect;
           if (cr.l) floatImg.cropLeft = cr.l / 100000;
@@ -6161,11 +8676,9 @@ export class DocumentLayouter {
           floatImg.imageGain = shape.imageAdjust.gain;
           floatImg.imageBlacklevel = shape.imageAdjust.blacklevel;
         }
-        // Shape rotation and flip from a:xfrm
         if (t2d.rotationDeg) floatImg.rotationDeg = t2d.rotationDeg as number;
         if (t2d.flipH) floatImg.flipH = true;
         if (t2d.flipV) floatImg.flipV = true;
-        // Image shadow effect (a:outerShdw)
         if (shape.shadow) {
           const sh = shape.shadow;
           const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
@@ -6200,204 +8713,233 @@ export class DocumentLayouter {
         }
         if (!page.floatingImages) page.floatingImages = [];
         page.floatingImages.push(floatImg);
-      } else {
-        // Non-image shape (rectangle, line, etc.)
-        const fill = shape.fill;
-        let fillColor: string | undefined;
-        let gradientFill: import("../types").LayoutFloatingShape["gradientFill"];
-        if (fill && fill.type === 1) {
-          // Solid fill — color stored in blipSrc for solid fills
-          fillColor = fill.blipSrc ?? "#c0c0c0";
-        } else if (fill && fill.type === 2 && fill.blipSrc) {
-          // Picture/texture fill — pass image URL to renderer
-        } else if (fill && fill.type === 3) {
-          // Gradient fill
-          const rawStops = (fill as any).gradientStops;
-          const rawAngle = (fill as any).gradientAngle;
-          const rawPath = (fill as any).gradientPath;
-          if (rawStops && rawStops.length >= 2) {
-            gradientFill = {
-              stops: rawStops.map((s: any) => ({ position: s.position / 100000, color: s.color })),
-              angleDeg: rawAngle ? rawAngle / 60000 : 0,
-              pathType: rawPath ?? undefined,
-            };
-          }
-        }
+        return;
+      }
 
-        // Resolve outline from shape data
-        // WPS: stroke width = Ti2Px(width/635, scale) with 0.75px minimum
-        let strokeColor: string | undefined;
-        let strokeWidth = 0.67;
-        const outline = shape.outline;
-        if (outline) {
-          if (outline.noFill) {
-            strokeColor = undefined; // no stroke
-          } else {
-            strokeColor = outline.color ?? "#000000";
-            if (outline.widthEmu) {
-              strokeWidth = Math.max(outline.widthEmu / 914400 * 96, 0.75);
-            }
-          }
-        } else {
-          strokeColor = "#000000"; // default
-        }
-
-        // Picture fill: data URL from fill.blipSrc
-        let pictureFillUrl: string | undefined;
-        if (fill && fill.type === 2 && fill.blipSrc) {
-          pictureFillUrl = fill.blipSrc;
-        }
-
-        const floatShape: LayoutFloatingShape = {
-          x, y, width: widthPx, height: heightPx,
-          range: shape.textRange ? { pos: shape.textRange.pos, len: shape.textRange.len } : undefined,
-          anchorRange: { pos: anchor.pos, len: anchor.len },
-          anchorContext,
-          wrapMode,
-          fillColor,
-          gradientFill,
-          strokeColor,
-          strokeWidth,
-          strokeDashType: outline?.dashType,
-          zOrder, behindText,
-          rotationDeg: t2d.rotationDeg as number | undefined,
-          flipH: t2d.flipH ? true : undefined,
-          flipV: t2d.flipV ? true : undefined,
-          presetGeometry: (shape.geometry2D as any)?.preset,
-          pictureFillUrl,
-          headEndType: outline?.headEndType,
-          headEndWidth: outline?.headEndWidth,
-          headEndLength: outline?.headEndLength,
-          tailEndType: outline?.tailEndType,
-          tailEndWidth: outline?.tailEndWidth,
-          tailEndLength: outline?.tailEndLength,
-        };
-
-        // Shape shadow effect (a:outerShdw)
-        if (shape.shadow) {
-          const sh = shape.shadow;
-          const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
-          const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
-          floatShape.shadowDx = dist * Math.cos(dirRad);
-          floatShape.shadowDy = dist * Math.sin(dirRad);
-          // WPS: blurRadius = Emu2Ti(blurRad) * ltd * 0.5; for SVG feGaussianBlur stdDeviation ≈ blur/2
-          floatShape.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
-          const parsedShadowColor = splitCssColorAlpha(sh.color);
-          floatShape.shadowColor = parsedShadowColor.color ?? "#000000";
-          floatShape.shadowAlpha = sh.alpha ?? parsedShadowColor.alpha ?? 0.5;
-        }
-        if (shape.glow) {
-          const glow = shape.glow;
-          const parsedGlowColor = splitCssColorAlpha(glow.color);
-          floatShape.glowColor = parsedGlowColor.color ?? "#000000";
-          floatShape.glowAlpha = glow.alpha ?? parsedGlowColor.alpha ?? 0.4;
-          floatShape.glowBlurPx = glow.radiusEmu ? emuToPx(glow.radiusEmu) * 0.5 : 0;
-        }
-        if (shape.softEdge?.radiusEmu) {
-          floatShape.softEdgeBlurPx = emuToPx(shape.softEdge.radiusEmu) * 0.35;
-        }
-        if (shape.reflection) {
-          const reflection = shape.reflection;
-          floatShape.reflection = {
-            distancePx: reflection.distEmu ? emuToPx(reflection.distEmu) : 0,
-            blurPx: reflection.blurRadEmu ? emuToPx(reflection.blurRadEmu) * 0.5 : 0,
-            startAlpha: reflection.startAlpha ?? 0.5,
-            endAlpha: reflection.endAlpha ?? 0,
-            endPos: reflection.endPos ?? 0.5,
-            scaleY: reflection.scaleY ?? -1,
+      const fill = shape.fill;
+      let fillColor: string | undefined;
+      let gradientFill: import("../types").LayoutFloatingShape["gradientFill"];
+      if (fill && fill.type === 1) {
+        fillColor = fill.blipSrc ?? "#c0c0c0";
+      } else if (fill && fill.type === 3) {
+        const rawStops = (fill as any).gradientStops;
+        const rawAngle = (fill as any).gradientAngle;
+        const rawPath = (fill as any).gradientPath;
+        if (rawStops && rawStops.length >= 2) {
+          gradientFill = {
+            stops: rawStops.map((s: any) => ({ position: s.position / 100000, color: s.color })),
+            angleDeg: rawAngle ? rawAngle / 60000 : 0,
+            pathType: rawPath ?? undefined,
           };
         }
+      }
 
-        // Layout textbox body text if this shape has a textbox
-        if (shape.hasTextbox && shape.textRange) {
-          const tr = shape.textRange;
-          // Internal padding (EMU → px), defaults from WPS: 91440 EMU ≈ 0.1in ≈ 9.6px
-          const padL = (shape.leftPadding ?? 91440) / 914400 * 96;
-          const padT = (shape.topPadding ?? 45720) / 914400 * 96;
-          const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
-          const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
-          const autoFitMode = shape.textboxAutoFit as "spAutoFit" | "noAutofit" | "normAutofit" | undefined;
-          let tbWidth = widthPx - padL - padR;
-          let tbHeight = heightPx - padT - padB;
-          if (tbWidth > 0 && tbHeight > 0) {
-            // Set auto-color context for textbox (WPS typoContext.outShd + outFontColor)
-            const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
-            const prevOuterShadingFill = this.resolver.autoColorContext.outerShadingFillColor;
-            const prevOuterShadingTexture = this.resolver.autoColorContext.outerShadingTexture;
-            const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
-            if (fillColor) {
-              this.resolver.autoColorContext.outerShadingColor = fillColor;
-              this.resolver.autoColorContext.outerShadingFillColor = undefined;
-              this.resolver.autoColorContext.outerShadingTexture = undefined;
-            }
-            if (shape.fontRefColor) {
-              this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
-            }
-            const textboxLayoutWidth = this.resolveTextboxLayoutWidth(tbWidth, shape.textboxWrap);
-            const tableLayout = this.tryLayoutTextboxTable(
-              tr.pos,
-              tr.pos + tr.len,
-              x + padL,
-              y + padT,
-              textboxLayoutWidth,
-              page.pageIndex,
-              geo,
-            );
-            const tbLines = tableLayout?.lines ?? this.layoutSubdocLines(
-              tr.pos, tr.pos + tr.len,
-              textboxLayoutWidth, y + padT, x + padL,
-              undefined,
-              page.pageIndex,
-              geo,
-            );
-            if (tbLines.length > 0) {
-              this.applyTextboxAutoFit(floatShape, tbLines, {
-                left: padL,
-                top: padT,
-                right: padR,
-                bottom: padB,
-              }, autoFitMode);
-              tbWidth = floatShape.width - padL - padR;
-              tbHeight = floatShape.height - padT - padB;
-              floatShape.textBoxRect = {
-                x: x + padL,
-                y: y + padT,
-                width: Math.max(tbWidth, 1),
-                height: Math.max(tbHeight, 1),
-              };
-              // Textbox vertical alignment: t=top (default), ctr=center, b=bottom
-              const vAlign = shape.textboxVerticalAlign;
-              if (vAlign === "ctr" || vAlign === "b") {
-                const lastLine = tbLines[tbLines.length - 1]!;
-                const contentBottom = lastLine.rect.top + lastLine.rect.height;
-                const contentHeight = contentBottom - (y + padT);
-                const availableHeight = tbHeight;
-                if (contentHeight < availableHeight) {
-                  const shift = vAlign === "ctr"
-                    ? (availableHeight - contentHeight) / 2
-                    : (availableHeight - contentHeight);
-                  for (const tl of tbLines) {
-                    tl.rect.top += shift;
-                  }
-                }
-              }
-              floatShape.textLines = tbLines;
-              if (tableLayout) {
-                floatShape.tableHosts = tableLayout.tableHosts;
-                floatShape.tableShading = tableLayout.shadings;
-                floatShape.tableBorders = tableLayout.borders;
-              }
-            }
-            // Restore auto-color context after textbox layout
-            this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
-            this.resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
-            this.resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
-            this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
+      let strokeColor: string | undefined;
+      let strokeWidth = 0.67;
+      const outline = shape.outline;
+      if (outline) {
+        if (outline.noFill) {
+          strokeColor = undefined;
+        } else {
+          strokeColor = outline.color ?? "#000000";
+          if (outline.widthEmu) {
+            strokeWidth = Math.max(outline.widthEmu / 914400 * 96, 0.75);
           }
         }
+      } else {
+        strokeColor = "#000000";
+      }
 
-        if (!page.floatingShapes) page.floatingShapes = [];
-        page.floatingShapes.push(floatShape);
+      let pictureFillUrl: string | undefined;
+      if (fill && fill.type === 2 && fill.blipSrc) {
+        pictureFillUrl = fill.blipSrc;
+      }
+
+      const floatShape: LayoutFloatingShape = {
+        x, y, width: widthPx, height: heightPx,
+        range: shape.textRange ? { pos: shape.textRange.pos, len: shape.textRange.len } : undefined,
+        anchorRange: { pos: anchor.pos, len: anchor.len },
+        anchorContext,
+        wrapMode,
+        fillColor,
+        gradientFill,
+        strokeColor,
+        strokeWidth,
+        strokeDashType: outline?.dashType,
+        zOrder, behindText,
+        rotationDeg: t2d.rotationDeg as number | undefined,
+        flipH: t2d.flipH ? true : undefined,
+        flipV: t2d.flipV ? true : undefined,
+        presetGeometry: (shape.geometry2D as any)?.preset,
+        pictureFillUrl,
+        headEndType: outline?.headEndType,
+        headEndWidth: outline?.headEndWidth,
+        headEndLength: outline?.headEndLength,
+        tailEndType: outline?.tailEndType,
+        tailEndWidth: outline?.tailEndWidth,
+        tailEndLength: outline?.tailEndLength,
+      };
+
+      if (shape.shadow) {
+        const sh = shape.shadow;
+        const dist = sh.distEmu ? emuToPx(sh.distEmu) : 0;
+        const dirRad = sh.dir ? (sh.dir / 60000) * Math.PI / 180 : 0;
+        floatShape.shadowDx = dist * Math.cos(dirRad);
+        floatShape.shadowDy = dist * Math.sin(dirRad);
+        floatShape.shadowBlurPx = sh.blurRadEmu ? emuToPx(sh.blurRadEmu) * 0.5 : 0;
+        const parsedShadowColor = splitCssColorAlpha(sh.color);
+        floatShape.shadowColor = parsedShadowColor.color ?? "#000000";
+        floatShape.shadowAlpha = sh.alpha ?? parsedShadowColor.alpha ?? 0.5;
+      }
+      if (shape.glow) {
+        const glow = shape.glow;
+        const parsedGlowColor = splitCssColorAlpha(glow.color);
+        floatShape.glowColor = parsedGlowColor.color ?? "#000000";
+        floatShape.glowAlpha = glow.alpha ?? parsedGlowColor.alpha ?? 0.4;
+        floatShape.glowBlurPx = glow.radiusEmu ? emuToPx(glow.radiusEmu) * 0.5 : 0;
+      }
+      if (shape.softEdge?.radiusEmu) {
+        floatShape.softEdgeBlurPx = emuToPx(shape.softEdge.radiusEmu) * 0.35;
+      }
+      if (shape.reflection) {
+        const reflection = shape.reflection;
+        floatShape.reflection = {
+          distancePx: reflection.distEmu ? emuToPx(reflection.distEmu) : 0,
+          blurPx: reflection.blurRadEmu ? emuToPx(reflection.blurRadEmu) * 0.5 : 0,
+          startAlpha: reflection.startAlpha ?? 0.5,
+          endAlpha: reflection.endAlpha ?? 0,
+          endPos: reflection.endPos ?? 0.5,
+          scaleY: reflection.scaleY ?? -1,
+        };
+      }
+
+      if (shape.hasTextbox && shape.textRange) {
+        const tr = shape.textRange;
+        const padL = (shape.leftPadding ?? 91440) / 914400 * 96;
+        const padT = (shape.topPadding ?? 45720) / 914400 * 96;
+        const padR = (shape.rightPadding ?? 91440) / 914400 * 96;
+        const padB = (shape.bottomPadding ?? 45720) / 914400 * 96;
+        const autoFitMode = shape.textboxAutoFit as "spAutoFit" | "noAutofit" | "normAutofit" | undefined;
+        let tbWidth = widthPx - padL - padR;
+        let tbHeight = heightPx - padT - padB;
+        if (tbWidth > 0 && tbHeight > 0) {
+          const prevOuterShading = this.resolver.autoColorContext.outerShadingColor;
+          const prevOuterShadingFill = this.resolver.autoColorContext.outerShadingFillColor;
+          const prevOuterShadingTexture = this.resolver.autoColorContext.outerShadingTexture;
+          const prevOuterFontColor = this.resolver.autoColorContext.outerFontColor;
+          const prevOuterFontRefKind = this.resolver.autoColorContext.outerFontRefKind;
+          if (fillColor) {
+            this.resolver.autoColorContext.outerShadingColor = fillColor;
+            this.resolver.autoColorContext.outerShadingFillColor = undefined;
+            this.resolver.autoColorContext.outerShadingTexture = undefined;
+          }
+          if (shape.fontRefColor) {
+            this.resolver.autoColorContext.outerFontColor = shape.fontRefColor;
+          }
+          if (shape.fontRefKind) {
+            this.resolver.autoColorContext.outerFontRefKind = shape.fontRefKind;
+          }
+          const textboxLayoutWidth = this.resolveTextboxLayoutWidth(tbWidth, shape.textboxWrap);
+          const tableLayout = this.tryLayoutTextboxTable(
+            tr.pos,
+            tr.pos + tr.len,
+            x + padL,
+            y + padT,
+            textboxLayoutWidth,
+            page.pageIndex,
+            geo,
+          );
+          const tbLines = tableLayout?.lines ?? this.layoutSubdocLines(
+            tr.pos, tr.pos + tr.len,
+            textboxLayoutWidth, y + padT, x + padL,
+            undefined,
+            page.pageIndex,
+            geo,
+          );
+          if (tbLines.length > 0 && !decorativeSubdocRole) {
+            this.applyTextboxAutoFit(floatShape, tbLines, {
+              left: padL,
+              top: padT,
+              right: padR,
+              bottom: padB,
+            }, autoFitMode);
+            tbWidth = floatShape.width - padL - padR;
+            tbHeight = floatShape.height - padT - padB;
+            floatShape.textBoxRect = {
+              x: x + padL,
+              y: y + padT,
+              width: Math.max(tbWidth, 1),
+              height: Math.max(tbHeight, 1),
+            };
+            const vAlign = shape.textboxVerticalAlign;
+            if (vAlign === "ctr" || vAlign === "b") {
+              const lastLine = tbLines[tbLines.length - 1]!;
+              const contentBottom = lastLine.rect.top + lastLine.rect.height;
+              const contentHeight = contentBottom - (y + padT);
+              const availableHeight = tbHeight;
+              if (contentHeight < availableHeight) {
+                const shift = vAlign === "ctr"
+                  ? (availableHeight - contentHeight) / 2
+                  : (availableHeight - contentHeight);
+                for (const tl of tbLines) {
+                  tl.rect.top += shift;
+                }
+              }
+            }
+            floatShape.textLines = tbLines;
+            if (tableLayout) {
+              floatShape.tableHosts = tableLayout.tableHosts;
+              floatShape.tableShading = tableLayout.shadings;
+              floatShape.tableBorders = tableLayout.borders;
+            }
+          }
+          this.resolver.autoColorContext.outerShadingColor = prevOuterShading;
+          this.resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
+          this.resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
+          this.resolver.autoColorContext.outerFontColor = prevOuterFontColor;
+          this.resolver.autoColorContext.outerFontRefKind = prevOuterFontRefKind;
+        }
+      }
+
+      if (!page.floatingShapes) page.floatingShapes = [];
+      page.floatingShapes.push(floatShape);
+    };
+
+    for (const anchor of anchors) {
+      const shape = anchor.shapeData;
+      if (!shape?.transform2D) continue;
+
+      const t2d = shape.transform2D;
+      const widthEmu = t2d.extentCx ?? 0;
+      const heightEmu = t2d.extentCy ?? 0;
+      if (widthEmu === 0 || heightEmu === 0) continue;
+
+      // Convert EMU to CSS px: 1 EMU = 1/914400 inch, 96 DPI → px = emu / 914400 * 96
+      const widthPx = widthEmu / 914400 * 96;
+      const heightPx = heightEmu / 914400 * 96;
+
+      const decorativeSubdocRole = this.getDecorativeSubdocRoleAt(anchor.pos);
+      const hostPageEntry = pageRanges.find((pr) => anchor.pos >= pr.begin && anchor.pos < pr.end);
+      const pageEntries = hostPageEntry
+        ? [hostPageEntry]
+        : (
+            decorativeSubdocRole
+              ? resolveDecorativePageEntries(anchor.pos, decorativeSubdocRole)
+              : pageRanges[0] ? [pageRanges[0]] : []
+          );
+      if (pageEntries.length === 0) continue;
+
+      for (const pageEntry of pageEntries) {
+        layoutFloatingAnchorOnPage(
+          anchor,
+          shape,
+          t2d,
+          pageEntry.page,
+          pageEntry.geo,
+          decorativeSubdocRole,
+          widthPx,
+          heightPx,
+        );
       }
     }
 

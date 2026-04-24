@@ -10,6 +10,7 @@ import type { PropertyResolver } from "../document/property-resolver";
 import type { CombineZone, DetailedFontMetrics, FontMeasurer, LayoutGlyph, LayoutLine, ResolvedFont, RubyAnnotation } from "../types";
 import { twipsToPixels } from "../types";
 import { addLineDxToInfo, addLineOffsetToInfo, createLineMdInfo } from "../line-md";
+import { isExpectedWpsSystemFont, isWpsSimSunTier1Family, isWpsSongFamily } from "../font/wps-web-font-common";
 import bidiFactory from "bidi-js";
 
 // Initialize bidi-js singleton (factory returns reusable instance)
@@ -48,6 +49,10 @@ const HEAD_PUNC = new Set(HEAD_PUNC_STR.split(""));
 // We use the union of common CJK hanging punct across all EA languages.
 const DEFAULT_HANG_PUNC_STR = ",.!),.:;?]}\u3001\uFF0C\u3002";  // + 、，。
 const DEFAULT_HANG_PUNC = new Set(DEFAULT_HANG_PUNC_STR.split(""));
+const WPS_TRAILING_HANG_PUNC = new Set([
+  ...DEFAULT_HANG_PUNC,
+  "\u2026",
+]);
 
 // WPS isHeadCompressPunc (app-ready-common line 14640):
 // Opening CJK punctuation that can be compressed to half-width at line start.
@@ -76,10 +81,20 @@ const FIELD_END = "\x15";
 const OBJECT_CHAR = "\x01";
 const PAGE_BREAK_CHAR = "\x0B";
 const COLUMN_BREAK_CHAR = "\x0E";
+const PARAGRAPH_CONTROL_PREFIX_CHAR = "\x0F";
 const SECTION_BREAK_CHAR = "\f";
 const SOFT_HYPHEN = "\u00AD";
 const OPTIONAL_BREAK_CHAR = "\u200B";
+const ZERO_WIDTH_FORMAT_CHARS = new Set(["\u200C", "\u200D", "\uFEFF"]);
 const LINE_FIT_EPSILON = 1e-6;
+const CJK_SUBPIXEL_LINE_FIT_TOLERANCE_PX = 1 / 64;
+const FANGSONG_QUOTED_TITLE_LINE_FIT_TOLERANCE_PX = 0.25;
+const FANGSONG_EXPLANATORY_PAREN_LINE_FIT_TOLERANCE_PX = 0.75;
+const FANGSONG_QUOTED_TITLE_LIST_PUNCT_WIDTH_RATIO = 19.98 / 21.333333333333332;
+const KAITI_NOTE_WRAP_COMMA_TAIL_WIDTH_RATIO = 18.17 / 20;
+const FANGSONG_INLINE_CUE_PUNCT_WIDTH_RATIO = 15.53 / 21.333333333333332;
+const WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM = 16.125 / 16;
+const WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_DESCENT_EM = 4.625 / 16;
 
 interface FormCheckboxFieldData {
   type: "checkbox";
@@ -87,6 +102,20 @@ interface FormCheckboxFieldData {
   checked?: boolean;
   autoSize?: boolean;
   size?: number;
+}
+
+export interface LineBreakOptions {
+  /**
+   * WPS preserves interior Song punctuation advance in justified table cells,
+   * while still allowing terminal punctuation to use its tail-compressed width.
+   */
+  preserveJustifiedSongInteriorPunctuationWidth?: boolean;
+  /**
+   * In some table cells WPS pulls the previous CJK glyph to the next line
+   * instead of hanging an extra closing punctuation after an already compressed
+   * tail punctuation mark.
+   */
+  pullCjkBeforeTrailingPunctuationOverflow?: boolean;
 }
 
 function isFormCheckboxFieldData(data: unknown): data is FormCheckboxFieldData {
@@ -110,6 +139,777 @@ function characterSpacingToPixels(spacing: number): number {
   // WPS stores run spacing in half the line-breaker unit used by glyph width
   // accumulation. Keep checkbox autosize and line measurement on the same scale.
   return twipsToPixels(spacing * 2);
+}
+
+function extractPrimaryFontFamily(family: string): string {
+  return (family.split(",")[0] ?? "").replace(/'/g, "").trim();
+}
+
+function isWpsFangsongRequestedFamily(family: string): boolean {
+  const primary = extractPrimaryFontFamily(family);
+  return primary.includes("仿宋")
+    || primary.includes("FangSong")
+    || primary.includes("Fangsong")
+    || primary.includes("汉仪仿宋KW");
+}
+
+function isWpsKaitiRequestedFamily(family: string): boolean {
+  const primary = extractPrimaryFontFamily(family);
+  return primary.includes("楷体")
+    || primary.includes("KaiTi")
+    || primary.includes("Kaiti")
+    || primary.includes("汉仪楷体KW");
+}
+
+function isChineseEnumerationPrefix(text: string): boolean {
+  return /^[一二三四五六七八九十百千万]+$/.test(text);
+}
+
+function isZeroWidthFormatChar(char: string): boolean {
+  return ZERO_WIDTH_FORMAT_CHARS.has(char);
+}
+
+function isPlainCjkBodyLine(text: string, startPos: number, endPos: number): boolean {
+  for (let index = startPos; index < endPos; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      break;
+    }
+    if (char === SPACE || char === TAB || /[A-Za-z0-9]/.test(char)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function getParagraphEndPos(text: string, pos: number): number {
+  for (let index = pos; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      return index;
+    }
+  }
+  return text.length;
+}
+
+function getParagraphStartPos(text: string, pos: number): number {
+  for (let index = pos - 1; index >= 0; index -= 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      return index + 1;
+    }
+  }
+  return 0;
+}
+
+function isJustifiedKaitiInstructionLine(
+  text: string,
+  startPos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (alignMode !== 3 || !isWpsKaitiRequestedFamily(font.family)) {
+    return false;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, startPos);
+  const lineText = text.slice(startPos, Math.min(endPos, paraEndPos)).trim();
+  return /^[1-9][0-9]*\./.test(lineText);
+}
+
+function resolveKaitiInstructionWrappedLineFinalCommaTailWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedKaitiInstructionLine(text, startPos, endPos, font, alignMode)
+    || text[pos] !== "，"
+  ) {
+    return undefined;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, pos + 1);
+  if (pos >= paraEndPos - 1 || text[paraEndPos] !== PARA_MARK) {
+    return undefined;
+  }
+
+  return font.sizePx * KAITI_NOTE_WRAP_COMMA_TAIL_WIDTH_RATIO;
+}
+
+function resolveKaitiInstructionParagraphTerminalPeriodTailWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedKaitiInstructionLine(text, startPos, endPos, font, alignMode)
+    || text[pos] !== "。"
+  ) {
+    return undefined;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, pos + 1);
+  if (pos !== paraEndPos - 1 || text[paraEndPos] !== PARA_MARK) {
+    return undefined;
+  }
+
+  return font.sizePx * KAITI_NOTE_WRAP_COMMA_TAIL_WIDTH_RATIO;
+}
+
+function resolveKaitiInstructionQuoteBeforeTerminalPeriodWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedKaitiInstructionLine(text, startPos, endPos, font, alignMode)
+    || text[pos] !== "”"
+    || text[pos + 1] !== "。"
+  ) {
+    return undefined;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, pos + 1);
+  if (paraEndPos !== pos + 2 || text[paraEndPos] !== PARA_MARK) {
+    return undefined;
+  }
+
+  return font.sizePx;
+}
+
+function shouldPreserveKaitiInstructionInlineOpeningParenWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (
+    !isJustifiedKaitiInstructionLine(text, startPos, endPos, font, alignMode)
+    || text[pos] !== "（"
+  ) {
+    return false;
+  }
+
+  const prevChar = text[pos - 1];
+  const nextChar = text[pos + 1];
+  return isCJKChar(prevChar?.codePointAt(0) ?? -1)
+    && isCJKChar(nextChar?.codePointAt(0) ?? -1);
+}
+
+function findForwardFangsongInlineCueClosePos(
+  text: string,
+  openPos: number,
+  endPos: number,
+): number | undefined {
+  let charCount = 0;
+  for (let index = openPos + 1; index < endPos; index += 1) {
+    const char = text[index]!;
+    if (char === "）") {
+      return charCount >= 4 ? index : undefined;
+    }
+    const code = char.codePointAt(0);
+    if (code === undefined || !isCJKChar(code)) {
+      return undefined;
+    }
+    charCount += 1;
+  }
+  return undefined;
+}
+
+function isJustifiedFangsongContinuationLine(
+  text: string,
+  startPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  return alignMode === 3
+    && isWpsFangsongRequestedFamily(font.family)
+    && startPos > getParagraphStartPos(text, startPos);
+}
+
+function hasForwardFangsongInlineCueLater(
+  text: string,
+  pos: number,
+  endPos: number,
+): boolean {
+  const paraEndPos = getParagraphEndPos(text, pos + 1);
+  for (let index = pos + 1; index < Math.min(endPos, paraEndPos); index += 1) {
+    if (text[index] !== "（") {
+      continue;
+    }
+    const closePos = findForwardFangsongInlineCueClosePos(text, index, Math.min(endPos, paraEndPos));
+    if (closePos !== undefined && text[closePos + 1] === "，") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function resolveFangsongContinuationLeadCommaWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedFangsongContinuationLine(text, startPos, font, alignMode)
+    || text[pos] !== "，"
+  ) {
+    return undefined;
+  }
+
+  for (let index = startPos; index < pos; index += 1) {
+    if ("，。；：？！（）".includes(text[index] ?? "")) {
+      return undefined;
+    }
+  }
+
+  if (!hasForwardFangsongInlineCueLater(text, pos, endPos)) {
+    return undefined;
+  }
+
+  return font.sizePx * FANGSONG_INLINE_CUE_PUNCT_WIDTH_RATIO;
+}
+
+function resolveFangsongInlineCueOpeningParenWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedFangsongContinuationLine(text, startPos, font, alignMode)
+    || text[pos] !== "（"
+  ) {
+    return undefined;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, pos + 1);
+  const closePos = findForwardFangsongInlineCueClosePos(text, pos, Math.min(endPos, paraEndPos));
+  if (closePos === undefined || text[closePos + 1] !== "，") {
+    return undefined;
+  }
+
+  return font.sizePx * FANGSONG_INLINE_CUE_PUNCT_WIDTH_RATIO;
+}
+
+function resolveFangsongInlineCueTrailingCommaWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    !isJustifiedFangsongContinuationLine(text, startPos, font, alignMode)
+    || text[pos] !== "，"
+    || text[pos - 1] !== "）"
+  ) {
+    return undefined;
+  }
+
+  let cueCharCount = 0;
+  for (let index = pos - 2; index >= startPos; index -= 1) {
+    const char = text[index]!;
+    if (char === "（") {
+      return cueCharCount >= 4 ? font.sizePx : undefined;
+    }
+    const code = char.codePointAt(0);
+    if (code === undefined || !isCJKChar(code)) {
+      return undefined;
+    }
+    cueCharCount += 1;
+  }
+
+  return undefined;
+}
+
+function resolveFangsongInlineClosingParenBeforeCommaWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  font: ResolvedFont,
+): number | undefined {
+  if (
+    !isWpsFangsongRequestedFamily(font.family)
+    || text[pos] !== "）"
+    || text[pos + 1] !== "，"
+  ) {
+    return undefined;
+  }
+
+  for (let index = pos - 1; index >= startPos; index -= 1) {
+    const char = text[index]!;
+    if (char === "（") {
+      return font.sizePx * 0.5;
+    }
+    if ("，。；：？！".includes(char)) {
+      break;
+    }
+  }
+
+  return undefined;
+}
+
+function countForwardQuotedTitleCjkChars(text: string, pos: number, endPos: number): number {
+  let count = 0;
+  for (let index = pos + 1; index < endPos; index += 1) {
+    const char = text[index]!;
+    if (char === "》") {
+      return count;
+    }
+    const code = char.codePointAt(0);
+    if (code === undefined || !isCJKChar(code)) {
+      return -1;
+    }
+    count += 1;
+  }
+  return -1;
+}
+
+function countBackwardQuotedTitleCjkChars(text: string, startPos: number, pos: number): number {
+  let count = 0;
+  for (let index = pos - 1; index >= startPos; index -= 1) {
+    const char = text[index]!;
+    if (char === "《") {
+      return count;
+    }
+    const code = char.codePointAt(0);
+    if (code === undefined || !isCJKChar(code)) {
+      return -1;
+    }
+    count += 1;
+  }
+  return -1;
+}
+
+function countLeadingContinuationTitleCjkChars(text: string, startPos: number, pos: number): number {
+  let count = 0;
+  for (let index = startPos; index < pos; index += 1) {
+    const char = text[index]!;
+    const code = char.codePointAt(0);
+    if (code === undefined || !isCJKChar(code)) {
+      return -1;
+    }
+    count += 1;
+  }
+  return count;
+}
+
+function shouldPreserveFangsongQuotedTitlePunctuationWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (
+    alignMode !== 3
+    || !isWpsFangsongRequestedFamily(font.family)
+    || (text[pos] !== "《" && text[pos] !== "》")
+    || !isPlainCjkBodyLine(text, startPos, endPos)
+  ) {
+    return false;
+  }
+
+  if (text[pos] === "《") {
+    return countForwardQuotedTitleCjkChars(text, pos, endPos) >= 4;
+  }
+
+  const quotedTitleChars = countBackwardQuotedTitleCjkChars(text, startPos, pos);
+  if (quotedTitleChars >= 4) {
+    return true;
+  }
+
+  const leadingContinuationChars = countLeadingContinuationTitleCjkChars(text, startPos, pos);
+  const nextChar = text[pos + 1];
+  return leadingContinuationChars >= 4
+    && !!nextChar
+    && isCJKChar(nextChar.codePointAt(0) ?? -1);
+}
+
+function shouldPreserveJustifiedSongInteriorPunctuationWidth(
+  char: string,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  return alignMode === 3
+    && isWpsSongFamily(font.family)
+    && isCompressiblePunctuation(char);
+}
+
+function shouldUseFangsongQuotedTitleLineFitTolerance(
+  text: string,
+  startPos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (
+    alignMode !== 3
+    || !isWpsFangsongRequestedFamily(font.family)
+    || !isPlainCjkBodyLine(text, startPos, endPos)
+  ) {
+    return false;
+  }
+  let quoteCount = 0;
+  for (let index = startPos; index < endPos; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      break;
+    }
+    if (char === "《" || char === "》") {
+      quoteCount += 1;
+    }
+  }
+  return quoteCount >= 4;
+}
+
+function shouldUseFangsongLeadingExplanatoryParenLineFitTolerance(
+  text: string,
+  startPos: number,
+  pos: number,
+  font: ResolvedFont,
+): boolean {
+  if (!isWpsFangsongRequestedFamily(font.family)) {
+    return false;
+  }
+
+  const paraEndPos = getParagraphEndPos(text, startPos);
+  let firstVisiblePos = startPos;
+  while (firstVisiblePos < paraEndPos) {
+    const char = text[firstVisiblePos]!;
+    if (char !== SPACE && char !== TAB) {
+      break;
+    }
+    firstVisiblePos += 1;
+  }
+  if (firstVisiblePos >= paraEndPos || text[firstVisiblePos] !== "（") {
+    return false;
+  }
+
+  const paraText = text.slice(firstVisiblePos, paraEndPos);
+  if (!paraText.includes("）")) {
+    return false;
+  }
+
+  const lineText = text.slice(firstVisiblePos, Math.min(pos + 1, paraEndPos));
+  return lineText.includes("，") && !lineText.includes("）");
+}
+
+function resolveFangsongQuotedTitleListPunctuationWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): number | undefined {
+  if (
+    alignMode !== 3
+    || !isWpsFangsongRequestedFamily(font.family)
+    || text[startPos] !== "《"
+    || !text.slice(startPos, endPos).includes("（")
+    || !text.slice(startPos, endPos).includes("）")
+    || !isPlainCjkBodyLine(text, startPos, endPos)
+    || !["《", "》", "（", "）"].includes(text[pos] ?? "")
+  ) {
+    return undefined;
+  }
+
+  const nextChar = text[pos + 1];
+  if (text[pos] === "》" && (!nextChar || nextChar === PARA_MARK || nextChar === "\x07" || nextChar === SECTION_BREAK_CHAR)) {
+    return undefined;
+  }
+
+  return font.sizePx * FANGSONG_QUOTED_TITLE_LIST_PUNCT_WIDTH_RATIO;
+}
+
+function shouldPreserveLeadFangsongEnumerationCommaWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  endPos: number,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (
+    alignMode !== 3
+    || text[pos] !== "、"
+    || pos <= startPos
+    || !isWpsFangsongRequestedFamily(font.family)
+  ) {
+    return false;
+  }
+
+  const prefix = text.slice(startPos, pos);
+  if (!isChineseEnumerationPrefix(prefix)) {
+    return false;
+  }
+
+  const nextChar = text[pos + 1];
+  if (!nextChar || !isCJKChar(nextChar.charCodeAt(0))) {
+    return false;
+  }
+
+  for (let index = startPos; index < endPos; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      break;
+    }
+    if (char === SPACE || char === TAB || /[A-Za-z0-9]/.test(char)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function shouldPreserveMeasuredDirectSongSpaceWidth(
+  text: string,
+  pos: number,
+  allowWordWrap: boolean,
+  font: ResolvedFont,
+  alignMode: number,
+): boolean {
+  if (
+    allowWordWrap
+    || alignMode === 3
+    || font.bold
+    || font.italic
+    || !isWpsSimSunTier1Family(extractPrimaryFontFamily(font.family))
+  ) {
+    return false;
+  }
+  const prevVisibleChar = text[pos - 1];
+  const nextVisibleChar = text[pos + 1];
+  return isMeasuredDirectSongSpaceNeighbor(prevVisibleChar)
+    && isMeasuredDirectSongSpaceNeighbor(nextVisibleChar);
+}
+
+function shouldPreserveMeasuredWesternWordSpaceWidth(
+  text: string,
+  pos: number,
+  allowWordWrap: boolean,
+  font: ResolvedFont,
+): boolean {
+  if (
+    allowWordWrap
+    || font.bold
+    || font.italic
+    || !isExpectedWpsSystemFont(extractPrimaryFontFamily(font.family))
+  ) {
+    return false;
+  }
+  const prevVisibleChar = text[pos - 1];
+  const nextVisibleChar = text[pos + 1];
+  return isWestWriteLetterChar(prevVisibleChar) && isWestWriteLetterChar(nextVisibleChar);
+}
+
+function shouldUseMeasuredWesternBoundarySpaceWidth(
+  text: string,
+  pos: number,
+  allowWordWrap: boolean,
+  font: ResolvedFont,
+): boolean {
+  if (
+    allowWordWrap
+    || font.bold
+    || font.italic
+    || !isExpectedWpsSystemFont(extractPrimaryFontFamily(font.family))
+  ) {
+    return false;
+  }
+  const prevVisibleChar = text[pos - 1];
+  const nextVisibleChar = text[pos + 1];
+  return (
+    (isRealAsiaNeighborChar(prevVisibleChar)
+      && isAsciiLetterChar(nextVisibleChar)
+      && hasMixedAsciiLetterDigitToken(text, pos + 1, 1))
+    || (isAsciiLetterChar(prevVisibleChar)
+      && isRealAsiaNeighborChar(nextVisibleChar)
+      && hasMixedAsciiLetterDigitToken(text, pos - 1, -1))
+  );
+}
+
+function isBallotBoxChar(char: string | undefined): boolean {
+  return char === "□"
+    || char === "☐"
+    || char === "☑"
+    || char === "☒"
+    || char === "☓"
+    || char === "\u00A3"
+    || char === "\uF0A3";
+}
+
+function isMeasuredDirectSongSpaceNeighbor(char: string | undefined): boolean {
+  if (char === undefined || /\s/u.test(char) || isBallotBoxChar(char)) {
+    return false;
+  }
+  if (
+    HEAD_PUNC.has(char)
+    || TAIL_PUNC.has(char)
+    || HEAD_COMPRESS_PUNC.has(char)
+    || TAIL_COMPRESS_PUNC.has(char)
+  ) {
+    return false;
+  }
+  const code = char.codePointAt(0);
+  if (code === undefined) {
+    return false;
+  }
+  return isCJKChar(code) || isAsciiLetter(code) || (code >= 0x30 && code <= 0x39);
+}
+
+function isAsciiDigit(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+function isWestWriteLetterChar(char: string | undefined): boolean {
+  if (char === undefined || /\s/u.test(char)) {
+    return false;
+  }
+  const code = char.codePointAt(0);
+  return code !== undefined && (isAsciiLetter(code) || isAsciiDigit(code));
+}
+
+function isAsciiLetterChar(char: string | undefined): boolean {
+  if (char === undefined || /\s/u.test(char)) {
+    return false;
+  }
+  const code = char.codePointAt(0);
+  return code !== undefined && isAsciiLetter(code);
+}
+
+function isAsciiLetterDigitTokenChar(char: string | undefined): boolean {
+  if (char === undefined || /\s/u.test(char)) {
+    return false;
+  }
+  const code = char.codePointAt(0);
+  return code !== undefined && (isAsciiLetter(code) || isAsciiDigit(code));
+}
+
+function hasMixedAsciiLetterDigitToken(text: string, startPos: number, direction: 1 | -1): boolean {
+  let sawLetter = false;
+  let sawDigit = false;
+  for (let pos = startPos; pos >= 0 && pos < text.length; pos += direction) {
+    const char = text[pos];
+    if (!isAsciiLetterDigitTokenChar(char)) {
+      break;
+    }
+    const code = char!.codePointAt(0)!;
+    if (isAsciiLetter(code)) {
+      sawLetter = true;
+    } else if (isAsciiDigit(code)) {
+      sawDigit = true;
+    }
+  }
+  return sawLetter && sawDigit;
+}
+
+function isRealAsiaNeighborChar(char: string | undefined): boolean {
+  if (char === undefined || /\s/u.test(char)) {
+    return false;
+  }
+  const code = char.codePointAt(0);
+  return code !== undefined && isRealAsiaChar(code);
+}
+
+function normalizeWingdingsPlaceholderChar(char: string, fontFamily: string): string {
+  if (char !== "\u00A3") {
+    return char;
+  }
+  const primaryFamily = extractPrimaryFontFamily(fontFamily);
+  if (primaryFamily === "Wingdings 2") {
+    return "(";
+  }
+  return char;
+}
+
+function resolveWingdingsPlaceholderAdvanceWidth(
+  width: number,
+  rawChar: string,
+  displayChar: string,
+  font: ResolvedFont,
+): number {
+  const primaryFamily = extractPrimaryFontFamily(font.family);
+  if (primaryFamily !== "Wingdings 2") {
+    return width;
+  }
+  if (rawChar !== "\u00A3" && displayChar !== "(") {
+    return width;
+  }
+  return font.sizePx * 0.8908333333333334;
+}
+
+function canReuseRenderWidthCompressedPunctuationCapacity(glyph: LayoutGlyph): boolean {
+  return glyph.char !== TAB && getCompressionTier(glyph.char) === 1;
+}
+
+function shouldPreserveCenteredTerminalPairedPunctuationWidth(
+  text: string,
+  startPos: number,
+  pos: number,
+  alignMode: number,
+): boolean {
+  if (alignMode !== 1 || text[pos] !== "）") {
+    return false;
+  }
+  let paraEndPos = -1;
+  for (let index = pos + 1; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      paraEndPos = index;
+      break;
+    }
+  }
+  if (paraEndPos < 0 || pos !== paraEndPos - 1 || text[paraEndPos] !== PARA_MARK) {
+    return false;
+  }
+  const lineText = text.slice(startPos, paraEndPos).trim();
+  if (lineText.length < 6 || lineText.includes(SPACE) || lineText.includes(TAB)) {
+    return false;
+  }
+  return lineText.includes("（");
+}
+
+function shouldUseFullWidthTocLeaderEllipsisAdvance(
+  text: string,
+  startPos: number,
+  pos: number,
+): boolean {
+  if (text[pos] !== "…") {
+    return false;
+  }
+  let paraEndPos = text.length;
+  for (let index = pos + 1; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
+      paraEndPos = index;
+      break;
+    }
+  }
+  const lineText = text.slice(startPos, paraEndPos).trim();
+  return /…{5,}[0-9]+$/.test(lineText);
 }
 
 type CompressionTier = 0 | 1 | 2 | -1;
@@ -223,6 +1023,39 @@ function canCompressTailPunctuation(char: string, eastAsiaLanguage: string | und
 
 function isCompressiblePunctuation(char: string): boolean {
   return HEAD_COMPRESS_PUNC.has(char) || TAIL_COMPRESS_PUNC.has(char);
+}
+
+function isTrailingOverflowTailChar(char: string): boolean {
+  return char === SPACE
+    || char === TAB
+    || char === PARA_MARK
+    || char === "\n"
+    || char === "\b"
+    || WPS_TRAILING_HANG_PUNC.has(char);
+}
+
+function isTrailingOverflowTailRun(
+  text: string,
+  startPos: number,
+  endPos: number,
+): boolean {
+  if (startPos < 0 || startPos >= endPos) {
+    return false;
+  }
+  let sawHangingPunctuation = false;
+  for (let pos = startPos; pos < endPos; pos += 1) {
+    const char = text[pos]!;
+    if (!isTrailingOverflowTailChar(char)) {
+      return false;
+    }
+    if (WPS_TRAILING_HANG_PUNC.has(char)) {
+      sawHangingPunctuation = true;
+    }
+    if (char === PARA_MARK || char === "\n" || char === "\b") {
+      return sawHangingPunctuation;
+    }
+  }
+  return false;
 }
 
 function isFarEastWordChar(char: string): boolean {
@@ -352,6 +1185,41 @@ export class LineBreaker {
     return this.measurer.getScriptScale?.(font, scriptPos) ?? 0.6;
   }
 
+  private resolveAutoSpaceGapPx(font: ResolvedFont): number {
+    if (this.doc.settings.bDiffSBMB !== false) {
+      return font.sizePx * 0.25;
+    }
+    const avgCharWidth = this.measurer.getAvgCharWidth?.(font);
+    if (!avgCharWidth || !Number.isFinite(avgCharWidth) || avgCharWidth <= 0) {
+      return font.sizePx * 0.25;
+    }
+    const factor = Math.max(4, 2 * font.sizePx / avgCharWidth);
+    return font.sizePx / factor;
+  }
+
+  private resolveWesternKerningAdjustmentPx(
+    previousGlyph: LayoutGlyph | undefined,
+    currentChar: string,
+    font: ResolvedFont,
+    kerning: number,
+  ): number {
+    if (
+      !previousGlyph
+      || previousGlyph.isInlineObject
+      || kerning <= 0
+      || kerning > font.sizePx * 2
+      || previousGlyph.font.family !== font.family
+      || previousGlyph.font.sizePx !== font.sizePx
+      || previousGlyph.font.bold !== font.bold
+      || previousGlyph.font.italic !== font.italic
+      || !isWestWriteLetterChar(previousGlyph.char)
+      || !isWestWriteLetterChar(currentChar)
+    ) {
+      return 0;
+    }
+    return this.measurer.getKerningAdjustment?.(previousGlyph.char, currentChar, font) ?? 0;
+  }
+
   private hasExplicitEmptyLineFontProps(pos: number): boolean {
     const chpx = this.doc.getChpxAt(pos);
     return chpx.fontSizeNormal !== undefined
@@ -423,7 +1291,48 @@ export class LineBreaker {
   private resolveEmptyLineMetrics(paraMarkPos: number): DetailedFontMetrics {
     const sourcePos = this.findEmptyLineFontSourcePos(paraMarkPos);
     const chpx = this.resolver.resolveChpx(sourcePos);
-    return this.resolveFontMetrics(chpx.font, { preferFontCjkLeading: true });
+    const metrics = this.resolveFontMetrics(chpx.font, { preferFontCjkLeading: true });
+
+    if (this.shouldUseWpsHostedSongBoldEmptyAuto360Metrics(paraMarkPos)) {
+      const ascent = chpx.font.sizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM;
+      const descent = chpx.font.sizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_DESCENT_EM;
+      return {
+        ...metrics,
+        ascent,
+        descent,
+        height: ascent + descent,
+        measureAscent: ascent,
+        measureDescent: descent,
+        external: 0,
+      };
+    }
+
+    return metrics;
+  }
+
+  private shouldUseWpsHostedSongBoldEmptyAuto360Metrics(paraMarkPos: number): boolean {
+    if (this.doc.text[paraMarkPos] !== PARA_MARK) {
+      return false;
+    }
+
+    const papx = this.doc.getPapxAt(paraMarkPos);
+    if (
+      papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+    ) {
+      return false;
+    }
+
+    const rawChpx = this.doc.getChpxAt(paraMarkPos);
+    return rawChpx.special === true
+      && rawChpx.bold === 1
+      && rawChpx.fontSizeNormal === 240
+      && rawChpx.fontSizeCs === 240
+      && rawChpx.fontNameFtcbi !== undefined
+      && rawChpx.fontNameAscii === undefined
+      && rawChpx.fontNameAsiaEast === undefined
+      && rawChpx.fontNameComplex === undefined;
   }
 
   private recomputeGlyphXs(glyphs: LayoutGlyph[], gapBefore: number[]): number {
@@ -473,6 +1382,7 @@ export class LineBreaker {
     isFirstLineInPara: boolean,
     papx: import("../document/property-resolver").ResolvedPapx,
     gridCharWidthPx: number = 0,  // character grid width (CSS px), 0 = no char grid
+    options: LineBreakOptions = {},
   ): LineBreakResult {
     const text = this.doc.text;
     const glyphs: LayoutGlyph[] = [];
@@ -602,6 +1512,17 @@ export class LineBreaker {
         continue;
       }
 
+      if (char === PARAGRAPH_CONTROL_PREFIX_CHAR && text[pos + 1] === PARA_MARK && glyphs.length === 0) {
+        const pmMetrics = this.resolveEmptyLineMetrics(pos + 1);
+        maxAscent = pmMetrics.ascent;
+        maxDescent = pmMetrics.descent;
+        maxMeasureAscent = pmMetrics.measureAscent;
+        maxMeasureDescent = pmMetrics.measureDescent;
+        isParaEnd = true;
+        pos += 2;
+        break;
+      }
+
       if (char === PARA_MARK || char === "\x07" || char === SECTION_BREAK_CHAR) {
         // \r = paragraph end, \x07 = cell-end mark, \f = section break replacing the
         // previous paragraph mark in the WPS text stream. All three terminate a paragraph.
@@ -640,7 +1561,8 @@ export class LineBreaker {
           maxMeasureAscent = pbm.measureAscent;
           maxMeasureDescent = pbm.measureDescent;
         }
-        pos++;
+        const consumesParagraphMark = text[pos + 1] === PARA_MARK;
+        pos += consumesParagraphMark ? 2 : 1;
         const lh = maxAscent + maxDescent;
         const pbLine: LayoutLine = {
           range: { begin: startPos, end: pos },
@@ -657,7 +1579,7 @@ export class LineBreaker {
         return {
           line: pbLine,
           nextPos: pos,
-          isParaEnd: false,
+          isParaEnd: consumesParagraphMark,
           isPageBreak: char === PAGE_BREAK_CHAR,
           manualBreakType: char === PAGE_BREAK_CHAR ? "page" : "column",
         };
@@ -841,6 +1763,7 @@ export class LineBreaker {
           font = { ...font, family: resolved.symbolFontFamily };
         }
       }
+      displayChar = normalizeWingdingsPlaceholderChar(displayChar, font.family);
 
       // Caps/SmallCaps transform
       if (resolved.caps && char >= "a" && char <= "z") {
@@ -849,6 +1772,48 @@ export class LineBreaker {
         displayChar = char.toUpperCase();
         // SmallCaps: use uppercase at smaller size
         font = { ...font, sizePx: font.sizePx * 0.8 };
+      }
+
+      if (isZeroWidthFormatChar(char)) {
+        pushGlyph({
+          position: pos,
+          char: displayChar,
+          x: currentX,
+          width: 0,
+          measureAscent: 0,
+          measureDescent: 0,
+          font,
+          color: resolved.color,
+          underline: resolved.underline,
+          underlineType: resolved.underlineType,
+          underlineColor: resolved.underlineColor,
+          strike: resolved.strike,
+          doubleStrike: resolved.doubleStrike,
+          bold: resolved.font.bold,
+          italic: resolved.font.italic,
+          highlightColor: resolved.highlightColor,
+          shadingColor: resolved.shadingColor,
+          shadingPattern: resolved.shadingPattern,
+          scriptPos: scriptPos === 1 ? 1 : scriptPos === 2 ? -1 : undefined,
+          scriptScale,
+          caps: resolved.caps || undefined,
+          smallCaps: resolved.smallCaps || undefined,
+          characterScale: resolved.characterScale !== 100 ? resolved.characterScale : undefined,
+          emphasisType: resolved.emphasisType || undefined,
+          eastAsiaLanguage: resolved.eastAsiaLanguage,
+          shadow: resolved.shadow || undefined,
+          outLine: resolved.outLine || undefined,
+          emboss: resolved.emboss || undefined,
+          imprint: resolved.imprint || undefined,
+          revisionType: resolved.revisionType || undefined,
+          revisionAuthor: resolved.revisionAuthor || undefined,
+          charBorderType: resolved.borderType || undefined,
+          charBorderColor: resolved.borderColor || undefined,
+          charBorderSize: resolved.borderSize || undefined,
+          verticalShift: resolved.position ? -(resolved.position / 15) : undefined,
+        }, 0, 0);
+        pos++;
+        continue;
       }
 
       if (char === SOFT_HYPHEN) {
@@ -926,9 +1891,17 @@ export class LineBreaker {
       let charRenderWidth: number | undefined;
       let charLineHeaderWidth: number | undefined;
       let charLineTailWidth: number | undefined;
+      let customLineTailWidth: number | undefined;
       let tabLeader: number | undefined;
       let tabStopType: number | undefined;
       let tabStopX: number | undefined;
+      let preserveCenteredTerminalPunctuationWidth = false;
+      let preserveLeadEnumerationCommaWidth = false;
+      let preserveQuotedTitlePunctuationWidth = false;
+      let preserveQuotedTitleListPunctuationWidth = false;
+      let preserveKaitiInstructionQuoteWidth = false;
+      let preserveCustomPunctuationWidth = false;
+      let preserveJustifiedSongInteriorPunctuationWidth = false;
       if (char === TAB) {
         // Check for absolute position tab (pTab) from chpx
         const rawChpx = this.doc.getChpxAt(pos);
@@ -999,14 +1972,41 @@ export class LineBreaker {
         charLineTailWidth = charWidth;
       } else {
         charWidth = this.measurer.measureChar(displayChar, font);
+        charWidth = resolveWingdingsPlaceholderAdvanceWidth(charWidth, char, displayChar, font);
         charMinWidth = charWidth;
         charLineHeaderWidth = charWidth;
         charLineTailWidth = charWidth;
         if (char === SPACE) {
-          charWidth = font.sizePx * 0.5;
-          charMinWidth = charWidth;
-          charLineHeaderWidth = charWidth;
-          charLineTailWidth = charWidth;
+          const preserveMeasuredSongSpaceWidth = shouldPreserveMeasuredDirectSongSpaceWidth(
+            this.doc.text,
+            pos,
+            allowWordWrap,
+            font,
+            papx.alignMode,
+          );
+          const preserveMeasuredWesternWordSpaceWidth = shouldPreserveMeasuredWesternWordSpaceWidth(
+            this.doc.text,
+            pos,
+            allowWordWrap,
+            font,
+          );
+          const useMeasuredWesternBoundarySpaceWidth = shouldUseMeasuredWesternBoundarySpaceWidth(
+            this.doc.text,
+            pos,
+            allowWordWrap,
+            font,
+          );
+          if (useMeasuredWesternBoundarySpaceWidth) {
+            charWidth += this.resolveAutoSpaceGapPx(font);
+            charMinWidth = charWidth;
+            charLineHeaderWidth = charWidth;
+            charLineTailWidth = charWidth;
+          } else if (!preserveMeasuredSongSpaceWidth && !preserveMeasuredWesternWordSpaceWidth) {
+            charWidth = font.sizePx * 0.5;
+            charMinWidth = charWidth;
+            charLineHeaderWidth = charWidth;
+            charLineTailWidth = charWidth;
+          }
         }
         // WPS measurement order (app-ready-common line 29043):
         // charScaleMeasurer runs BEFORE charSpacingMeasurer.
@@ -1038,24 +2038,202 @@ export class LineBreaker {
           charLineHeaderWidth = charWidth;
           charLineTailWidth = charWidth;
         }
+        if (shouldUseFullWidthTocLeaderEllipsisAdvance(text, startPos, pos)) {
+          const targetAdvance = resolved.font.sizePx;
+          if (charWidth + LINE_FIT_EPSILON < targetAdvance) {
+            charWidth = targetAdvance;
+            charMinWidth = targetAdvance;
+            charLineHeaderWidth = targetAdvance;
+            charLineTailWidth = targetAdvance;
+          }
+        }
+        const quotedTitleListPunctuationWidth = resolveFangsongQuotedTitleListPunctuationWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (quotedTitleListPunctuationWidth !== undefined) {
+          charWidth = quotedTitleListPunctuationWidth;
+          charMinWidth = quotedTitleListPunctuationWidth;
+          charLineHeaderWidth = quotedTitleListPunctuationWidth;
+          charLineTailWidth = quotedTitleListPunctuationWidth;
+          preserveQuotedTitleListPunctuationWidth = true;
+        }
+        const fangsongInlineClosingParenBeforeCommaWidth = resolveFangsongInlineClosingParenBeforeCommaWidth(
+          text,
+          startPos,
+          pos,
+          font,
+        );
+        if (fangsongInlineClosingParenBeforeCommaWidth !== undefined) {
+          charWidth = fangsongInlineClosingParenBeforeCommaWidth;
+          charMinWidth = fangsongInlineClosingParenBeforeCommaWidth;
+          charLineHeaderWidth = fangsongInlineClosingParenBeforeCommaWidth;
+          charLineTailWidth = fangsongInlineClosingParenBeforeCommaWidth;
+          preserveCustomPunctuationWidth = true;
+        }
+        const fangsongContinuationLeadCommaWidth = resolveFangsongContinuationLeadCommaWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (fangsongContinuationLeadCommaWidth !== undefined) {
+          charWidth = fangsongContinuationLeadCommaWidth;
+          charMinWidth = fangsongContinuationLeadCommaWidth;
+          charLineHeaderWidth = fangsongContinuationLeadCommaWidth;
+          charLineTailWidth = fangsongContinuationLeadCommaWidth;
+          preserveCustomPunctuationWidth = true;
+        }
+        const fangsongInlineCueOpeningParenWidth = resolveFangsongInlineCueOpeningParenWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (fangsongInlineCueOpeningParenWidth !== undefined) {
+          charWidth = fangsongInlineCueOpeningParenWidth;
+          charMinWidth = fangsongInlineCueOpeningParenWidth;
+          charLineHeaderWidth = fangsongInlineCueOpeningParenWidth;
+          charLineTailWidth = fangsongInlineCueOpeningParenWidth;
+          preserveCustomPunctuationWidth = true;
+        }
+        const fangsongInlineCueTrailingCommaWidth = resolveFangsongInlineCueTrailingCommaWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (fangsongInlineCueTrailingCommaWidth !== undefined) {
+          charWidth = fangsongInlineCueTrailingCommaWidth;
+          charMinWidth = fangsongInlineCueTrailingCommaWidth;
+          charLineHeaderWidth = fangsongInlineCueTrailingCommaWidth;
+          charLineTailWidth = fangsongInlineCueTrailingCommaWidth;
+          preserveCustomPunctuationWidth = true;
+        }
+        const kaitiInstructionQuoteWidth = resolveKaitiInstructionQuoteBeforeTerminalPeriodWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (kaitiInstructionQuoteWidth !== undefined) {
+          charWidth = kaitiInstructionQuoteWidth;
+          charMinWidth = kaitiInstructionQuoteWidth;
+          charLineHeaderWidth = kaitiInstructionQuoteWidth;
+          charLineTailWidth = kaitiInstructionQuoteWidth;
+          preserveKaitiInstructionQuoteWidth = true;
+        }
+        const kaitiInstructionWrappedLineFinalCommaTailWidth = resolveKaitiInstructionWrappedLineFinalCommaTailWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (kaitiInstructionWrappedLineFinalCommaTailWidth !== undefined) {
+          customLineTailWidth = kaitiInstructionWrappedLineFinalCommaTailWidth;
+        }
+        const kaitiInstructionParagraphTerminalPeriodTailWidth = resolveKaitiInstructionParagraphTerminalPeriodTailWidth(
+          text,
+          startPos,
+          pos,
+          endPos,
+          font,
+          papx.alignMode,
+        );
+        if (kaitiInstructionParagraphTerminalPeriodTailWidth !== undefined) {
+          customLineTailWidth = kaitiInstructionParagraphTerminalPeriodTailWidth;
+        }
+        preserveCenteredTerminalPunctuationWidth =
+          shouldPreserveCenteredTerminalPairedPunctuationWidth(text, startPos, pos, papx.alignMode);
+        preserveLeadEnumerationCommaWidth =
+          shouldPreserveLeadFangsongEnumerationCommaWidth(
+            text,
+            startPos,
+            pos,
+            endPos,
+            font,
+            papx.alignMode,
+          );
+        preserveQuotedTitlePunctuationWidth =
+          shouldPreserveFangsongQuotedTitlePunctuationWidth(
+            text,
+            startPos,
+            pos,
+            endPos,
+            font,
+            papx.alignMode,
+          );
+        preserveCustomPunctuationWidth =
+          preserveCustomPunctuationWidth
+          || shouldPreserveKaitiInstructionInlineOpeningParenWidth(
+            text,
+            startPos,
+            pos,
+            endPos,
+            font,
+            papx.alignMode,
+          );
+        preserveJustifiedSongInteriorPunctuationWidth =
+          options.preserveJustifiedSongInteriorPunctuationWidth === true
+          && shouldPreserveJustifiedSongInteriorPunctuationWidth(char, font, papx.alignMode);
         // CJK punctuation compression (WPS adjPuncMeasurer, app-ready-common line 28845-28923)
         // Head-compress punctuation always exposes a half-width minWidth for
         // later overflow compression. Only line-start punctuation consumes that
         // narrower width immediately in normal flow.
-        if (canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
+        if (
+          !preserveQuotedTitlePunctuationWidth
+          && !preserveQuotedTitleListPunctuationWidth
+          && !preserveCustomPunctuationWidth
+          && !preserveKaitiInstructionQuoteWidth
+          && !preserveJustifiedSongInteriorPunctuationWidth
+          && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)
+        ) {
           charMinWidth = Math.min(charMinWidth, charWidth * 0.5);
         }
         // Head compress: first char on line, if topline_punct enabled
         // WPS: lineHeaderWidth *= 0.5 → half-width at line start
-        if (glyphs.length === 0 && papx.topLinePunct && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)) {
+        if (
+          !preserveQuotedTitlePunctuationWidth
+          && !preserveQuotedTitleListPunctuationWidth
+          && !preserveCustomPunctuationWidth
+          && !preserveKaitiInstructionQuoteWidth
+          && !preserveJustifiedSongInteriorPunctuationWidth
+          && glyphs.length === 0
+          && papx.topLinePunct
+          && canCompressHeadPunctuation(char, resolved.eastAsiaLanguage)
+        ) {
           charRenderWidth = charWidth;
           charLineHeaderWidth = charWidth * 0.5;
           charWidth = charLineHeaderWidth;
           charMinWidth = Math.min(charMinWidth, charWidth);
         }
-        if (canCompressTailPunctuation(char, resolved.eastAsiaLanguage)) {
+        if (
+          !preserveCenteredTerminalPunctuationWidth
+          && !preserveLeadEnumerationCommaWidth
+          && !preserveQuotedTitlePunctuationWidth
+          && !preserveQuotedTitleListPunctuationWidth
+          && !preserveCustomPunctuationWidth
+          && !preserveKaitiInstructionQuoteWidth
+          && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)
+        ) {
           charLineTailWidth = Math.min(charLineTailWidth ?? charWidth, charWidth * 0.5);
-          charMinWidth = Math.min(charMinWidth, charLineTailWidth);
+          if (!preserveJustifiedSongInteriorPunctuationWidth) {
+            charMinWidth = Math.min(charMinWidth, charLineTailWidth);
+          }
         }
         // Adjacent punctuation kerning (WPS adjPuncMeasurer, app-ready-common line 28851-28918):
         // Tail branch: if current tail-compress punc is followed by a head or
@@ -1067,7 +2245,14 @@ export class LineBreaker {
         // CJK word and WPS line 28869 early-returns, so we do not halve on the
         // head side.
         if (
-          allowKerningPunc
+          !preserveCenteredTerminalPunctuationWidth
+          && !preserveLeadEnumerationCommaWidth
+          && !preserveQuotedTitlePunctuationWidth
+          && !preserveQuotedTitleListPunctuationWidth
+          && !preserveCustomPunctuationWidth
+          && !preserveKaitiInstructionQuoteWidth
+          && !preserveJustifiedSongInteriorPunctuationWidth
+          && allowKerningPunc
           && resolved.kerning > 0
           && resolved.kerning <= resolved.font.sizePx * 2  // kerning is half-pt, fontSize in px ≈ pt; compare half-pts
           && canCompressTailPunctuation(char, resolved.eastAsiaLanguage)
@@ -1082,6 +2267,10 @@ export class LineBreaker {
               charLineTailWidth = charWidth;
             }
           }
+        }
+        if (customLineTailWidth !== undefined) {
+          charLineTailWidth = customLineTailWidth;
+          charMinWidth = customLineTailWidth;
         }
       }
 
@@ -1100,8 +2289,7 @@ export class LineBreaker {
           // CJK↔Digit boundary (autoSpaceDn)
           const isDigitBoundary = (prevIsCJK && curCharType === 3) || (curIsCJKChar && prevCharType === 3);
           if ((doAutoSpaceDE && isAlphaBoundary) || (doAutoSpaceDn && isDigitBoundary)) {
-            const autoGap = font.sizePx * 0.25;
-            currentX += autoGap;
+            currentX += font.sizePx * 0.25;
           }
         }
         // Only direct CJK↔Latin/digit neighbors receive auto spacing.
@@ -1112,6 +2300,16 @@ export class LineBreaker {
       }
 
       const metrics = this.resolveFontMetrics(font, { charCode: code });
+      const westernKerningAdjustment = this.resolveWesternKerningAdjustmentPx(
+        glyphs[glyphs.length - 1],
+        displayChar,
+        font,
+        resolved.kerning,
+      );
+      if (Math.abs(westernKerningAdjustment) > LINE_FIT_EPSILON) {
+        currentX += westernKerningAdjustment;
+      }
+
       if (metrics.ascent > maxAscent) maxAscent = metrics.ascent;
       if (metrics.descent > maxDescent) maxDescent = metrics.descent;
       if (metrics.measureAscent > maxMeasureAscent) maxMeasureAscent = metrics.measureAscent;
@@ -1126,24 +2324,54 @@ export class LineBreaker {
       // text line-breaking where trailing spaces should not cause line breaks.
       // WPS (line 2892): RTL disables space overflow (isRTL → s=false).
       const isSpaceOrTab = char === SPACE || char === TAB;
+      const useFangsongQuotedTitleFitTolerance = shouldUseFangsongQuotedTitleLineFitTolerance(
+        text,
+        startPos,
+        endPos,
+        font,
+        papx.alignMode,
+      );
+      const useFangsongLeadingExplanatoryParenFitTolerance =
+        shouldUseFangsongLeadingExplanatoryParenLineFitTolerance(
+          text,
+          startPos,
+          pos,
+          font,
+        );
+      const fitTolerancePx = !isSpaceOrTab && isFarEastWordChar(char)
+        ? (
+            preserveCenteredTerminalPunctuationWidth
+              ? 1
+              : useFangsongLeadingExplanatoryParenFitTolerance
+                ? FANGSONG_EXPLANATORY_PAREN_LINE_FIT_TOLERANCE_PX
+              : useFangsongQuotedTitleFitTolerance
+                ? FANGSONG_QUOTED_TITLE_LINE_FIT_TOLERANCE_PX
+                : CJK_SUBPIXEL_LINE_FIT_TOLERANCE_PX
+          )
+        : LINE_FIT_EPSILON;
       const canSpaceExceed = isSpaceOrTab && !isRTL;
       const occupiedX = currentX + computeTrailingTailCompressionReserve();
       const originalCharWidth = charWidth;
       const originalCharRenderWidth = charRenderWidth;
       let usedLineTailWidth = false;
-      const canUseLineTailWidth = !isSpaceOrTab
+      const canUseLineTailWidth = !preserveCenteredTerminalPunctuationWidth
+        && !preserveLeadEnumerationCommaWidth
+        && !preserveQuotedTitlePunctuationWidth
+        && !preserveQuotedTitleListPunctuationWidth
+        && !preserveCustomPunctuationWidth
+        && !preserveKaitiInstructionQuoteWidth
+        && !isSpaceOrTab
         && charLineTailWidth !== undefined
         && charLineTailWidth < charWidth
-        && occupiedX + charLineTailWidth <= effectiveWidth + LINE_FIT_EPSILON;
-
-      if (occupiedX + charWidth > effectiveWidth + LINE_FIT_EPSILON && canUseLineTailWidth) {
+        && occupiedX + charLineTailWidth <= effectiveWidth + fitTolerancePx;
+      if (occupiedX + charWidth > effectiveWidth + fitTolerancePx && canUseLineTailWidth) {
         usedLineTailWidth = true;
         charRenderWidth = charRenderWidth ?? charWidth;
         charWidth = charLineTailWidth!;
       }
 
       // Check if character fits
-      if (occupiedX + charWidth > effectiveWidth + LINE_FIT_EPSILON && glyphs.length > 0 && !canSpaceExceed) {
+      if (occupiedX + charWidth > effectiveWidth + fitTolerancePx && glyphs.length > 0 && !canSpaceExceed) {
         // WPS line compression on overflow (doc_viewupdater He.doCompress, line 2415):
         // calcInitSpacing / doCompress: spaces → CJK punctuation → other chars.
         // Savings are derived from width - minWidth, and the "other" bucket only
@@ -1193,7 +2421,9 @@ export class LineBreaker {
           const g = glyphs[gi]!;
           const compression = hasTabSegments && g.char === SPACE
             ? { tier: 0 as const, capacity: g.width }
-            : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+            : g.renderWidth !== undefined
+              && g.width + LINE_FIT_EPSILON < g.renderWidth
+              && !canReuseRenderWidthCompressedPunctuationCapacity(g)
               ? { tier: getCompressionTier(g.char), capacity: 0 }
             : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
           if (compression.tier === 0) spaceMax += compression.capacity;
@@ -1206,7 +2436,9 @@ export class LineBreaker {
             if (g.char !== SPACE && g.char !== FULL_WIDTH_SPACE) continue;
             const compression = g.char === SPACE
               ? { tier: 0 as const, capacity: g.width }
-              : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+              : g.renderWidth !== undefined
+                && g.width + LINE_FIT_EPSILON < g.renderWidth
+                && !canReuseRenderWidthCompressedPunctuationCapacity(g)
                 ? { tier: getCompressionTier(g.char), capacity: 0 }
               : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.tier === 0) {
@@ -1232,7 +2464,9 @@ export class LineBreaker {
             const isCompressibleTabSpace = hasTabSegments && g.char === SPACE;
             const compression = isCompressibleTabSpace
               ? { tier: 0 as const, capacity: g.width }
-              : g.renderWidth !== undefined && g.width + LINE_FIT_EPSILON < g.renderWidth
+              : g.renderWidth !== undefined
+                && g.width + LINE_FIT_EPSILON < g.renderWidth
+                && !canReuseRenderWidthCompressedPunctuationCapacity(g)
                 ? { tier: getCompressionTier(g.char), capacity: 0 }
               : getCompressionCapacity(g.char, origWidths[gi]!, minWidths[gi]!);
             if (compression.capacity <= 0) continue;
@@ -1258,18 +2492,27 @@ export class LineBreaker {
         const occupiedAfterCompression = currentX + computeTrailingTailCompressionReserve();
         if (
           usedLineTailWidth
-          && occupiedAfterCompression + originalCharWidth <= effectiveWidth + LINE_FIT_EPSILON
+          && occupiedAfterCompression + originalCharWidth <= effectiveWidth + fitTolerancePx
         ) {
           usedLineTailWidth = false;
           charWidth = originalCharWidth;
           charRenderWidth = originalCharRenderWidth;
         }
         // Re-check if character now fits after compression
-        if (occupiedAfterCompression + charWidth > effectiveWidth + LINE_FIT_EPSILON) {
+        if (occupiedAfterCompression + charWidth > effectiveWidth + fitTolerancePx) {
           // WPS hanging punctuation (app-ready-common isHangPunc, line 14608):
           // Allow certain punctuation to extend past the right margin.
           // Controlled by papx.overflowPunct (default: true = allow hanging).
-          if (useOverflowPunct && DEFAULT_HANG_PUNC.has(char)) {
+          const allowTrailingOverflowTailRun = useOverflowPunct
+            && WPS_TRAILING_HANG_PUNC.has(char)
+            && isTrailingOverflowTailRun(text, pos, endPos);
+          const hasCompressedTrailingTail = options.pullCjkBeforeTrailingPunctuationOverflow
+            && computeTrailingTailCompressionReserve() > 0;
+          if (
+            useOverflowPunct
+            && !hasCompressedTrailingTail
+            && (DEFAULT_HANG_PUNC.has(char) || allowTrailingOverflowTailRun)
+          ) {
             // Include this char but break after it
             pushGlyph({
               position: pos, char: displayChar,
@@ -1311,6 +2554,9 @@ export class LineBreaker {
             }, charWidth, charMinWidth);
             currentX += charWidth;
             pos++;
+            if (allowTrailingOverflowTailRun) {
+              continue;
+            }
             break;
           }
           if (lastBreakPos > startPos) {

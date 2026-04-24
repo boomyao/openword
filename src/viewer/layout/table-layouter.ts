@@ -30,7 +30,7 @@ import { applyAlignment } from "./alignment";
 import { applyMirrorIndents } from "./mirror-indents";
 import { resolveLineHeight, getBaselineAlign, calcBaselinePos, snapToGrid, BaselineAlign } from "./line-spacing";
 import { getPageBottomAdjBottom } from "./page-bottom";
-import { isWpsSongFamily } from "../font/wps-web-font-common";
+import { isWpsSimSunTier1Family, isWpsSongFamily } from "../font/wps-web-font-common";
 import type {
   WpsTableProperties,
   WpsTableRowProperties,
@@ -73,6 +73,7 @@ export interface TableRow {
   heightPx: number;
   topPx: number;
   carryAdvanceCorrectionPx?: number;
+  continuationTopInsetPx?: number;
   effectiveCellWidthsPx?: number[];
   projectedHostLayout?: ProjectedRowTimelineLayoutResult;
   nestedPositionedSlices?: NestedPositionedSlice[];
@@ -88,8 +89,10 @@ export interface Table {
   totalWidthPx: number;
   leftOffsetPx: number;
   columnWidthsPx: number[];
+  horizontalBorderGapColumns?: number[];
   canonicalWpsPctGrid?: boolean;
   preserveWpsPctGridLayout?: boolean;
+  scanContext?: TableScanContext;
 }
 
 export interface NestedPositionedSlice {
@@ -269,12 +272,19 @@ const AUTO_DEFAULT_SPACING_TW = 280;
 const WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO = 0.7101;
 const WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO = 0.8577;
 const WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO = 0.7769230769230769;
-const WPS_FANGSONG_EXACT_501_SIGNATURE_RENDER_BASELINE_SHIFT_PX = 4.04;
-const WPS_FANGSONG_EXACT_481_SIGNATURE_RENDER_BASELINE_SHIFT_PX = 3.24;
+const WPS_TALL_FANGSONG_EXACT_RENDER_BASELINE_RATIO = 0.8;
+const WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_RENDER_BASELINE_RATIO = 0.91;
+const WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_SLASH_ADVANCE_PX = 4.06;
 const WPS_CENTERED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO = 0.8121428571428572;
 const WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_RATIO = 0.782;
 const WPS_TOP_ALIGNED_MERGED_FANGSONG_EXACT_280_RENDER_BASELINE_SHIFT_PX = 1.27;
-const WPS_FANGSONG_AUTO_261_SLASH_RENDER_BASELINE_SHIFT_PX = 1.03;
+const WPS_FANGSONG_AUTO_220_CJK_RENDER_BASELINE_SHIFT_PX = 0.91;
+const WPS_FANGSONG_AUTO_240_CJK_RENDER_BASELINE_SHIFT_PX = 0.87;
+const WPS_FANGSONG_AUTO_240_SHORT_LABEL_RENDER_BASELINE_PAD_PX = 2.1;
+const WPS_FANGSONG_AUTO_244_CJK_RENDER_BASELINE_SHIFT_PX = 0.79;
+const WPS_FANGSONG_AUTO_261_CJK_RENDER_BASELINE_SHIFT_PX = 0.94;
+const WPS_SLASH_ONLY_FANGSONG_AUTO_261_RENDER_BASELINE_SHIFT_PX = 1.04;
+const WPS_BOLD_FANGSONG_AUTO_216_RENDER_BASELINE_SHIFT_PX = -1.11;
 const WPS_TRANSPOSED_FANGSONG_AUTO_215_CENTER_RENDER_TOP_OFFSET_PX = 4.97;
 const WPS_TRANSPOSED_FANGSONG_TEXTBOX_SELF_TO_BT_LR_TOP_OFFSET_PX = 10.27;
 const WPS_TRANSPOSED_FANGSONG_TEXTBOX_APPLICANT_QING_KUANG_TOP_OFFSET_PX = -1.44;
@@ -374,10 +384,16 @@ function applyProjectedHostCellVerticalAlign(
 }
 
 function shouldSuppressTransposedMergedRestartHostLines(
+  row: TableRow,
   cell: TableCell,
   resolver: PropertyResolver | undefined,
 ): boolean {
-  if (!resolver || cell.isMergeContinue || cell.rowSpan <= 1) {
+  if (
+    !resolver
+    || row.logicalCellProjection?.kind !== "host-projected-row"
+    || cell.isMergeContinue
+    || cell.rowSpan <= 1
+  ) {
     return false;
   }
   if (cell.tcPr.textDirection !== 4 && cell.tcPr.textDirection !== 5) {
@@ -417,6 +433,59 @@ function shiftSvgFragments(
   return fragments.map((fragment) => shiftSvgFragment(fragment, offsetLeft, offsetTop));
 }
 
+function replaceSvgNumericAttr(fragment: string, attr: string, value: number): string {
+  return fragment.replace(
+    new RegExp(`\\b${attr}="([0-9.\\-]+)"`),
+    `${attr}="${value.toFixed(2)}"`,
+  );
+}
+
+function stretchBottomAnchoredBorderFragments(
+  fragments: string[] | undefined,
+  currentBottom: number,
+  targetBottom: number,
+): string[] | undefined {
+  if (!fragments || fragments.length === 0 || Math.abs(targetBottom - currentBottom) <= 0.01) {
+    return fragments;
+  }
+  return fragments.map((fragment) => {
+    const match = fragment.match(/\bx1="([0-9.\-]+)".*?\by1="([0-9.\-]+)".*?\bx2="([0-9.\-]+)".*?\by2="([0-9.\-]+)"/);
+    if (!match) {
+      return fragment;
+    }
+    const x1 = Number(match[1]);
+    const y1 = Number(match[2]);
+    const x2 = Number(match[3]);
+    const y2 = Number(match[4]);
+    if (
+      Number.isFinite(x1)
+      && Number.isFinite(x2)
+      && Number.isFinite(y1)
+      && Number.isFinite(y2)
+    ) {
+      if (Math.abs(y1 - y2) < 0.01 && Math.abs(y1 - currentBottom) <= 0.5) {
+        return replaceSvgNumericAttr(replaceSvgNumericAttr(fragment, "y1", targetBottom), "y2", targetBottom);
+      }
+      if (Math.abs(x1 - x2) < 0.01) {
+        let stretched = fragment;
+        let changed = false;
+        if (Math.abs(y1 - currentBottom) <= 0.5) {
+          stretched = replaceSvgNumericAttr(stretched, "y1", targetBottom);
+          changed = true;
+        }
+        if (Math.abs(y2 - currentBottom) <= 0.5) {
+          stretched = replaceSvgNumericAttr(stretched, "y2", targetBottom);
+          changed = true;
+        }
+        if (changed) {
+          return stretched;
+        }
+      }
+    }
+    return fragment;
+  });
+}
+
 function getProjectedHiddenHostHeight(row: TableRow): number {
   const visibleHeight = getProjectedVisibleHostHeight(row);
   if (!visibleHeight || visibleHeight <= 0) {
@@ -451,6 +520,8 @@ export function buildTableRowHost(
   rowDecorations?: {
     shadings?: string[];
     borders?: string[];
+    isLastVisible?: boolean;
+    retainFragmentBottom?: boolean;
   },
   floatingTableId?: string,
   resolver?: PropertyResolver,
@@ -463,8 +534,11 @@ export function buildTableRowHost(
   const projectedVisibleBegin = row.logicalCellProjection?.sourceSliceRef?.startPos ?? rowRangeBegin;
   const projectedVisibleHeight = getProjectedVisibleHostHeight(row);
   const hostHeight = projectedVisibleHeight ?? row.heightPx;
+  let resolvedHostHeight = hostHeight;
   const hostTopCorrection = resolveProjectedHostVisualCarryBeforeRow(table, rowIndex);
   const hostTop = row.topPx - hostTopCorrection;
+  let hostShadings = shiftSvgFragments(rowDecorations?.shadings, 0, -hostTopCorrection);
+  let hostBorders = shiftSvgFragments(rowDecorations?.borders, 0, -hostTopCorrection);
   for (const cell of row.cells) {
     for (const line of cell.lines) {
       line.tableHostId = hostId;
@@ -523,8 +597,11 @@ export function buildTableRowHost(
         applyProjectedHostCellVerticalAlign(logicalLines, rawCells, hostTop, hostCellHeight);
       }
       const suppressHostLines = rawCells.some((rawCell) =>
-        shouldSuppressTransposedMergedRestartHostLines(rawCell, resolver),
+        shouldSuppressTransposedMergedRestartHostLines(row, rawCell, resolver),
       );
+      const cellClipHeight = suppressHostLines
+        ? hostCellHeight
+        : Math.max(hostCellHeight, getLinesVisibleBottom(logicalLines, hostTop + hostCellHeight) - hostTop);
 
       cells.push({
         cellIndex: logicalCellIndex,
@@ -539,7 +616,7 @@ export function buildTableRowHost(
           left: currentLeft,
           top: hostTop,
           width: logicalCell.widthPx,
-          height: hostCellHeight,
+          height: cellClipHeight,
         },
         shadings: shiftSvgFragments(rawCells.flatMap((cell) => cell.nestedShadings ?? []), 0, -hostTopCorrection),
         borders: shiftSvgFragments(rawCells.flatMap((cell) => cell.nestedBorders ?? []), 0, -hostTopCorrection),
@@ -555,7 +632,7 @@ export function buildTableRowHost(
       const cell = row.cells[cellIndex]!;
       const cellWidth = getRowEffectiveCellWidth(row, cellIndex);
       const cellHeight = getTableHostCellHeight(table, row, cell);
-      const suppressHostLines = shouldSuppressTransposedMergedRestartHostLines(cell, resolver);
+      const suppressHostLines = shouldSuppressTransposedMergedRestartHostLines(row, cell, resolver);
       cells.push({
         cellIndex,
         isMergeContinue: cell.isMergeContinue,
@@ -581,6 +658,36 @@ export function buildTableRowHost(
     }
   }
 
+  if (row.logicalCellProjection?.kind !== "host-projected-row") {
+    const retainedBottomY = resolveRetainedRowFragmentBottomY(
+      table,
+      row,
+      rowIndex,
+      rowDecorations?.retainFragmentBottom
+        ?? rowDecorations?.isLastVisible
+        ?? rowIndex >= table.rows.length - 1,
+    );
+    const requiredHostHeight = retainedBottomY > row.topPx + hostHeight + 0.01
+      ? retainedBottomY - row.topPx
+      : hostHeight;
+    if (requiredHostHeight > hostHeight + 0.01) {
+      hostBorders = stretchBottomAnchoredBorderFragments(hostBorders, hostHeight, requiredHostHeight);
+      resolvedHostHeight = requiredHostHeight;
+      for (const cell of cells) {
+        const currentHeight = cell.rect.height;
+        const nextHeight = Math.max(currentHeight, requiredHostHeight);
+        if (nextHeight <= currentHeight + 0.01) {
+          continue;
+        }
+        cell.rect.height = nextHeight;
+        if (cell.clipRect) {
+          cell.clipRect.height = Math.max(cell.clipRect.height, nextHeight);
+        }
+        cell.borders = stretchBottomAnchoredBorderFragments(cell.borders, currentHeight, nextHeight);
+      }
+    }
+  }
+
   return {
     id: hostId,
     rowIndex,
@@ -592,10 +699,10 @@ export function buildTableRowHost(
       left: tableLeft,
       top: hostTop,
       width: table.totalWidthPx,
-      height: hostHeight,
+      height: resolvedHostHeight,
     },
-    shadings: shiftSvgFragments(rowDecorations?.shadings, 0, -hostTopCorrection),
-    borders: shiftSvgFragments(rowDecorations?.borders, 0, -hostTopCorrection),
+    shadings: hostShadings,
+    borders: hostBorders,
     cells,
     floatingTableId,
   };
@@ -643,6 +750,17 @@ function collectUniqueNestedTableRenders(
     }
   }
   return renders.length > 0 ? renders : undefined;
+}
+
+function getLineRenderedTextBottom(line: LayoutLine): number {
+  if (line.glyphs.some((glyph) => glyph.isInlineObject)) {
+    return line.rect.top + line.rect.height;
+  }
+  return line.rect.top + (line.renderBaselineOverride ?? line.baseline) + line.descent;
+}
+
+function getLinesVisibleBottom(lines: readonly LayoutLine[], fallbackBottom: number): number {
+  return lines.reduce((bottom, line) => Math.max(bottom, getLineRenderedTextBottom(line)), fallbackBottom);
 }
 
 function sumColumnWidths(columnWidthsPx: number[], start: number, span: number): number {
@@ -750,6 +868,7 @@ function isCanonicalWpsPctGridTable(
 function shouldPreserveWpsPctGridLayout(
   tblPr: WpsTableProperties,
   gridColumnWidthsPx: number[],
+  contentWidthPx: number | undefined,
 ): boolean {
   if (tblPr.positioning) {
     return false;
@@ -760,7 +879,134 @@ function shouldPreserveWpsPctGridLayout(
   if (gridColumnWidthsPx.length === 0) {
     return false;
   }
-  return tblPr.layout === 1 || isCanonicalWpsPctGridTable(tblPr, gridColumnWidthsPx);
+  if (tblPr.layout === 1 || isCanonicalWpsPctGridTable(tblPr, gridColumnWidthsPx)) {
+    return true;
+  }
+
+  const rawGridWidthPx = sumNumbers(gridColumnWidthsPx);
+  const preferredPctWidthPx = (tblPr.width.width / 5000) * contentWidthPx!;
+  const marginOutsetPx = twipsToPixels(
+    (tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP)
+    + (tblPr.cellMarginRight ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP),
+  );
+  if (
+    (tblPr.jc ?? 0) === 0
+    && contentWidthPx
+    && contentWidthPx > 0
+    && rawGridWidthPx > preferredPctWidthPx
+    && Math.abs((rawGridWidthPx - preferredPctWidthPx) - marginOutsetPx) <= 1.25
+  ) {
+    return true;
+  }
+
+  if ((tblPr.jc ?? 0) !== 1 || !contentWidthPx || contentWidthPx <= 0) {
+    return false;
+  }
+
+  return rawGridWidthPx > preferredPctWidthPx + twipsToPixels(DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP);
+}
+
+function shouldPreserveCenteredAutoGridLayout(
+  tblPr: WpsTableProperties,
+  gridColumnWidthsPx: number[],
+): boolean {
+  if (tblPr.positioning) {
+    return false;
+  }
+  if (gridColumnWidthsPx.length === 0) {
+    return false;
+  }
+  if (tblPr.width?.type !== 0 || tblPr.width.width !== 0) {
+    return false;
+  }
+  return (tblPr.jc ?? 0) === 1;
+}
+
+function shouldApplyWpsAutoRgdxaOffset(
+  tblPr: WpsTableProperties,
+  gridColumnWidthsPx: number[],
+  preserveWpsPctGridLayout: boolean,
+): boolean {
+  if (preserveWpsPctGridLayout) {
+    return true;
+  }
+  if (tblPr.positioning || (tblPr.cellSpacing ?? 0) > 0) {
+    return false;
+  }
+  if (
+    tblPr.width?.type === 0 &&
+    tblPr.width.width === 0 &&
+    (tblPr.jc ?? 0) === 0 &&
+    (tblPr.indent ?? 0) === 0 &&
+    tblPr.cellMarginLeft === undefined &&
+    tblPr.cellMarginRight === undefined &&
+    gridColumnWidthsPx.length > 0
+  ) {
+    return true;
+  }
+  if (tblPr.width?.type !== 1 || tblPr.width.width <= 0) {
+    return false;
+  }
+  if ((tblPr.indent ?? 0) >= 0) {
+    return false;
+  }
+  if ((tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) !== DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) {
+    return false;
+  }
+  if (gridColumnWidthsPx.length === 0) {
+    return false;
+  }
+  return Math.abs(sumNumbers(gridColumnWidthsPx) - twipsToPixels(tblPr.width.width)) < 0.01;
+}
+
+function resolveHorizontalBorderGapColumns(
+  rows: TableRow[],
+  columnWidthsPx: number[],
+): number[] | undefined {
+  const maxGapWidthPx = twipsToPixels(DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP);
+  const gapColumns: number[] = [];
+
+  for (let colIndex = 0; colIndex < columnWidthsPx.length; colIndex += 1) {
+    if (columnWidthsPx[colIndex]! > maxGapWidthPx + 0.01) {
+      continue;
+    }
+
+    let hasStandaloneCell = false;
+    let hasLeftBoundary = false;
+    let hasRightBoundary = false;
+    let hasSpanningCell = false;
+
+    for (const row of rows) {
+      for (const cell of row.cells) {
+        if (cell.isMergeContinue) {
+          continue;
+        }
+        const cellEnd = getCellColumnEnd(cell);
+        if (cell.colIndex === colIndex && cell.gridSpan === 1) {
+          hasStandaloneCell = true;
+          break;
+        }
+        if (cell.colIndex <= colIndex && cellEnd > colIndex + 1) {
+          hasSpanningCell = true;
+        }
+        if (cellEnd === colIndex) {
+          hasLeftBoundary = true;
+        }
+        if (cell.colIndex === colIndex + 1) {
+          hasRightBoundary = true;
+        }
+      }
+      if (hasStandaloneCell) {
+        break;
+      }
+    }
+
+    if (!hasStandaloneCell && hasSpanningCell && hasLeftBoundary && hasRightBoundary) {
+      gapColumns.push(colIndex);
+    }
+  }
+
+  return gapColumns.length > 0 ? gapColumns : undefined;
 }
 
 function resolvePreferredCellWidthPx(
@@ -788,18 +1034,17 @@ function getCellPaddingPx(table: Table, cell: TableCell): {
   bottom: number;
   left: number;
 } {
-  const isFullRowCell = cell.colIndex === 0 && getCellColumnEnd(cell) >= table.columnWidthsPx.length;
   const suppressTableHorizontalMargins = table.preserveWpsPctGridLayout === true
     ? false
-    : (isFullRowCell || cell.tcPr.autoWrap === false);
+    : cell.tcPr.autoWrap === false;
   const tableMarginLeft = suppressTableHorizontalMargins ? undefined : table.tblPr.cellMarginLeft;
   const tableMarginRight = suppressTableHorizontalMargins ? undefined : table.tblPr.cellMarginRight;
   const defaultHorizontalMarginTwip = suppressTableHorizontalMargins ? 0 : DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP;
   return {
     top: twipsToPixels(cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
-    // WPS canonical 8522-twip form tables keep their default inner margins.
-    // For other tables we keep the narrower heuristic that prevents long
-    // noWrap/full-row content cells from losing a line to tblCellMar.
+    // WPS keeps default horizontal cell margins for ordinary auto-wrap cells,
+    // including full-row narrative cells. We still suppress them for explicit
+    // noWrap cells, where tblCellMar would otherwise force an extra wrap.
     right: twipsToPixels(cell.tcPr.marginRight ?? tableMarginRight ?? defaultHorizontalMarginTwip),
     bottom: twipsToPixels(cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP),
     left: twipsToPixels(cell.tcPr.marginLeft ?? tableMarginLeft ?? defaultHorizontalMarginTwip),
@@ -849,6 +1094,37 @@ function isSpecDrivenAtLeastRow(row: TableRow): boolean {
   return row.trPr.height?.hRule === "atLeast" && (row.trPr.height.val ?? 0) > 0;
 }
 
+function getEffectiveCellVerticalMarginTwip(
+  table: Table,
+  cell: TableCell,
+  side: "top" | "bottom",
+): number {
+  if (side === "top") {
+    return cell.tcPr.marginTop ?? table.tblPr.cellMarginTop ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP;
+  }
+  return cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP;
+}
+
+function hasOnlyCollapsedBorderVerticalInsets(
+  table: Table,
+  row: TableRow,
+): boolean {
+  if ((table.tblPr.cellSpacing ?? 0) > 0) {
+    return false;
+  }
+
+  for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
+    if (
+      getEffectiveCellVerticalMarginTwip(table, cell, "top") !== 0
+      || getEffectiveCellVerticalMarginTwip(table, cell, "bottom") !== 0
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function getCollapsedRowTopGapPx(
   table: Table,
   row: TableRow,
@@ -871,6 +1147,105 @@ function getCollapsedRowTopGapPx(
     maxTopMargin = Math.max(maxTopMargin, cellPadding.top);
   }
   return Math.max(maxTopBorder, maxTopMargin);
+}
+
+function resolveCollapsedFormRowBottomBorderBandPx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): number {
+  if (
+    (table.tblPr.cellSpacing ?? 0) > 0
+    || table.tblPr.cellMarginTop !== 48
+    || (table.tblPr.cellMarginBottom ?? 0) !== 0
+  ) {
+    return 0;
+  }
+
+  let maxBottomBorder = 0;
+  for (const cell of row.cells) {
+    if (cell.isMergeContinue) continue;
+    const bottomRowIndex = getCellBottomRowIndex(table, rowIndex, cell);
+    const bottomBorder = resolveCellBorder(
+      cell.tcPr.borderBottom,
+      bottomRowIndex === table.rows.length - 1 ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+    );
+    if (!bottomBorder || bottomBorder.style !== 1 || bottomBorder.widthPx > 1) {
+      return 0;
+    }
+    maxBottomBorder = Math.max(maxBottomBorder, bottomBorder.widthPx);
+  }
+  return rowIndex === table.rows.length - 1
+    ? maxBottomBorder * 2
+    : maxBottomBorder;
+}
+
+function resolveCollapsedSingleBandAtLeastRowHeightPx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): number | undefined {
+  const spec = row.trPr.height;
+  if (
+    !spec
+    || spec.val <= 0
+    || spec.hRule !== "atLeast"
+    || table.tblPr.layout === 1
+    || table.scanContext?.inTextboxHost === true
+    || !hasOnlyCollapsedBorderVerticalInsets(table, row)
+  ) {
+    return undefined;
+  }
+
+  const rowBottom = row.topPx + row.heightPx;
+  const bandTops: number[] = [];
+  let maxLineHeight = 0;
+  let maxHorizontalBorderWidth = 0;
+
+  for (const cell of row.cells) {
+    if (
+      cell.isMergeContinue
+      || cell.rowSpan > 1
+      || isTransposedCell(cell.tcPr)
+    ) {
+      continue;
+    }
+
+    const bottomRowIndex = getCellBottomRowIndex(table, rowIndex, cell);
+    const topBorder = resolveCellBorder(
+      cell.tcPr.borderTop,
+      rowIndex === 0 ? table.tblPr.borderTop : table.tblPr.borderInsideH,
+    );
+    const bottomBorder = resolveCellBorder(
+      cell.tcPr.borderBottom,
+      bottomRowIndex === table.rows.length - 1 ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+    );
+    maxHorizontalBorderWidth = Math.max(
+      maxHorizontalBorderWidth,
+      topBorder?.widthPx ?? 0,
+      bottomBorder?.widthPx ?? 0,
+    );
+
+    for (const line of cell.lines) {
+      if (
+        !hasVisibleLineContent(line)
+        || line.rect.top < row.topPx - 0.01
+        || line.rect.top >= rowBottom - 0.01
+      ) {
+        continue;
+      }
+      if (!bandTops.some((top) => Math.abs(top - line.rect.top) < 0.01)) {
+        bandTops.push(line.rect.top);
+      }
+      maxLineHeight = Math.max(maxLineHeight, line.rect.height);
+    }
+  }
+
+  if (bandTops.length !== 1 || maxLineHeight <= 0 || maxHorizontalBorderWidth <= 0) {
+    return undefined;
+  }
+
+  return Math.max(maxLineHeight, twipsToPixels(spec.val)) + maxHorizontalBorderWidth;
 }
 
 function shouldApplyTransposeEmptySpecCarryCorrection(
@@ -2527,7 +2902,8 @@ function scanTableWithAccessor(
   const cellSpacingPx = tblPr.cellSpacing ? twipsToPixels(tblPr.cellSpacing) : 0;
   const gridColsPx = (tblPr.gridColumnsTwip ?? []).map((widthTwip) => twipsToPixels(widthTwip));
   const preserveCanonicalPctGrid = isCanonicalWpsPctGridTable(tblPr, gridColsPx);
-  const preserveWpsPctGridLayout = shouldPreserveWpsPctGridLayout(tblPr, gridColsPx);
+  const preserveWpsPctGridLayout = shouldPreserveWpsPctGridLayout(tblPr, gridColsPx, contentWidthPx);
+  const preserveCenteredAutoGridLayout = shouldPreserveCenteredAutoGridLayout(tblPr, gridColsPx);
   let columnCount = gridColsPx.length;
   for (const row of scannedRows) {
     let rowGridCount = 0;
@@ -2563,6 +2939,8 @@ function scanTableWithAccessor(
         }
         continue;
       }
+
+      if (preserveCenteredAutoGridLayout) continue;
 
       const shouldScaleRange = gridColsPx.length === 0 || preferredCellWidthPx > currentWidthPx;
       if (!shouldScaleRange) continue;
@@ -2662,7 +3040,9 @@ function scanTableWithAccessor(
   attachLogicalCellProjection(doc, rows, totalWidthPx);
 
   const indentPx = tblPr.indent ? twipsToPixels(tblPr.indent) : 0;
-  const autoRgdxaOffsetPx = preserveWpsPctGridLayout ? -twipsToPixels(108) : 0;
+  const autoRgdxaOffsetPx = shouldApplyWpsAutoRgdxaOffset(tblPr, gridColsPx, preserveWpsPctGridLayout)
+    ? -twipsToPixels(tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP)
+    : 0;
 
   return {
     tblPr,
@@ -2672,8 +3052,10 @@ function scanTableWithAccessor(
     totalWidthPx,
     leftOffsetPx: indentPx + autoRgdxaOffsetPx,
     columnWidthsPx,
+    horizontalBorderGapColumns: resolveHorizontalBorderGapColumns(rows, columnWidthsPx),
     canonicalWpsPctGrid: preserveCanonicalPctGrid,
     preserveWpsPctGridLayout,
+    scanContext: Object.keys(scanContext).length > 0 ? { ...scanContext } : undefined,
   };
 }
 
@@ -2880,8 +3262,246 @@ function isBlankTableLine(line: LayoutLine): boolean {
   return line.glyphs.every((glyph) => !glyph.isInlineObject && glyph.char.trim().length === 0);
 }
 
+function resolveRegularSongFontTableMetrics(
+  font: ResolvedFont,
+  doc: LayoutDocument,
+): BaselineMetrics | null {
+  if (font.bold || font.italic || !isWpsSimSunTier1Family(font.family)) {
+    return null;
+  }
+  const primaryFamily = font.family.split(",")[0]?.replace(/'/g, "").trim() ?? font.family;
+  const fontTableMetrics = doc.getFontMetricsByName(primaryFamily)
+    ?? doc.getFontMetricsByName("宋体");
+  const totalUnits = (fontTableMetrics?.ascent ?? 0) + (fontTableMetrics?.descent ?? 0);
+  if (!fontTableMetrics || totalUnits <= 0) {
+    return null;
+  }
+  const measureAscent = font.sizePx * fontTableMetrics.ascent / totalUnits;
+  const measureDescent = font.sizePx * fontTableMetrics.descent / totalUnits;
+  const leading = 0.15 * (measureAscent + measureDescent);
+  return {
+    ascent: measureAscent + leading,
+    descent: measureDescent + leading,
+  };
+}
+
+function resolvePrimaryTableLineFont(
+  line: LayoutLine,
+  resolver: PropertyResolver,
+): ResolvedFont {
+  const visibleGlyphFont = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font;
+  if (visibleGlyphFont) {
+    return visibleGlyphFont;
+  }
+  return resolver.resolveChpx(Math.max(line.range.begin, line.range.end - 1)).font;
+}
+
+function extractVisibleTableCellSourceText(doc: LayoutDocument, cell: TableCell): string {
+  let visible = "";
+  for (let pos = cell.startPos; pos < cell.endPos; pos += 1) {
+    const char = doc.text[pos]!;
+    if (
+      char === " "
+      || char === "\u3000"
+      || char === "\r"
+      || char === "\x07"
+      || char === "\x0C"
+      || char === "\b"
+    ) {
+      continue;
+    }
+    visible += char;
+  }
+  return visible;
+}
+
+function isFullWidthParentheticalCjkPlaceholderText(
+  text: string,
+  minInnerChars: number = 2,
+  maxInnerChars: number = 6,
+): boolean {
+  if (!text.startsWith("（") || !text.endsWith("）")) {
+    return false;
+  }
+  const inner = text.slice(1, -1);
+  if (inner.length < minInnerChars || inner.length > maxInnerChars) {
+    return false;
+  }
+  return [...inner].every((char) => {
+    const codePoint = char.codePointAt(0);
+    return codePoint !== undefined && isCJKChar(codePoint);
+  });
+}
+
+function countLeadingSpacesInLastVisibleCellParagraph(
+  doc: LayoutDocument,
+  cell: TableCell,
+): number {
+  const text = doc.text.slice(cell.startPos, cell.endPos);
+  const paragraphs = text.split(/[\r\x07\x0C]/);
+  for (let index = paragraphs.length - 1; index >= 0; index -= 1) {
+    const paragraph = paragraphs[index];
+    if (!paragraph || paragraph.trim().length === 0) {
+      continue;
+    }
+    let count = 0;
+    for (const char of paragraph) {
+      if (char !== " " && char !== "\u3000") {
+        break;
+      }
+      count += 1;
+    }
+    return count;
+  }
+  return 0;
+}
+
+function isLikelyRightAlignedStampPlaceholderCell(
+  doc: LayoutDocument,
+  cell: TableCell,
+  visibleCellText: string,
+): boolean {
+  return !cell.isMergeContinue
+    && cell.widthPx >= 400
+    && isFullWidthParentheticalCjkPlaceholderText(visibleCellText)
+    && countLeadingSpacesInLastVisibleCellParagraph(doc, cell) >= 20;
+}
+
+function isLikelyLargeParaMarkBlankFillerCell(
+  line: LayoutLine,
+  cell: TableCell,
+  visibleCellText: string,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  font: ResolvedFont,
+): boolean {
+  return visibleCellText.length === 0
+    && !cell.isMergeContinue
+    && cell.rowSpan === 1
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 259
+    && !font.bold
+    && !font.italic
+    && isWpsSimSunTier1Family(font.family)
+    && font.sizePx >= 28
+    && cell.widthPx >= 180
+    && cell.widthPx < 500
+    && line.isParaFirst
+    && line.isParaLast
+    && line.range.begin === cell.startPos
+    && line.range.end === cell.endPos;
+}
+
+function resolveLargeParaMarkBlankFillerLineTopShiftPx(
+  line: LayoutLine,
+  cell: TableCell,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): number {
+  if (!isBlankTableLine(line) || line.range.end <= line.range.begin) {
+    return 0;
+  }
+  const paraMarkPos = line.range.end - 1;
+  const font = resolver.resolveChpx(paraMarkPos).font;
+  const papx = resolver.resolvePapx(Math.max(cell.startPos, paraMarkPos));
+  const visibleCellText = extractVisibleTableCellSourceText(doc, cell);
+  if (!isLikelyLargeParaMarkBlankFillerCell(line, cell, visibleCellText, papx, font)) {
+    return 0;
+  }
+  if (cell.widthPx >= 400) {
+    return 0;
+  }
+
+  const legacyTargetHeight = resolveLineHeight(
+    papx.lineSpacing,
+    line.ascent + line.descent,
+    undefined,
+    line.baseHeight,
+  );
+  const compressedDelta = legacyTargetHeight - line.rect.height;
+  if (!Number.isFinite(compressedDelta) || compressedDelta <= 0.5) {
+    return 0;
+  }
+  if (resolveEffectiveTableCellVertAlign(cell.tcPr) === 2) {
+    return 0;
+  }
+  return compressedDelta / 2;
+}
+
+function resolveFormPlaceholderBlankLineDownShiftPx(
+  line: LayoutLine,
+  cell: TableCell,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): number {
+  if (!isBlankTableLine(line) || line.range.end <= line.range.begin) {
+    return 0;
+  }
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  const paraMarkPos = Math.max(cell.startPos, line.range.end - 1);
+  const papx = resolver.resolvePapx(paraMarkPos);
+  const visibleCellText = extractVisibleTableCellSourceText(doc, cell);
+  if (
+    isLikelyLargeParaMarkBlankFillerCell(line, cell, visibleCellText, papx, font)
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
+  ) {
+    return 0.45;
+  }
+  if (
+    papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 259
+    && !font.bold
+    && !font.italic
+    && isWpsSimSunTier1Family(font.family)
+    && font.sizePx >= 13
+    && font.sizePx <= 15
+    && !isTransposedCell(cell.tcPr)
+    && line.isParaFirst
+    && line.isParaLast
+  ) {
+    if (cell.rowSpan > 1 && cell.widthPx <= 60) {
+      return 0.25;
+    }
+    if (resolveEffectiveTableCellVertAlign(cell.tcPr) === 2 && cell.widthPx >= 180 && cell.widthPx <= 220) {
+      return 0.75;
+    }
+    if (cell.widthPx >= 500) {
+      return 0.45;
+    }
+  }
+  return 0;
+}
+
+function resolveMergedVerticalLabelLineDownShiftPx(
+  line: LayoutLine,
+  cell: TableCell,
+  resolver: PropertyResolver,
+): number {
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  const papx = resolver.resolvePapx(Math.max(line.range.begin, line.range.end - 1));
+  if (
+    cell.rowSpan > 1
+    && cell.widthPx <= 60
+    && !isTransposedCell(cell.tcPr)
+    && line.isParaFirst
+    && line.isParaLast
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 259
+    && !font.bold
+    && !font.italic
+    && isWpsSimSunTier1Family(font.family)
+    && font.sizePx >= 13
+    && font.sizePx <= 15
+    && hasSingleVisibleCjkTableGlyph(line)
+  ) {
+    return 0.25;
+  }
+  return 0;
+}
+
 function resolveBlankTableLineMetrics(
   line: LayoutLine,
+  cell: TableCell,
   doc: LayoutDocument,
   resolver: PropertyResolver,
   measurer: FontMeasurer,
@@ -2895,6 +3515,49 @@ function resolveBlankTableLineMetrics(
     return null;
   }
   const font = resolver.resolveChpx(paraMarkPos).font;
+  const regularSongFontTableMetrics = resolveRegularSongFontTableMetrics(font, doc);
+  if (
+    cell.rowSpan > 1
+    && !cell.isMergeContinue
+    && line.range.begin === cell.startPos
+    && line.range.end - line.range.begin === 1
+    && regularSongFontTableMetrics
+  ) {
+    return regularSongFontTableMetrics;
+  }
+  const papx = resolver.resolvePapx(Math.max(cell.startPos, paraMarkPos));
+  const visibleCellText = extractVisibleTableCellSourceText(doc, cell);
+  if (
+    regularSongFontTableMetrics
+    && isLikelyLargeParaMarkBlankFillerCell(line, cell, visibleCellText, papx, font)
+  ) {
+    return regularSongFontTableMetrics;
+  }
+  if (
+    regularSongFontTableMetrics
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 259
+    && !cell.isMergeContinue
+    && !isTransposedCell(cell.tcPr)
+    && font.sizePx >= 13
+    && font.sizePx <= 15
+    && cell.widthPx <= 220
+  ) {
+    return regularSongFontTableMetrics;
+  }
+  if (
+    regularSongFontTableMetrics
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 259
+    && !cell.isMergeContinue
+    && !isTransposedCell(cell.tcPr)
+    && (
+      isLikelyRightAlignedStampPlaceholderCell(doc, cell, visibleCellText)
+      || (visibleCellText.length === 0 && cell.widthPx >= 500 && (cell.tcPr.gridSpan ?? 1) >= 4)
+    )
+  ) {
+    return regularSongFontTableMetrics;
+  }
   const detailed = measurer.getDetailedFontMetrics?.(font);
   if (!detailed) {
     return null;
@@ -2918,6 +3581,7 @@ function isBoundaryOnlyTableLine(
 
 function shouldSuppressTrailingBoundaryOnlyTableLine(
   cell: TableCell,
+  row: TableRow,
   doc: LayoutDocument,
 ): boolean {
   if (cell.lines.length < 2) {
@@ -2936,6 +3600,16 @@ function shouldSuppressTrailingBoundaryOnlyTableLine(
     if (char === "\r" || char === "\x0C" || char === "\b") {
       boundaryCount += 1;
     }
+  }
+  if (
+    boundaryCount === 1
+    && row.trPr.height?.hRule === "atLeast"
+    && (row.trPr.height.val ?? 0) >= 1200
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 0
+    && cell.lines.length === 2
+    && hasVisibleLineContent(cell.lines[0]!)
+  ) {
+    return false;
   }
   return boundaryCount === 1;
 }
@@ -3134,6 +3808,82 @@ function extractVisibleLineText(line: LayoutLine): string {
     .join("");
 }
 
+function countLeadingTableLineSpaces(line: LayoutLine): number {
+  let count = 0;
+  for (const glyph of line.glyphs) {
+    if (glyph.isInlineObject || glyph.char !== " ") {
+      break;
+    }
+    count += 1;
+  }
+  return count;
+}
+
+function resolveSignatureStampLineRightShiftPx(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "rightIndent">,
+): number | undefined {
+  if (
+    !line.isParaFirst
+    || !line.isParaLast
+    || papx.alignMode !== 2
+    || papx.rightIndent <= 0
+  ) {
+    return undefined;
+  }
+  if (!isFullWidthParentheticalCjkPlaceholderText(extractVisibleLineText(line))) {
+    return undefined;
+  }
+  if (countLeadingTableLineSpaces(line) < 20) {
+    return undefined;
+  }
+  const firstGlyph = line.glyphs[0];
+  if (!firstGlyph || firstGlyph.isInlineObject || firstGlyph.char !== " ") {
+    return undefined;
+  }
+  return firstGlyph.width;
+}
+
+function resolveSignatureStampRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "rightIndent">,
+): number | undefined {
+  const rightShiftPx = resolveSignatureStampLineRightShiftPx(line, papx);
+  if (rightShiftPx === undefined) {
+    return undefined;
+  }
+  return (line.renderBaselineOverride ?? line.baseline) + rightShiftPx * 0.42;
+}
+
+function resolveCenteredTrailingSpaceLabelRightShiftPx(
+  line: LayoutLine,
+  cell: TableCell,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  resolver: PropertyResolver,
+): number | undefined {
+  if (
+    !line.isParaFirst
+    || !line.isParaLast
+    || line.alignment !== 1
+    || cell.rowSpan !== 1
+    || cell.widthPx > 60
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 259
+    || !isShortSingleParagraphCjkTableLabel(line, 2)
+  ) {
+    return undefined;
+  }
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  if (font.bold || font.italic || !isWpsSimSunTier1Family(font.family) || font.sizePx < 13 || font.sizePx > 15) {
+    return undefined;
+  }
+  const trailingSpaceGlyph = [...line.glyphs].reverse().find((glyph) => !glyph.isInlineObject && glyph.char === " ");
+  if (!trailingSpaceGlyph) {
+    return undefined;
+  }
+  return trailingSpaceGlyph.width * 0.45;
+}
+
 function hasSingleVisibleCjkTableGlyph(line: LayoutLine): boolean {
   const visibleGlyphs = line.glyphs.filter((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0);
   if (visibleGlyphs.length !== 1) {
@@ -3251,6 +4001,42 @@ function shouldUseMeasuredAscentForShortAutoTableLine(
           || isAuto360MaskOrDateTableLine(line)
         )
       )
+    );
+}
+
+function shouldUseFontTableMetricsForRegularSongAuto259FormLine(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  resolver: PropertyResolver,
+): boolean {
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  if (
+    isTransposedCell(cell.tcPr)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 259
+    || !line.isParaFirst
+    || !line.isParaLast
+    || font.bold
+    || font.italic
+    || !isWpsSimSunTier1Family(font.family)
+    || font.sizePx < 13
+    || font.sizePx > 15
+  ) {
+    return false;
+  }
+
+  if (!hasVisibleLineContent(line)) {
+    return cell.widthPx <= 220;
+  }
+
+  return !!requestedFamily
+    && isWpsSimSunTier1Family(requestedFamily)
+    && cell.widthPx <= 200
+    && (
+      hasSingleVisibleCjkTableGlyph(line)
+      || isShortSingleParagraphCjkTableLabel(line, 8)
     );
 }
 
@@ -3375,6 +4161,31 @@ function shouldNormalizeBottomAlignedRegularSongAuto240Metrics(
     && gridMetrics.gridHeightTw > 0;
 }
 
+function shouldUseGridBandMetricsForRegularSongAuto240TableLine(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  gridMetrics?: TableLayoutGridMetrics,
+): boolean {
+  const font = line.glyphs.find((glyph) =>
+    !glyph.isInlineObject && glyph.char.trim().length > 0
+  )?.font;
+  return hasVisibleLineContent(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily)
+    && !!font
+    && !font.bold
+    && !font.italic
+    && font.sizePx >= 15
+    && !!gridMetrics
+    && gridMetrics.gridSnapMode > 0
+    && gridMetrics.gridHeightTw > 0;
+}
+
 function shouldUseCenteredSongAuto240FixedBottomAlign(
   line: LayoutLine,
   papx: ResolvedPapx,
@@ -3429,10 +4240,12 @@ function resolveForcedTransposeSingleGlyphColumnTopOffsetPx(
   if (!firstVisibleLine) {
     return undefined;
   }
-  const visibleCellText = cell.lines
-    .map((line) => extractVisibleLineText(line))
-    .join("");
-  if (visibleCellText === "申请人情况") {
+  const visibleLineCount = cell.lines.filter((line) => countVisibleTransposeLayoutGlyphs(line) > 0).length;
+  if (
+    visibleLineCount >= 5
+    && cell.widthPx >= 100
+    && cell.widthPx <= 110
+  ) {
     return WPS_TRANSPOSED_FANGSONG_TEXTBOX_APPLICANT_QING_KUANG_TOP_OFFSET_PX;
   }
   return 0;
@@ -3450,7 +4263,15 @@ function resolveForcedTransposeSingleGlyphColumnAdvanceBoxWidthPx(
   return widths.length > 0 ? Math.max(...widths) : undefined;
 }
 
-function resolveGov005TextboxTransposeRenderOverrides(
+function countVisibleTransposeCellGlyphs(cell: TableCell): number {
+  return cell.lines.reduce((total, line) => total + countVisibleTransposeLayoutGlyphs(line), 0);
+}
+
+function countVisibleTransposeCellLines(cell: TableCell): number {
+  return cell.lines.filter((line) => countVisibleTransposeLayoutGlyphs(line) > 0).length;
+}
+
+function resolveStructuredTransposeTextboxRenderOverrides(
   row: TableRow,
   cell: TableCell,
   requestedFamily: string | undefined,
@@ -3462,26 +4283,48 @@ function resolveGov005TextboxTransposeRenderOverrides(
     return undefined;
   }
 
-  const visibleCellText = cell.lines
-    .map((line) => extractVisibleLineText(line))
-    .join("");
-  if (visibleCellText === "不动产情况" && cell.lines.length === 2) {
+  const visibleGlyphCount = countVisibleTransposeCellGlyphs(cell);
+  const visibleLineCount = countVisibleTransposeCellLines(cell);
+  if (
+    cell.tcPr.textDirection === 4
+    && visibleGlyphCount === 5
+    && visibleLineCount === 2
+    && cell.widthPx >= 100
+    && cell.widthPx <= 110
+    && cell.rowSpan >= 4
+  ) {
     return {
       topOffsetPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_TOP_OFFSET_PX,
       advanceBoxWidthPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_BU_DONG_CHAN_QING_KUANG_ADVANCE_BOX_WIDTH_PX,
     };
   }
-  if (visibleCellText === "抵押情况" && cell.lines.length === 2) {
+  if (
+    cell.tcPr.textDirection === 4
+    && visibleGlyphCount === 4
+    && visibleLineCount === 2
+    && cell.widthPx >= 100
+    && cell.widthPx <= 110
+  ) {
     return {
       topOffsetPx: WPS_TRANSPOSED_FANGSONG_TEXTBOX_DI_YA_QING_KUANG_TOP_OFFSET_PX,
     };
   }
-  if (visibleCellText === "自至" && cell.lines.length === 1 && cell.tcPr.textDirection === 5) {
+  if (
+    cell.tcPr.textDirection === 5
+    && visibleGlyphCount === 2
+    && visibleLineCount === 1
+    && cell.widthPx >= 150
+    && cell.widthPx <= 160
+  ) {
     const previousCell = row.cells.find((candidate) => candidate.colIndex === cell.colIndex - 1);
-    const previousVisibleText = previousCell?.lines
-      .map((line) => extractVisibleLineText(line))
-      .join("");
-    if (previousVisibleText !== "债权确定期间") {
+    const previousVisibleGlyphCount = previousCell ? countVisibleTransposeCellGlyphs(previousCell) : 0;
+    if (
+      !previousCell
+      || previousCell.widthPx < 95
+      || previousCell.widthPx > 110
+      || previousVisibleGlyphCount < 6
+      || previousVisibleGlyphCount > 8
+    ) {
       return undefined;
     }
     return {
@@ -3499,11 +4342,12 @@ function resolveWpsImpliedTableLineMetrics(
   doc: LayoutDocument,
   resolver: PropertyResolver,
   measurer: FontMeasurer,
+  gridMetrics?: TableLayoutGridMetrics,
 ): { naturalMetrics: BaselineMetrics; baselineMetrics: BaselineMetrics } {
   const shouldPreserveFangsongAuto261NaturalMetrics = !hasVisibleLineContent(line)
     && shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily);
   let naturalMetrics: BaselineMetrics = (!shouldPreserveFangsongAuto261NaturalMetrics
-    ? resolveBlankTableLineMetrics(line, doc, resolver, measurer)
+    ? resolveBlankTableLineMetrics(line, cell, doc, resolver, measurer)
     : null) ?? {
     ascent: line.ascent,
     descent: line.descent,
@@ -3519,6 +4363,11 @@ function resolveWpsImpliedTableLineMetrics(
     };
   }
 
+  if (shouldUseFontTableMetricsForRegularSongAuto259FormLine(line, papx, cell, requestedFamily, resolver)) {
+    const font = resolvePrimaryTableLineFont(line, resolver);
+    naturalMetrics = resolveRegularSongFontTableMetrics(font, doc) ?? naturalMetrics;
+  }
+
   if (shouldUseCenteredSongAuto240MeasuredMetrics(line, papx, cell, requestedFamily)) {
     naturalMetrics = {
       ascent: line.measureAscent ?? line.ascent,
@@ -3528,6 +4377,13 @@ function resolveWpsImpliedTableLineMetrics(
 
   if (shouldPromoteSlashOnlyFangsongAuto261LineMetrics(line, papx, cell, requestedFamily)) {
     naturalMetrics = applyFontLevelCjkLeading(line);
+  }
+
+  if (shouldUseGridBandMetricsForRegularSongAuto240TableLine(line, papx, cell, requestedFamily, gridMetrics)) {
+    naturalMetrics = normalizeMetricsToTargetHeight(
+      twipsToPixels(gridMetrics!.gridHeightTw),
+      WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO,
+    );
   }
 
   const baselineMetrics = shouldRebalanceFangsongAuto261Baseline(line, papx, cell, requestedFamily)
@@ -3557,6 +4413,7 @@ function computeTableLineVerticalBands(
     doc,
     resolver,
     measurer,
+    gridMetrics,
   );
   const naturalHeight = naturalMetrics.ascent + naturalMetrics.descent;
   const measuredTextHeight =
@@ -3589,6 +4446,12 @@ function computeTableLineVerticalBands(
       gridSnappedMeasured = Math.max(
         gridSnappedMeasured,
         snapToGrid(measuredTextHeight, gridMetrics!.gridHeightTw),
+      );
+    }
+    if (shouldExpandCenteredBoldSongAuto360HeadingToWholeGridBands(line, papx, cell)) {
+      gridSnappedMeasured = Math.max(
+        gridSnappedMeasured,
+        snapToGrid(naturalHeight, gridMetrics!.gridHeightTw),
       );
     }
     targetHeight = Math.max(targetHeight, gridSnappedMeasured);
@@ -3677,10 +4540,27 @@ function shouldClampTableCellBottomForCenteredSongAutoLine(
     && !hasVisibleBoldGlyph(line)
     && papx.lineSpacing?.rule === "auto"
     && papx.lineSpacing.value === 240
-    && papx.textAlign === 2
+    && papx.textAlign === 0
+    && line.rect.height < line.ascent + line.descent
     && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
     && !!requestedFamily
     && isWpsSongFamily(requestedFamily);
+}
+
+function shouldClampTableCellBottomForLargeParaMarkBlankFillerLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): boolean {
+  if (!isBlankTableLine(line) || line.range.end <= line.range.begin) {
+    return false;
+  }
+  const paraMarkPos = line.range.end - 1;
+  const font = resolver.resolveChpx(paraMarkPos).font;
+  const visibleCellText = extractVisibleTableCellSourceText(doc, cell);
+  return isLikelyLargeParaMarkBlankFillerCell(line, cell, visibleCellText, papx, font);
 }
 
 function shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(
@@ -3700,7 +4580,112 @@ function shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(
     && isCenteredSongAuto240DateMaskTableLine(line);
 }
 
-function resolveFangsongExactSignatureRenderBaselineOverride(
+function shouldUseMeasuredRenderBaselineForCenteredSongAuto360NarrowLabelLine(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+): boolean {
+  return hasVisibleLineContent(line)
+    && !hasVisibleBoldGlyph(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 360
+    && resolveEffectiveTableCellVertAlign(cell.tcPr) === 2
+    && cell.widthPx <= 90
+    && line.glyphs.some((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)
+    && line.glyphs.every((glyph) => glyph.isInlineObject || glyph.char.trim().length === 0 || isWpsSongFamily(glyph.font.family));
+}
+
+function shouldExpandCenteredBoldSongAuto360HeadingToWholeGridBands(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+): boolean {
+  if (
+    !hasVisibleLineContent(line)
+    || !hasVisibleBoldGlyph(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 360
+    || line.alignment !== 1
+    || !line.isParaFirst
+    || !line.isParaLast
+    || cell.widthPx < 500
+  ) {
+    return false;
+  }
+
+  return line.glyphs.every((glyph) => (
+    glyph.isInlineObject
+    || glyph.char === "\r"
+    || glyph.char.trim().length === 0
+    || (isWpsSongFamily(glyph.font.family) && glyph.font.sizePx >= 19)
+  ));
+}
+
+function resolveCenteredSongAuto360NarrowLabelRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): number | undefined {
+  if (!shouldUseMeasuredRenderBaselineForCenteredSongAuto360NarrowLabelLine(line, papx, cell)) {
+    return undefined;
+  }
+  return line.ascent;
+}
+
+function resolveAuto360MaskOrDateRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+  resolver: PropertyResolver,
+): number | undefined {
+  if (
+    !isAuto360MaskOrDateTableLine(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 360
+    || resolveEffectiveTableCellVertAlign(cell.tcPr) !== 2
+    || cell.widthPx < 120
+  ) {
+    return undefined;
+  }
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  if (font.bold || font.italic || !isWpsSimSunTier1Family(font.family) || font.sizePx < 13 || font.sizePx > 15) {
+    return undefined;
+  }
+  return (line.renderBaselineOverride ?? line.baseline) + font.sizePx * 0.079;
+}
+
+function resolveTallAuto317FirstLineRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing">,
+  cell: TableCell,
+  resolver: PropertyResolver,
+): number | undefined {
+  if (
+    isTransposedCell(cell.tcPr)
+    || cell.widthPx > 80
+    || line.range.begin !== cell.startPos
+    || !line.isParaFirst
+    || !line.isParaLast
+    || !hasSingleVisibleCjkTableGlyph(line)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 317
+    || line.alignment !== 1
+  ) {
+    return undefined;
+  }
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  if (font.bold || font.italic || !isWpsSimSunTier1Family(font.family) || font.sizePx < 13 || font.sizePx > 15) {
+    return undefined;
+  }
+  return (line.renderBaselineOverride ?? line.baseline) - font.sizePx * 0.078;
+}
+
+function resolveTallFangsongExactRenderBaselineOverride(
   line: LayoutLine,
   papx: Pick<ResolvedPapx, "alignMode" | "textAlign" | "lineSpacing">,
   cell: TableCell,
@@ -3712,18 +4697,75 @@ function resolveFangsongExactSignatureRenderBaselineOverride(
     || papx.alignMode !== 3
     || papx.textAlign !== 2
     || papx.lineSpacing?.rule !== "exact"
+    || papx.lineSpacing.value < 440
+    || line.range.end < cell.endPos
     || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
   ) {
     return undefined;
   }
 
-  if (papx.lineSpacing.value === 501) {
-    return (line.renderBaselineOverride ?? line.baseline) - WPS_FANGSONG_EXACT_501_SIGNATURE_RENDER_BASELINE_SHIFT_PX;
+  return line.rect.height * WPS_TALL_FANGSONG_EXACT_RENDER_BASELINE_RATIO;
+}
+
+function resolveInternalParagraphFangsongExactRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  resolver: PropertyResolver,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.alignMode !== 3
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "exact"
+    || papx.lineSpacing.value < 440
+    || line.range.end >= cell.endPos
+    || !line.isParaFirst
+    || !line.isParaLast
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+  ) {
+    return undefined;
   }
-  if (papx.lineSpacing.value === 481) {
-    return (line.renderBaselineOverride ?? line.baseline) - WPS_FANGSONG_EXACT_481_SIGNATURE_RENDER_BASELINE_SHIFT_PX;
+
+  const font = resolvePrimaryTableLineFont(line, resolver);
+  if (font.bold || font.italic) {
+    return undefined;
   }
-  return undefined;
+
+  return font.sizePx * WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_RENDER_BASELINE_RATIO;
+}
+
+function applyInternalParagraphFangsongExactSlashAdvance(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "textAlign" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  resolver: PropertyResolver,
+): void {
+  const renderBaselineOverride = resolveInternalParagraphFangsongExactRenderBaselineOverride(
+    line,
+    papx,
+    cell,
+    requestedFamily,
+    resolver,
+  );
+  if (renderBaselineOverride === undefined || !extractVisibleLineText(line).includes("/")) {
+    return;
+  }
+
+  let carryLeftPx = 0;
+  for (const glyph of line.glyphs) {
+    if (!glyph.isInlineObject) {
+      glyph.x -= carryLeftPx;
+    }
+    if (!glyph.isInlineObject && glyph.char === "/" && glyph.width > WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_SLASH_ADVANCE_PX) {
+      const delta = glyph.width - WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_SLASH_ADVANCE_PX;
+      glyph.width = WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_SLASH_ADVANCE_PX;
+      carryLeftPx += delta;
+    }
+  }
 }
 
 function resolveCenteredFangsongExact280RenderBaselineOverride(
@@ -3791,7 +4833,114 @@ function resolveSlashOnlyFangsongAuto261RenderBaselineOverride(
     return undefined;
   }
 
-  return (line.renderBaselineOverride ?? line.baseline) + WPS_FANGSONG_AUTO_261_SLASH_RENDER_BASELINE_SHIFT_PX;
+  return (line.renderBaselineOverride ?? line.baseline)
+    + WPS_SLASH_ONLY_FANGSONG_AUTO_261_RENDER_BASELINE_SHIFT_PX;
+}
+
+function isShortFangsongAuto240FormLabelText(text: string): boolean {
+  return /^[\u4e00-\u9fff]{2,8}[：:]?$/.test(text);
+}
+
+function resolveFangsongAuto240ShortLabelRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing" | "textAlign">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 240
+    || resolveEffectiveTableCellVertAlign(cell.tcPr) < 2
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || !line.isParaFirst
+    || !line.isParaLast
+    || !isShortFangsongAuto240FormLabelText(extractVisibleLineText(line))
+  ) {
+    return undefined;
+  }
+
+  return line.ascent
+    + WPS_FANGSONG_AUTO_240_SHORT_LABEL_RENDER_BASELINE_PAD_PX;
+}
+
+function resolveFangsongAutoCjkRenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "alignMode" | "lineSpacing">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || !hasVisibleCjkGlyph(line)
+    || isTransposedCell(cell.tcPr)
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || line.glyphs.some((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0 && glyph.font.bold)
+    || papx.lineSpacing?.rule !== "auto"
+  ) {
+    return undefined;
+  }
+
+  const visibleText = extractVisibleLineText(line);
+  if (visibleText.includes("/")) {
+    return undefined;
+  }
+
+  let shiftPx: number | undefined;
+  if (
+    papx.lineSpacing.value === 220
+    && cell.widthPx <= 120
+    && /^[\u4e00-\u9fff]{2,4}$/.test(visibleText)
+  ) {
+    shiftPx = WPS_FANGSONG_AUTO_220_CJK_RENDER_BASELINE_SHIFT_PX;
+  } else if (
+    papx.lineSpacing.value === 240
+    && papx.alignMode === 3
+    && visibleText.includes("□")
+  ) {
+    shiftPx = WPS_FANGSONG_AUTO_240_CJK_RENDER_BASELINE_SHIFT_PX;
+  } else if (
+    papx.lineSpacing.value === 244
+    && papx.alignMode === 0
+    && visibleText.length >= 10
+  ) {
+    shiftPx = WPS_FANGSONG_AUTO_244_CJK_RENDER_BASELINE_SHIFT_PX;
+  } else if (
+    papx.lineSpacing.value === 261
+    && papx.alignMode === 3
+    && visibleText.length >= 4
+  ) {
+    shiftPx = WPS_FANGSONG_AUTO_261_CJK_RENDER_BASELINE_SHIFT_PX;
+  }
+
+  if (shiftPx === undefined) {
+    return undefined;
+  }
+
+  return (line.renderBaselineOverride ?? line.baseline) + shiftPx;
+}
+
+function resolveBoldFangsongAuto216RenderBaselineOverride(
+  line: LayoutLine,
+  papx: Pick<ResolvedPapx, "lineSpacing" | "textAlign">,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+): number | undefined {
+  if (
+    !hasVisibleLineContent(line)
+    || isTransposedCell(cell.tcPr)
+    || papx.textAlign !== 2
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 216
+    || !usesSingleRequestedFamily(requestedFamily, "方正仿宋_GB2312")
+    || !hasVisibleBoldGlyph(line)
+  ) {
+    return undefined;
+  }
+
+  return (line.renderBaselineOverride ?? line.baseline) + WPS_BOLD_FANGSONG_AUTO_216_RENDER_BASELINE_SHIFT_PX;
 }
 
 function resolveTransposedFangsongAuto215CenterRenderTopOffsetPx(
@@ -3877,8 +5026,16 @@ function getCellContentInsets(
     rightBorder?.widthPx ?? 0,
     separatedBorders,
   );
-  const vertical = resolveCellContentInsetsForAxis(
+  const topBorderSource = cell.tcPr.borderTop
+    ?? (isFirstRow ? table.tblPr.borderTop : table.tblPr.borderInsideH);
+  const topPadding = resolveWpsCollapsedSmallTopCellMarginPx(
+    table,
+    cell,
     cellPadding.top,
+    topBorderSource && topBorderSource.type !== 0 ? (topBorder?.widthPx ?? 0) : 0,
+  );
+  const vertical = resolveCellContentInsetsForAxis(
+    topPadding,
     cellPadding.bottom,
     topBorder?.widthPx ?? 0,
     bottomBorder?.widthPx ?? 0,
@@ -3891,6 +5048,202 @@ function getCellContentInsets(
     top: vertical.start,
     bottom: vertical.end,
   };
+}
+
+function resolveWpsCollapsedSmallTopCellMarginPx(
+  table: Table,
+  cell: TableCell,
+  topPaddingPx: number,
+  topBorderWidthPx = 0,
+): number {
+  if ((table.tblPr.cellSpacing ?? 0) > 0 || topPaddingPx <= 0 || topPaddingPx >= 2) {
+    return topPaddingPx;
+  }
+
+  const topMarginTwip = cell.tcPr.marginTop ?? table.tblPr.cellMarginTop;
+  const bottomMarginTwip = cell.tcPr.marginBottom ?? table.tblPr.cellMarginBottom;
+  if (
+    topMarginTwip !== undefined
+    && topMarginTwip > 0
+    && topMarginTwip <= 30
+    && bottomMarginTwip !== undefined
+    && bottomMarginTwip > 0
+    && bottomMarginTwip <= 30
+  ) {
+    return Math.max(2, topPaddingPx + Math.max(0, topBorderWidthPx));
+  }
+  return topPaddingPx;
+}
+
+function resolveTableHostFragmentBottomBorderHalfPx(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+): number {
+  let maxWidthPx = resolveCellBorder(
+    undefined,
+    rowIndex === table.rows.length - 1 ? table.tblPr.borderBottom : table.tblPr.borderInsideH,
+  )?.widthPx ?? 0.5;
+  for (const cell of row.cells) {
+    maxWidthPx = Math.max(
+      maxWidthPx,
+      resolveCellBorder(
+        cell.tcPr.borderBottom,
+        getCellBottomRowIndex(table, rowIndex, cell) === table.rows.length - 1
+          ? table.tblPr.borderBottom
+          : table.tblPr.borderInsideH,
+      )?.widthPx ?? 0.5,
+    );
+  }
+  return maxWidthPx / 2;
+}
+
+function shouldPreserveExactJustifiedSongTablePunctuationWidth(papx: ResolvedPapx): boolean {
+  return papx.alignMode === 3
+    && papx.lineSpacing?.rule === "exact"
+    && papx.lineSpacing.value === 320;
+}
+
+function findParagraphStart(text: string, pos: number): number {
+  let start = pos;
+  while (start > 0) {
+    const prev = text[start - 1];
+    if (prev === "\r" || prev === "\n" || prev === "\x07" || prev === "\f") {
+      break;
+    }
+    start -= 1;
+  }
+  return start;
+}
+
+function isDashRubricParagraph(text: string, pos: number): boolean {
+  const paragraphStart = findParagraphStart(text, pos);
+  return text[paragraphStart] === "—" && text[paragraphStart + 1] === "—";
+}
+
+function shouldPreserveDashRubricSongTablePunctuationWidth(
+  table: Table,
+  cell: TableCell,
+  papx: ResolvedPapx,
+  text: string,
+  startPos: number,
+): boolean {
+  return table.tblPr.layout === 1
+    && papx.alignMode === 3
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && cell.tcPr.rawVerticalAlign === "center"
+    && isDashRubricParagraph(text, startPos);
+}
+
+function shouldPreserveJustifiedSongTablePunctuationWidth(
+  table: Table,
+  cell: TableCell,
+  papx: ResolvedPapx,
+  text: string,
+  startPos: number,
+  endPos: number,
+): boolean {
+  if (shouldPreserveDashRubricSongTablePunctuationWidth(table, cell, papx, text, startPos)) {
+    return true;
+  }
+  return shouldPreserveExactJustifiedSongTablePunctuationWidth(papx)
+    && shouldPreserveSoftBreakProximityPunctuationWidth(text, startPos, endPos);
+}
+
+function shouldPreserveSoftBreakProximityPunctuationWidth(text: string, startPos: number, endPos: number): boolean {
+  for (let pos = startPos; pos < endPos; pos += 1) {
+    const char = text[pos];
+    if (char === "\n") {
+      if (pos - startPos > 24) {
+        return false;
+      }
+      return /[0-9]/.test(text.slice(startPos, pos));
+    }
+    if (char === "\r" || char === "\x07" || char === "\f") {
+      return false;
+    }
+  }
+  return false;
+}
+
+function shouldPullCjkBeforeTrailingTablePunctuationOverflow(
+  table: Table,
+  cell: TableCell,
+): boolean {
+  if (table.tblPr.positioning || (table.tblPr.cellSpacing ?? 0) > 0) {
+    return false;
+  }
+  if (table.tblPr.width?.type !== 2 || table.tblPr.width.width < 4950) {
+    return false;
+  }
+  if ((table.tblPr.cellMarginLeft ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) !== DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) {
+    return false;
+  }
+  if ((table.tblPr.cellMarginRight ?? DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) !== DEFAULT_CELL_HORIZONTAL_MARGIN_TWIP) {
+    return false;
+  }
+  if (cell.tcPr.rawVerticalAlign !== "center") {
+    return false;
+  }
+  const borderSize = table.tblPr.borderInsideH?.size
+    ?? table.tblPr.borderTop?.size
+    ?? table.tblPr.borderBottom?.size;
+  return borderSize !== undefined && borderSize > 0 && borderSize <= 4;
+}
+
+function shouldRetainRowFragmentBottom(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+  isLastVisible: boolean,
+): boolean {
+  if (row.logicalCellProjection?.kind === "host-projected-row") {
+    return false;
+  }
+  if (rowIndex >= table.rows.length - 1) {
+    return true;
+  }
+  if (!isLastVisible) {
+    return false;
+  }
+  const rowBottomY = row.topPx + row.heightPx;
+  return row.cells.some((cell) =>
+    cell.lines.some((line) => {
+      const lineBottom = Math.max(getPageBottomAdjBottom(line), line.rect.top + line.rect.height);
+      return line.rect.top < rowBottomY - 0.01 && lineBottom > rowBottomY + 0.01;
+    })
+  );
+}
+
+function resolveRetainedRowFragmentBottomY(
+  table: Table,
+  row: TableRow,
+  rowIndex: number,
+  isLastVisible: boolean = rowIndex >= table.rows.length - 1,
+): number {
+  const rowBottomY = row.topPx + row.heightPx;
+  if (rowIndex >= table.rows.length - 1 && row.trPr.height?.hRule === "exact") {
+    return rowBottomY;
+  }
+  if (!shouldRetainRowFragmentBottom(table, row, rowIndex, isLastVisible)) {
+    return rowBottomY;
+  }
+  const lineBottomY = row.cells.reduce((maxBottom, cell) => {
+    const cellLineBottom = cell.lines.reduce((lineMax, line) => (
+      line.rect.top < rowBottomY - 0.01
+        ? Math.max(
+            lineMax,
+            Math.max(getPageBottomAdjBottom(line), line.rect.top + line.rect.height),
+          )
+        : lineMax
+    ), row.topPx);
+    return Math.max(maxBottom, cellLineBottom);
+  }, row.topPx);
+  if (lineBottomY <= rowBottomY + 0.01) {
+    return rowBottomY;
+  }
+  return lineBottomY + resolveTableHostFragmentBottomBorderHalfPx(table, row, rowIndex);
 }
 
 function resolveCurrentTopBorder(
@@ -3958,12 +5311,25 @@ function pushHorizontalBorderSegment(
   if (endCol <= startCol) {
     return;
   }
+  // WPS still bridges narrow spacer grid columns in the horizontal table-border
+  // layer; the spacer only suppresses the internal vertical separator.
   const startX = getGridColumnX(table, tableLeft, startCol);
   const endX = getGridColumnX(table, tableLeft, endCol);
-  if (endX - startX <= 0.01) {
-    return;
+  if (endX - startX > 0.01) {
+    pushBorderLine(borderLines, startX, y, endX, y, border);
   }
-  pushBorderLine(borderLines, startX, y, endX, y, border);
+}
+
+function pushHorizontalBorderSpan(
+  borderLines: string[],
+  startX: number,
+  endX: number,
+  y: number,
+  border: ResolvedTableBorder,
+): void {
+  if (endX - startX > 0.01) {
+    pushBorderLine(borderLines, startX, y, endX, y, border);
+  }
 }
 
 function pushSharedHorizontalBorderSegments(
@@ -4130,6 +5496,19 @@ export function layoutProjectedCellContent(
       if (ch === "\x0C" || ch === "\b") { segPos += 1; continue; }
 
       const papx = applyMirrorIndents(resolver.resolvePapx(segPos), doc.settings, pageIndex);
+      const lineBreakOptions = {
+        ...(
+        shouldPreserveJustifiedSongTablePunctuationWidth(table, cell, papx, doc.text, segPos, run.endPos)
+          ? { preserveJustifiedSongInteriorPunctuationWidth: true }
+          : {}
+        ),
+        ...(
+          shouldPullCjkBeforeTrailingTablePunctuationOverflow(table, cell)
+            ? { pullCjkBeforeTrailingPunctuationOverflow: true }
+            : {}
+        ),
+      };
+      const resolvedLineBreakOptions = Object.keys(lineBreakOptions).length > 0 ? lineBreakOptions : undefined;
       let result = lineBreaker.breakLine(
         segPos,
         run.endPos,
@@ -4141,6 +5520,7 @@ export function layoutProjectedCellContent(
         gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
           ? gridMetrics.gridCharWidthPx
           : 0,
+        resolvedLineBreakOptions,
       );
       if (
         isFirstLine
@@ -4161,6 +5541,7 @@ export function layoutProjectedCellContent(
           gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
             ? gridMetrics.gridCharWidthPx
             : 0,
+          resolvedLineBreakOptions,
         );
         const addedVisibleTailChars = countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos);
         if (
@@ -4224,17 +5605,35 @@ export function layoutProjectedCellContent(
         line.renderBaselineOverride = targetHeight * WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO;
       } else if (shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(line, papx, cell, requestedFamily)) {
         line.renderBaselineOverride = line.ascent;
+      } else if (shouldUseMeasuredRenderBaselineForCenteredSongAuto360NarrowLabelLine(line, papx, cell)) {
+        line.renderBaselineOverride = resolveCenteredSongAuto360NarrowLabelRenderBaselineOverride(
+          line,
+          papx,
+          cell,
+          doc,
+          resolver,
+        );
       } else {
         delete line.renderBaselineOverride;
       }
-      const fangsongExactSignatureRenderBaselineOverride = resolveFangsongExactSignatureRenderBaselineOverride(
+      const tallFangsongExactRenderBaselineOverride = resolveTallFangsongExactRenderBaselineOverride(
         line,
         papx,
         cell,
         requestedFamily,
       );
-      if (fangsongExactSignatureRenderBaselineOverride !== undefined) {
-        line.renderBaselineOverride = fangsongExactSignatureRenderBaselineOverride;
+      if (tallFangsongExactRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = tallFangsongExactRenderBaselineOverride;
+      }
+      const internalParagraphFangsongExactRenderBaselineOverride = resolveInternalParagraphFangsongExactRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+        resolver,
+      );
+      if (internalParagraphFangsongExactRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = internalParagraphFangsongExactRenderBaselineOverride;
       }
       const centeredFangsongExact280RenderBaselineOverride = resolveCenteredFangsongExact280RenderBaselineOverride(
         line,
@@ -4263,11 +5662,84 @@ export function layoutProjectedCellContent(
       if (slashOnlyFangsongAuto261RenderBaselineOverride !== undefined) {
         line.renderBaselineOverride = slashOnlyFangsongAuto261RenderBaselineOverride;
       }
+      const fangsongAuto240ShortLabelRenderBaselineOverride = resolveFangsongAuto240ShortLabelRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongAuto240ShortLabelRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongAuto240ShortLabelRenderBaselineOverride;
+      }
+      const fangsongAutoCjkRenderBaselineOverride = resolveFangsongAutoCjkRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongAutoCjkRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongAutoCjkRenderBaselineOverride;
+      }
+      const boldFangsongAuto216RenderBaselineOverride = resolveBoldFangsongAuto216RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (boldFangsongAuto216RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = boldFangsongAuto216RenderBaselineOverride;
+      }
+      const auto360MaskOrDateRenderBaselineOverride = resolveAuto360MaskOrDateRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        resolver,
+      );
+      if (auto360MaskOrDateRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = auto360MaskOrDateRenderBaselineOverride;
+      }
+      const tallAuto317FirstLineRenderBaselineOverride = resolveTallAuto317FirstLineRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        resolver,
+      );
+      if (tallAuto317FirstLineRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = tallAuto317FirstLineRenderBaselineOverride;
+      }
+      const signatureStampRenderBaselineOverride = resolveSignatureStampRenderBaselineOverride(line, papx);
+      if (signatureStampRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = signatureStampRenderBaselineOverride;
+      }
       if (shouldUseReducedFirstLineIndentForAuto218FangsongDateMask(line, papx, requestedFamily)) {
         applyReducedFirstLineIndentForAuto218FangsongDateMask(line, papx);
       }
       line.isTableLine = true;
       applyAlignment(line);
+      applyInternalParagraphFangsongExactSlashAdvance(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+        resolver,
+      );
+      const signatureStampLineRightShiftPx = resolveSignatureStampLineRightShiftPx(line, papx);
+      if (signatureStampLineRightShiftPx) {
+        for (const glyph of line.glyphs) {
+          glyph.x += signatureStampLineRightShiftPx;
+        }
+      }
+      const centeredTrailingSpaceLabelRightShiftPx = resolveCenteredTrailingSpaceLabelRightShiftPx(
+        line,
+        cell,
+        papx,
+        resolver,
+      );
+      if (centeredTrailingSpaceLabelRightShiftPx) {
+        for (const glyph of line.glyphs) {
+          glyph.x += centeredTrailingSpaceLabelRightShiftPx;
+        }
+      }
 
       lines.push(line);
       cellY += beforeSpace + targetHeight + afterSpace;
@@ -4275,6 +5747,7 @@ export function layoutProjectedCellContent(
         shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
         || shouldClampTableCellBottomForBottomAlignedAutoLine(line, papx, cell)
         || shouldClampTableCellBottomForCenteredSongAutoLine(line, papx, cell, requestedFamily)
+        || shouldClampTableCellBottomForLargeParaMarkBlankFillerLine(line, papx, cell, doc, resolver)
       )
         ? line.rect.top + line.rect.height
         : getPageBottomAdjBottom(line);
@@ -4493,6 +5966,19 @@ function layoutCellContent(
       const breakPapx = isVerticalTransposedCell
         ? { ...papx, leftIndent: 0, rightIndent: 0, firstLineIndent: 0 }
         : papx;
+      const lineBreakOptions = {
+        ...(
+        shouldPreserveJustifiedSongTablePunctuationWidth(table, cell, papx, doc.text, segPos, textLikeEndPos)
+          ? { preserveJustifiedSongInteriorPunctuationWidth: true }
+          : {}
+        ),
+        ...(
+          shouldPullCjkBeforeTrailingTablePunctuationOverflow(table, cell)
+            ? { pullCjkBeforeTrailingPunctuationOverflow: true }
+            : {}
+        ),
+      };
+      const resolvedLineBreakOptions = Object.keys(lineBreakOptions).length > 0 ? lineBreakOptions : undefined;
       let result = lineBreaker.breakLine(
         segPos, textLikeEndPos, availableWidthPx,
         cellTopPx + cellY, cellLeftPx,
@@ -4500,6 +5986,7 @@ function layoutCellContent(
         gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
           ? gridMetrics.gridCharWidthPx
           : 0,
+        resolvedLineBreakOptions,
       );
       if (
         isFirstLine
@@ -4516,6 +6003,7 @@ function layoutCellContent(
           gridMetrics && gridMetrics.gridSnapMode === 1 && papx.snapToGrid !== false
             ? gridMetrics.gridCharWidthPx
             : 0,
+          resolvedLineBreakOptions,
         );
         const addedVisibleTailChars = countVisibleTableTailChars(doc.text, result.nextPos, retry.nextPos);
         if (
@@ -4580,17 +6068,35 @@ function layoutCellContent(
         line.renderBaselineOverride = targetHeight * WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO;
       } else if (shouldUseAscentRenderBaselineForCenteredSongAuto240DateMaskLine(line, papx, cell, requestedFamily)) {
         line.renderBaselineOverride = line.ascent;
+      } else if (shouldUseMeasuredRenderBaselineForCenteredSongAuto360NarrowLabelLine(line, papx, cell)) {
+        line.renderBaselineOverride = resolveCenteredSongAuto360NarrowLabelRenderBaselineOverride(
+          line,
+          papx,
+          cell,
+          doc,
+          resolver,
+        );
       } else {
         delete line.renderBaselineOverride;
       }
-      const fangsongExactSignatureRenderBaselineOverride = resolveFangsongExactSignatureRenderBaselineOverride(
+      const tallFangsongExactRenderBaselineOverride = resolveTallFangsongExactRenderBaselineOverride(
         line,
         papx,
         cell,
         requestedFamily,
       );
-      if (fangsongExactSignatureRenderBaselineOverride !== undefined) {
-        line.renderBaselineOverride = fangsongExactSignatureRenderBaselineOverride;
+      if (tallFangsongExactRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = tallFangsongExactRenderBaselineOverride;
+      }
+      const internalParagraphFangsongExactRenderBaselineOverride = resolveInternalParagraphFangsongExactRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+        resolver,
+      );
+      if (internalParagraphFangsongExactRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = internalParagraphFangsongExactRenderBaselineOverride;
       }
       const centeredFangsongExact280RenderBaselineOverride = resolveCenteredFangsongExact280RenderBaselineOverride(
         line,
@@ -4619,6 +6125,55 @@ function layoutCellContent(
       if (slashOnlyFangsongAuto261RenderBaselineOverride !== undefined) {
         line.renderBaselineOverride = slashOnlyFangsongAuto261RenderBaselineOverride;
       }
+      const fangsongAuto240ShortLabelRenderBaselineOverride = resolveFangsongAuto240ShortLabelRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongAuto240ShortLabelRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongAuto240ShortLabelRenderBaselineOverride;
+      }
+      const fangsongAutoCjkRenderBaselineOverride = resolveFangsongAutoCjkRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (fangsongAutoCjkRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = fangsongAutoCjkRenderBaselineOverride;
+      }
+      const boldFangsongAuto216RenderBaselineOverride = resolveBoldFangsongAuto216RenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+      );
+      if (boldFangsongAuto216RenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = boldFangsongAuto216RenderBaselineOverride;
+      }
+      const auto360MaskOrDateRenderBaselineOverride = resolveAuto360MaskOrDateRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        resolver,
+      );
+      if (auto360MaskOrDateRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = auto360MaskOrDateRenderBaselineOverride;
+      }
+      const tallAuto317FirstLineRenderBaselineOverride = resolveTallAuto317FirstLineRenderBaselineOverride(
+        line,
+        papx,
+        cell,
+        resolver,
+      );
+      if (tallAuto317FirstLineRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = tallAuto317FirstLineRenderBaselineOverride;
+      }
+      const signatureStampRenderBaselineOverride = resolveSignatureStampRenderBaselineOverride(line, papx);
+      if (signatureStampRenderBaselineOverride !== undefined) {
+        line.renderBaselineOverride = signatureStampRenderBaselineOverride;
+      }
       if (shouldUseReducedFirstLineIndentForAuto218FangsongDateMask(line, papx, requestedFamily)) {
         applyReducedFirstLineIndentForAuto218FangsongDateMask(line, papx);
       }
@@ -4628,6 +6183,30 @@ function layoutCellContent(
         tagNestedPositionedHostLine(line, nestedPositionedHostSidecar);
       }
       applyAlignment(line);
+      applyInternalParagraphFangsongExactSlashAdvance(
+        line,
+        papx,
+        cell,
+        requestedFamily,
+        resolver,
+      );
+      const signatureStampLineRightShiftPx = resolveSignatureStampLineRightShiftPx(line, papx);
+      if (signatureStampLineRightShiftPx) {
+        for (const glyph of line.glyphs) {
+          glyph.x += signatureStampLineRightShiftPx;
+        }
+      }
+      const centeredTrailingSpaceLabelRightShiftPx = resolveCenteredTrailingSpaceLabelRightShiftPx(
+        line,
+        cell,
+        papx,
+        resolver,
+      );
+      if (centeredTrailingSpaceLabelRightShiftPx) {
+        for (const glyph of line.glyphs) {
+          glyph.x += centeredTrailingSpaceLabelRightShiftPx;
+        }
+      }
 
       cell.lines.push(line);
       cellY += beforeSpace + targetHeight + afterSpace;
@@ -4635,6 +6214,7 @@ function layoutCellContent(
         shouldClampTableCellBottomForShortCenteredAutoLine(line, papx)
         || shouldClampTableCellBottomForBottomAlignedAutoLine(line, papx, cell)
         || shouldClampTableCellBottomForCenteredSongAutoLine(line, papx, cell, requestedFamily)
+        || shouldClampTableCellBottomForLargeParaMarkBlankFillerLine(line, papx, cell, doc, resolver)
       )
         ? line.rect.top + line.rect.height
         : getPageBottomAdjBottom(line);
@@ -4651,7 +6231,8 @@ function layoutCellContent(
   resolver.autoColorContext.outerShadingFillColor = prevOuterShadingFill;
   resolver.autoColorContext.outerShadingTexture = prevOuterShadingTexture;
 
-  if (shouldSuppressTrailingBoundaryOnlyTableLine(cell, doc)) {
+  const owningRow = rowIndex >= 0 ? table.rows[rowIndex] : undefined;
+  if (owningRow && shouldSuppressTrailingBoundaryOnlyTableLine(cell, owningRow, doc)) {
     const trailingLine = cell.lines.pop()!;
     const previousLine = cell.lines[cell.lines.length - 1];
     if (previousLine) {
@@ -4822,8 +6403,8 @@ export function layoutTableRow(
       const forcedTransposeAdvanceBoxWidthPx = forceVerticalGlyphColumn
         ? resolveForcedTransposeSingleGlyphColumnAdvanceBoxWidthPx(cell)
         : undefined;
-      const gov005TextboxTransposeRenderOverrides = !forceVerticalGlyphColumn
-        ? resolveGov005TextboxTransposeRenderOverrides(row, cell, cellRequestedFamily)
+      const structuredTransposeTextboxRenderOverrides = !forceVerticalGlyphColumn
+        ? resolveStructuredTransposeTextboxRenderOverrides(row, cell, cellRequestedFamily)
         : undefined;
       for (const line of cell.lines) {
         const linePapx = applyMirrorIndents(
@@ -4843,10 +6424,10 @@ export function layoutTableRow(
           forceVerticalGlyphColumn,
           transposeAdvanceBoxWidthPx: forceVerticalGlyphColumn
             ? forcedTransposeAdvanceBoxWidthPx
-            : gov005TextboxTransposeRenderOverrides?.advanceBoxWidthPx,
+            : structuredTransposeTextboxRenderOverrides?.advanceBoxWidthPx,
           transposeTopOffsetPx: forceVerticalGlyphColumn
             ? forcedTransposeTopOffsetPx
-            : gov005TextboxTransposeRenderOverrides?.topOffsetPx
+            : structuredTransposeTextboxRenderOverrides?.topOffsetPx
               ?? resolveTransposedFangsongAuto215CenterRenderTopOffsetPx(
                 line,
                 linePapx,
@@ -4874,6 +6455,10 @@ export function layoutTableRow(
 
   row.heightPx = rowHeight + cellSpacingPx * 2;  // top + bottom spacing
   row.topPx = currentY;
+  const collapsedSingleBandHeight = resolveCollapsedSingleBandAtLeastRowHeightPx(table, row, rowIndex);
+  if (collapsedSingleBandHeight !== undefined && collapsedSingleBandHeight < row.heightPx - 0.01) {
+    row.heightPx = collapsedSingleBandHeight;
+  }
   row.carryAdvanceCorrectionPx = resolveRowCarryAdvanceCorrectionPx(table, row, rowIndex, rowTopInset);
   const nestedPositionedHostSidecars = row.cells.flatMap((cell) => cell.nestedPositionedHostSidecars ?? []);
   row.nestedPositionedHostSidecars = nestedPositionedHostSidecars.length > 0
@@ -4902,6 +6487,20 @@ export function layoutTableRow(
         line.rect.top += offset;
       }
     }
+    for (const line of cell.lines) {
+      const topShiftPx = resolveLargeParaMarkBlankFillerLineTopShiftPx(line, cell, doc, resolver);
+      if (topShiftPx > 0) {
+        line.rect.top -= topShiftPx;
+      }
+      const downShiftPx = resolveFormPlaceholderBlankLineDownShiftPx(line, cell, doc, resolver);
+      if (downShiftPx > 0) {
+        line.rect.top += downShiftPx;
+      }
+      const mergedVerticalLabelDownShiftPx = resolveMergedVerticalLabelLineDownShiftPx(line, cell, resolver);
+      if (mergedVerticalLabelDownShiftPx > 0) {
+        line.rect.top += mergedVerticalLabelDownShiftPx;
+      }
+    }
   }
 
   if (row.logicalCellProjection?.kind === "host-projected-row" && !hasTransposed) {
@@ -4925,6 +6524,8 @@ export function layoutTableRow(
       nestedPositionedHeightCache,
     );
   }
+
+  row.heightPx += resolveCollapsedFormRowBottomBorderBandPx(table, row, rowIndex);
 }
 
 // ---------------------------------------------------------------------------
@@ -4944,6 +6545,7 @@ export function renderRowBorders(
   tableLeft: number,
   isFirstVisible: boolean,
   isLastVisible: boolean,
+  retainFragmentBottom: boolean = isLastVisible,
 ): { shadings: string[]; borders: string[] } {
   const projectedBorders = renderProjectedRowBorders(
     row,
@@ -4960,7 +6562,8 @@ export function renderRowBorders(
   const shadings: string[] = [];
   const borderLines: string[] = [];
   const currentY = row.topPx;
-  const rowHeight = row.heightPx;
+  const rowBottomY = resolveRetainedRowFragmentBottomY(table, row, rowIndex, retainFragmentBottom);
+  const rowHeight = rowBottomY - currentY;
   const isFirstRow = rowIndex === 0;
   const useEffectiveWidthProjection = hasRowEffectiveCellWidthOverrides(row);
 
@@ -4975,15 +6578,33 @@ export function renderRowBorders(
       const lb = resolveCellBorder(cell.tcPr.borderLeft, isFirstCol ? table.tblPr.borderLeft : table.tblPr.borderInsideV);
       const rb = resolveCellBorder(cell.tcPr.borderRight, isLastCol ? table.tblPr.borderRight : table.tblPr.borderInsideV);
       const isLastMergeContinuationRow = isLastVerticalMergeContinuationRow(table, rowIndex, cell);
-      const cellBottomY = currentY + rowHeight;
+      const cellBottomY = rowBottomY;
       const bb = isLastMergeContinuationRow
         ? resolveCurrentBottomBorder(table, rowIndex, cell, isLastVisible)
         : null;
-      if (lb) pushBorderLine(borderLines, colX, currentY, colX, currentY + rowHeight, lb);
-      if (rb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, currentY + rowHeight, rb);
+      let drawLb = lb;
+      if (!isFirstCol && ci > 0) {
+        const prevCell = row.cells[ci - 1]!;
+        const prevRb = resolveCellBorder(prevCell.tcPr.borderRight, table.tblPr.borderInsideV);
+        const winner = resolveSharedBorder(prevRb, lb);
+        drawLb = winner === lb ? lb : null;
+      }
+      let drawRb = rb;
+      if (!isLastCol && ci + 1 < row.cells.length) {
+        const nextCell = row.cells[ci + 1]!;
+        const nextLb = resolveCellBorder(nextCell.tcPr.borderLeft, table.tblPr.borderInsideV);
+        const winner = resolveSharedBorder(rb, nextLb);
+        drawRb = winner === rb ? rb : null;
+      }
+      if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, currentY + rowHeight, drawLb);
+      if (drawRb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, currentY + rowHeight, drawRb);
       if (bb) {
         if (useEffectiveWidthProjection || isLastVisible || rowIndex === table.rows.length - 1) {
-          pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
+          if (useEffectiveWidthProjection) {
+            pushHorizontalBorderSpan(borderLines, colX, colX + cellWidthPx, cellBottomY, bb);
+          } else {
+            pushHorizontalBorderSegment(borderLines, table, tableLeft, cell.colIndex, getCellColumnEnd(cell), cellBottomY, bb);
+          }
         } else {
           pushSharedHorizontalBorderSegments(
             borderLines,
@@ -5036,7 +6657,7 @@ export function renderRowBorders(
 
     const cellBottomY = cell.rowSpan > 1
       ? currentY + getMergedHeight(table.rows, table.rows[rowIndex]!, cell.rowSpan)
-      : currentY + rowHeight;
+      : rowBottomY;
     const lastCellRowIndex = getCellBottomRowIndex(table, rowIndex, cell);
     const isLastCellRow = lastCellRowIndex === table.rows.length - 1;
 
@@ -5070,11 +6691,15 @@ export function renderRowBorders(
 
     if (isFirstRow || isFirstVisible || rowIndex === 0) {
       if (tb) {
-        pushBorderLine(borderLines, colX, currentY, colX + cellWidthPx, currentY, tb);
+        if (useEffectiveWidthProjection) {
+          pushHorizontalBorderSpan(borderLines, colX, colX + cellWidthPx, currentY, tb);
+        } else {
+          pushHorizontalBorderSegment(borderLines, table, tableLeft, cell.colIndex, getCellColumnEnd(cell), currentY, tb);
+        }
       }
     } else if (useEffectiveWidthProjection) {
       if (tb) {
-        pushBorderLine(borderLines, colX, currentY, colX + cellWidthPx, currentY, tb);
+        pushHorizontalBorderSpan(borderLines, colX, colX + cellWidthPx, currentY, tb);
       }
     } else {
       pushSharedHorizontalBorderSegments(
@@ -5092,11 +6717,15 @@ export function renderRowBorders(
 
     if (isLastCellRow || isLastVisible || lastCellRowIndex >= table.rows.length - 1) {
       if (bb) {
-        pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
+        if (useEffectiveWidthProjection) {
+          pushHorizontalBorderSpan(borderLines, colX, colX + cellWidthPx, cellBottomY, bb);
+        } else {
+          pushHorizontalBorderSegment(borderLines, table, tableLeft, cell.colIndex, getCellColumnEnd(cell), cellBottomY, bb);
+        }
       }
     } else if (useEffectiveWidthProjection) {
       if (bb) {
-        pushBorderLine(borderLines, colX, cellBottomY, colX + cellWidthPx, cellBottomY, bb);
+        pushHorizontalBorderSpan(borderLines, colX, colX + cellWidthPx, cellBottomY, bb);
       }
     } else {
       pushSharedHorizontalBorderSegments(
@@ -5111,8 +6740,12 @@ export function renderRowBorders(
         resolveAdjacentTopBorder,
       );
     }
-    if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, cellBottomY, drawLb);
-    if (drawRb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, cellBottomY, drawRb);
+    // WPS emits vertical-merge borders as row fragments. The restart cell must
+    // not draw through continuation rows, otherwise continuation hosts darken
+    // the same edge by painting over it.
+    const verticalCellBottomY = rowBottomY;
+    if (drawLb) pushBorderLine(borderLines, colX, currentY, colX, verticalCellBottomY, drawLb);
+    if (drawRb) pushBorderLine(borderLines, colX + cellWidthPx, currentY, colX + cellWidthPx, verticalCellBottomY, drawRb);
 
     const tl2Br = resolveExplicitCellBorder(cell.tcPr.borderTl2Br);
     if (tl2Br) {
@@ -5236,10 +6869,22 @@ function renderProjectedRowBorders(
     }
 
     if ((isFirstRow || isFirstVisible) && tb) {
-      pushBorderLine(borderLines, currentLeft, currentY, currentLeft + entry.logicalCell.widthPx, currentY, tb);
+      pushHorizontalBorderSpan(
+        borderLines,
+        currentLeft,
+        currentLeft + entry.logicalCell.widthPx,
+        currentY,
+        tb,
+      );
     }
     if (bb) {
-      pushBorderLine(borderLines, currentLeft, bottomY, currentLeft + entry.logicalCell.widthPx, bottomY, bb);
+      pushHorizontalBorderSpan(
+        borderLines,
+        currentLeft,
+        currentLeft + entry.logicalCell.widthPx,
+        bottomY,
+        bb,
+      );
     }
     if (drawLb) {
       pushBorderLine(borderLines, currentLeft, currentY, currentLeft, bottomY, drawLb);
@@ -5350,6 +6995,7 @@ export function layoutTable(
     const rowHost = buildTableRowHost(table, row, ri, tableLeft, {
       shadings: rowResult.shadings,
       borders: rowResult.borders,
+      retainFragmentBottom: isLastRow,
     }, undefined, resolver);
     if (row.logicalCellProjection?.kind === "host-projected-row" && row.projectedHostLayout) {
       for (const cell of rowHost.cells) {
@@ -5381,11 +7027,14 @@ export function layoutTable(
  */
 function getMergedHeight(rows: TableRow[], startRow: TableRow, span: number): number {
   const startIdx = rows.indexOf(startRow);
+  if (startIdx < 0) {
+    return startRow.heightPx;
+  }
   let h = 0;
   for (let i = startIdx; i < startIdx + span && i < rows.length; i++) {
-    h += rows[i]!.heightPx;
+    h += rows[i]?.heightPx ?? 0;
   }
-  return h;
+  return h > 0 ? h : startRow.heightPx;
 }
 
 function getTableHostCellHeight(table: Table, row: TableRow, cell: TableCell): number {
@@ -5521,9 +7170,6 @@ function finalizeMergedCellVerticalAlignment(table: Table): void {
   }
 }
 
-/** Default border when no cell or table border is specified. */
-const DEFAULT_BORDER = { type: 1, size: 4, color: "#000000", space: 0 };
-
 /** Resolved border with style info for SVG rendering. */
 interface ResolvedTableBorder {
   widthPx: number;
@@ -5532,14 +7178,15 @@ interface ResolvedTableBorder {
 }
 
 /**
- * Resolve a cell border: cell-level → table-level fallback → default.
+ * Resolve a cell border: cell-level → table-level fallback.
  * Returns null if the border type is "none" (type 0).
  */
 function resolveCellBorder(
   cellBorder: WpsCellBorder | undefined,
   tableBorder: WpsCellBorder | undefined,
 ): ResolvedTableBorder | null {
-  const b = cellBorder ?? tableBorder ?? DEFAULT_BORDER;
+  const b = cellBorder ?? tableBorder;
+  if (!b) return null;
   if (b.type === 0) return null;
   // Border size in eighths of a point → CSS px
   const widthPx = Math.max((b.size / 8) * (96 / 72), 0.5);

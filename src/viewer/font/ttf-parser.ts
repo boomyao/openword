@@ -40,6 +40,8 @@ export interface ParsedFont {
   metrics: FontMetrics;
   /** Get advance width for a character code (in font units). Returns 0 if not found. */
   getCharAdvance(charCode: number): number;
+  /** Get kerning adjustment between two characters (in font units). */
+  getKerningAdjustment(leftCharCode: number, rightCharCode: number): number;
   /** Check if the font contains a glyph for a given character code. */
   hasGlyph(charCode: number): boolean;
 }
@@ -208,6 +210,48 @@ function parseHmtx(
 
 type CmapLookup = (charCode: number) => number;
 
+function parseKern(r: BinaryReader, entry: TableEntry): Map<number, number> {
+  const pairAdjustments = new Map<number, number>();
+  r.seek(entry.offset);
+  const version = r.u16();
+  const numTables = r.u16();
+  if (version !== 0) {
+    return pairAdjustments;
+  }
+
+  for (let subtableIndex = 0; subtableIndex < numTables; subtableIndex += 1) {
+    const subtableOffset = r.pos();
+    r.u16(); // subtable version
+    const length = r.u16();
+    const coverage = r.u16();
+    const format = coverage >> 8;
+    const isHorizontal = (coverage & 0x0001) !== 0;
+    const overrideExisting = (coverage & 0x0008) !== 0;
+
+    if (format !== 0 || !isHorizontal || length < 14) {
+      r.seek(subtableOffset + Math.max(length, 6));
+      continue;
+    }
+
+    const nPairs = r.u16();
+    r.skip(6); // searchRange, entrySelector, rangeShift
+    for (let pairIndex = 0; pairIndex < nPairs; pairIndex += 1) {
+      const leftGlyph = r.u16();
+      const rightGlyph = r.u16();
+      const adjustment = r.i16();
+      const pairKey = leftGlyph * 0x10000 + rightGlyph;
+      if (!overrideExisting && pairAdjustments.has(pairKey)) {
+        pairAdjustments.set(pairKey, (pairAdjustments.get(pairKey) ?? 0) + adjustment);
+      } else {
+        pairAdjustments.set(pairKey, adjustment);
+      }
+    }
+    r.seek(subtableOffset + length);
+  }
+
+  return pairAdjustments;
+}
+
 function parseCmap(r: BinaryReader, entry: TableEntry): CmapLookup {
   r.seek(entry.offset);
   r.skip(2); // version
@@ -356,6 +400,7 @@ export function parseTTF(buffer: ArrayBuffer): ParsedFont {
   const hheaEntry = tables.get("hhea");
   const hmtxEntry = tables.get("hmtx");
   const cmapEntry = tables.get("cmap");
+  const kernEntry = tables.get("kern");
 
   if (!headEntry) throw new Error("Missing head table");
   if (!hheaEntry) throw new Error("Missing hhea table");
@@ -378,6 +423,7 @@ export function parseTTF(buffer: ArrayBuffer): ParsedFont {
     : new Uint16Array(0);
 
   const cmapLookup = cmapEntry ? parseCmap(r, cmapEntry) : () => 0;
+  const kernPairs = kernEntry ? parseKern(r, kernEntry) : new Map<number, number>();
 
   const metrics: FontMetrics = {
     unitsPerEm: head.unitsPerEm,
@@ -397,6 +443,14 @@ export function parseTTF(buffer: ArrayBuffer): ParsedFont {
       const glyphId = cmapLookup(charCode);
       if (glyphId === 0 || glyphId >= advances.length) return 0;
       return advances[glyphId]!;
+    },
+    getKerningAdjustment(leftCharCode: number, rightCharCode: number): number {
+      const leftGlyphId = cmapLookup(leftCharCode);
+      const rightGlyphId = cmapLookup(rightCharCode);
+      if (leftGlyphId === 0 || rightGlyphId === 0) {
+        return 0;
+      }
+      return kernPairs.get(leftGlyphId * 0x10000 + rightGlyphId) ?? 0;
     },
     hasGlyph(charCode: number): boolean {
       return cmapLookup(charCode) !== 0;

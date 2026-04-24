@@ -1241,6 +1241,9 @@ function applyDrawingAppearanceToShapeData(
   if (drawing.fontRefColor) {
     shapeData.fontRefColor = drawing.fontRefColor;
   }
+  if (drawing.fontRefKind) {
+    shapeData.fontRefKind = drawing.fontRefKind;
+  }
 
   if (drawing.imageDataUrl) {
     shapeData.imageDataUrl = drawing.imageDataUrl;
@@ -1800,16 +1803,29 @@ function convertConditionalBorder(
   };
 }
 
-function hasBid001InlineRowSeparatorSignature(table: TableIR): boolean {
+function hasInlineMergedFormTableRowSeparatorPattern(table: TableIR): boolean {
   const grid = table.gridColumnsTwip ?? [];
-  const expectedGrid = [1980, 2265, 95, 1325, 1035, 2360];
   const rowShape = table.rows.map((row) => row.cells.length);
-  const expectedRowShape = [2, 2, 4, 2, 2, 4, 4, 4, 4, 2, 2];
-  if (grid.length !== expectedGrid.length || rowShape.length !== expectedRowShape.length) {
+  const fourCellRowCount = rowShape.filter((count) => count === 4).length;
+  const twoCellRowCount = rowShape.filter((count) => count === 2).length;
+  const narrowSeparatorColumns = grid.filter((width) => width > 0 && width <= 120).length;
+  if (grid.length !== 6 || rowShape.length < 10) {
     return false;
   }
-  return expectedGrid.every((width, index) => grid[index] === width)
-    && expectedRowShape.every((cellCount, index) => rowShape[index] === cellCount);
+  if (narrowSeparatorColumns !== 1) {
+    return false;
+  }
+  if (rowShape.some((count) => count !== 2 && count !== 4)) {
+    return false;
+  }
+  if (fourCellRowCount < 4 || twoCellRowCount < 4) {
+    return false;
+  }
+  return rowShape[0] === 2
+    && rowShape[1] === 2
+    && rowShape.at(-1) === 2
+    && rowShape.at(-2) === 2
+    && rowShape.includes(4);
 }
 
 function isSameWpsTableIdentity(
@@ -1825,7 +1841,7 @@ function isSameWpsTableIdentity(
 function processTable(table: TableIR, ctx: ProcessContext): void {
   const tblProps = table.properties ? convertTableProperties(table.properties) : {};
   const isPositionedTable = !!tblProps.positioning;
-  const emitInlineRowSeparators = !isPositionedTable && hasBid001InlineRowSeparatorSignature(table);
+  const emitInlineRowSeparators = !isPositionedTable && hasInlineMergedFormTableRowSeparatorPattern(table);
   tblProps.tableId = ++ctx.nextTableId.value;
   // Attach tblGrid column widths for accurate cell width resolution
   if (table.gridColumnsTwip && table.gridColumnsTwip.length > 0) {
@@ -1996,9 +2012,10 @@ function processTable(table: TableIR, ctx: ProcessContext): void {
     }
 
     if (emitInlineRowSeparators) {
-      // WPS inserts hidden row separators for the merged inline form-table
-      // signature used by bid-001. The broader rule regresses other samples,
-      // so keep this narrow until we have a generalized model.
+      // WPS inserts hidden row separators for certain merged inline form
+      // tables with a narrow separator grid column and alternating 2/4-cell
+      // row bands. Keep the detection structural so it follows layout shape
+      // rather than a single sample's exact widths/text.
       ctx.builder.appendHiddenMarker("\b");
     }
   }

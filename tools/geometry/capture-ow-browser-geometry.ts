@@ -16,6 +16,23 @@ import { createNodeWpsFontMeasurer } from "../../src/viewer/font/node-wps-font-m
 import { preloadWpsWebFontMetricsForRequestedNames } from "../../src/viewer/font/wps-web-font-metrics-measurer";
 import { DocumentLayouter } from "../../src/viewer/layout/document-layouter";
 import {
+  buildRenderedTextEntriesEvalExpression,
+  mergeVisibleRenderedTextEntriesIntoSnapshot,
+  type RenderedTextEntry,
+} from "./rendered-svg-text-lines";
+import {
+  buildRenderedRuleSegmentEvalExpression,
+  mergeRenderedRuleSegmentsIntoSnapshot,
+} from "./rendered-svg-rule-segments";
+import {
+  buildRenderedFloatingObjectEvalExpression,
+  mergeRenderedFloatingObjectsIntoSnapshot,
+} from "./rendered-svg-floating-objects";
+import {
+  buildRenderedInlineBulletEvalExpression,
+  mergeRenderedInlineBulletsIntoSnapshot,
+} from "./rendered-svg-inline-bullets";
+import {
   buildRenderedTableBorderSegmentEvalExpression,
   buildRenderedTableCellRectEvalExpression,
   mergeRenderedTableBorderSegmentsIntoSnapshot,
@@ -164,6 +181,21 @@ async function augmentSnapshotWithBrowserRenderedRects(
       buildRenderedTableCellRectEvalExpression(snapshot.pages),
       true,
     );
+    const renderedTextEntries = await evalInPage(
+      browserWs,
+      sessionId,
+      buildRenderedTextEntriesEvalExpression(snapshot.pages.length),
+      true,
+    ) as RenderedTextEntry[][];
+    if (Array.isArray(renderedTextEntries)) {
+      for (let pageIndex = 0; pageIndex < renderedTextEntries.length; pageIndex += 1) {
+        mergeVisibleRenderedTextEntriesIntoSnapshot(
+          snapshot,
+          pageIndex,
+          Array.isArray(renderedTextEntries[pageIndex]) ? renderedTextEntries[pageIndex]! : [],
+        );
+      }
+    }
     mergeRenderedTableCellRectsIntoSnapshot(snapshot, renderedRects);
     const renderedBorders = await evalInPage(
       browserWs,
@@ -172,6 +204,27 @@ async function augmentSnapshotWithBrowserRenderedRects(
       true,
     );
     mergeRenderedTableBorderSegmentsIntoSnapshot(snapshot, renderedBorders);
+    const renderedRuleSegments = await evalInPage(
+      browserWs,
+      sessionId,
+      buildRenderedRuleSegmentEvalExpression(snapshot.pages.length),
+      true,
+    );
+    mergeRenderedRuleSegmentsIntoSnapshot(snapshot, renderedRuleSegments);
+    const renderedFloatingObjects = await evalInPage(
+      browserWs,
+      sessionId,
+      buildRenderedFloatingObjectEvalExpression(snapshot.pages.length),
+      true,
+    );
+    mergeRenderedFloatingObjectsIntoSnapshot(snapshot, renderedFloatingObjects);
+    const renderedInlineBullets = await evalInPage(
+      browserWs,
+      sessionId,
+      buildRenderedInlineBulletEvalExpression(snapshot.pages.length),
+      true,
+    );
+    mergeRenderedInlineBulletsIntoSnapshot(snapshot, Array.isArray(renderedInlineBullets) ? renderedInlineBullets : []);
   } finally {
     await detachFromTarget(browserWs, sessionId);
     await cdpSend(browserWs, "Target.closeTarget", { targetId }).catch(() => {
