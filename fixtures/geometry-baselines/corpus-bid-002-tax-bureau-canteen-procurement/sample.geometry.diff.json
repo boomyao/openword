@@ -6,9 +6,9 @@
   "summary": {
     "pageCountExpected": 82,
     "pageCountActual": 82,
-    "structuralMismatchCount": 711,
+    "structuralMismatchCount": 673,
     "pageAnchorMismatchCount": 0,
-    "geometryMismatchCount": 2159,
+    "geometryMismatchCount": 1991,
     "charGeometryMismatchCount": 2859,
     "weakMatchCount": 153
   },
@@ -19042,8 +19042,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
+      "actual": 132.21,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19052,18 +19052,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33703:6|TableLine|main|root|9fc4b2a0",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 154.66,
-      "actual": 148.25,
-      "delta": -6.41
+      "actual": 163.41,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19072,8 +19062,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
+      "actual": 132.21,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19082,18 +19072,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33710:6|TableLine|main|root|3d859a45",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 154.66,
-      "actual": 148.25,
-      "delta": -6.41
+      "actual": 163.41,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19102,8 +19082,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
+      "actual": 164.08,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19112,18 +19092,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33718:9|TableLine|main|root|29cbcaa3",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 186.53,
-      "actual": 180.12,
-      "delta": -6.41
+      "actual": 195.28,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19132,8 +19102,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
+      "actual": 164.08,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19142,8 +19112,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
+      "actual": 195.28,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19152,8 +19122,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 186.53,
-      "actual": 178.77,
-      "delta": -7.76
+      "actual": 184.75,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19162,8 +19132,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
+      "actual": 195.94,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19172,8 +19142,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
+      "actual": 227.14,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19182,8 +19152,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 218.4,
-      "actual": 210.64,
-      "delta": -7.76
+      "actual": 216.62,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19192,8 +19162,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
+      "actual": 195.94,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19202,8 +19172,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
+      "actual": 227.14,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19212,8 +19182,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 218.4,
-      "actual": 210.64,
-      "delta": -7.76
+      "actual": 216.62,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19222,8 +19192,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
+      "actual": 227.81,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19232,8 +19202,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
+      "actual": 259.01,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19242,8 +19212,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 250.26,
-      "actual": 242.51,
-      "delta": -7.75
+      "actual": 248.49,
+      "delta": -1.77
     },
     {
       "bucket": "geometry",
@@ -19252,8 +19222,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
+      "actual": 227.81,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19262,8 +19232,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
+      "actual": 259.01,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19272,8 +19242,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 250.26,
-      "actual": 242.51,
-      "delta": -7.75
+      "actual": 248.49,
+      "delta": -1.77
     },
     {
       "bucket": "geometry",
@@ -19282,8 +19252,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
+      "actual": 259.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19292,18 +19262,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33759:7|TableLine|main|root|a2afdad5",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 282.13,
-      "actual": 275.72,
-      "delta": -6.41
+      "actual": 290.88,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19312,8 +19272,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
+      "actual": 259.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19322,18 +19282,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33767:6|TableLine|main|root|f51579b5",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 282.13,
-      "actual": 275.72,
-      "delta": -6.41
+      "actual": 290.88,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19342,8 +19292,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 292.32,
-      "actual": 285.56,
-      "delta": -6.76
+      "actual": 291.54,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19352,18 +19302,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 323.52,
-      "actual": 316.76,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33775:9|TableLine|main|root|008a9017",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 314,
-      "actual": 307.58,
-      "delta": -6.42
+      "actual": 322.74,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19372,8 +19312,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 323.52,
-      "actual": 316.76,
-      "delta": -6.76
+      "actual": 322.74,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19382,18 +19322,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 354.72,
-      "actual": 347.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33784:2|TableLine|main|root|725898b6",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 345.2,
-      "actual": 338.78,
-      "delta": -6.42
+      "actual": 353.94,
+      "delta": -0.78
     },
     {
       "bucket": "geometry",
@@ -19402,8 +19332,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 355.38,
-      "actual": 348.63,
-      "delta": -6.75
+      "actual": 354.61,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19412,18 +19342,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 386.58,
-      "actual": 379.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "line",
-      "id": "line|33788:7|TableLine|main|root|b49f6a28",
-      "pageIndex": 51,
-      "field": "baseline",
-      "expected": 377.06,
-      "actual": 370.65,
-      "delta": -6.41
+      "actual": 385.81,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19432,8 +19352,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
+      "actual": 386.48,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19442,8 +19362,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
+      "actual": 417.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19452,8 +19372,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 408.93,
-      "actual": 401.17,
-      "delta": -7.76
+      "actual": 407.15,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19462,8 +19382,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
+      "actual": 386.48,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19472,8 +19392,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
+      "actual": 417.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19482,8 +19402,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 408.93,
-      "actual": 401.17,
-      "delta": -7.76
+      "actual": 407.15,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19492,8 +19412,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
+      "actual": 386.48,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19502,8 +19422,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
+      "actual": 417.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19512,8 +19432,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 408.93,
-      "actual": 401.17,
-      "delta": -7.76
+      "actual": 407.15,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19522,8 +19442,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
+      "actual": 386.48,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19532,8 +19452,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
+      "actual": 417.68,
+      "delta": -0.77
     },
     {
       "bucket": "geometry",
@@ -19542,8 +19462,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 408.93,
-      "actual": 401.17,
-      "delta": -7.76
+      "actual": 407.15,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19552,8 +19472,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 483.18,
-      "actual": 476.1,
-      "delta": -7.08
+      "actual": 482.08,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -19562,8 +19482,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 514.38,
-      "actual": 507.3,
-      "delta": -7.08
+      "actual": 513.28,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -19572,8 +19492,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 504.53,
-      "actual": 496.77,
-      "delta": -7.76
+      "actual": 502.75,
+      "delta": -1.78
     },
     {
       "bucket": "geometry",
@@ -19582,8 +19502,8 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 587.51,
-      "actual": 580.43,
-      "delta": -7.08
+      "actual": 586.41,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -19592,8 +19512,18 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 618.64,
-      "actual": 615.37,
-      "delta": -3.27
+      "actual": 621.35,
+      "delta": 2.71
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|33833:27|TextLine|main|root|abd64f12",
+      "pageIndex": 51,
+      "field": "baseline",
+      "expected": 603.64,
+      "actual": 609.63,
+      "delta": 5.99
     },
     {
       "bucket": "charGeometry",
@@ -19762,8 +19692,18 @@
       "pageIndex": 51,
       "field": "rect.top",
       "expected": 618.64,
-      "actual": 615.37,
-      "delta": -3.27
+      "actual": 621.35,
+      "delta": 2.71
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|33860:27|TextLine|main|root|6d7ff7ac",
+      "pageIndex": 51,
+      "field": "rect.bottom",
+      "expected": 649.76,
+      "actual": 656.3,
+      "delta": 6.54
     },
     {
       "bucket": "geometry",
@@ -19772,8 +19712,18 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 634.77,
-      "actual": 638.6,
-      "delta": 3.83
+      "actual": 644.58,
+      "delta": 9.81
+    },
+    {
+      "bucket": "geometry",
+      "entity": "line",
+      "id": "line|33887:37|TextLine|main|root|b7057a2f",
+      "pageIndex": 51,
+      "field": "rect.top",
+      "expected": 649.76,
+      "actual": 656.3,
+      "delta": 6.54
     },
     {
       "bucket": "geometry",
@@ -19782,8 +19732,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 680.89,
-      "actual": 685.26,
-      "delta": 4.37
+      "actual": 691.24,
+      "delta": 10.35
     },
     {
       "bucket": "geometry",
@@ -19792,8 +19742,8 @@
       "pageIndex": 51,
       "field": "baseline",
       "expected": 665.89,
-      "actual": 673.54,
-      "delta": 7.65
+      "actual": 679.52,
+      "delta": 13.63
     },
     {
       "bucket": "charGeometry",
@@ -51907,1672 +51857,12 @@
     {
       "bucket": "geometry",
       "entity": "tableHost",
-      "id": "tableHost|main|root|range:33703:15",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 132.31,
-      "actual": 125.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33703:15",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 132.31,
-      "actual": 125.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 132.31,
-      "actual": 125.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 132.31,
-      "actual": 125.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 132.31,
-      "actual": 125.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 132.98,
-      "actual": 126.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33703:15|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 164.18,
-      "actual": 157.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33718:17",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33718:17",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 164.18,
-      "actual": 157.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 164.85,
-      "actual": 158.1,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33718:17|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 196.05,
-      "actual": 189.3,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33735:13",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33735:13",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 227.92,
-      "actual": 221.5,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 227.92,
-      "actual": 221.5,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 227.92,
-      "actual": 221.5,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 196.05,
-      "actual": 189.63,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 227.92,
-      "actual": 221.5,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 196.72,
-      "actual": 189.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33735:13|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 227.92,
-      "actual": 221.16,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33748:11",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33748:11",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 227.91,
-      "actual": 221.5,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 228.58,
-      "actual": 221.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33748:11|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 259.78,
-      "actual": 253.03,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33759:16",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33759:16",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 259.78,
-      "actual": 253.36,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 260.45,
-      "actual": 253.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33759:16|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 291.65,
-      "actual": 284.9,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33775:13",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33775:13",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 354.71,
-      "actual": 348.3,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 354.72,
-      "actual": 348.3,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 292.32,
-      "actual": 285.56,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 354.72,
-      "actual": 347.96,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 291.65,
-      "actual": 285.23,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 354.72,
-      "actual": 348.3,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 307.92,
-      "actual": 301.16,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33775:13|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 339.12,
-      "actual": 332.36,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33788:9",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 354.71,
-      "actual": 348.3,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33788:9",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 354.71,
-      "actual": 348.3,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 355.38,
-      "actual": 348.63,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 386.58,
-      "actual": 379.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 354.71,
-      "actual": 348.3,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 355.38,
-      "actual": 348.63,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33788:9|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 386.58,
-      "actual": 379.83,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33797:18",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33797:18",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 386.58,
-      "actual": 380.16,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 387.25,
-      "actual": 380.5,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33797:18|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 418.45,
-      "actual": 411.7,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33815:5",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33815:5",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 450.32,
-      "actual": 443.9,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 419.12,
-      "actual": 412.36,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 450.32,
-      "actual": 443.56,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 450.32,
-      "actual": 443.9,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 419.12,
-      "actual": 412.36,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 450.32,
-      "actual": 443.56,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 450.32,
-      "actual": 443.9,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 419.12,
-      "actual": 412.36,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 450.32,
-      "actual": 443.56,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 418.45,
-      "actual": 412.03,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 450.32,
-      "actual": 443.9,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 419.12,
-      "actual": 412.36,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33815:5|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 450.32,
-      "actual": 443.56,
-      "delta": -6.76
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33820:5",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33820:5",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:0",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 450.98,
-      "actual": 444.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:0",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 482.18,
-      "actual": 475.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:1",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 450.98,
-      "actual": 444.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:1",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 482.18,
-      "actual": 475.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:2",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:2",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 450.98,
-      "actual": 444.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:2",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 482.18,
-      "actual": 475.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:3",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 450.31,
-      "actual": 443.9,
-      "delta": -6.41
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:3",
-      "pageIndex": 51,
-      "field": "rect.bottom",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.top",
-      "expected": 450.98,
-      "actual": 444.23,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33820:5|cell:3",
-      "pageIndex": 51,
-      "field": "lineBoxRect.bottom",
-      "expected": 482.18,
-      "actual": 475.43,
-      "delta": -6.75
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
-      "id": "tableHost|main|root|range:33825:5",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableHost",
       "id": "tableHost|main|root|range:33825:5",
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 514.71,
-      "actual": 507.63,
-      "delta": -7.08
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33825:5|cell:0",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53581,8 +51871,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 514.71,
-      "actual": 507.63,
-      "delta": -7.08
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53591,8 +51881,8 @@
       "pageIndex": 51,
       "field": "lineBoxRect.top",
       "expected": 483.18,
-      "actual": 476.1,
-      "delta": -7.08
+      "actual": 482.08,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53601,18 +51891,8 @@
       "pageIndex": 51,
       "field": "lineBoxRect.bottom",
       "expected": 514.38,
-      "actual": 507.3,
-      "delta": -7.08
-    },
-    {
-      "bucket": "geometry",
-      "entity": "tableCell",
-      "id": "tableHost|main|root|range:33825:5|cell:1",
-      "pageIndex": 51,
-      "field": "rect.top",
-      "expected": 482.18,
-      "actual": 475.76,
-      "delta": -6.42
+      "actual": 513.28,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53621,8 +51901,8 @@
       "pageIndex": 51,
       "field": "rect.bottom",
       "expected": 514.71,
-      "actual": 507.63,
-      "delta": -7.08
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53631,8 +51911,8 @@
       "pageIndex": 51,
       "field": "lineBoxRect.top",
       "expected": 483.18,
-      "actual": 476.1,
-      "delta": -7.08
+      "actual": 482.08,
+      "delta": -1.1
     },
     {
       "bucket": "geometry",
@@ -53641,350 +51921,48 @@
       "pageIndex": 51,
       "field": "lineBoxRect.bottom",
       "expected": 514.38,
-      "actual": 507.3,
-      "delta": -7.08
+      "actual": 513.28,
+      "delta": -1.1
     },
     {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|132.31|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|164.18|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|196.05|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|227.91|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|259.78|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|291.65|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|354.71|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|386.58|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|418.45|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|450.31|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|482.18|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "tableBorder",
       "id": "tableBorder|horizontal|514.71|98.27|695.47",
       "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "field": "cross",
+      "expected": 514.71,
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "tableBorder",
       "id": "tableBorder|vertical|98.27|132.31|514.71",
       "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "field": "end",
+      "expected": 514.71,
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "tableBorder",
       "id": "tableBorder|vertical|262.4|132.31|514.71",
       "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
+      "field": "end",
+      "expected": 514.71,
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|390.6|132.31|291.65",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|390.6|386.58|482.18",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|508.4|132.31|291.65",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|508.4|386.58|482.18",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
+      "bucket": "geometry",
       "entity": "tableBorder",
       "id": "tableBorder|vertical|695.47|132.31|514.71",
       "pageIndex": 51,
-      "field": "presence",
-      "expected": 1,
-      "actual": 0
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|125.9|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|157.76|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|189.63|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|221.5|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|253.36|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|285.23|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|348.3|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|380.16|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|412.03|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|443.9|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|475.76|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|horizontal|507.63|98.27|695.47",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|98.27|125.9|507.63",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|262.4|125.9|507.63",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|390.6|125.9|285.23",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|390.6|380.16|475.76",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|508.4|125.9|285.23",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|508.4|380.16|475.76",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
-    },
-    {
-      "bucket": "structural",
-      "entity": "tableBorder",
-      "id": "tableBorder|vertical|695.47|125.9|507.63",
-      "pageIndex": 51,
-      "field": "presence",
-      "expected": 0,
-      "actual": 1
+      "field": "end",
+      "expected": 514.71,
+      "actual": 513.61,
+      "delta": -1.1
     },
     {
       "bucket": "structural",

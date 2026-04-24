@@ -4886,6 +4886,9 @@ export class DocumentLayouter {
         // line box so the following paragraph/table starts after the full band.
         return defaultHeight;
       }
+      if (papx && this.shouldKeepPageTopCenteredSongAuto360Advance(line, papx, isPageTopVisibleLine)) {
+        return defaultHeight;
+      }
       if (papx && this.shouldKeepExpandedAutoSignatureFillAdvance(line, papx)) {
         return defaultHeight;
       }
@@ -4950,6 +4953,58 @@ export class DocumentLayouter {
       && !papx.keepNext
       && !papx.keepLines
       && !papx.pageBreakBefore;
+  }
+
+  private shouldKeepPageTopCenteredSongAuto360Advance(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    isPageTopVisibleLine: boolean,
+  ): boolean {
+    if (
+      !isPageTopVisibleLine
+      || line.alignment !== 1
+      || !line.isParaFirst
+      || !line.isParaLast
+      || !hasVisibleLineContent(line)
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+      || Math.abs(papx.firstLineIndent ?? 0) > 0.01
+      || !this.isNextRenderableContentTableRow(line.range.end)
+    ) {
+      return false;
+    }
+
+    const textGlyphs = getVisibleNonControlGlyphs(line).filter((glyph) => glyph.char.trim().length > 0);
+    return textGlyphs.length > 0
+      && textGlyphs.length <= 16
+      && textGlyphs.every((glyph) =>
+        glyph.font.bold
+        && glyph.font.sizePx >= 18
+        && glyph.font.sizePx <= 19.5
+        && isWpsSongFamily(glyph.font.family)
+      );
+  }
+
+  private isNextRenderableContentTableRow(pos: number): boolean {
+    const mainEnd = this.doc.getMainTextEnd();
+    for (let cursor = pos; cursor < mainEnd && cursor < pos + 16; cursor += 1) {
+      const char = this.doc.text[cursor];
+      if (char === "\b" || char === "\x07" || char === "\v") {
+        continue;
+      }
+      if (this.doc.getPapxAt(cursor).tableRow) {
+        return true;
+      }
+      if (char !== "\r" && char.trim().length > 0) {
+        return false;
+      }
+    }
+    return false;
   }
 
   private shouldKeepExpandedAutoSignatureFillAdvance(line: LayoutLine, papx: ResolvedPapx): boolean {

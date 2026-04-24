@@ -4456,9 +4456,18 @@ test("layoutAll expands bid-002 styled centered Song auto360 headings to two gri
   const headingLine = pages
     .flatMap((page) => page.lines)
     .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "投标人须知前附表");
+  const pageTopTableHeading = pages
+    .flatMap((page) => page.lines)
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "5-2投标人基本情况");
+  const firstTableLabel = pages
+    .flatMap((page) => page.lines)
+    .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "投标人名称");
 
   expect(headingLine).toBeDefined();
   expect(headingLine!.rect.height).toBeCloseTo(41.6, 1);
+  expect(pageTopTableHeading).toBeDefined();
+  expect(firstTableLabel).toBeDefined();
+  expect(firstTableLabel!.rect.top).toBeCloseTo(pageTopTableHeading!.rect.top + pageTopTableHeading!.rect.height + 0.33, 1);
 });
 
 test("layoutAll reuses bid-001 compressed Song punctuation capacity across the trailing ellipsis line", async () => {
