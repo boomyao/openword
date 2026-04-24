@@ -189245,13 +189245,13 @@
             {
               "x": 224,
               "dispOffsetX": 0,
-              "widthSum": 9.2,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 233.2,
+              "x": 240,
               "dispOffsetX": 0,
               "widthSum": 128,
               "charCount": 8,
@@ -189259,9 +189259,9 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
@@ -190053,7 +190053,7 @@
           "rect": {
             "left": 210.87,
             "top": 744.67,
-            "right": 394.87,
+            "right": 402.87,
             "bottom": 765.47
           },
           "baseline": 760.83,
@@ -190087,13 +190087,13 @@
             {
               "x": 160,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168,
+              "x": 176,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -190101,7 +190101,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 184,
+              "x": 192,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -190992,11 +190992,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:64:main:39293:24:TableLine:root:dded2fef",
+          "lineId": "line:64:main:39293:23:TableLine:root:0ffbe6e5",
           "pageIndex": 64,
           "range": {
             "pos": 39293,
-            "len": 24
+            "len": 23
           },
           "rect": {
             "left": 210.87,
@@ -191011,78 +191011,78 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 68,
+              "widthSum": 70.04,
               "charCount": 4,
               "text": "质期限为",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 68,
+              "x": 70.04,
               "dispOffsetX": 0,
-              "widthSum": 19.01,
+              "widthSum": 19.52,
               "charCount": 2,
               "text": "10",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 87.01,
+              "x": 89.55,
               "dispOffsetX": 0,
-              "widthSum": 64,
+              "widthSum": 66.04,
               "charCount": 4,
               "text": "天以内的",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 151.01,
+              "x": 155.59,
               "dispOffsetX": 0,
-              "widthSum": 13.34,
+              "widthSum": 16.51,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 164.35,
+              "x": 172.1,
               "dispOffsetX": 0,
-              "widthSum": 132,
+              "widthSum": 136.07,
               "charCount": 8,
               "text": "送达时间不能超过",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 296.35,
+              "x": 308.17,
               "dispOffsetX": 0,
-              "widthSum": 11.5,
+              "widthSum": 12.01,
               "charCount": 1,
               "text": "3",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 307.86,
+              "x": 320.18,
               "dispOffsetX": 0,
-              "widthSum": 16,
+              "widthSum": 16.51,
               "charCount": 1,
               "text": "天",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 323.86,
+              "x": 336.69,
               "dispOffsetX": 0,
-              "widthSum": 13.34,
+              "widthSum": 16.51,
               "charCount": 1,
               "text": "；",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 337.2,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "食材",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "食",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "dded2fef",
+          "textDigest": "0ffbe6e5",
           "source": "main"
         },
         {
@@ -191197,11 +191197,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:64:main:39317:23:TableLine:root:3785e006",
+          "lineId": "line:64:main:39316:24:TableLine:root:dc07b378",
           "pageIndex": 64,
           "range": {
-            "pos": 39317,
-            "len": 23
+            "pos": 39316,
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -191216,70 +191216,70 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 70.91,
-              "charCount": 4,
-              "text": "保质期为",
+              "widthSum": 84,
+              "charCount": 5,
+              "text": "材保质期为",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 70.91,
+              "x": 84,
               "dispOffsetX": 0,
-              "widthSum": 12.23,
+              "widthSum": 11.5,
               "charCount": 1,
               "text": "6",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 83.14,
+              "x": 95.5,
               "dispOffsetX": 0,
-              "widthSum": 83.64,
+              "widthSum": 80,
               "charCount": 5,
               "text": "个月以内的",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 166.78,
+              "x": 175.5,
               "dispOffsetX": 0,
-              "widthSum": 9.82,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.6,
+              "x": 191.5,
               "dispOffsetX": 0,
-              "widthSum": 137.82,
+              "widthSum": 132,
               "charCount": 8,
               "text": "送达时间不能超过",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 314.42,
+              "x": 323.5,
               "dispOffsetX": 0,
-              "widthSum": 12.23,
+              "widthSum": 11.5,
               "charCount": 1,
               "text": "2",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 326.65,
+              "x": 335.01,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32,
               "charCount": 2,
               "text": "个月",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 360.1,
+              "x": 367.01,
               "dispOffsetX": 0,
-              "widthSum": 9.1,
+              "widthSum": 2.19,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "3785e006",
+          "textDigest": "dc07b378",
           "source": "main"
         },
         {
@@ -191292,7 +191292,7 @@
           "rect": {
             "left": 210.87,
             "top": 964.47,
-            "right": 362.87,
+            "right": 370.87,
             "bottom": 985.27
           },
           "baseline": 980.63,
@@ -191310,13 +191310,13 @@
             {
               "x": 128,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 136,
+              "x": 144,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -191324,7 +191324,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 152,
+              "x": 160,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -191872,7 +191872,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 610.76,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 654.86
               },
               "textDigest": "209c5c48",
@@ -192862,7 +192862,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 880.03,
-                "right": 581.53,
+                "right": 595.34,
                 "bottom": 986.53
               },
               "textDigest": "13aa1f58",
@@ -193810,13 +193810,13 @@
             {
               "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 9.2,
+              "widthSum": 16,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 57.2,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 304,
               "charCount": 19,
@@ -193824,9 +193824,9 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -194266,11 +194266,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39516:24:TableLine:root:d3faf4db",
+          "lineId": "line:65:main:39516:23:TableLine:root:8e703f1b",
           "pageIndex": 65,
           "range": {
             "pos": 39516,
-            "len": 24
+            "len": 23
           },
           "rect": {
             "left": 210.87,
@@ -194285,46 +194285,46 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 180,
+              "widthSum": 185.34,
               "charCount": 11,
               "text": "所供生鲜肉确保为出厂后",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 180,
+              "x": 185.34,
               "dispOffsetX": 0,
-              "widthSum": 19.01,
+              "widthSum": 19.49,
               "charCount": 2,
               "text": "48",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 199.01,
+              "x": 204.83,
               "dispOffsetX": 0,
-              "widthSum": 48,
+              "widthSum": 49.46,
               "charCount": 3,
               "text": "小时内",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 247.01,
+              "x": 254.29,
               "dispOffsetX": 0,
-              "widthSum": 10.19,
+              "widthSum": 16.49,
               "charCount": 1,
               "text": "；",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 257.2,
+              "x": 270.77,
               "dispOffsetX": 0,
-              "widthSum": 112,
-              "charCount": 7,
-              "text": "冻肉确保为出厂",
+              "widthSum": 98.43,
+              "charCount": 6,
+              "text": "冻肉确保为出",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "d3faf4db",
+          "textDigest": "8e703f1b",
           "source": "main"
         },
         {
@@ -194476,16 +194476,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39540:20:TableLine:root:b7614549",
+          "lineId": "line:65:main:39539:21:TableLine:root:ceb4f949",
           "pageIndex": 65,
           "range": {
-            "pos": 39540,
-            "len": 20
+            "pos": 39539,
+            "len": 21
           },
           "rect": {
             "left": 210.87,
             "top": 231.13,
-            "right": 514.37,
+            "right": 530.37,
             "bottom": 251.93
           },
           "baseline": 247.29,
@@ -194495,13 +194495,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 20,
-              "charCount": 1,
-              "text": "后",
+              "widthSum": 36,
+              "charCount": 2,
+              "text": "厂后",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 20,
+              "x": 36,
               "dispOffsetX": 0,
               "widthSum": 11.5,
               "charCount": 1,
@@ -194509,7 +194509,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 31.5,
+              "x": 47.5,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -194517,7 +194517,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 79.5,
+              "x": 95.5,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -194525,7 +194525,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 95.5,
+              "x": 111.5,
               "dispOffsetX": 0,
               "widthSum": 192,
               "charCount": 12,
@@ -194533,7 +194533,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 287.5,
+              "x": 303.5,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -194541,7 +194541,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 303.5,
+              "x": 319.5,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -194549,7 +194549,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "b7614549",
+          "textDigest": "ceb4f949",
           "source": "main"
         },
         {
@@ -194868,11 +194868,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39652:24:TableLine:root:0d3e379f",
+          "lineId": "line:65:main:39652:22:TableLine:root:fdbdf497",
           "pageIndex": 65,
           "range": {
             "pos": 39652,
-            "len": 24
+            "len": 22
           },
           "rect": {
             "left": 210.87,
@@ -194887,77 +194887,69 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 133.98,
+              "widthSum": 134.55,
               "charCount": 8,
               "text": "鲜肉品须表皮洁净",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 133.98,
+              "x": 134.55,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16.82,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 142.73,
+              "x": 151.37,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
+              "widthSum": 67.28,
               "charCount": 4,
               "text": "膘厚适中",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 209.72,
+              "x": 218.65,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16.82,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 218.47,
+              "x": 235.47,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
+              "widthSum": 67.28,
               "charCount": 4,
               "text": "色泽鲜亮",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 285.46,
+              "x": 302.74,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16.82,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 294.21,
+              "x": 319.56,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
-              "charCount": 4,
-              "text": "脂肪洁白",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 361.2,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "；",
+              "widthSum": 49.64,
+              "charCount": 3,
+              "text": "脂肪洁",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "0d3e379f",
+          "textDigest": "fdbdf497",
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39676:23:TableLine:root:5342d8af",
+          "lineId": "line:65:main:39674:23:TableLine:root:a6150f50",
           "pageIndex": 65,
           "range": {
-            "pos": 39676,
+            "pos": 39674,
             "len": 23
           },
           "rect": {
@@ -194973,77 +194965,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 64.22,
-              "charCount": 4,
-              "text": "纹理清晰",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 64.22,
-              "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
-              "text": "、",
+              "text": "白",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 80.27,
-              "dispOffsetX": 0,
-              "widthSum": 64.22,
-              "charCount": 4,
-              "text": "肉质细腻",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 144.49,
-              "dispOffsetX": 0,
-              "widthSum": 16.05,
-              "charCount": 1,
-              "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 160.55,
-              "dispOffsetX": 0,
-              "widthSum": 48.16,
-              "charCount": 3,
-              "text": "无异味",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 208.71,
-              "dispOffsetX": 0,
-              "widthSum": 16.05,
-              "charCount": 1,
-              "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 224.76,
-              "dispOffsetX": 0,
-              "widthSum": 32.11,
-              "charCount": 2,
-              "text": "去骨",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 256.87,
-              "dispOffsetX": 0,
-              "widthSum": 16.05,
-              "charCount": 1,
-              "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 272.93,
-              "dispOffsetX": 0,
-              "widthSum": 32.11,
-              "charCount": 2,
-              "text": "无毛",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 305.04,
+              "x": 16.05,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195051,16 +194979,96 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 321.09,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 48.11,
+              "widthSum": 64.22,
+              "charCount": 4,
+              "text": "纹理清晰",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 96.33,
+              "dispOffsetX": 0,
+              "widthSum": 16.05,
+              "charCount": 1,
+              "text": "、",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 112.38,
+              "dispOffsetX": 0,
+              "widthSum": 64.22,
+              "charCount": 4,
+              "text": "肉质细腻",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 176.6,
+              "dispOffsetX": 0,
+              "widthSum": 16.05,
+              "charCount": 1,
+              "text": "、",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 192.65,
+              "dispOffsetX": 0,
+              "widthSum": 48.16,
               "charCount": 3,
-              "text": "按压无",
+              "text": "无异味",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 240.82,
+              "dispOffsetX": 0,
+              "widthSum": 16.05,
+              "charCount": 1,
+              "text": "、",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 256.87,
+              "dispOffsetX": 0,
+              "widthSum": 32.11,
+              "charCount": 2,
+              "text": "去骨",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 288.98,
+              "dispOffsetX": 0,
+              "widthSum": 16.05,
+              "charCount": 1,
+              "text": "、",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 305.04,
+              "dispOffsetX": 0,
+              "widthSum": 32.11,
+              "charCount": 2,
+              "text": "无毛",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 337.15,
+              "dispOffsetX": 0,
+              "widthSum": 16.05,
+              "charCount": 1,
+              "text": "；",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 353.2,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "按",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "5342d8af",
+          "textDigest": "a6150f50",
           "source": "main"
         },
         {
@@ -195094,11 +195102,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39699:23:TableLine:root:1f484499",
+          "lineId": "line:65:main:39697:24:TableLine:root:d23a251d",
           "pageIndex": 65,
           "range": {
-            "pos": 39699,
-            "len": 23
+            "pos": 39697,
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -195113,62 +195121,54 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 32.11,
-              "charCount": 2,
-              "text": "水迹",
+              "widthSum": 64,
+              "charCount": 4,
+              "text": "压无水迹",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32.11,
+              "x": 64,
               "dispOffsetX": 0,
-              "widthSum": 16.05,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48.16,
+              "x": 80,
               "dispOffsetX": 0,
-              "widthSum": 80.27,
+              "widthSum": 80,
               "charCount": 5,
               "text": "肉质有弹性",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 128.44,
+              "x": 160,
               "dispOffsetX": 0,
-              "widthSum": 16.05,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 144.49,
+              "x": 176,
               "dispOffsetX": 0,
-              "widthSum": 192.65,
+              "widthSum": 192,
               "charCount": 12,
               "text": "放手后指压的凹陷立即恢复",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 337.15,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 16.05,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "，",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 353.2,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "不",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "1f484499",
+          "textDigest": "d23a251d",
           "source": "main"
         },
         {
@@ -195320,10 +195320,10 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39722:23:TableLine:root:25adbefb",
+          "lineId": "line:65:main:39721:23:TableLine:root:5b8c7b9e",
           "pageIndex": 65,
           "range": {
-            "pos": 39722,
+            "pos": 39721,
             "len": 23
           },
           "rect": {
@@ -195339,13 +195339,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 32.11,
-              "charCount": 2,
-              "text": "粘手",
+              "widthSum": 48.16,
+              "charCount": 3,
+              "text": "不粘手",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32.11,
+              "x": 48.16,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195353,7 +195353,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48.16,
+              "x": 64.22,
               "dispOffsetX": 0,
               "widthSum": 128.44,
               "charCount": 8,
@@ -195361,7 +195361,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.6,
+              "x": 192.65,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195369,23 +195369,23 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 192.65,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 176.55,
-              "charCount": 11,
-              "text": "脂肪团聚于表面为白色或",
+              "widthSum": 160.49,
+              "charCount": 10,
+              "text": "脂肪团聚于表面为白色",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "25adbefb",
+          "textDigest": "5b8c7b9e",
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39745:23:TableLine:root:18c165f5",
+          "lineId": "line:65:main:39744:23:TableLine:root:f0526da3",
           "pageIndex": 65,
           "range": {
-            "pos": 39745,
+            "pos": 39744,
             "len": 23
           },
           "rect": {
@@ -195401,13 +195401,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 48.16,
-              "charCount": 3,
-              "text": "乳白色",
+              "widthSum": 64.22,
+              "charCount": 4,
+              "text": "或乳白色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48.16,
+              "x": 64.22,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195415,7 +195415,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 64.22,
+              "x": 80.27,
               "dispOffsetX": 0,
               "widthSum": 96.33,
               "charCount": 6,
@@ -195423,7 +195423,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 160.55,
+              "x": 176.6,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195431,7 +195431,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.6,
+              "x": 192.65,
               "dispOffsetX": 0,
               "widthSum": 64.22,
               "charCount": 4,
@@ -195439,7 +195439,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 240.82,
+              "x": 256.87,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -195447,29 +195447,29 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 256.87,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 112.33,
-              "charCount": 7,
-              "text": "微微湿润但不粘",
+              "widthSum": 96.27,
+              "charCount": 6,
+              "text": "微微湿润但不",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "18c165f5",
+          "textDigest": "f0526da3",
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39768:16:TableLine:root:10ec0ba1",
+          "lineId": "line:65:main:39767:17:TableLine:root:3e1211cb",
           "pageIndex": 65,
           "range": {
-            "pos": 39768,
-            "len": 16
+            "pos": 39767,
+            "len": 17
           },
           "rect": {
             "left": 210.87,
             "top": 426.2,
-            "right": 450.87,
+            "right": 466.87,
             "bottom": 447
           },
           "baseline": 442.36,
@@ -195479,13 +195479,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "手",
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "粘手",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16,
+              "x": 32,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -195493,7 +195493,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -195501,7 +195501,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 80,
+              "x": 96,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -195509,7 +195509,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 96,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -195517,7 +195517,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 144,
+              "x": 160,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -195525,7 +195525,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 160,
+              "x": 176,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -195533,7 +195533,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 224,
+              "x": 240,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -195541,7 +195541,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 240,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -195549,7 +195549,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "10ec0ba1",
+          "textDigest": "3e1211cb",
           "source": "main"
         },
         {
@@ -195602,63 +195602,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 133.98,
+              "widthSum": 128,
               "charCount": 8,
               "text": "冻品外包装需密封",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 133.98,
+              "x": 128,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 142.73,
+              "x": 144,
               "dispOffsetX": 0,
-              "widthSum": 33.5,
+              "widthSum": 32,
               "charCount": 2,
               "text": "完整",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.23,
+              "x": 176,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 184.97,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 50.24,
+              "widthSum": 48,
               "charCount": 3,
               "text": "无破损",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 235.22,
+              "x": 240,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 243.97,
+              "x": 256,
               "dispOffsetX": 0,
-              "widthSum": 117.23,
+              "widthSum": 112,
               "charCount": 7,
               "text": "商品合格证齐全",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
@@ -196411,29 +196411,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 34.02,
+              "widthSum": 32,
               "charCount": 2,
               "text": "白色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 34.02,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 9.01,
+              "widthSum": 16,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 43.02,
+              "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 72.03,
+              "widthSum": 68,
               "charCount": 4,
               "text": "肥膘厚度",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 115.06,
+              "x": 116,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -196441,7 +196441,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 122.56,
+              "x": 123.5,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -196449,23 +196449,23 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 126.06,
+              "x": 127.01,
               "dispOffsetX": 0,
-              "widthSum": 8.51,
+              "widthSum": 7.5,
               "charCount": 1,
               "text": "0",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 134.58,
+              "x": 134.51,
               "dispOffsetX": 0,
-              "widthSum": 17.01,
+              "widthSum": 16,
               "charCount": 1,
               "text": "～",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 151.58,
+              "x": 150.51,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -196473,7 +196473,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 159.09,
+              "x": 158.02,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -196481,7 +196481,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 162.59,
+              "x": 161.52,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -196489,49 +196489,49 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 170.1,
+              "x": 169.02,
               "dispOffsetX": 0,
-              "widthSum": 20.02,
+              "widthSum": 19.01,
               "charCount": 2,
               "text": "cm",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 190.11,
+              "x": 188.03,
               "dispOffsetX": 0,
-              "widthSum": 9.01,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 199.12,
+              "x": 204.03,
               "dispOffsetX": 0,
-              "widthSum": 119.06,
+              "widthSum": 112,
               "charCount": 7,
               "text": "质地呈现肉色红",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 318.18,
+              "x": 316.03,
               "dispOffsetX": 0,
-              "widthSum": 9.01,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 327.18,
+              "x": 332.03,
               "dispOffsetX": 0,
-              "widthSum": 34.02,
+              "widthSum": 32,
               "charCount": 2,
               "text": "光亮",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 364.03,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 5.17,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -196633,11 +196633,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:39994:27:TableLine:root:a3384668",
+          "lineId": "line:65:main:39994:25:TableLine:root:f62389c7",
           "pageIndex": 65,
           "range": {
             "pos": 39994,
-            "len": 27
+            "len": 25
           },
           "rect": {
             "left": 210.87,
@@ -196652,29 +196652,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 80,
+              "widthSum": 83.07,
               "charCount": 5,
               "text": "一级五花肉",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 80,
+              "x": 83.07,
               "dispOffsetX": 0,
-              "widthSum": 11.89,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 91.89,
+              "x": 99.69,
               "dispOffsetX": 0,
-              "widthSum": 64,
+              "widthSum": 66.46,
               "charCount": 4,
               "text": "肥膘厚度",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 155.89,
+              "x": 166.15,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -196682,7 +196682,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 171.89,
+              "x": 182.15,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -196690,7 +196690,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 179.4,
+              "x": 189.65,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -196698,7 +196698,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 182.9,
+              "x": 193.16,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -196706,56 +196706,48 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 190.41,
+              "x": 200.66,
               "dispOffsetX": 0,
-              "widthSum": 19.01,
+              "widthSum": 19.62,
               "charCount": 2,
               "text": "cm",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 209.41,
+              "x": 220.28,
               "dispOffsetX": 0,
-              "widthSum": 11.89,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 221.31,
+              "x": 236.9,
               "dispOffsetX": 0,
-              "widthSum": 64,
+              "widthSum": 66.46,
               "charCount": 4,
               "text": "肥瘦相间",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 285.31,
+              "x": 303.36,
               "dispOffsetX": 0,
-              "widthSum": 11.89,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 297.2,
+              "x": 319.97,
               "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 4,
-              "text": "肉质细腻",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 361.2,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "，",
+              "widthSum": 49.23,
+              "charCount": 3,
+              "text": "肉质细",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "a3384668",
+          "textDigest": "f62389c7",
           "source": "main"
         },
         {
@@ -196907,16 +196899,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:40021:6:TableLine:root:f365a5fe",
+          "lineId": "line:65:main:40019:8:TableLine:root:95d434eb",
           "pageIndex": 65,
           "range": {
-            "pos": 40021,
-            "len": 6
+            "pos": 40019,
+            "len": 8
           },
           "rect": {
             "left": 210.87,
             "top": 625.2,
-            "right": 290.87,
+            "right": 322.87,
             "bottom": 646
           },
           "baseline": 641.36,
@@ -196926,13 +196918,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "腻",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 16,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "，",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
               "text": "三层见花",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 64,
+              "x": 96,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -196940,7 +196948,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 80,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -196948,7 +196956,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "f365a5fe",
+          "textDigest": "95d434eb",
           "source": "main"
         },
         {
@@ -197587,63 +197595,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "肚",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16.75,
+              "x": 16,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 25.5,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
+              "widthSum": 64,
               "charCount": 4,
               "text": "品质新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 92.49,
+              "x": 96,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 101.23,
+              "x": 112,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
+              "widthSum": 64,
               "charCount": 4,
               "text": "外形完整",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168.23,
+              "x": 176,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.97,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 184.23,
+              "widthSum": 176,
               "charCount": 11,
               "text": "无溃疡面及其他病变现象",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -197948,11 +197956,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:40225:26:TableLine:root:5476886c",
+          "lineId": "line:65:main:40225:24:TableLine:root:e514a03b",
           "pageIndex": 65,
           "range": {
             "pos": 40225,
-            "len": 26
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -197975,13 +197983,13 @@
             {
               "x": 16,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 24.24,
+              "x": 32,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -197989,15 +197997,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 88.24,
+              "x": 96,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 96.48,
+              "x": 112,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -198005,15 +198013,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 160.48,
+              "x": 176,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168.72,
+              "x": 192,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -198021,15 +198029,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 216.72,
+              "x": 240,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 224.96,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -198037,15 +198045,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 272.96,
+              "x": 304,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 281.2,
+              "x": 320,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -198053,24 +198061,16 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 329.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 337.2,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "附肉",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "5476886c",
+          "textDigest": "e514a03b",
           "source": "main"
         },
         {
@@ -198215,11 +198215,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:65:main:40251:10:TableLine:root:288fd2cf",
+          "lineId": "line:65:main:40249:12:TableLine:root:32574592",
           "pageIndex": 65,
           "range": {
-            "pos": 40251,
-            "len": 10
+            "pos": 40249,
+            "len": 12
           },
           "rect": {
             "left": 210.87,
@@ -198234,39 +198234,39 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 44.15,
-              "charCount": 1,
-              "text": "少",
+              "widthSum": 105.96,
+              "charCount": 3,
+              "text": "附肉少",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 44.15,
+              "x": 105.96,
               "dispOffsetX": 0,
-              "widthSum": 44.15,
+              "widthSum": 35.32,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 88.3,
+              "x": 141.28,
               "dispOffsetX": 0,
-              "widthSum": 132.45,
+              "widthSum": 105.96,
               "charCount": 3,
               "text": "无血污",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 220.75,
+              "x": 247.24,
               "dispOffsetX": 0,
-              "widthSum": 44.15,
+              "widthSum": 35.32,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 264.9,
+              "x": 282.56,
               "dispOffsetX": 0,
-              "widthSum": 88.3,
+              "widthSum": 70.64,
               "charCount": 2,
               "text": "泥污",
               "fontFamily": "华文宋体"
@@ -198288,7 +198288,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "288fd2cf",
+          "textDigest": "32574592",
           "source": "main"
         },
         {
@@ -198473,79 +198473,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "蹄爪类",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 50.18,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 63.95,
+              "x": 64.22,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "品质新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 130.86,
+              "x": 128.44,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 144.63,
+              "x": 144.49,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "去蹄壳",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 194.81,
+              "x": 192.65,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 208.57,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "不带蹄筋",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 275.48,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 289.25,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "刮除粗毛",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -198636,79 +198636,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "蹄筋类",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 50.18,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 63.95,
+              "x": 64.22,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "品质新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 130.86,
+              "x": 128.44,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 144.63,
+              "x": 144.49,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "无色透明",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 211.53,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 225.3,
+              "x": 224.76,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "表面光亮",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 292.21,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 305.98,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无油脂",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -198831,79 +198831,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "猪心",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.22,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "淡红色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 97.4,
+              "x": 96.33,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 111.17,
+              "x": 112.38,
               "dispOffsetX": 0,
-              "widthSum": 133.82,
+              "widthSum": 128.44,
               "charCount": 8,
               "text": "脂肪乳白色稍红色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 244.99,
+              "x": 240.82,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 258.76,
+              "x": 256.87,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "结实",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 292.21,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 305.98,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "有弹性",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
@@ -199142,7 +199142,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 97.23,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 162.12
               },
               "textDigest": "8a81f408",
@@ -199900,7 +199900,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 320.96,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 448.26
               },
               "textDigest": "1b1b477f",
@@ -200098,7 +200098,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 449.69,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 493.79
               },
               "textDigest": "db2becec",
@@ -200296,7 +200296,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 495.23,
-                "right": 581.53,
+                "right": 592.37,
                 "bottom": 601.73
               },
               "textDigest": "79d97961",
@@ -200890,7 +200890,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 694.23,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 1008.73
               },
               "textDigest": "f600d9bc",
@@ -201772,79 +201772,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "猪肝",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.22,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 117.09,
+              "widthSum": 112.38,
               "charCount": 7,
               "text": "红褐色或棕黄色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 164.31,
+              "x": 160.55,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 178.08,
+              "x": 176.6,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "有光泽",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 228.26,
+              "x": 224.76,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 242.03,
+              "x": 240.82,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "湿润",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 275.48,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 289.25,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "略有弹性",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
@@ -204349,79 +204349,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "弹性",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.22,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 100.36,
+              "widthSum": 96.33,
               "charCount": 6,
               "text": "内脏清晰可辨",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 147.59,
+              "x": 144.49,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 161.35,
+              "x": 160.55,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无腐烂",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 211.53,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 225.3,
+              "x": 224.76,
               "dispOffsetX": 0,
-              "widthSum": 83.64,
+              "widthSum": 80.27,
               "charCount": 5,
               "text": "净膛鱼鳞片",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 308.94,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 322.71,
+              "x": 321.09,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "内脏",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
@@ -204658,11 +204658,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:66:main:40975:30:TableLine:root:dd69770d",
+          "lineId": "line:66:main:40975:29:TableLine:root:4f66dc1e",
           "pageIndex": 66,
           "range": {
             "pos": 40975,
-            "len": 30
+            "len": 29
           },
           "rect": {
             "left": 210.87,
@@ -204677,37 +204677,37 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16,
+              "widthSum": 16.59,
               "charCount": 1,
               "text": "味",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16,
+              "x": 16.59,
               "dispOffsetX": 0,
-              "widthSum": 12.99,
+              "widthSum": 16.59,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 28.99,
+              "x": 33.17,
               "dispOffsetX": 0,
-              "widthSum": 192,
+              "widthSum": 199.05,
               "charCount": 12,
               "text": "速冻海水产品等均符合国家",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 220.99,
-              "dispOffsetX": -3.01,
-              "widthSum": 12.99,
+              "x": 232.22,
+              "dispOffsetX": 0,
+              "widthSum": 16.59,
               "charCount": 1,
               "text": "《",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 233.98,
+              "x": 248.81,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -204715,15 +204715,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 256.16,
+              "x": 270.99,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 8.59,
               "charCount": 1,
               "text": " ",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 264.16,
+              "x": 279.57,
               "dispOffsetX": 0,
               "widthSum": 30.02,
               "charCount": 4,
@@ -204731,7 +204731,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 294.18,
+              "x": 309.59,
               "dispOffsetX": 0,
               "widthSum": 5.01,
               "charCount": 1,
@@ -204739,7 +204739,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 299.18,
+              "x": 314.6,
               "dispOffsetX": 0,
               "widthSum": 30.02,
               "charCount": 4,
@@ -204747,31 +204747,31 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 329.2,
+              "x": 344.61,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 8.59,
               "charCount": 1,
               "text": " ",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 337.2,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "食品",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "食",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "dd69770d",
+          "textDigest": "4f66dc1e",
           "source": "main"
         },
         {
-          "lineId": "line:66:main:41005:23:TableLine:root:d786e550",
+          "lineId": "line:66:main:41004:23:TableLine:root:53bc9932",
           "pageIndex": 66,
           "range": {
-            "pos": 41005,
+            "pos": 41004,
             "len": 23
           },
           "rect": {
@@ -204787,13 +204787,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 272.93,
-              "charCount": 17,
-              "text": "安全国家标准食品中农药最大残留限量",
+              "widthSum": 288.98,
+              "charCount": 18,
+              "text": "品安全国家标准食品中农药最大残留限量",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 272.93,
+              "x": 288.98,
               "dispOffsetX": 0,
               "widthSum": 16.05,
               "charCount": 1,
@@ -204801,29 +204801,29 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 288.98,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 80.22,
-              "charCount": 5,
-              "text": "及其他相关",
+              "widthSum": 64.16,
+              "charCount": 4,
+              "text": "及其他相",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "d786e550",
+          "textDigest": "53bc9932",
           "source": "main"
         },
         {
-          "lineId": "line:66:main:41028:5:TableLine:root:09c4a112",
+          "lineId": "line:66:main:41027:6:TableLine:root:d1edbf61",
           "pageIndex": 66,
           "range": {
-            "pos": 41028,
-            "len": 5
+            "pos": 41027,
+            "len": 6
           },
           "rect": {
             "left": 210.87,
             "top": 700.53,
-            "right": 266.87,
+            "right": 282.87,
             "bottom": 721.33
           },
           "baseline": 716.69,
@@ -204833,13 +204833,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "标准",
+              "widthSum": 48,
+              "charCount": 3,
+              "text": "关标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -204847,7 +204847,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -204855,7 +204855,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 56,
+              "x": 72,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -204863,7 +204863,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "09c4a112",
+          "textDigest": "d1edbf61",
           "source": "main"
         },
         {
@@ -204948,63 +204948,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "至灰色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 50.18,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 13.03,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 63.21,
+              "x": 64.22,
               "dispOffsetX": 0,
-              "widthSum": 117.09,
+              "widthSum": 112.38,
               "charCount": 7,
               "text": "用手或热刀触之",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 180.3,
+              "x": 176.6,
               "dispOffsetX": 0,
-              "widthSum": 13.03,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 193.33,
+              "x": 192.65,
               "dispOffsetX": 0,
-              "widthSum": 100.36,
+              "widthSum": 96.33,
               "charCount": 6,
               "text": "立显示鲜红色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 293.69,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 13.03,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 306.72,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "脂肪猪",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.9,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 12.3,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -205194,95 +205194,95 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "外表",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.72,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无杂质",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 97.9,
+              "x": 96.33,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 112.16,
+              "x": 112.38,
               "dispOffsetX": 0,
-              "widthSum": 117.09,
+              "widthSum": 112.38,
               "charCount": 7,
               "text": "无肌肉风干现象",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 229.25,
+              "x": 224.76,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 243.51,
+              "x": 240.82,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "无白",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 276.96,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 291.22,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 16.73,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "黄",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 307.95,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 322.21,
+              "x": 321.09,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "绿斑",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 355.67,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.53,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -205731,63 +205731,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.5,
+              "widthSum": 32,
               "charCount": 2,
               "text": "外表",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.5,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 42.24,
+              "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 150.73,
+              "widthSum": 144,
               "charCount": 9,
               "text": "具有其固有表皮颜色",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 192.97,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 201.72,
+              "x": 208,
               "dispOffsetX": 0,
-              "widthSum": 117.23,
+              "widthSum": 112,
               "charCount": 7,
               "text": "肌肉切面有光泽",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 318.96,
+              "x": 320,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 327.7,
+              "x": 336,
               "dispOffsetX": 0,
-              "widthSum": 33.5,
+              "widthSum": 32,
               "charCount": 2,
               "text": "无绿",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -206106,63 +206106,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 21.25,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "毛",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 21.25,
+              "x": 20.78,
               "dispOffsetX": 0,
-              "widthSum": 13.25,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 34.49,
+              "x": 41.55,
               "dispOffsetX": 0,
-              "widthSum": 21.25,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 55.74,
+              "x": 62.33,
               "dispOffsetX": 0,
-              "widthSum": 63.74,
+              "widthSum": 62.33,
               "charCount": 3,
               "text": "无破损",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 119.48,
+              "x": 124.66,
               "dispOffsetX": 0,
-              "widthSum": 21.25,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 140.73,
+              "x": 145.44,
               "dispOffsetX": 0,
-              "widthSum": 63.74,
+              "widthSum": 62.33,
               "charCount": 3,
               "text": "无残缺",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 204.47,
+              "x": 207.76,
               "dispOffsetX": 0,
-              "widthSum": 21.25,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 225.72,
+              "x": 228.54,
               "dispOffsetX": 0,
-              "widthSum": 127.48,
+              "widthSum": 124.66,
               "charCount": 6,
               "text": "新切面不发粘",
               "fontFamily": "华文宋体"
@@ -207848,7 +207848,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 873.56,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 1000.86
               },
               "textDigest": "fb9c914f",
@@ -208786,79 +208786,79 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "鸡翅",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.22,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "品质新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 114.13,
+              "x": 112.38,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 127.9,
+              "x": 128.44,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无残羽",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 178.08,
+              "x": 176.6,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 191.85,
+              "x": 192.65,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无黄衣",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 242.03,
+              "x": 240.82,
               "dispOffsetX": 0,
-              "widthSum": 13.77,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 255.8,
+              "x": 256.87,
               "dispOffsetX": 0,
-              "widthSum": 100.36,
+              "widthSum": 96.33,
               "charCount": 6,
               "text": "无伤斑及溃烂",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 356.16,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.04,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -209179,11 +209179,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41506:26:TableLine:root:e2a9e333",
+          "lineId": "line:67:main:41506:24:TableLine:root:e191c2a7",
           "pageIndex": 67,
           "range": {
             "pos": 41506,
-            "len": 26
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -209206,13 +209206,13 @@
             {
               "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 56.24,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -209220,15 +209220,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 120.24,
+              "x": 128,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 128.48,
+              "x": 144,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -209236,15 +209236,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176.48,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 184.72,
+              "x": 208,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -209252,15 +209252,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 232.72,
+              "x": 256,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 240.96,
+              "x": 272,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
@@ -209268,15 +209268,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 272.96,
+              "x": 304,
               "dispOffsetX": 0,
-              "widthSum": 8.24,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 281.2,
+              "x": 320,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -209284,24 +209284,16 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 329.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 337.2,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "无伤",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "e2a9e333",
+          "textDigest": "e191c2a7",
           "source": "main"
         },
         {
@@ -209335,11 +209327,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41532:17:TableLine:root:bd49755c",
+          "lineId": "line:67:main:41530:19:TableLine:root:f9eae1e0",
           "pageIndex": 67,
           "range": {
-            "pos": 41532,
-            "len": 17
+            "pos": 41530,
+            "len": 19
           },
           "rect": {
             "left": 210.87,
@@ -209354,55 +209346,55 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 23.55,
-              "charCount": 1,
-              "text": "斑",
+              "widthSum": 62.33,
+              "charCount": 3,
+              "text": "无伤斑",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 23.55,
+              "x": 62.33,
               "dispOffsetX": 0,
-              "widthSum": 23.55,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.09,
+              "x": 83.11,
               "dispOffsetX": 0,
-              "widthSum": 47.09,
+              "widthSum": 41.55,
               "charCount": 2,
               "text": "溃烂",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 94.19,
+              "x": 124.66,
               "dispOffsetX": 0,
-              "widthSum": 23.55,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 117.73,
+              "x": 145.44,
               "dispOffsetX": 0,
-              "widthSum": 47.09,
+              "widthSum": 41.55,
               "charCount": 2,
               "text": "炎症",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 164.83,
+              "x": 186.99,
               "dispOffsetX": 0,
-              "widthSum": 23.55,
+              "widthSum": 20.78,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 188.37,
+              "x": 207.76,
               "dispOffsetX": 0,
-              "widthSum": 164.83,
+              "widthSum": 145.44,
               "charCount": 7,
               "text": "允许有少数红斑",
               "fontFamily": "华文宋体"
@@ -209424,7 +209416,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "bd49755c",
+          "textDigest": "f9eae1e0",
           "source": "main"
         },
         {
@@ -209495,11 +209487,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41549:27:TableLine:root:1f580b4e",
+          "lineId": "line:67:main:41549:24:TableLine:root:92397575",
           "pageIndex": 67,
           "range": {
             "pos": 41549,
-            "len": 27
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -209522,13 +209514,13 @@
             {
               "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 40,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -209536,15 +209528,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 104,
+              "x": 112,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 112,
+              "x": 128,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -209552,15 +209544,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 176,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 184,
+              "x": 208,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
@@ -209568,15 +209560,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 216,
+              "x": 240,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 224,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 64,
               "charCount": 4,
@@ -209584,25 +209576,9 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 288,
+              "x": 320,
               "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 296,
-              "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "炎症",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 328,
-              "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -209612,7 +209588,7 @@
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
-              "text": "水泡",
+              "text": "炎症",
               "fontFamily": "华文宋体"
             },
             {
@@ -209620,12 +209596,12 @@
               "dispOffsetX": 0,
               "widthSum": 1.2,
               "charCount": 1,
-              "text": "，",
+              "text": "、",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "1f580b4e",
+          "textDigest": "92397575",
           "source": "main"
         },
         {
@@ -209740,11 +209716,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41576:10:TableLine:root:16cf2e55",
+          "lineId": "line:67:main:41573:13:TableLine:root:58184028",
           "pageIndex": 67,
           "range": {
-            "pos": 41576,
-            "len": 10
+            "pos": 41573,
+            "len": 13
           },
           "rect": {
             "left": 210.87,
@@ -209759,7 +209735,23 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 353.2,
+              "widthSum": 64.22,
+              "charCount": 2,
+              "text": "水泡",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 64.22,
+              "dispOffsetX": 0,
+              "widthSum": 32.11,
+              "charCount": 1,
+              "text": "，",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 96.33,
+              "dispOffsetX": 0,
+              "widthSum": 256.87,
               "charCount": 8,
               "text": "无胆汁污染无血渍",
               "fontFamily": "华文宋体"
@@ -209781,15 +209773,15 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "16cf2e55",
+          "textDigest": "58184028",
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41586:25:TableLine:root:c7b13917",
+          "lineId": "line:67:main:41586:24:TableLine:root:887b2c4d",
           "pageIndex": 67,
           "range": {
             "pos": 41586,
-            "len": 25
+            "len": 24
           },
           "rect": {
             "left": 210.87,
@@ -209804,102 +209796,94 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 32.77,
+              "widthSum": 32,
               "charCount": 2,
               "text": "鸡胗",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32.77,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 8.38,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 41.15,
+              "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 65.53,
+              "widthSum": 64,
               "charCount": 4,
               "text": "品质新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 106.68,
+              "x": 112,
               "dispOffsetX": 0,
-              "widthSum": 8.38,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 115.07,
+              "x": 128,
               "dispOffsetX": 0,
-              "widthSum": 131.07,
+              "widthSum": 128,
               "charCount": 8,
               "text": "外形完整无内容物",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 246.13,
+              "x": 256,
               "dispOffsetX": 0,
-              "widthSum": 8.38,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 254.52,
+              "x": 272,
               "dispOffsetX": 0,
-              "widthSum": 49.15,
+              "widthSum": 48,
               "charCount": 3,
               "text": "鸡内金",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 303.67,
+              "x": 320,
               "dispOffsetX": 0,
-              "widthSum": 8.38,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 312.05,
+              "x": 336,
               "dispOffsetX": 0,
-              "widthSum": 32.77,
+              "widthSum": 32,
               "charCount": 2,
               "text": "腺胃",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 344.82,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8.38,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 353.2,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "肠",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "c7b13917",
+          "textDigest": "887b2c4d",
           "source": "main"
         },
         {
-          "lineId": "line:67:main:41611:16:TableLine:root:a9a11ac3",
+          "lineId": "line:67:main:41610:17:TableLine:root:cf6f8215",
           "pageIndex": 67,
           "range": {
-            "pos": 41611,
-            "len": 16
+            "pos": 41610,
+            "len": 17
           },
           "rect": {
             "left": 210.87,
@@ -209914,55 +209898,55 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 100.91,
-              "charCount": 4,
-              "text": "管及脂肪",
+              "widthSum": 117.73,
+              "charCount": 5,
+              "text": "肠管及脂肪",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 100.91,
+              "x": 117.73,
               "dispOffsetX": 0,
-              "widthSum": 25.23,
+              "widthSum": 23.55,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 126.14,
+              "x": 141.28,
               "dispOffsetX": 0,
-              "widthSum": 75.69,
+              "widthSum": 70.64,
               "charCount": 3,
               "text": "无出血",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 201.83,
+              "x": 211.92,
               "dispOffsetX": 0,
-              "widthSum": 25.23,
+              "widthSum": 23.55,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 227.06,
+              "x": 235.47,
               "dispOffsetX": 0,
-              "widthSum": 50.46,
+              "widthSum": 47.09,
               "charCount": 2,
               "text": "瘀血",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 277.51,
+              "x": 282.56,
               "dispOffsetX": 0,
-              "widthSum": 25.23,
+              "widthSum": 23.55,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 302.74,
+              "x": 306.11,
               "dispOffsetX": 0,
-              "widthSum": 50.46,
+              "widthSum": 47.09,
               "charCount": 2,
               "text": "病变",
               "fontFamily": "华文宋体"
@@ -209984,7 +209968,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "a9a11ac3",
+          "textDigest": "cf6f8215",
           "source": "main"
         },
         {
@@ -210738,95 +210722,95 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "外表",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.72,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 83.64,
+              "widthSum": 80.27,
               "charCount": 5,
               "text": "基本无血脉",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 131.35,
+              "x": 128.44,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 145.61,
+              "x": 144.49,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "风干现象",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 212.52,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 226.78,
+              "x": 224.76,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "无白",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 260.24,
+              "x": 256.87,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 274.5,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "黄绿",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 307.95,
+              "x": 305.04,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 322.21,
+              "x": 321.09,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "紫斑",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 355.67,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.53,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -211142,63 +211126,63 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.5,
+              "widthSum": 32,
               "charCount": 2,
               "text": "包装",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.5,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 42.24,
+              "x": 48,
               "dispOffsetX": 0,
-              "widthSum": 150.73,
+              "widthSum": 144,
               "charCount": 9,
               "text": "分割部件应符合标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 192.97,
+              "x": 192,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 201.72,
+              "x": 208,
               "dispOffsetX": 0,
-              "widthSum": 83.74,
+              "widthSum": 80,
               "charCount": 5,
               "text": "外包装完好",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 285.46,
+              "x": 288,
               "dispOffsetX": 0,
-              "widthSum": 8.75,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 294.21,
+              "x": 304,
               "dispOffsetX": 0,
-              "widthSum": 66.99,
+              "widthSum": 64,
               "charCount": 4,
               "text": "商标规格",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -211418,47 +211402,47 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 117.09,
+              "widthSum": 112.38,
               "charCount": 7,
               "text": "蛋壳固有的色泽",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 117.09,
+              "x": 112.38,
               "dispOffsetX": 0,
-              "widthSum": 11.79,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 128.88,
+              "x": 128.44,
               "dispOffsetX": 0,
-              "widthSum": 150.55,
+              "widthSum": 144.49,
               "charCount": 9,
               "text": "表面无肉眼可见污物",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 279.43,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 11.79,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 291.22,
+              "x": 288.98,
               "dispOffsetX": 0,
-              "widthSum": 66.91,
+              "widthSum": 64.22,
               "charCount": 4,
               "text": "鸡蛋新鲜",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 358.13,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 11.07,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
@@ -212321,95 +212305,95 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "黄叶",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33.45,
+              "x": 32.11,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 47.72,
+              "x": 48.16,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "老叶",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 81.17,
+              "x": 80.27,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 95.43,
+              "x": 96.33,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "枯死叶",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 145.61,
+              "x": 144.49,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 159.87,
+              "x": 160.55,
               "dispOffsetX": 0,
-              "widthSum": 33.45,
+              "widthSum": 32.11,
               "charCount": 2,
               "text": "无虫",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 193.33,
+              "x": 192.65,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 207.59,
+              "x": 208.71,
               "dispOffsetX": 0,
-              "widthSum": 50.18,
+              "widthSum": 48.16,
               "charCount": 3,
               "text": "无杂质",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 257.77,
+              "x": 256.87,
               "dispOffsetX": 0,
-              "widthSum": 14.26,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 272.03,
+              "x": 272.93,
               "dispOffsetX": 0,
-              "widthSum": 83.64,
+              "widthSum": 80.27,
               "charCount": 5,
               "text": "无根茎过长",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 355.67,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 13.53,
+              "widthSum": 16,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
@@ -212780,13 +212764,13 @@
             {
               "x": 176,
               "dispOffsetX": 0,
-              "widthSum": 12.6,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 188.6,
+              "x": 192,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -212794,15 +212778,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 236.6,
+              "x": 240,
               "dispOffsetX": 0,
-              "widthSum": 12.6,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 249.2,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 112,
               "charCount": 7,
@@ -212810,9 +212794,9 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 368,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 1.2,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -213594,7 +213578,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 97.23,
-                "right": 588.33,
+                "right": 596.33,
                 "bottom": 536.53
               },
               "textDigest": "392fe266",
@@ -213792,7 +213776,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 537.96,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 665.26
               },
               "textDigest": "43d345d8",
@@ -214584,7 +214568,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 907.29,
-                "right": 581.53,
+                "right": 596.33,
                 "bottom": 951.39
               },
               "textDigest": "4c1e95e5",
@@ -215421,31 +215405,31 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 250.91,
+              "widthSum": 240.82,
               "charCount": 15,
               "text": "生产企业须持有豆制品生产许可证",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 250.91,
+              "x": 240.82,
               "dispOffsetX": 0,
-              "widthSum": 9.33,
+              "widthSum": 16.05,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 260.24,
+              "x": 256.87,
               "dispOffsetX": 0,
-              "widthSum": 100.36,
+              "widthSum": 96.33,
               "charCount": 6,
               "text": "执行依据标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 360.6,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 8.6,
+              "widthSum": 16,
               "charCount": 1,
               "text": "：",
               "fontFamily": "华文宋体"
@@ -215682,13 +215666,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 146.31,
+              "widthSum": 132.31,
               "charCount": 7,
               "text": "酵性豆制品质量",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 146.31,
+              "x": 132.31,
               "dispOffsetX": 0,
               "widthSum": 17.5,
               "charCount": 2,
@@ -215696,7 +215680,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 163.81,
+              "x": 149.81,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -215704,7 +215688,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 171.81,
+              "x": 157.81,
               "dispOffsetX": 0,
               "widthSum": 9.84,
               "charCount": 1,
@@ -215712,23 +215696,23 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 181.65,
+              "x": 167.65,
               "dispOffsetX": 0,
-              "widthSum": 41.85,
+              "widthSum": 39.85,
               "charCount": 5,
               "text": "10170",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 223.5,
+              "x": 207.5,
               "dispOffsetX": 0,
-              "widthSum": 12.33,
+              "widthSum": 18.33,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 235.83,
+              "x": 225.83,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -215736,23 +215720,23 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 258,
+              "x": 248,
               "dispOffsetX": 0,
-              "widthSum": 34.35,
+              "widthSum": 32.35,
               "charCount": 4,
               "text": "2760",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 292.35,
+              "x": 280.35,
               "dispOffsetX": 0,
-              "widthSum": 12.33,
+              "widthSum": 18.33,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 304.68,
+              "x": 298.68,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -215760,17 +215744,17 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 326.85,
+              "x": 320.85,
               "dispOffsetX": 0,
-              "widthSum": 34.35,
+              "widthSum": 32.35,
               "charCount": 4,
               "text": "7718",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -216006,11 +215990,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42432:30:TableLine:root:77b43c7e",
+          "lineId": "line:68:main:42432:29:TableLine:root:4cfa46ec",
           "pageIndex": 68,
           "range": {
             "pos": 42432,
-            "len": 30
+            "len": 29
           },
           "rect": {
             "left": 210.87,
@@ -216025,13 +216009,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 36,
+              "widthSum": 37.02,
               "charCount": 2,
               "text": "符合",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 36,
+              "x": 37.02,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -216039,7 +216023,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 58.18,
+              "x": 59.19,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -216047,7 +216031,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 66.18,
+              "x": 67.19,
               "dispOffsetX": 0,
               "widthSum": 9.84,
               "charCount": 1,
@@ -216055,15 +216039,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 76.02,
+              "x": 77.03,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 8.51,
               "charCount": 1,
               "text": " ",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 84.02,
+              "x": 85.54,
               "dispOffsetX": 0,
               "widthSum": 30.02,
               "charCount": 4,
@@ -216071,7 +216055,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 114.03,
+              "x": 115.56,
               "dispOffsetX": 0,
               "widthSum": 5.01,
               "charCount": 1,
@@ -216079,40 +216063,40 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 119.04,
+              "x": 120.57,
               "dispOffsetX": 0,
-              "widthSum": 34.02,
+              "widthSum": 34.53,
               "charCount": 4,
               "text": "2018",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 153.06,
+              "x": 155.09,
               "dispOffsetX": 0,
-              "widthSum": 144,
+              "widthSum": 148.58,
               "charCount": 9,
               "text": "中关于一级米的标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 297.06,
+              "x": 303.67,
               "dispOffsetX": 0,
-              "widthSum": 8.14,
+              "widthSum": 16.51,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 305.2,
+              "x": 320.18,
               "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 4,
-              "text": "加工精度",
+              "widthSum": 49.02,
+              "charCount": 3,
+              "text": "加工精",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "77b43c7e",
+          "textDigest": "4cfa46ec",
           "source": "main"
         },
         {
@@ -216183,10 +216167,10 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42462:27:TableLine:root:eeb831c3",
+          "lineId": "line:68:main:42461:27:TableLine:root:560a10f6",
           "pageIndex": 68,
           "range": {
-            "pos": 42462,
+            "pos": 42461,
             "len": 27
           },
           "rect": {
@@ -216202,13 +216186,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 48.31,
-              "charCount": 3,
-              "text": "为精碾",
+              "widthSum": 64.41,
+              "charCount": 4,
+              "text": "度为精碾",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48.31,
+              "x": 64.41,
               "dispOffsetX": 0,
               "widthSum": 16.1,
               "charCount": 1,
@@ -216216,7 +216200,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 64.41,
+              "x": 80.51,
               "dispOffsetX": 0,
               "widthSum": 80.51,
               "charCount": 5,
@@ -216224,7 +216208,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 144.92,
+              "x": 161.02,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216232,7 +216216,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 160.92,
+              "x": 177.02,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -216240,7 +216224,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168.42,
+              "x": 184.53,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -216248,7 +216232,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 171.93,
+              "x": 188.03,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -216256,7 +216240,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 179.43,
+              "x": 195.53,
               "dispOffsetX": 0,
               "widthSum": 13.27,
               "charCount": 1,
@@ -216264,7 +216248,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 192.7,
+              "x": 208.8,
               "dispOffsetX": 0,
               "widthSum": 16.1,
               "charCount": 1,
@@ -216272,7 +216256,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 208.8,
+              "x": 224.91,
               "dispOffsetX": 0,
               "widthSum": 64.41,
               "charCount": 4,
@@ -216280,7 +216264,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 273.21,
+              "x": 289.32,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216288,7 +216272,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 289.21,
+              "x": 305.32,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -216296,7 +216280,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 296.72,
+              "x": 312.82,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -216304,7 +216288,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 300.22,
+              "x": 316.32,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -216312,7 +216296,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 307.73,
+              "x": 323.83,
               "dispOffsetX": 0,
               "widthSum": 13.27,
               "charCount": 1,
@@ -216320,7 +216304,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 321,
+              "x": 337.1,
               "dispOffsetX": 0,
               "widthSum": 16.1,
               "charCount": 1,
@@ -216328,16 +216312,16 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 337.1,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 32.1,
-              "charCount": 2,
-              "text": "带壳",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "带",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "eeb831c3",
+          "textDigest": "560a10f6",
           "source": "main"
         },
         {
@@ -216452,16 +216436,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42489:20:TableLine:root:1b558220",
+          "lineId": "line:68:main:42488:21:TableLine:root:328a6a75",
           "pageIndex": 68,
           "range": {
-            "pos": 42489,
-            "len": 20
+            "pos": 42488,
+            "len": 21
           },
           "rect": {
             "left": 210.87,
             "top": 248,
-            "right": 489.88,
+            "right": 505.88,
             "bottom": 268.8
           },
           "baseline": 264.16,
@@ -216471,13 +216455,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "稗粒",
+              "widthSum": 48,
+              "charCount": 3,
+              "text": "壳稗粒",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216485,7 +216469,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 48,
+              "x": 64,
               "dispOffsetX": 0,
               "widthSum": 11.5,
               "charCount": 1,
@@ -216493,7 +216477,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 59.5,
+              "x": 75.5,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216501,7 +216485,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 75.5,
+              "x": 91.5,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -216509,7 +216493,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 83.5,
+              "x": 99.5,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
@@ -216517,7 +216501,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 115.5,
+              "x": 131.5,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216525,7 +216509,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 131.5,
+              "x": 147.5,
               "dispOffsetX": 0,
               "widthSum": 48,
               "charCount": 3,
@@ -216533,7 +216517,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 179.5,
+              "x": 195.5,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216541,7 +216525,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 195.5,
+              "x": 211.5,
               "dispOffsetX": 0,
               "widthSum": 11.5,
               "charCount": 1,
@@ -216549,7 +216533,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 207.01,
+              "x": 223.01,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216557,7 +216541,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 223.01,
+              "x": 239.01,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -216565,7 +216549,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 231.01,
+              "x": 247.01,
               "dispOffsetX": 0,
               "widthSum": 32,
               "charCount": 2,
@@ -216573,7 +216557,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 263.01,
+              "x": 279.01,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -216581,7 +216565,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 279.01,
+              "x": 295.01,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -216589,7 +216573,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "1b558220",
+          "textDigest": "328a6a75",
           "source": "main"
         },
         {
@@ -217037,13 +217021,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 89.05,
+              "widthSum": 86.55,
               "charCount": 5,
               "text": "高筋面粉达",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 89.05,
+              "x": 86.55,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -217051,7 +217035,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 111.22,
+              "x": 108.72,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -217059,7 +217043,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 119.22,
+              "x": 116.72,
               "dispOffsetX": 0,
               "widthSum": 9.84,
               "charCount": 1,
@@ -217067,15 +217051,15 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 129.06,
+              "x": 126.56,
               "dispOffsetX": 0,
-              "widthSum": 9.01,
+              "widthSum": 8.51,
               "charCount": 1,
               "text": " ",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 138.07,
+              "x": 135.07,
               "dispOffsetX": 0,
               "widthSum": 30.02,
               "charCount": 4,
@@ -217083,7 +217067,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168.09,
+              "x": 165.09,
               "dispOffsetX": 0,
               "widthSum": 5.01,
               "charCount": 1,
@@ -217091,33 +217075,33 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 173.09,
+              "x": 170.09,
               "dispOffsetX": 0,
-              "widthSum": 35.02,
+              "widthSum": 34.52,
               "charCount": 4,
               "text": "1988",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 208.12,
+              "x": 204.62,
               "dispOffsetX": 0,
-              "widthSum": 68.04,
+              "widthSum": 66.04,
               "charCount": 4,
               "text": "国家标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 276.16,
+              "x": 270.66,
               "dispOffsetX": 0,
-              "widthSum": 9.01,
+              "widthSum": 16.51,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 285.16,
+              "x": 287.16,
               "dispOffsetX": 0,
-              "widthSum": 84.04,
+              "widthSum": 82.04,
               "charCount": 5,
               "text": "质量等级一",
               "fontFamily": "华文宋体"
@@ -217214,29 +217198,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16.94,
+              "widthSum": 16.12,
               "charCount": 1,
               "text": "级",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16.94,
+              "x": 16.12,
               "dispOffsetX": 0,
-              "widthSum": 12.27,
+              "widthSum": 16.12,
               "charCount": 1,
               "text": "；",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 29.21,
+              "x": 32.23,
               "dispOffsetX": 0,
-              "widthSum": 88.71,
+              "widthSum": 84.58,
               "charCount": 5,
               "text": "低筋面粉达",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 117.92,
+              "x": 116.82,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -217244,7 +217228,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 140.09,
+              "x": 138.99,
               "dispOffsetX": 0,
               "widthSum": 30.02,
               "charCount": 4,
@@ -217252,7 +217236,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 170.11,
+              "x": 169.01,
               "dispOffsetX": 0,
               "widthSum": 5.01,
               "charCount": 1,
@@ -217260,41 +217244,41 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 175.12,
+              "x": 174.02,
               "dispOffsetX": 0,
-              "widthSum": 34.96,
+              "widthSum": 34.13,
               "charCount": 4,
               "text": "1988",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 210.07,
+              "x": 208.15,
               "dispOffsetX": 0,
-              "widthSum": 33.88,
+              "widthSum": 32.23,
               "charCount": 2,
               "text": "标准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 243.96,
+              "x": 240.38,
               "dispOffsetX": 0,
-              "widthSum": 12.27,
+              "widthSum": 16.12,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 256.22,
+              "x": 256.5,
               "dispOffsetX": 0,
-              "widthSum": 101.65,
+              "widthSum": 96.7,
               "charCount": 6,
               "text": "质量等级一级",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 357.87,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 11.33,
+              "widthSum": 16,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
@@ -218111,11 +218095,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42766:26:TableLine:root:134dfa1a",
+          "lineId": "line:68:main:42766:25:TableLine:root:307dc471",
           "pageIndex": 68,
           "range": {
             "pos": 42766,
-            "len": 26
+            "len": 25
           },
           "rect": {
             "left": 210.87,
@@ -218130,29 +218114,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 33,
+              "widthSum": 33.05,
               "charCount": 2,
               "text": "感好",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 33,
+              "x": 33.05,
               "dispOffsetX": 0,
-              "widthSum": 8.5,
+              "widthSum": 16.53,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 41.5,
+              "x": 49.58,
               "dispOffsetX": 0,
-              "widthSum": 148.51,
+              "widthSum": 148.74,
               "charCount": 9,
               "text": "水分及挥发物质含量",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 190.01,
+              "x": 198.33,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218160,7 +218144,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 206.01,
+              "x": 214.33,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -218168,7 +218152,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 213.51,
+              "x": 221.83,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -218176,7 +218160,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 217.02,
+              "x": 225.33,
               "dispOffsetX": 0,
               "widthSum": 15.01,
               "charCount": 2,
@@ -218184,32 +218168,32 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 232.03,
+              "x": 240.34,
               "dispOffsetX": 0,
-              "widthSum": 13.67,
+              "widthSum": 13.7,
               "charCount": 1,
               "text": "%",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 245.69,
+              "x": 254.04,
               "dispOffsetX": 0,
-              "widthSum": 8.5,
+              "widthSum": 16.53,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 254.2,
+              "x": 270.56,
               "dispOffsetX": 0,
-              "widthSum": 115,
-              "charCount": 7,
-              "text": "不溶性杂质含量",
+              "widthSum": 98.64,
+              "charCount": 6,
+              "text": "不溶性杂质含",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "134dfa1a",
+          "textDigest": "307dc471",
           "source": "main"
         },
         {
@@ -218324,10 +218308,10 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42792:36:TableLine:root:76619e5a",
+          "lineId": "line:68:main:42791:36:TableLine:root:dc11da44",
           "pageIndex": 68,
           "range": {
-            "pos": 42792,
+            "pos": 42791,
             "len": 36
           },
           "rect": {
@@ -218343,13 +218327,21 @@
             {
               "x": 0,
               "dispOffsetX": 0,
+              "widthSum": 16.03,
+              "charCount": 1,
+              "text": "量",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 16.03,
+              "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
               "text": "≤",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16,
+              "x": 32.03,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -218357,7 +218349,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 23.5,
+              "x": 39.53,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -218365,7 +218357,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 27.01,
+              "x": 43.04,
               "dispOffsetX": 0,
               "widthSum": 15.01,
               "charCount": 2,
@@ -218373,7 +218365,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 42.02,
+              "x": 58.05,
               "dispOffsetX": 0,
               "widthSum": 13.2,
               "charCount": 1,
@@ -218381,7 +218373,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 55.21,
+              "x": 71.24,
               "dispOffsetX": 0,
               "widthSum": 16.03,
               "charCount": 1,
@@ -218389,7 +218381,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 71.24,
+              "x": 87.27,
               "dispOffsetX": 0,
               "widthSum": 32.06,
               "charCount": 2,
@@ -218397,7 +218389,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 103.3,
+              "x": 119.33,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218405,7 +218397,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 119.3,
+              "x": 135.33,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -218413,7 +218405,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 126.8,
+              "x": 142.83,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -218421,7 +218413,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 130.31,
+              "x": 146.34,
               "dispOffsetX": 0,
               "widthSum": 15.01,
               "charCount": 2,
@@ -218429,7 +218421,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 145.32,
+              "x": 161.35,
               "dispOffsetX": 0,
               "widthSum": 15.33,
               "charCount": 2,
@@ -218437,7 +218429,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 160.64,
+              "x": 176.67,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -218445,7 +218437,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 168.64,
+              "x": 184.67,
               "dispOffsetX": 0,
               "widthSum": 7.2,
               "charCount": 1,
@@ -218453,7 +218445,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 175.84,
+              "x": 191.87,
               "dispOffsetX": 0,
               "widthSum": 16.03,
               "charCount": 1,
@@ -218461,7 +218453,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 191.87,
+              "x": 207.9,
               "dispOffsetX": 0,
               "widthSum": 64.12,
               "charCount": 4,
@@ -218469,7 +218461,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 255.99,
+              "x": 272.02,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218477,7 +218469,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 271.99,
+              "x": 288.02,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -218485,7 +218477,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 279.49,
+              "x": 295.52,
               "dispOffsetX": 0,
               "widthSum": 3.5,
               "charCount": 1,
@@ -218493,7 +218485,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 282.99,
+              "x": 299.02,
               "dispOffsetX": 0,
               "widthSum": 7.5,
               "charCount": 1,
@@ -218501,7 +218493,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 290.5,
+              "x": 306.53,
               "dispOffsetX": 0,
               "widthSum": 36.5,
               "charCount": 4,
@@ -218509,7 +218501,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 326.99,
+              "x": 343.02,
               "dispOffsetX": 0,
               "widthSum": 8,
               "charCount": 1,
@@ -218517,7 +218509,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 334.99,
+              "x": 351.02,
               "dispOffsetX": 0,
               "widthSum": 14.67,
               "charCount": 2,
@@ -218525,37 +218517,29 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 349.67,
+              "x": 365.7,
               "dispOffsetX": 0,
-              "widthSum": 3.53,
+              "widthSum": 3.5,
               "charCount": 1,
               "text": ",",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 353.2,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "烟",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "76619e5a",
+          "textDigest": "dc11da44",
           "source": "main"
         },
         {
-          "lineId": "line:68:main:42828:8:TableLine:root:4186009a",
+          "lineId": "line:68:main:42827:9:TableLine:root:d399f8eb",
           "pageIndex": 68,
           "range": {
-            "pos": 42828,
-            "len": 8
+            "pos": 42827,
+            "len": 9
           },
           "rect": {
             "left": 210.87,
             "top": 575.73,
-            "right": 297.38,
+            "right": 313.38,
             "bottom": 596.53
           },
           "baseline": 591.89,
@@ -218565,13 +218549,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "点",
+              "widthSum": 32,
+              "charCount": 2,
+              "text": "烟点",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 16,
+              "x": 32,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218579,7 +218563,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 32,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 22.51,
               "charCount": 3,
@@ -218587,7 +218571,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 54.51,
+              "x": 70.51,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218595,7 +218579,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 70.51,
+              "x": 86.51,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -218603,7 +218587,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 86.51,
+              "x": 102.51,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -218611,7 +218595,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "4186009a",
+          "textDigest": "d399f8eb",
           "source": "main"
         },
         {
@@ -218634,29 +218618,29 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 249.87,
+              "widthSum": 243.55,
               "charCount": 15,
               "text": "所有熟肉制品应使用新鲜食材制作",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 249.87,
+              "x": 243.55,
               "dispOffsetX": 0,
-              "widthSum": 8.66,
+              "widthSum": 16.24,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 258.52,
+              "x": 259.79,
               "dispOffsetX": 0,
-              "widthSum": 37.32,
+              "widthSum": 36.47,
               "charCount": 2,
               "text": "符合",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 295.84,
+              "x": 296.26,
               "dispOffsetX": 0,
               "widthSum": 22.18,
               "charCount": 2,
@@ -218664,9 +218648,9 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 318.01,
+              "x": 318.44,
               "dispOffsetX": 0,
-              "widthSum": 8.66,
+              "widthSum": 8.24,
               "charCount": 1,
               "text": " ",
               "fontFamily": "华文宋体"
@@ -218712,39 +218696,39 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 30.38,
+              "widthSum": 30.02,
               "charCount": 4,
               "text": "2021",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 30.38,
-              "dispOffsetX": -4.82,
-              "widthSum": 11.55,
+              "x": 30.02,
+              "dispOffsetX": 0,
+              "widthSum": 16,
               "charCount": 1,
               "text": "《",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 41.93,
+              "x": 46.02,
               "dispOffsetX": 0,
-              "widthSum": 310.91,
+              "widthSum": 304,
               "charCount": 19,
               "text": "食品安全国家标准预包装食品中致病菌限量",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 352.84,
+              "x": 350.02,
               "dispOffsetX": 0,
-              "widthSum": 8.36,
+              "widthSum": 16,
               "charCount": 1,
               "text": "》",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 361.2,
+              "x": 366.02,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 3.18,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -219502,11 +219486,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:43067:24:TableLine:root:ccae8e3b",
+          "lineId": "line:68:main:43067:23:TableLine:root:2e6b9e91",
           "pageIndex": 68,
           "range": {
             "pos": 43067,
-            "len": 24
+            "len": 23
           },
           "rect": {
             "left": 210.87,
@@ -219521,62 +219505,62 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 112,
+              "widthSum": 117.13,
               "charCount": 7,
               "text": "对实行食品质量",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 112,
-              "dispOffsetX": -0.21,
-              "widthSum": 15.79,
+              "x": 117.13,
+              "dispOffsetX": 0,
+              "widthSum": 16.73,
               "charCount": 1,
               "text": "（",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 127.79,
+              "x": 133.86,
               "dispOffsetX": 0,
-              "widthSum": 17.82,
+              "widthSum": 18.56,
               "charCount": 2,
               "text": "SC",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 145.62,
+              "x": 152.41,
               "dispOffsetX": 0,
-              "widthSum": 15.79,
+              "widthSum": 16.73,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 161.41,
+              "x": 169.15,
               "dispOffsetX": 0,
-              "widthSum": 160,
+              "widthSum": 167.32,
               "charCount": 10,
               "text": "安全市场准入制的食品",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 321.41,
+              "x": 336.47,
               "dispOffsetX": 0,
-              "widthSum": 15.79,
+              "widthSum": 16.73,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 337.2,
+              "x": 353.2,
               "dispOffsetX": 0,
-              "widthSum": 32,
-              "charCount": 2,
-              "text": "须在",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "须",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "ccae8e3b",
+          "textDigest": "2e6b9e91",
           "source": "main"
         },
         {
@@ -219647,11 +219631,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:68:main:43091:18:TableLine:root:e05d44ea",
+          "lineId": "line:68:main:43090:19:TableLine:root:2559e0b8",
           "pageIndex": 68,
           "range": {
-            "pos": 43091,
-            "len": 18
+            "pos": 43090,
+            "len": 19
           },
           "rect": {
             "left": 210.87,
@@ -219666,23 +219650,23 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 118.46,
-              "charCount": 5,
-              "text": "验收时提供",
+              "widthSum": 132.77,
+              "charCount": 6,
+              "text": "在验收时提供",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 118.46,
+              "x": 132.77,
               "dispOffsetX": 0,
-              "widthSum": 28.72,
+              "widthSum": 27.28,
               "charCount": 2,
               "text": "SC",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 147.17,
+              "x": 160.05,
               "dispOffsetX": 0,
-              "widthSum": 206.03,
+              "widthSum": 193.15,
               "charCount": 9,
               "text": "认证的相关证明资料",
               "fontFamily": "华文宋体"
@@ -219704,7 +219688,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "e05d44ea",
+          "textDigest": "2559e0b8",
           "source": "main"
         },
         {
@@ -221969,7 +221953,7 @@
               "contentRect": {
                 "left": 212.33,
                 "top": 599.23,
-                "right": 581.53,
+                "right": 594.35,
                 "bottom": 726.53
               },
               "textDigest": "be620ee0",
@@ -259404,16 +259388,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:77:main:49998:31:TableLine:root:ef141495",
+          "lineId": "line:77:main:49998:29:TableLine:root:b810434f",
           "pageIndex": 77,
           "range": {
             "pos": 49998,
-            "len": 31
+            "len": 29
           },
           "rect": {
             "left": 235.6,
             "top": 752.2,
-            "right": 695.28,
+            "right": 687.93,
             "bottom": 773
           },
           "baseline": 769.03,
@@ -259423,21 +259407,21 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 11.5,
+              "widthSum": 11.84,
               "charCount": 1,
               "text": "7",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 11.5,
+              "x": 11.84,
               "dispOffsetX": 0,
-              "widthSum": 180,
+              "widthSum": 183.66,
               "charCount": 11,
               "text": "个工作日内支付合同金额",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 191.5,
+              "x": 195.5,
               "dispOffsetX": 0,
               "widthSum": 15.01,
               "charCount": 2,
@@ -259445,61 +259429,53 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 206.51,
+              "x": 210.51,
               "dispOffsetX": 0,
-              "widthSum": 13.17,
+              "widthSum": 13.5,
               "charCount": 1,
               "text": "%",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 219.68,
+              "x": 224.01,
               "dispOffsetX": 0,
-              "widthSum": 128,
+              "widthSum": 130.66,
               "charCount": 8,
               "text": "的预付款给供应商",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 347.68,
+              "x": 354.67,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16.33,
               "charCount": 1,
               "text": "。",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 355.68,
+              "x": 371,
               "dispOffsetX": 0,
-              "widthSum": 96,
-              "charCount": 6,
-              "text": "在签订合同时",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 451.68,
-              "dispOffsetX": 0,
-              "widthSum": 0.65,
-              "charCount": 1,
-              "text": "，",
+              "widthSum": 81.33,
+              "charCount": 5,
+              "text": "在签订合同",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "ef141495",
+          "textDigest": "b810434f",
           "source": "main"
         },
         {
-          "lineId": "line:77:main:50029:28:TableLine:root:4f3565da",
+          "lineId": "line:77:main:50027:29:TableLine:root:b71a0077",
           "pageIndex": 77,
           "range": {
-            "pos": 50029,
-            "len": 28
+            "pos": 50027,
+            "len": 29
           },
           "rect": {
             "left": 235.6,
             "top": 773,
-            "right": 687.93,
+            "right": 699.6,
             "bottom": 793.8
           },
           "baseline": 789.83,
@@ -259509,43 +259485,51 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 420.17,
-              "charCount": 26,
-              "text": "供应商明确表示无需预付款或者主动要求降低预付款比例的",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "时",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 420.17,
+              "x": 16,
               "dispOffsetX": 0,
-              "widthSum": 16.16,
+              "widthSum": 16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 436.33,
+              "x": 32,
               "dispOffsetX": 0,
-              "widthSum": 16,
+              "widthSum": 416,
+              "charCount": 26,
+              "text": "供应商明确表示无需预付款或者主动要求降低预付款比例的",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 448,
+              "dispOffsetX": 0,
+              "widthSum": 4.33,
               "charCount": 1,
-              "text": "采",
+              "text": "，",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "4f3565da",
+          "textDigest": "b71a0077",
           "source": "main"
         },
         {
-          "lineId": "line:77:main:50057:16:TableLine:root:61dedf49",
+          "lineId": "line:77:main:50056:17:TableLine:root:4f74ac4c",
           "pageIndex": 77,
           "range": {
-            "pos": 50057,
-            "len": 16
+            "pos": 50056,
+            "len": 17
           },
           "rect": {
             "left": 235.6,
             "top": 793.8,
-            "right": 475.6,
+            "right": 491.6,
             "bottom": 814.6
           },
           "baseline": 810.63,
@@ -259555,13 +259539,13 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 64,
-              "charCount": 4,
-              "text": "购人可不",
+              "widthSum": 80,
+              "charCount": 5,
+              "text": "采购人可不",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 64,
+              "x": 80,
               "dispOffsetX": 0,
               "widthSum": 160,
               "charCount": 10,
@@ -259569,7 +259553,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 224,
+              "x": 240,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -259577,7 +259561,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 240,
+              "x": 256,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -259585,7 +259569,7 @@
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "61dedf49",
+          "textDigest": "4f74ac4c",
           "source": "main"
         },
         {
@@ -260401,13 +260385,13 @@
               "lineBoxRect": {
                 "left": 235.6,
                 "top": 461,
-                "right": 695.28,
+                "right": 699.6,
                 "bottom": 835.4
               },
               "contentRect": {
                 "left": 235.6,
                 "top": 461.82,
-                "right": 695.28,
+                "right": 699.6,
                 "bottom": 837.33
               },
               "textDigest": "fc7fb856",
@@ -261547,11 +261531,11 @@
           "source": "main"
         },
         {
-          "lineId": "line:78:main:50277:30:TableLine:root:3919a440",
+          "lineId": "line:78:main:50277:29:TableLine:root:b9272c54",
           "pageIndex": 78,
           "range": {
             "pos": 50277,
-            "len": 30
+            "len": 29
           },
           "rect": {
             "left": 235.6,
@@ -261566,102 +261550,102 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 85.41,
+              "widthSum": 87.06,
               "charCount": 5,
               "text": "有效案例为",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 85.41,
+              "x": 87.06,
               "dispOffsetX": 0,
-              "widthSum": 34.3,
+              "widthSum": 34.63,
               "charCount": 4,
               "text": "2023",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 119.7,
+              "x": 121.69,
               "dispOffsetX": 0,
-              "widthSum": 20.28,
+              "widthSum": 20.61,
               "charCount": 1,
               "text": "年",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 139.98,
+              "x": 142.3,
               "dispOffsetX": 0,
-              "widthSum": 11.79,
+              "widthSum": 12.12,
               "charCount": 1,
               "text": "1",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 151.77,
+              "x": 154.42,
               "dispOffsetX": 0,
-              "widthSum": 20.28,
+              "widthSum": 20.61,
               "charCount": 1,
               "text": "月",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 172.05,
+              "x": 175.03,
               "dispOffsetX": 0,
-              "widthSum": 11.79,
+              "widthSum": 12.12,
               "charCount": 1,
               "text": "1",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 183.84,
+              "x": 187.15,
               "dispOffsetX": 0,
-              "widthSum": 48.84,
+              "widthSum": 49.84,
               "charCount": 3,
               "text": "日以来",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 232.68,
+              "x": 236.98,
               "dispOffsetX": 0,
-              "widthSum": 16.28,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "（",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 248.96,
+              "x": 253.6,
               "dispOffsetX": 0,
-              "widthSum": 146.53,
+              "widthSum": 149.51,
               "charCount": 9,
               "text": "以合同签订日期为准",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 395.49,
+              "x": 403.11,
               "dispOffsetX": 0,
-              "widthSum": 8.28,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 403.77,
+              "x": 419.72,
               "dispOffsetX": 0,
-              "widthSum": 16.28,
+              "widthSum": 16.61,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 420.05,
+              "x": 436.33,
               "dispOffsetX": 0,
-              "widthSum": 32.28,
-              "charCount": 2,
-              "text": "供应",
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "供",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "3919a440",
+          "textDigest": "b9272c54",
           "source": "main"
         },
         {
@@ -261732,16 +261716,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:78:main:50307:27:TableLine:root:55181b49",
+          "lineId": "line:78:main:50306:28:TableLine:root:3bc7882f",
           "pageIndex": 78,
           "range": {
-            "pos": 50307,
-            "len": 27
+            "pos": 50306,
+            "len": 28
           },
           "rect": {
             "left": 235.6,
             "top": 180.2,
-            "right": 687.93,
+            "right": 687.94,
             "bottom": 201
           },
           "baseline": 197.03,
@@ -261751,30 +261735,30 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 236.92,
-              "charCount": 14,
-              "text": "商独立承担的食材供应项目案例",
+              "widthSum": 242.41,
+              "charCount": 15,
+              "text": "应商独立承担的食材供应项目案例",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 236.92,
-              "dispOffsetX": -3.67,
-              "widthSum": 13.26,
+              "x": 242.41,
+              "dispOffsetX": 0,
+              "widthSum": 16.16,
               "charCount": 1,
               "text": "（",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 250.18,
+              "x": 258.57,
               "dispOffsetX": 0,
-              "widthSum": 202.15,
+              "widthSum": 193.77,
               "charCount": 12,
               "text": "必须包含本项目所有采购品",
               "fontFamily": "华文宋体"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "55181b49",
+          "textDigest": "3bc7882f",
           "source": "main"
         },
         {
@@ -261824,7 +261808,7 @@
           "rect": {
             "left": 235.6,
             "top": 201,
-            "right": 275.6,
+            "right": 283.6,
             "bottom": 221.8
           },
           "baseline": 217.83,
@@ -261842,13 +261826,13 @@
             {
               "x": 16,
               "dispOffsetX": 0,
-              "widthSum": 8,
+              "widthSum": 16,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 24,
+              "x": 32,
               "dispOffsetX": 0,
               "widthSum": 16,
               "charCount": 1,
@@ -261856,7 +261840,7 @@
               "fontFamily": "华文宋体"
             },
             {
-              "x": 40,
+              "x": 48,
               "dispOffsetX": 0,
               "widthSum": 0,
               "charCount": 1,
@@ -262551,13 +262535,13 @@
               "lineBoxRect": {
                 "left": 235.6,
                 "top": 159.4,
-                "right": 687.93,
+                "right": 687.94,
                 "bottom": 221.8
               },
               "contentRect": {
                 "left": 235.6,
                 "top": 158.83,
-                "right": 687.93,
+                "right": 687.94,
                 "bottom": 223.73
               },
               "textDigest": "dc98c334",

@@ -4584,6 +4584,37 @@ test("layoutAll keeps bid-002 auto-numbered justified Song table punctuation on 
   );
 });
 
+test("layoutAll preserves bid-002 centered auto240 requirement table punctuation width", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const requirementLine = pages
+    .flatMap((page) => page.tableHosts ?? [])
+    .flatMap((host) => host.cells)
+    .flatMap((cell) => cell.lines)
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).startsWith("鲜肉品须表皮洁净")
+    );
+
+  expect(requirementLine).toBeDefined();
+  expect(layoutDoc.text.slice(requirementLine!.range.begin, requirementLine!.range.end)).toBe(
+    "鲜肉品须表皮洁净、膘厚适中、色泽鲜亮、脂肪洁",
+  );
+
+  const commas = requirementLine!.glyphs.filter((glyph) => glyph.char === "、");
+  expect(commas).toHaveLength(3);
+  for (const comma of commas) {
+    expect(comma.width).toBeCloseTo(16, 4);
+  }
+});
+
 test("layoutAll keeps the gov-001 centered cover title closing paren at full width", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);

@@ -5136,6 +5136,20 @@ function shouldPreserveDashRubricSongTablePunctuationWidth(
     && isDashRubricParagraph(text, startPos);
 }
 
+function shouldPreserveCenteredAuto240SongTablePunctuationWidth(
+  table: Table,
+  cell: TableCell,
+  papx: ResolvedPapx,
+): boolean {
+  return table.tblPr.layout === 0
+    && papx.alignMode === 3
+    && papx.listId === undefined
+    && Math.abs(papx.firstLineIndent ?? 0) <= 0.01
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && cell.tcPr.rawVerticalAlign === "center";
+}
+
 function shouldPreserveJustifiedSongTablePunctuationWidth(
   table: Table,
   cell: TableCell,
@@ -5145,6 +5159,9 @@ function shouldPreserveJustifiedSongTablePunctuationWidth(
   endPos: number,
 ): boolean {
   if (shouldPreserveDashRubricSongTablePunctuationWidth(table, cell, papx, text, startPos)) {
+    return true;
+  }
+  if (shouldPreserveCenteredAuto240SongTablePunctuationWidth(table, cell, papx)) {
     return true;
   }
   if (papx.alignMode === 3 && papx.listId !== undefined) {
