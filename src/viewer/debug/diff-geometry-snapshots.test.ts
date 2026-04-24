@@ -1653,6 +1653,153 @@ test("diffGeometrySnapshots reports charGeometry mismatches when glyph group wid
   }));
 });
 
+test("diffGeometrySnapshots compares display-offset punctuation by rendered x", () => {
+  const basePage = makeSnapshot().pages[0]!;
+  const expected = makeSnapshot({
+    producer: "wps",
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: -8, dispOffsetX: 0, widthSum: 16, text: "（", charCount: 1 },
+              { x: 8, dispOffsetX: 0, widthSum: 16, text: "文", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: 0, dispOffsetX: -8, widthSum: 0.7, text: "（", charCount: 1 },
+              { x: 8, dispOffsetX: 0, widthSum: 16, text: "文", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.charGeometryMismatchCount).toBe(0);
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].x",
+  }));
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].widthSum",
+  }));
+});
+
+test("diffGeometrySnapshots still reports display-offset punctuation render drift", () => {
+  const basePage = makeSnapshot().pages[0]!;
+  const expected = makeSnapshot({
+    producer: "wps",
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: -8, dispOffsetX: 0, widthSum: 16, text: "（", charCount: 1 },
+              { x: 8, dispOffsetX: 0, widthSum: 16, text: "文", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: 0, dispOffsetX: -4, widthSum: 0.7, text: "（", charCount: 1 },
+              { x: 8, dispOffsetX: 0, widthSum: 16, text: "文", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.charGeometryMismatchCount).toBe(1);
+  expect(report.mismatches).toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].x",
+  }));
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].widthSum",
+  }));
+});
+
+test("diffGeometrySnapshots keeps minor punctuation display offsets on raw x comparison", () => {
+  const basePage = makeSnapshot().pages[0]!;
+  const expected = makeSnapshot({
+    producer: "wps",
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: 20, dispOffsetX: 0, widthSum: 13.12, text: "（", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...basePage,
+        lines: [
+          {
+            ...basePage.lines[0]!,
+            glyphGroups: [
+              { x: 19.9, dispOffsetX: -0.62, widthSum: 13.12, text: "（", charCount: 1 },
+            ],
+          },
+        ],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.summary.charGeometryMismatchCount).toBe(0);
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "charGeometry",
+    field: "glyphGroups[0].x",
+  }));
+});
+
 test("diffGeometrySnapshots reports glyph-group font family mismatches", () => {
   const expected = makeSnapshot({
     producer: "wps",

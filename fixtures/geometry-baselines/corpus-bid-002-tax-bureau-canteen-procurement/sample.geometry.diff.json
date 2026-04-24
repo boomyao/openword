@@ -9,7 +9,7 @@
     "structuralMismatchCount": 245,
     "pageAnchorMismatchCount": 0,
     "geometryMismatchCount": 1645,
-    "charGeometryMismatchCount": 2859,
+    "charGeometryMismatchCount": 2840,
     "weakMatchCount": 153
   },
   "mismatches": [
@@ -72,6 +72,16 @@
       "expected": 12.29,
       "actual": 8,
       "delta": -4.29
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|10296:38|TextLine|main|root|4b47cdee",
+      "pageIndex": 13,
+      "field": "glyphGroups[5].x",
+      "expected": 446.33,
+      "actual": 442.7,
+      "delta": -3.63
     },
     {
       "bucket": "charGeometry",
@@ -1430,18 +1440,8 @@
       "pageIndex": 19,
       "field": "glyphGroups[6].x",
       "expected": 195.44,
-      "actual": 233.02,
-      "delta": 37.58
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|14964:39|TextLine|main|root|7509755f",
-      "pageIndex": 19,
-      "field": "glyphGroups[6].widthSum",
-      "expected": 16,
-      "actual": 10.89,
-      "delta": -5.11
+      "actual": 227.91,
+      "delta": 32.47
     },
     {
       "bucket": "charGeometry",
@@ -1740,18 +1740,8 @@
       "pageIndex": 2,
       "field": "glyphGroups[5].x",
       "expected": 193.44,
-      "actual": 202.43,
-      "delta": 8.99
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|1593:41|TableLine|main|root|8b72a387",
-      "pageIndex": 2,
-      "field": "glyphGroups[5].widthSum",
-      "expected": 16.15,
-      "actual": 8.92,
-      "delta": -7.23
+      "actual": 194.43,
+      "delta": 0.99
     },
     {
       "bucket": "charGeometry",
@@ -2310,18 +2300,8 @@
       "pageIndex": 23,
       "field": "glyphGroups[6].x",
       "expected": 169.94,
-      "actual": 204.21,
-      "delta": 34.27
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|17624:37|TextLine|main|root|b4b81bd4",
-      "pageIndex": 23,
-      "field": "glyphGroups[6].widthSum",
-      "expected": 16,
-      "actual": 14.2,
-      "delta": -1.8
+      "actual": 202.41,
+      "delta": 32.47
     },
     {
       "bucket": "charGeometry",
@@ -5583,18 +5563,8 @@
       "pageIndex": 28,
       "field": "glyphGroups[1].x",
       "expected": 179.74,
-      "actual": 194.37,
-      "delta": 14.63
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|21181:20|TableLine|main|root|754d8391",
-      "pageIndex": 28,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16.4,
-      "actual": 9.67,
-      "delta": -6.73
+      "actual": 186.37,
+      "delta": 6.63
     },
     {
       "bucket": "charGeometry",
@@ -7732,18 +7702,8 @@
       "pageIndex": 31,
       "field": "glyphGroups[1].x",
       "expected": 31.94,
-      "actual": 64.97,
-      "delta": 33.03
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|23589:34|TextLine|main|root|f4f9a57c",
-      "pageIndex": 31,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16.21,
-      "actual": 14.64,
-      "delta": -1.57
+      "actual": 63.13,
+      "delta": 31.19
     },
     {
       "bucket": "charGeometry",
@@ -7792,18 +7752,8 @@
       "pageIndex": 31,
       "field": "glyphGroups[4].x",
       "expected": 226.41,
-      "actual": 259.11,
-      "delta": 32.7
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|23589:34|TextLine|main|root|f4f9a57c",
-      "pageIndex": 31,
-      "field": "glyphGroups[4].widthSum",
-      "expected": 16.21,
-      "actual": 14.64,
-      "delta": -1.57
+      "actual": 257.27,
+      "delta": 30.86
     },
     {
       "bucket": "charGeometry",
@@ -8312,18 +8262,8 @@
       "pageIndex": 33,
       "field": "glyphGroups[5].x",
       "expected": 342.33,
-      "actual": 376.74,
-      "delta": 34.41
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|24648:35|TextLine|main|root|5eec116e",
-      "pageIndex": 33,
-      "field": "glyphGroups[5].widthSum",
-      "expected": 16,
-      "actual": 14.06,
-      "delta": -1.94
+      "actual": 374.8,
+      "delta": 32.47
     },
     {
       "bucket": "charGeometry",
@@ -14822,18 +14762,8 @@
       "pageIndex": 46,
       "field": "glyphGroups[3].x",
       "expected": 144.8,
-      "actual": 180.63,
-      "delta": 35.83
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|31890:37|TextLine|main|root|2f201bb5",
-      "pageIndex": 46,
-      "field": "glyphGroups[3].widthSum",
-      "expected": 16,
-      "actual": 14.38,
-      "delta": -1.62
+      "actual": 178.77,
+      "delta": 33.97
     },
     {
       "bucket": "charGeometry",
@@ -14862,18 +14792,8 @@
       "pageIndex": 46,
       "field": "glyphGroups[5].x",
       "expected": 479.57,
-      "actual": 519.71,
-      "delta": 40.14
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|31890:37|TextLine|main|root|2f201bb5",
-      "pageIndex": 46,
-      "field": "glyphGroups[5].widthSum",
-      "expected": 16,
-      "actual": 14.38,
-      "delta": -1.62
+      "actual": 517.85,
+      "delta": 38.28
     },
     {
       "bucket": "charGeometry",
@@ -18072,18 +17992,8 @@
       "pageIndex": 50,
       "field": "glyphGroups[5].x",
       "expected": 218.01,
-      "actual": 252.32,
-      "delta": 34.31
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|33632:35|TextLine|main|root|4822bbff",
-      "pageIndex": 50,
-      "field": "glyphGroups[5].widthSum",
-      "expected": 16,
-      "actual": 14.16,
-      "delta": -1.84
+      "actual": 250.48,
+      "delta": 32.47
     },
     {
       "bucket": "charGeometry",
@@ -23036,6 +22946,26 @@
       "delta": 0.78
     },
     {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|3711:30|TableLine|main|root|7d983ad9",
+      "pageIndex": 5,
+      "field": "glyphGroups[5].x",
+      "expected": 297.29,
+      "actual": 295.57,
+      "delta": -1.72
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|3711:30|TableLine|main|root|7d983ad9",
+      "pageIndex": 5,
+      "field": "glyphGroups[9].x",
+      "expected": 453.85,
+      "actual": 452.13,
+      "delta": -1.72
+    },
+    {
       "bucket": "geometry",
       "entity": "line",
       "id": "line|37426:3|TableLine|main|root|435fd115",
@@ -24014,6 +23944,26 @@
       "expected": 95.53,
       "actual": 88,
       "delta": -7.53
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|3889:31|TableLine|main|root|370b7262",
+      "pageIndex": 6,
+      "field": "glyphGroups[3].x",
+      "expected": 235.01,
+      "actual": 227.57,
+      "delta": -7.44
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|3889:31|TableLine|main|root|370b7262",
+      "pageIndex": 6,
+      "field": "glyphGroups[5].x",
+      "expected": 307.57,
+      "actual": 300.13,
+      "delta": -7.44
     },
     {
       "bucket": "charGeometry",
@@ -26712,18 +26662,8 @@
       "pageIndex": 66,
       "field": "glyphGroups[3].x",
       "expected": 222.99,
-      "actual": 220.99,
-      "delta": -2
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|40975:30|TableLine|main|root|dd69770d",
-      "pageIndex": 66,
-      "field": "glyphGroups[3].widthSum",
-      "expected": 14.99,
-      "actual": 12.99,
-      "delta": -2
+      "actual": 217.98,
+      "delta": -5.01
     },
     {
       "bucket": "charGeometry",
@@ -27172,18 +27112,8 @@
       "pageIndex": 66,
       "field": "glyphGroups[1].x",
       "expected": 27.2,
-      "actual": 32,
-      "delta": 4.8
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|41210:5|TableLine|main|root|771fe824",
-      "pageIndex": 66,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16,
-      "actual": 12.07,
-      "delta": -3.93
+      "actual": 28.07,
+      "delta": 0.87
     },
     {
       "bucket": "charGeometry",
@@ -27562,18 +27492,8 @@
       "pageIndex": 67,
       "field": "glyphGroups[1].x",
       "expected": 27.2,
-      "actual": 32,
-      "delta": 4.8
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|41762:6|TableLine|main|root|8075b365",
-      "pageIndex": 67,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16,
-      "actual": 12.07,
-      "delta": -3.93
+      "actual": 28.07,
+      "delta": 0.87
     },
     {
       "bucket": "charGeometry",
@@ -31622,18 +31542,8 @@
       "pageIndex": 71,
       "field": "glyphGroups[1].x",
       "expected": 184.73,
-      "actual": 192,
-      "delta": 7.27
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|45211:15|TableLine|main|root|648b72fd",
-      "pageIndex": 71,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16,
-      "actual": 9.67,
-      "delta": -6.33
+      "actual": 185.67,
+      "delta": 0.94
     },
     {
       "bucket": "charGeometry",
@@ -31842,18 +31752,8 @@
       "pageIndex": 71,
       "field": "glyphGroups[1].x",
       "expected": 184.73,
-      "actual": 192,
-      "delta": 7.27
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|45353:15|TableLine|main|root|a7a4b9c2",
-      "pageIndex": 71,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16,
-      "actual": 9.67,
-      "delta": -6.33
+      "actual": 185.67,
+      "delta": 0.94
     },
     {
       "bucket": "charGeometry",
@@ -33002,18 +32902,8 @@
       "pageIndex": 6,
       "field": "glyphGroups[5].x",
       "expected": 226.13,
-      "actual": 229.04,
-      "delta": 2.91
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|4698:25|TableLine|main|root|5b318a29",
-      "pageIndex": 6,
-      "field": "glyphGroups[5].widthSum",
-      "expected": 16.22,
-      "actual": 14.52,
-      "delta": -1.7
+      "actual": 226.89,
+      "delta": 0.76
     },
     {
       "bucket": "charGeometry",
@@ -33738,6 +33628,16 @@
     {
       "bucket": "charGeometry",
       "entity": "line",
+      "id": "line|48286:37|TextLine|main|root|ef687331",
+      "pageIndex": 75,
+      "field": "glyphGroups[7].x",
+      "expected": 520.66,
+      "actual": 518.8,
+      "delta": -1.86
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
       "id": "line|4833:25|TableLine|main|root|35aa2058",
       "pageIndex": 7,
       "field": "glyphGroups[10].widthSum",
@@ -33974,6 +33874,16 @@
       "expected": 15.18,
       "actual": 16.07,
       "delta": 0.89
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|48414:38|TextLine|main|root|78c504ea",
+      "pageIndex": 75,
+      "field": "glyphGroups[5].x",
+      "expected": 346.51,
+      "actual": 343.41,
+      "delta": -3.1
     },
     {
       "bucket": "charGeometry",
@@ -34512,18 +34422,8 @@
       "pageIndex": 76,
       "field": "glyphGroups[1].x",
       "expected": 319.94,
-      "actual": 366.55,
-      "delta": 46.61
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|48894:50|TextLine|main|root|9768a84c",
-      "pageIndex": 76,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16.02,
-      "actual": 8.95,
-      "delta": -7.07
+      "actual": 358.77,
+      "delta": 38.83
     },
     {
       "bucket": "charGeometry",
@@ -34684,6 +34584,16 @@
       "expected": 145.75,
       "actual": 145.04,
       "delta": -0.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|49016:36|TextLine|main|root|fa3922f3",
+      "pageIndex": 76,
+      "field": "glyphGroups[1].x",
+      "expected": 145.28,
+      "actual": 141.97,
+      "delta": -3.31
     },
     {
       "bucket": "charGeometry",
@@ -34894,6 +34804,16 @@
       "expected": 990.95,
       "actual": 987,
       "delta": -3.95
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|49543:8|TableLine|main|root|abddad88",
+      "pageIndex": 77,
+      "field": "glyphGroups[3].x",
+      "expected": 88.06,
+      "actual": 83.71,
+      "delta": -4.35
     },
     {
       "bucket": "geometry",
@@ -36002,18 +35922,8 @@
       "pageIndex": 78,
       "field": "glyphGroups[1].x",
       "expected": 234.35,
-      "actual": 236.92,
-      "delta": 2.57
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|50307:27|TableLine|main|root|55181b49",
-      "pageIndex": 78,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16.78,
-      "actual": 13.26,
-      "delta": -3.52
+      "actual": 233.25,
+      "delta": -1.1
     },
     {
       "bucket": "charGeometry",
@@ -37418,26 +37328,6 @@
     {
       "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|6578:31|TableLine|main|root|a12606f3",
-      "pageIndex": 8,
-      "field": "glyphGroups[3].x",
-      "expected": 316.06,
-      "actual": 318.07,
-      "delta": 2.01
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|6578:31|TableLine|main|root|a12606f3",
-      "pageIndex": 8,
-      "field": "glyphGroups[3].widthSum",
-      "expected": 16,
-      "actual": 14.07,
-      "delta": -1.93
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
       "id": "line|6609:22|TableLine|main|root|da2c4f30",
       "pageIndex": 8,
       "field": "glyphGroups[3].widthSum",
@@ -37470,9 +37360,9 @@
       "entity": "line",
       "id": "line|6804:28|TableLine|main|root|02b09f98",
       "pageIndex": 8,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 16,
-      "actual": 8,
+      "field": "glyphGroups[1].x",
+      "expected": 64,
+      "actual": 56,
       "delta": -8
     },
     {
@@ -37512,18 +37402,8 @@
       "pageIndex": 8,
       "field": "glyphGroups[4].x",
       "expected": 432,
-      "actual": 416,
-      "delta": -16
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|6804:28|TableLine|main|root|02b09f98",
-      "pageIndex": 8,
-      "field": "glyphGroups[4].widthSum",
-      "expected": 16,
-      "actual": 8,
-      "delta": -8
+      "actual": 408,
+      "delta": -24
     },
     {
       "bucket": "charGeometry",
@@ -37552,18 +37432,8 @@
       "pageIndex": 8,
       "field": "glyphGroups[1].x",
       "expected": 64,
-      "actual": 66.23,
-      "delta": 2.23
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|6896:31|TableLine|main|root|def9e527",
-      "pageIndex": 8,
-      "field": "glyphGroups[1].widthSum",
-      "expected": 15.53,
-      "actual": 9.12,
-      "delta": -6.41
+      "actual": 58.23,
+      "delta": -5.77
     },
     {
       "bucket": "charGeometry",
@@ -37612,18 +37482,8 @@
       "pageIndex": 8,
       "field": "glyphGroups[4].x",
       "expected": 383.06,
-      "actual": 392.54,
-      "delta": 9.48
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|6896:31|TableLine|main|root|def9e527",
-      "pageIndex": 8,
-      "field": "glyphGroups[4].widthSum",
-      "expected": 15.53,
-      "actual": 9.12,
-      "delta": -6.41
+      "actual": 384.54,
+      "delta": 1.48
     },
     {
       "bucket": "charGeometry",
@@ -37652,18 +37512,8 @@
       "pageIndex": 8,
       "field": "glyphGroups[6].x",
       "expected": 430.59,
-      "actual": 435.89,
-      "delta": 5.3
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|6896:31|TableLine|main|root|def9e527",
-      "pageIndex": 8,
-      "field": "glyphGroups[6].widthSum",
-      "expected": 15.53,
-      "actual": 9.12,
-      "delta": -6.41
+      "actual": 427.89,
+      "delta": -2.7
     },
     {
       "bucket": "charGeometry",
@@ -37958,22 +37808,12 @@
     {
       "bucket": "charGeometry",
       "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
+      "id": "line|7114:31|TableLine|main|root|ec47b05e",
       "pageIndex": 9,
-      "field": "glyphGroups[0].x",
-      "expected": -8.07,
-      "actual": 0,
-      "delta": 8.07
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
-      "pageIndex": 9,
-      "field": "glyphGroups[0].widthSum",
-      "expected": 16,
-      "actual": 0.69,
-      "delta": -15.31
+      "field": "glyphGroups[3].x",
+      "expected": 280,
+      "actual": 276.13,
+      "delta": -3.87
     },
     {
       "bucket": "charGeometry",
@@ -38042,18 +37882,8 @@
       "pageIndex": 9,
       "field": "glyphGroups[4].x",
       "expected": 56.15,
-      "actual": 51.46,
-      "delta": -4.69
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
-      "pageIndex": 9,
-      "field": "glyphGroups[4].widthSum",
-      "expected": 16,
-      "actual": 8.69,
-      "delta": -7.31
+      "actual": 43.46,
+      "delta": -12.69
     },
     {
       "bucket": "charGeometry",
@@ -38082,18 +37912,8 @@
       "pageIndex": 9,
       "field": "glyphGroups[6].x",
       "expected": 258.89,
-      "actual": 260.44,
-      "delta": 1.55
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
-      "pageIndex": 9,
-      "field": "glyphGroups[6].widthSum",
-      "expected": 16,
-      "actual": 8.69,
-      "delta": -7.31
+      "actual": 252.44,
+      "delta": -6.45
     },
     {
       "bucket": "charGeometry",
@@ -38182,18 +38002,8 @@
       "pageIndex": 9,
       "field": "glyphGroups[11].x",
       "expected": 371.1,
-      "actual": 369.97,
-      "delta": -1.13
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
-      "pageIndex": 9,
-      "field": "glyphGroups[11].widthSum",
-      "expected": 16,
-      "actual": 8.69,
-      "delta": -7.31
+      "actual": 361.97,
+      "delta": -9.13
     },
     {
       "bucket": "charGeometry",
@@ -38222,18 +38032,8 @@
       "pageIndex": 9,
       "field": "glyphGroups[13].x",
       "expected": 430.05,
-      "actual": 428.73,
-      "delta": -1.32
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|7145:36|TableLine|main|root|ff49dcff",
-      "pageIndex": 9,
-      "field": "glyphGroups[13].widthSum",
-      "expected": 16,
-      "actual": 8.69,
-      "delta": -7.31
+      "actual": 420.73,
+      "delta": -9.32
     },
     {
       "bucket": "charGeometry",
@@ -39650,6 +39450,16 @@
       "entity": "line",
       "id": "line|8577:38|TextLine|main|root|49d15a54",
       "pageIndex": 11,
+      "field": "glyphGroups[5].x",
+      "expected": 522.51,
+      "actual": 518.8,
+      "delta": -3.71
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|8577:38|TextLine|main|root|49d15a54",
+      "pageIndex": 11,
       "field": "glyphGroups[7].widthSum",
       "expected": 16,
       "actual": 8,
@@ -39942,18 +39752,8 @@
       "pageIndex": 11,
       "field": "glyphGroups[7].x",
       "expected": 353.68,
-      "actual": 391.3,
-      "delta": 37.62
-    },
-    {
-      "bucket": "charGeometry",
-      "entity": "line",
-      "id": "line|8998:47|TextLine|main|root|92fb24cf",
-      "pageIndex": 11,
-      "field": "glyphGroups[7].widthSum",
-      "expected": 16.1,
-      "actual": 14.38,
-      "delta": -1.72
+      "actual": 389.04,
+      "delta": 35.36
     },
     {
       "bucket": "charGeometry",
@@ -40074,6 +39874,16 @@
       "expected": 16.1,
       "actual": 13.74,
       "delta": -2.36
+    },
+    {
+      "bucket": "charGeometry",
+      "entity": "line",
+      "id": "line|9045:45|TextLine|main|root|4319f290",
+      "pageIndex": 11,
+      "field": "glyphGroups[1].x",
+      "expected": 109.51,
+      "actual": 107.96,
+      "delta": -1.55
     },
     {
       "bucket": "geometry",

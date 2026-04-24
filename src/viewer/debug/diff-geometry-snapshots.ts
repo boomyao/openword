@@ -84,6 +84,8 @@ const DENSE_RULE_GRID_MAX_ACTUAL_SEGMENTS = 4;
 const DENSE_RULE_GRID_MIN_ROW_COVERAGE_RATIO = 0.45;
 const DENSE_RULE_GRID_MIN_DOMINANT_PITCH_RATIO = 0.65;
 const BORDER_SEGMENT_PRESENCE_MATCH_TOLERANCE_PX = 2.5;
+const DISPLAY_OFFSET_PUNCTUATION_MIN_OFFSET_PX = 1.5;
+const DISPLAY_OFFSET_PUNCTUATION_TEXTS = new Set(["（", "）", "《", "》", "〔", "〕", "，", "。", "、", "；", "：", "？", "！"]);
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -1138,6 +1140,7 @@ function compareLineGlyphGroups(
   for (let index = 0; index < compareCount; index += 1) {
     const expectedGroup = expectedGroups[index]!;
     const actualGroup = actualGroups[index]!;
+    const compareByRenderedPunctuationX = shouldCompareGlyphGroupByRenderedPunctuationX(expectedGroup, actualGroup);
     if (!ignoreUniformXOriginDrift) {
       compareNumericField(mismatches, summary, {
         bucket: "charGeometry",
@@ -1145,21 +1148,23 @@ function compareLineGlyphGroups(
         id,
         pageIndex: expectedLine.pageIndex,
         field: `glyphGroups[${index}].x`,
-        expected: expectedGroup.x,
-        actual: actualGroup.x,
+        expected: compareByRenderedPunctuationX ? getGlyphGroupRenderedX(expectedGroup) : expectedGroup.x,
+        actual: compareByRenderedPunctuationX ? getGlyphGroupRenderedX(actualGroup) : actualGroup.x,
         tolerance,
       });
     }
-    compareNumericField(mismatches, summary, {
-      bucket: "charGeometry",
-      entity: "line",
-      id,
-      pageIndex: expectedLine.pageIndex,
-      field: `glyphGroups[${index}].widthSum`,
-      expected: expectedGroup.widthSum,
-      actual: actualGroup.widthSum,
-      tolerance,
-    });
+    if (!compareByRenderedPunctuationX) {
+      compareNumericField(mismatches, summary, {
+        bucket: "charGeometry",
+        entity: "line",
+        id,
+        pageIndex: expectedLine.pageIndex,
+        field: `glyphGroups[${index}].widthSum`,
+        expected: expectedGroup.widthSum,
+        actual: actualGroup.widthSum,
+        tolerance,
+      });
+    }
     compareGlyphGroupFontFamily(
       expectedLine,
       expectedGroup,
@@ -1207,6 +1212,24 @@ function shouldIgnoreUniformGlyphGroupXOriginDrift(
   }
 
   return comparableCount >= 2 && Math.abs(firstDelta ?? 0) > tolerance;
+}
+
+function hasGlyphGroupDisplayOffset(group: NonNullable<GeometryLine["glyphGroups"]>[number]): boolean {
+  return Math.abs(group.dispOffsetX ?? 0) >= DISPLAY_OFFSET_PUNCTUATION_MIN_OFFSET_PX;
+}
+
+function getGlyphGroupRenderedX(group: NonNullable<GeometryLine["glyphGroups"]>[number]): number {
+  return round2(group.x + (group.dispOffsetX ?? 0));
+}
+
+function shouldCompareGlyphGroupByRenderedPunctuationX(
+  expectedGroup: NonNullable<GeometryLine["glyphGroups"]>[number],
+  actualGroup: NonNullable<GeometryLine["glyphGroups"]>[number],
+): boolean {
+  return typeof expectedGroup.text === "string"
+    && expectedGroup.text === actualGroup.text
+    && DISPLAY_OFFSET_PUNCTUATION_TEXTS.has(expectedGroup.text)
+    && (hasGlyphGroupDisplayOffset(expectedGroup) || hasGlyphGroupDisplayOffset(actualGroup));
 }
 
 function isInvisibleOnlyGlyphGroups(groups: NonNullable<GeometryLine["glyphGroups"]>): boolean {
