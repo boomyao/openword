@@ -3296,6 +3296,27 @@ function resolvePrimaryTableLineFont(
   return resolver.resolveChpx(Math.max(line.range.begin, line.range.end - 1)).font;
 }
 
+function isWingdings2CheckboxPlaceholderGlyph(glyph: LayoutLine["glyphs"][number]): boolean {
+  const family = glyph.font.family.split(",")[0]?.replace(/['"]/g, "").trim();
+  return family === "Wingdings 2"
+    && (glyph.char === "R" || glyph.char === "(" || glyph.char === "\u00A3");
+}
+
+function resolveRequestedTableLineFamily(
+  line: LayoutLine,
+  resolver: PropertyResolver,
+  fallbackPos: number,
+): string | undefined {
+  const visibleGlyphs = line.glyphs.filter((glyph) =>
+    !glyph.isInlineObject && glyph.char.trim().length > 0
+  );
+  return (
+    visibleGlyphs.find((glyph) => !isWingdings2CheckboxPlaceholderGlyph(glyph))?.font.family
+    ?? visibleGlyphs[0]?.font.family
+    ?? resolver.resolveChpx(fallbackPos).font.family
+  );
+}
+
 function extractVisibleTableCellSourceText(doc: LayoutDocument, cell: TableCell): string {
   let visible = "";
   for (let pos = cell.startPos; pos < cell.endPos; pos += 1) {
@@ -3683,6 +3704,7 @@ function getTableParagraphAfterSpacePx(
     nextPapx
     && gridSnapMode > 0
     && shouldMergeParagraphSpacing(doc)
+    && !papx.paraLineUnitMarginAfter
     && nextPapx.baseStyleId !== undefined
     && papx.baseStyleId !== undefined
     && nextPapx.baseStyleId === papx.baseStyleId
@@ -5587,8 +5609,11 @@ export function layoutProjectedCellContent(
       const baselinePapx = !shouldUseAlphabeticTableBaseline
         ? papx
         : { ...papx, textAlign: 0 };
-      const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
-        ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
+      const requestedFamily = resolveRequestedTableLineFamily(
+        line,
+        resolver,
+        Math.max(cell.startPos, line.range.begin),
+      );
       const { targetHeight, baseline } = computeTableLineVerticalBands(
         line,
         baselinePapx,
@@ -6049,8 +6074,11 @@ function layoutCellContent(
       const baselinePapx = !shouldUseAlphabeticTableBaseline
         ? papx
         : { ...papx, textAlign: 0 };
-      const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
-        ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
+      const requestedFamily = resolveRequestedTableLineFamily(
+        line,
+        resolver,
+        Math.max(cell.startPos, line.range.begin),
+      );
       const { targetHeight, baseline } = computeTableLineVerticalBands(
         line,
         baselinePapx,
@@ -6432,8 +6460,11 @@ export function layoutTableRow(
           doc.settings,
           pageIndex,
         );
-        const requestedFamily = line.glyphs.find((glyph) => !glyph.isInlineObject && glyph.char.trim().length > 0)?.font.family
-          ?? resolver.resolveChpx(Math.max(cell.startPos, line.range.begin)).font.family;
+        const requestedFamily = resolveRequestedTableLineFamily(
+          line,
+          resolver,
+          Math.max(cell.startPos, line.range.begin),
+        );
         line.cellTransform = {
           type: transformType,
           mode: transformMode,

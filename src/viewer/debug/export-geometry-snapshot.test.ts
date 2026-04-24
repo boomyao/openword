@@ -4462,6 +4462,51 @@ test("exportGeometrySnapshotFromPages keeps indented single-label placeholder li
   });
 });
 
+test("exportGeometrySnapshotFromPages keeps large-indented Song placeholder groups on the paragraph origin", () => {
+  const text = "项目名称：                        \r";
+  const chars = [...text];
+  const widths = chars.map((char, index) => {
+    if (char === "\r") return 0;
+    if (index < 5) return 24;
+    return 12;
+  });
+  const line = makeLine(0, chars.length, 96, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 24);
+  line.rect.left = 177.47;
+  line.rect.width = 510.8;
+  line.rect.height = 41.6;
+  line.firstLineIndentPx = 72;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 200,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 160 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-placeholder-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 1080,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 72,
+    widthSum: 96,
+    text: "项目名称",
+  });
+});
+
 test("exportGeometrySnapshotFromPages respects preserved chpx run boundaries for dual-label placeholder lines", () => {
   const text = "行政执法人员：        行政执法证号：                \r";
   const chars = [...text];

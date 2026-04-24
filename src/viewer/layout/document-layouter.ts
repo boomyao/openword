@@ -18,6 +18,7 @@ import type {
   LayoutFloatingTable,
   LayoutLine,
   LayoutPage,
+  LayoutTableRowHost,
   LineNumberingDef,
   ResolvedFont,
   SectionGeometry,
@@ -94,6 +95,8 @@ const LAST_EXACT_BOTTOM_ROW_MIN_BAND_GAIN_PX = 1;
 const PRE_LAST_ATLEAST_CENTER_ROW_MIN_BAND_GAIN_PX = 1;
 const FANGSONG_FAMILY_MARKERS = ["仿宋", "FangSong", "Fangsong", "汉仪仿宋KW"];
 const WPS_CENTERED_BOLD_SMALL_SONG_COVER_TITLE_BASELINE_SHIFT_EM = 1.5 / 23.33;
+const WPS_LEADING_TITLE_BLOCK_AUTO360_VISUAL_ADVANCE_EM = 31.2 / 16;
+const WPS_CENTERED_BOLD_SONG_AUTO360_TITLE_BASELINE_LIFT_EM = 5.78 / 18.666666666666668;
 const WPS_FANGSONG_UNITS_ANNOTATION_BASELINE_SHIFT_EM = 0.92 / 14;
 const WPS_FANGSONG_NESTED_FORM_LABEL_BASELINE_SHIFT_EM = 1.25 / 14;
 const WPS_FANGSONG_PAREN_UNIT_LINE_SHIFT_EM = 1.31 / 14;
@@ -454,6 +457,26 @@ function replaceSvgFragments(
     next.push(...fresh);
   }
   return next.length > 0 ? next : undefined;
+}
+
+function shiftSvgFragment(fragment: string, offsetTop: number): string {
+  return fragment.replace(
+    /\b(y|y1|y2|cy)="([0-9.\-]+)"/g,
+    (_match, attr: string, rawValue: string) => {
+      const numeric = Number(rawValue);
+      if (!Number.isFinite(numeric)) {
+        return `${attr}="${rawValue}"`;
+      }
+      return `${attr}="${(numeric + offsetTop).toFixed(2)}"`;
+    },
+  );
+}
+
+function shiftSvgFragments(fragments: string[] | undefined, offsetTop: number): string[] | undefined {
+  if (!fragments || fragments.length === 0 || Math.abs(offsetTop) <= 0.01) {
+    return fragments;
+  }
+  return fragments.map((fragment) => shiftSvgFragment(fragment, offsetTop));
 }
 
 function replaceTableHostLines(
@@ -5897,6 +5920,7 @@ export class DocumentLayouter {
       && gridSnapMode > 0
       && (this.doc.rangeClasses.inlineAnchor?.length ?? 0) === 0
       && this.shouldMergeParagraphSpacing()
+      && !papx.paraLineUnitMarginAfter
       && nextPapx.baseStyleId !== undefined
       && papx.baseStyleId !== undefined
       && nextPapx.baseStyleId === papx.baseStyleId
@@ -7356,6 +7380,8 @@ export class DocumentLayouter {
 
   private applyStructuredWpsRenderAdjustments(pages: LayoutPage[]): void {
     for (const page of pages) {
+      this.applyLeadingCenteredSongAuto360TitleBlockRenderAdjustments(page);
+
       visitLayoutLinesInPage(page, (line) => {
         const visibleGlyphs = getVisibleLineGlyphs(line);
         const primaryGlyph = visibleGlyphs[0];
@@ -7385,6 +7411,170 @@ export class DocumentLayouter {
         }
       });
     }
+  }
+
+  private applyLeadingCenteredSongAuto360TitleBlockRenderAdjustments(page: LayoutPage): void {
+    if (page.lines.length < 3) {
+      return;
+    }
+
+    const first = page.lines[0]!;
+    const second = page.lines[1]!;
+    if (
+      !this.isCenteredBoldSongAuto360TitleLine(first, this.resolver.resolvePapx(first.range.begin))
+      || !this.isCenteredBoldSongAuto360TitleLine(second, this.resolver.resolvePapx(second.range.begin))
+    ) {
+      return;
+    }
+
+    const lineOriginalTops = new Map<LayoutLine, number>();
+    for (const line of page.lines) {
+      lineOriginalTops.set(line, line.rect.top);
+    }
+
+    const thresholds: Array<{ top: number; delta: number }> = [];
+    let visualTop = first.rect.top;
+    let processedCount = 0;
+    for (const line of page.lines) {
+      if (line.isTableLine || line.cellTransform || line.tableHostId) {
+        break;
+      }
+      const advance = this.resolveLeadingTitleBlockAuto360VisualAdvance(line);
+      if (advance === undefined) {
+        break;
+      }
+      const originalTop = line.rect.top;
+      const delta = visualTop - originalTop;
+      if (processedCount > 0 && Math.abs(delta) > 0.01) {
+        thresholds.push({ top: originalTop, delta });
+      }
+      if (this.isCenteredBoldSongAuto360TitleLine(line, this.resolver.resolvePapx(line.range.begin))) {
+        const primaryGlyph = getVisibleLineGlyphs(line)[0];
+        if (primaryGlyph) {
+          line.renderBaselineOverride =
+            line.baseline - primaryGlyph.font.sizePx * WPS_CENTERED_BOLD_SONG_AUTO360_TITLE_BASELINE_LIFT_EM;
+        }
+      }
+      visualTop += advance;
+      processedCount += 1;
+    }
+
+    if (thresholds.length === 0) {
+      return;
+    }
+
+    const resolveShift = (top: number): number => {
+      let shift = 0;
+      for (const threshold of thresholds) {
+        if (top + 0.01 >= threshold.top) {
+          shift = threshold.delta;
+        }
+      }
+      return shift;
+    };
+
+    const seen = new Set<LayoutLine>();
+    const shiftLine = (line: LayoutLine): void => {
+      if (seen.has(line)) {
+        return;
+      }
+      seen.add(line);
+      const shift = resolveShift(lineOriginalTops.get(line) ?? line.rect.top);
+      if (Math.abs(shift) > 0.01) {
+        line.rect.top += shift;
+      }
+    };
+    for (const line of page.lines) {
+      shiftLine(line);
+    }
+
+    for (const host of page.tableHosts ?? []) {
+      this.shiftTableRowHostByResolvedTitleBlockDelta(host, resolveShift);
+      for (const cell of host.cells) {
+        for (const line of cell.lines) {
+          shiftLine(line);
+        }
+      }
+    }
+  }
+
+  private shiftTableRowHostByResolvedTitleBlockDelta(
+    host: LayoutTableRowHost,
+    resolveShift: (top: number) => number,
+  ): void {
+    const shift = resolveShift(host.rect.top);
+    if (Math.abs(shift) <= 0.01) {
+      return;
+    }
+
+    host.rect.top += shift;
+    host.shadings = shiftSvgFragments(host.shadings, shift);
+    host.borders = shiftSvgFragments(host.borders, shift);
+    for (const cell of host.cells) {
+      cell.rect.top += shift;
+      if (cell.clipRect) {
+        cell.clipRect.top += shift;
+      }
+      cell.shadings = shiftSvgFragments(cell.shadings, shift);
+      cell.borders = shiftSvgFragments(cell.borders, shift);
+      for (const nestedRender of cell.nestedTableRenders ?? []) {
+        for (const nestedHost of nestedRender.tableHosts) {
+          this.shiftTableRowHostByResolvedTitleBlockDelta(nestedHost, resolveShift);
+        }
+        nestedRender.shadings = shiftSvgFragments(nestedRender.shadings, shift);
+        nestedRender.borders = shiftSvgFragments(nestedRender.borders, shift);
+      }
+    }
+  }
+
+  private resolveLeadingTitleBlockAuto360VisualAdvance(line: LayoutLine): number | undefined {
+    const papx = this.resolver.resolvePapx(line.range.begin);
+    if (
+      papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.pageBreakBefore
+    ) {
+      return undefined;
+    }
+
+    const primaryGlyph = getVisibleLineGlyphs(line)[0];
+    const fontSizePx = primaryGlyph?.font.sizePx
+      ?? this.resolver.resolveChpx(Math.max(line.range.begin, line.range.end - 1)).font.sizePx;
+    if (!Number.isFinite(fontSizePx) || fontSizePx <= 0) {
+      return undefined;
+    }
+    return fontSizePx * WPS_LEADING_TITLE_BLOCK_AUTO360_VISUAL_ADVANCE_EM;
+  }
+
+  private isCenteredBoldSongAuto360TitleLine(line: LayoutLine, papx: ResolvedPapx): boolean {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || line.alignment !== 1
+      || !line.isParaFirst
+      || !line.isParaLast
+      || !hasVisibleLineContent(line)
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+      || Math.abs(papx.firstLineIndent ?? 0) > 0.01
+    ) {
+      return false;
+    }
+
+    const textGlyphs = getVisibleLineGlyphs(line);
+    return textGlyphs.length > 0
+      && textGlyphs.length <= 24
+      && textGlyphs.every((glyph) =>
+        glyph.font.bold
+        && glyph.font.sizePx >= 18
+        && glyph.font.sizePx <= 19.5
+        && isWpsSongFamily(glyph.font.family)
+      );
   }
 
   private splitTableRowWouldCreateWidowOrOrphan(row: TableRow, splitY: number): boolean {

@@ -4489,6 +4489,57 @@ test("layoutAll expands bid-002 styled centered Song auto360 headings to two gri
   expect(firstTableLabel!.rect.top).toBeCloseTo(pageTopTableHeading!.rect.top + pageTopTableHeading!.rect.height + 0.33, 1);
 });
 
+test("layoutAll keeps bid-002 leading double-title pages on the WPS visual band without repaginating", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const titlePage = pages.find((page) =>
+    page.lines.some((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "格式5  投标人具备投标资格证明文件"
+    )
+  );
+  const titleLine = titlePage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      === "格式5  投标人具备投标资格证明文件"
+  );
+  const subtitleLine = titlePage?.lines
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "5-1 投标人资格声明书"
+    );
+  const addressLine = titlePage?.lines
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "致：国家税务总局温州市瓯海区税务局"
+    );
+  const sequenceHeaderLine = (titlePage?.tableHosts ?? [])
+    .flatMap((host) => host.cells)
+    .flatMap((cell) => cell.lines)
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "序号"
+    );
+
+  expect(pages).toHaveLength(82);
+  expect(titlePage).toBeDefined();
+  expect(titleLine).toBeDefined();
+  expect(subtitleLine).toBeDefined();
+  expect(addressLine).toBeDefined();
+  expect(sequenceHeaderLine).toBeDefined();
+
+  expect((titleLine!.renderBaselineOverride ?? titleLine!.baseline) + titleLine!.rect.top).toBeCloseTo(114.81, 0);
+  expect(subtitleLine!.rect.top).toBeCloseTo(132.31, 0);
+  expect(addressLine!.rect.top).toBeCloseTo(168.63, 0);
+  expect(sequenceHeaderLine!.rect.top).toBeCloseTo(668.49, 0);
+});
+
 test("layoutAll reuses bid-001 compressed Song punctuation capacity across the trailing ellipsis line", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(BID_001_SAMPLE_DOCX);
@@ -4613,6 +4664,64 @@ test("layoutAll preserves bid-002 centered auto240 requirement table punctuation
   for (const comma of commas) {
     expect(comma.width).toBeCloseTo(16, 4);
   }
+});
+
+test("layoutAll uses Song row bands for bid-002 Wingdings checkbox option rows", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const sampleLine = pages[6]?.lines.find((line) => line.range.begin === 4253);
+  const followingRow = pages[6]?.tableHosts?.find((host) => host.range.begin === 4260);
+
+  expect(sampleLine).toBeDefined();
+  expect(followingRow).toBeDefined();
+  expect(layoutDoc.text.slice(sampleLine!.range.begin, sampleLine!.range.end)).toBe("R不要求提供\r");
+  expect(sampleLine!.rect.height).toBeCloseTo(20.8, 4);
+  expect(followingRow!.rect.top).toBeCloseTo(537.13, 2);
+});
+
+test("layoutAll keeps bid-002 line-unit after spacing between same-style table paragraphs", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const guaranteeLine = pages[77]?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).startsWith("4. 本项目无需提供履约保证金")
+  );
+  const paymentHost = pages[77]?.tableHosts.find((host) =>
+    host.cells.some((cell) =>
+      cell.lines.some((line) =>
+        layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "▲付款条件"
+      )
+    )
+  );
+  const nextHost = pages[77]?.tableHosts.find((host) =>
+    host.cells.some((cell) =>
+      cell.lines.some((line) =>
+        layoutDoc.text.slice(line.range.begin, line.range.end).startsWith("无特别说明，按政府采购合同")
+      )
+    )
+  );
+
+  expect(guaranteeLine).toBeDefined();
+  expect(paymentHost).toBeDefined();
+  expect(nextHost).toBeDefined();
+  expect(guaranteeLine!.rect.top).toBeCloseTo(825.34, 0);
+  expect(paymentHost!.rect.height).toBeCloseTo(395.86, 1);
+  expect(nextHost!.rect.top).toBeCloseTo(856.53, 0);
 });
 
 test("layoutAll keeps the gov-001 centered cover title closing paren at full width", async () => {
@@ -6421,6 +6530,23 @@ test("calcSpaceAfter suppresses same-style after spacing when paragraph-spacing 
   const afterSpace = layouter.calcSpaceAfter(current, next, 0, 2, twipsToPixels(120));
 
   expect(afterSpace).toBe(0);
+});
+
+test("calcSpaceAfter keeps line-unit after spacing between same-style grid paragraphs", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { settings: {}, rangeClasses: { inlineAnchor: [] } };
+  const current = makePapx({
+    baseStyleId: 9,
+    paraMarginAfter: 156,
+    paraLineUnitMarginAfter: 50,
+  });
+  const next = makePapx({
+    baseStyleId: 9,
+  });
+
+  const afterSpace = layouter.calcSpaceAfter(current, next, 312, 2);
+
+  expect(afterSpace).toBeCloseTo(twipsToPixels(156), 5);
 });
 
 test("calcSpaceAfter keeps same-style after spacing when inline anchors are present", () => {

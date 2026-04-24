@@ -835,11 +835,11 @@ function isRealAsiaNeighborChar(char: string | undefined): boolean {
 }
 
 function normalizeWingdingsPlaceholderChar(char: string, fontFamily: string): string {
-  if (char !== "\u00A3") {
+  if (char !== "\u00A3" && char !== "\uF0A3") {
     return char;
   }
   const primaryFamily = extractPrimaryFontFamily(fontFamily);
-  if (primaryFamily === "Wingdings 2") {
+  if (primaryFamily === "Wingdings" || primaryFamily === "Wingdings 2") {
     return "(";
   }
   return char;
@@ -855,7 +855,7 @@ function resolveWingdingsPlaceholderAdvanceWidth(
   if (primaryFamily !== "Wingdings 2") {
     return width;
   }
-  if (rawChar !== "\u00A3" && displayChar !== "(") {
+  if (rawChar !== "\u00A3" && rawChar !== "\uF0A3" && displayChar !== "(") {
     return width;
   }
   return font.sizePx * 0.8908333333333334;

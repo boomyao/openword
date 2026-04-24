@@ -1207,6 +1207,7 @@ function shouldUseLineRectOriginForIndentedMainLine(
     || isShortLeadBandHeadingLine(line)
     || isShortExactLabelLine(line, layoutDocument)
     || isQuotedCenteredCoverTitleLine(line, layoutDocument)
+    || isSingleLabelPlaceholderLine(line)
     || shouldRebaseSingleLabelPlaceholderLine(line, previousLine, layoutDocument)
   ) {
     return false;
