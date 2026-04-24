@@ -1830,8 +1830,12 @@ function compareTableCells(
       hasActualRenderedTextRect;
     const expectedLineBoxRect = expectedCell.lineBoxRect;
     const actualLineBoxRect = actualCell.lineBoxRect;
+    const bothCellsHaveNoVisibleText =
+      expectedCell.hasVisibleText === false &&
+      actualCell.hasVisibleText === false;
     const compareLineBoxRect =
       !compareRenderedTextRect &&
+      !bothCellsHaveNoVisibleText &&
       expectedLineBoxRect !== undefined &&
       actualLineBoxRect !== undefined;
     if (!compareLineBoxRect && hasExpectedRenderedTextRect !== hasActualRenderedTextRect) {

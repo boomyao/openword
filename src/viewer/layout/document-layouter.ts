@@ -2117,6 +2117,7 @@ export class DocumentLayouter {
             currentY === 0,
             geo.gridHeightTw,
             geo.gridSnapMode,
+            pos,
           );
           const dcLeft = dc.position === 2
             ? dropCapColumnLeft - dcWidthPx - dcGapPx
@@ -2160,11 +2161,12 @@ export class DocumentLayouter {
         prevPapx,
         prevAfterSpace,
         prevRawAfterSpace,
-        isFirstLineInPara,
-        currentY === 0,
-        geo.gridHeightTw,
-        geo.gridSnapMode,
-      );
+      isFirstLineInPara,
+      currentY === 0,
+      geo.gridHeightTw,
+      geo.gridSnapMode,
+      pos,
+    );
       if (this.shouldSuppressPageTopBeforeAfterBlankParagraphRun(
         pos,
         papx,
@@ -5645,6 +5647,7 @@ export class DocumentLayouter {
     isPageTop: boolean,
     gridHeightTw: number = 0,
     gridSnapMode: number = 0,
+    pos?: number,
   ): number {
     if (!isFirstLineInPara) return 0;
 
@@ -5668,8 +5671,11 @@ export class DocumentLayouter {
       return 0;
     }
 
+    const directlyAfterManualPageBreak = pos !== undefined
+      && this.doc?.text?.[pos - 1] === "\f";
     if (
       isPageTop
+      && !directlyAfterManualPageBreak
       && gridSnapMode > 0
       && papx.keepNext
       && papx.keepLines

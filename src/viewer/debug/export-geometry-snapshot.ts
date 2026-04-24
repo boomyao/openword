@@ -636,7 +636,7 @@ function buildTextDigest(text: string): string | undefined {
 }
 
 function normalizeVisibleText(text: string): string {
-  return text.replace(/[\b\r\n\u0001\u00f7]/g, "");
+  return text.replace(/[\b\f\r\n\x07\u0001\u00f7]/g, "");
 }
 
 function isTextboxTableBoundaryChar(char: string | undefined): boolean {
@@ -1008,7 +1008,7 @@ function resolveLargeAuto259PlaceholderTopShiftPx(
 }
 
 function hasVisibleLineGlyphContent(line: LayoutLine): boolean {
-  return line.glyphs.some((glyph) => glyph.isInlineObject || glyph.char.trim().length > 0);
+  return line.glyphs.some((glyph) => glyph.isInlineObject || /[^\s\b\f\r\x07]/.test(glyph.char));
 }
 
 function isCenteredSingleLineCoverHeading(

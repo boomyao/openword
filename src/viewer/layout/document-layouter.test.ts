@@ -1046,7 +1046,7 @@ test("calcSpaceBefore keeps page-top spacing in WPS web mode", () => {
   expect(beforeSpace).toBe(8);
 });
 
-test("calcSpaceBefore suppresses page-top spacing for keep-next grid headings", () => {
+test("calcSpaceBefore suppresses natural page-top spacing for keep-next grid headings", () => {
   const layouter = createLayouter() as any;
   const papx = makePapx({
     keepNext: true,
@@ -1062,6 +1062,25 @@ test("calcSpaceBefore suppresses page-top spacing for keep-next grid headings", 
   const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 312, 2);
 
   expect(beforeSpace).toBe(0);
+});
+
+test("calcSpaceBefore keeps explicit page-top spacing after a manual page break", () => {
+  const layouter = createLayouter() as any;
+  layouter.doc = { text: "\f" };
+  const papx = makePapx({
+    keepNext: true,
+    keepLines: true,
+    lineSpacing: {
+      rule: "auto",
+      value: 413,
+    },
+    paraMarginBefore: 260,
+    paraMarginAfter: 260,
+  });
+
+  const beforeSpace = layouter.calcSpaceBefore(papx, null, 0, 0, true, true, 312, 2, 1);
+
+  expect(beforeSpace).toBeCloseTo(twipsToPixels(260), 5);
 });
 
 test("calcSpaceBefore keeps page-top spacing for large keep-next chapter headings", () => {

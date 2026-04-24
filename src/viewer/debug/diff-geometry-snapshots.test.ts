@@ -189,6 +189,51 @@ test("diffGeometrySnapshots compares table host and cell geometry when available
   }));
 });
 
+test("diffGeometrySnapshots ignores lineBoxRect geometry for invisible-only table cells", () => {
+  const emptyExpectedCell = {
+    ...makeTableHost().cells[0]!,
+    renderedTextRect: undefined,
+    contentRect: undefined,
+    textDigest: undefined,
+    hasVisibleText: false,
+  };
+  const emptyActualCell = {
+    ...emptyExpectedCell,
+    lineBoxRect: { left: 18, top: 50, right: 44, bottom: 68 },
+  };
+  const expected = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({ cells: [emptyExpectedCell] })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+  const actual = makeSnapshot({
+    pages: [
+      {
+        ...makeSnapshot().pages[0]!,
+        tableHosts: [makeTableHost({ cells: [emptyActualCell] })],
+      },
+      makeSnapshot().pages[1]!,
+    ],
+  });
+
+  const report = diffGeometrySnapshots(expected, actual);
+
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "lineBoxRect.top",
+  }));
+  expect(report.mismatches).not.toContainEqual(expect.objectContaining({
+    bucket: "geometry",
+    entity: "tableCell",
+    field: "contentRect.top",
+  }));
+});
+
 test("diffGeometrySnapshots prefers renderedTextRect over lineBoxRect for table cells", () => {
   const expected = makeSnapshot({
     pages: [

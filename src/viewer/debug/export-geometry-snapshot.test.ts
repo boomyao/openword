@@ -322,6 +322,41 @@ test("exportGeometrySnapshotFromPages flattens structured table hosts for main f
   expect(snapshot.pages[0]?.tableBorderSegments).toBeUndefined();
 });
 
+test("exportGeometrySnapshotFromPages treats table cell boundary markers as non-visible text", () => {
+  const markerLine = makeLine(20, 21, 40, "\x07");
+  markerLine.isTableLine = true;
+  markerLine.tableHostId = "table:20:21:row:0";
+  const tableHost: LayoutTableRowHost = {
+    id: "table:20:21:row:0",
+    rowIndex: 0,
+    range: { begin: 20, end: 21 },
+    rect: { left: 12, top: 40, width: 40, height: 10 },
+    cells: [{
+      cellIndex: 0,
+      rect: { left: 12, top: 40, width: 40, height: 10 },
+      lines: [markerLine],
+    }],
+  };
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 100,
+    pageHeight: 140,
+    contentRect: { left: 10, top: 12, width: 80, height: 110 },
+    lines: [markerLine],
+    tableHosts: [tableHost],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-empty-cell-boundary-marker",
+  });
+
+  expect(snapshot.pages[0]?.tableHosts?.[0]?.cells[0]).toMatchObject({
+    textDigest: undefined,
+    hasVisibleText: false,
+  });
+});
+
 test("exportGeometrySnapshotFromPages keeps main-flow table host ranges on the raw host endpoints", () => {
   const lineA = makeLine(10, 11, 40, "甲");
   lineA.isTableLine = true;
