@@ -5147,6 +5147,9 @@ function shouldPreserveJustifiedSongTablePunctuationWidth(
   if (shouldPreserveDashRubricSongTablePunctuationWidth(table, cell, papx, text, startPos)) {
     return true;
   }
+  if (papx.alignMode === 3 && papx.listId !== undefined) {
+    return true;
+  }
   return shouldPreserveExactJustifiedSongTablePunctuationWidth(papx)
     && shouldPreserveSoftBreakProximityPunctuationWidth(text, startPos, endPos);
 }

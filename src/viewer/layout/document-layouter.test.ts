@@ -4554,6 +4554,36 @@ test("layoutAll keeps bid-001 auto240 Song option rows on the WPS row bands", as
   }
 });
 
+test("layoutAll keeps bid-002 auto-numbered justified Song table punctuation on the WPS row band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const submissionRow = pages[9]?.tableHosts.find((host) =>
+    host.cells.some((cell) =>
+      cell.lines.some((line) =>
+        layoutDoc.text.slice(line.range.begin, line.range.end).includes("需提交的投标文件份数")
+      )
+    )
+  );
+  const numberedLine = pages[9]?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).startsWith("正本1份")
+  );
+
+  expect(submissionRow).toBeDefined();
+  expect(submissionRow!.rect.height).toBeCloseTo(125.47, 1);
+  expect(numberedLine).toBeDefined();
+  expect(layoutDoc.text.slice(numberedLine!.range.begin, numberedLine!.range.end)).toBe(
+    "正本1份、副本5份。（以上正本和副本的封面上应清楚的标记",
+  );
+});
+
 test("layoutAll keeps the gov-001 centered cover title closing paren at full width", async () => {
   const xmlParser = await createXmldomXmlParser();
   const reader = createNodeZipReader(GOV_001_SAMPLE_DOCX);

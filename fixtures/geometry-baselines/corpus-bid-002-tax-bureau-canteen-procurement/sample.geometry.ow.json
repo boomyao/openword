@@ -34822,11 +34822,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 530.2,
+            "top": 540.6,
             "right": 186.83,
-            "bottom": 551
+            "bottom": 561.4
           },
-          "baseline": 547.03,
+          "baseline": 557.43,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -34929,11 +34929,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 551,
+            "top": 561.4,
             "right": 186.83,
-            "bottom": 571.8
+            "bottom": 582.2
           },
-          "baseline": 567.83,
+          "baseline": 578.23,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -34951,6 +34951,108 @@
           "source": "main"
         },
         {
+          "lineId": "line:9:main:7696:28:TableLine:root:10013906",
+          "pageIndex": 9,
+          "range": {
+            "pos": 7696,
+            "len": 28
+          },
+          "rect": {
+            "left": 236.07,
+            "top": 561.4,
+            "right": 688.21,
+            "bottom": 582.2
+          },
+          "baseline": 578.23,
+          "ascent": 17.4,
+          "descent": 5.9,
+          "glyphGroups": [
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 36.38,
+              "charCount": 2,
+              "text": "正本",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 68.38,
+              "dispOffsetX": 0,
+              "widthSum": 11.69,
+              "charCount": 1,
+              "text": "1",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 80.07,
+              "dispOffsetX": 0,
+              "widthSum": 16.19,
+              "charCount": 1,
+              "text": "份",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 96.26,
+              "dispOffsetX": 0,
+              "widthSum": 16.19,
+              "charCount": 1,
+              "text": "、",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 112.45,
+              "dispOffsetX": 0,
+              "widthSum": 36.38,
+              "charCount": 2,
+              "text": "副本",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 148.83,
+              "dispOffsetX": 0,
+              "widthSum": 11.69,
+              "charCount": 1,
+              "text": "5",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 160.53,
+              "dispOffsetX": 0,
+              "widthSum": 16.19,
+              "charCount": 1,
+              "text": "份",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 176.72,
+              "dispOffsetX": 0,
+              "widthSum": 16.19,
+              "charCount": 1,
+              "text": "。",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 192.91,
+              "dispOffsetX": 0,
+              "widthSum": 16.19,
+              "charCount": 1,
+              "text": "（",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 209.1,
+              "dispOffsetX": 0,
+              "widthSum": 275.04,
+              "charCount": 17,
+              "text": "以上正本和副本的封面上应清楚的标记",
+              "fontFamily": "华文宋体"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "10013906",
+          "source": "main"
+        },
+        {
           "lineId": "line:9:main:7647:3:TableLine:root:95f2a617",
           "pageIndex": 9,
           "range": {
@@ -34959,11 +35061,11 @@
           },
           "rect": {
             "left": 106.06,
-            "top": 561.4,
+            "top": 571.8,
             "right": 121.07,
-            "bottom": 582.2
+            "bottom": 592.6
           },
-          "baseline": 578.23,
+          "baseline": 588.63,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -34988,124 +35090,6 @@
           "source": "main"
         },
         {
-          "lineId": "line:9:main:7696:30:TableLine:root:c43c15f7",
-          "pageIndex": 9,
-          "range": {
-            "pos": 7696,
-            "len": 30
-          },
-          "rect": {
-            "left": 236.07,
-            "top": 561.4,
-            "right": 688.2,
-            "bottom": 582.2
-          },
-          "baseline": 578.23,
-          "ascent": 17.4,
-          "descent": 5.9,
-          "glyphGroups": [
-            {
-              "x": 32,
-              "dispOffsetX": 0,
-              "widthSum": 36,
-              "charCount": 2,
-              "text": "正本",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 68,
-              "dispOffsetX": 0,
-              "widthSum": 11.5,
-              "charCount": 1,
-              "text": "1",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 79.5,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "份",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 95.5,
-              "dispOffsetX": 0,
-              "widthSum": 9.23,
-              "charCount": 1,
-              "text": "、",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 104.73,
-              "dispOffsetX": 0,
-              "widthSum": 36,
-              "charCount": 2,
-              "text": "副本",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 140.73,
-              "dispOffsetX": 0,
-              "widthSum": 11.5,
-              "charCount": 1,
-              "text": "5",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 152.24,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "份",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 168.24,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "。",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 176.24,
-              "dispOffsetX": -6.77,
-              "widthSum": 9.23,
-              "charCount": 1,
-              "text": "（",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 185.47,
-              "dispOffsetX": 0,
-              "widthSum": 272,
-              "charCount": 17,
-              "text": "以上正本和副本的封面上应清楚的标记",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 457.47,
-              "dispOffsetX": -5.33,
-              "widthSum": 10.67,
-              "charCount": 1,
-              "text": "“",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 468.13,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "正",
-              "fontFamily": "华文宋体"
-            }
-          ],
-          "layoutType": "TableLine",
-          "textDigest": "c43c15f7",
-          "source": "main"
-        },
-        {
           "lineId": "line:9:main:7656:3:TableLine:root:325688b7",
           "pageIndex": 9,
           "range": {
@@ -35114,11 +35098,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 571.8,
+            "top": 582.2,
             "right": 186.83,
-            "bottom": 592.6
+            "bottom": 603
           },
-          "baseline": 588.63,
+          "baseline": 599.03,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35136,16 +35120,16 @@
           "source": "main"
         },
         {
-          "lineId": "line:9:main:7726:32:TableLine:root:40e6dd7d",
+          "lineId": "line:9:main:7724:30:TableLine:root:59c8b283",
           "pageIndex": 9,
           "range": {
-            "pos": 7726,
-            "len": 32
+            "pos": 7724,
+            "len": 30
           },
           "rect": {
             "left": 204.07,
             "top": 582.2,
-            "right": 680.2,
+            "right": 688.21,
             "bottom": 603
           },
           "baseline": 599.03,
@@ -35155,117 +35139,102 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "本",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 16,
-              "dispOffsetX": 0,
-              "widthSum": 15.23,
-              "charCount": 1,
-              "text": "”",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 31.23,
-              "dispOffsetX": 0,
-              "widthSum": 16,
-              "charCount": 1,
-              "text": "或",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 47.23,
-              "dispOffsetX": -0.77,
-              "widthSum": 15.23,
+              "widthSum": 16.14,
               "charCount": 1,
               "text": "“",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 62.45,
+              "x": 16.14,
               "dispOffsetX": 0,
-              "widthSum": 32,
+              "widthSum": 32.29,
               "charCount": 2,
-              "text": "副本",
+              "text": "正本",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 94.45,
+              "x": 48.43,
               "dispOffsetX": 0,
-              "widthSum": 15.23,
+              "widthSum": 16.14,
               "charCount": 1,
               "text": "”",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 109.68,
+              "x": 64.57,
               "dispOffsetX": 0,
-              "widthSum": 48,
+              "widthSum": 16.14,
+              "charCount": 1,
+              "text": "或",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 80.71,
+              "dispOffsetX": 0,
+              "widthSum": 16.14,
+              "charCount": 1,
+              "text": "“",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 96.86,
+              "dispOffsetX": 0,
+              "widthSum": 32.29,
+              "charCount": 2,
+              "text": "副本",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 129.14,
+              "dispOffsetX": 0,
+              "widthSum": 16.14,
+              "charCount": 1,
+              "text": "”",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 145.28,
+              "dispOffsetX": 0,
+              "widthSum": 48.43,
               "charCount": 3,
               "text": "的字样",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 157.68,
+              "x": 193.71,
               "dispOffsetX": 0,
-              "widthSum": 15.23,
+              "widthSum": 16.14,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 172.91,
+              "x": 209.85,
               "dispOffsetX": 0,
-              "widthSum": 192,
+              "widthSum": 193.71,
               "charCount": 12,
               "text": "当副本和正本内容不一致时",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 364.91,
+              "x": 403.56,
               "dispOffsetX": 0,
-              "widthSum": 15.23,
+              "widthSum": 16.14,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 380.13,
+              "x": 419.71,
               "dispOffsetX": 0,
-              "widthSum": 80,
-              "charCount": 5,
-              "text": "以正本为准",
+              "widthSum": 64.43,
+              "charCount": 4,
+              "text": "以正本为",
               "fontFamily": "华文宋体"
-            },
-            {
-              "x": 460.13,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "。",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 468.13,
-              "dispOffsetX": 0,
-              "widthSum": 8,
-              "charCount": 1,
-              "text": "）",
-              "fontFamily": "华文宋体"
-            },
-            {
-              "x": 476.13,
-              "dispOffsetX": 0,
-              "widthSum": 0,
-              "charCount": 1,
-              "text": "\r"
             }
           ],
           "layoutType": "TableLine",
-          "textDigest": "40e6dd7d",
+          "textDigest": "59c8b283",
           "source": "main"
         },
         {
@@ -35277,11 +35246,11 @@
           },
           "rect": {
             "left": 154.83,
-            "top": 592.6,
+            "top": 603,
             "right": 170.83,
-            "bottom": 613.4
+            "bottom": 623.8
           },
-          "baseline": 609.43,
+          "baseline": 619.83,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35306,6 +35275,59 @@
           "source": "main"
         },
         {
+          "lineId": "line:9:main:7754:4:TableLine:root:24ca66b8",
+          "pageIndex": 9,
+          "range": {
+            "pos": 7754,
+            "len": 4
+          },
+          "rect": {
+            "left": 204.07,
+            "top": 603,
+            "right": 252.07,
+            "bottom": 623.8
+          },
+          "baseline": 619.83,
+          "ascent": 17.4,
+          "descent": 5.9,
+          "glyphGroups": [
+            {
+              "x": 0,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "准",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 16,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "。",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 32,
+              "dispOffsetX": 0,
+              "widthSum": 16,
+              "charCount": 1,
+              "text": "）",
+              "fontFamily": "华文宋体"
+            },
+            {
+              "x": 48,
+              "dispOffsetX": 0,
+              "widthSum": 0,
+              "charCount": 1,
+              "text": "\r"
+            }
+          ],
+          "layoutType": "TableLine",
+          "textDigest": "24ca66b8",
+          "source": "main"
+        },
+        {
           "lineId": "line:9:main:7758:21:TableLine:root:09bcfa48",
           "pageIndex": 9,
           "range": {
@@ -35314,11 +35336,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 603,
+            "top": 623.8,
             "right": 494.23,
-            "bottom": 623.8
+            "bottom": 644.6
           },
-          "baseline": 619.83,
+          "baseline": 640.63,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35439,11 +35461,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 624.47,
+            "top": 645.27,
             "right": 688.21,
-            "bottom": 645.27
+            "bottom": 666.07
           },
-          "baseline": 641.3,
+          "baseline": 662.1,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35485,11 +35507,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 645.27,
+            "top": 666.07,
             "right": 186.83,
-            "bottom": 666.07
+            "bottom": 686.87
           },
-          "baseline": 662.1,
+          "baseline": 682.9,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35515,11 +35537,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 645.27,
+            "top": 666.07,
             "right": 688.2,
-            "bottom": 666.07
+            "bottom": 686.87
           },
-          "baseline": 662.1,
+          "baseline": 682.9,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35585,11 +35607,11 @@
           },
           "rect": {
             "left": 106.06,
-            "top": 655.67,
+            "top": 676.47,
             "right": 121.07,
-            "bottom": 676.47
+            "bottom": 697.27
           },
-          "baseline": 672.5,
+          "baseline": 693.3,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35622,11 +35644,11 @@
           },
           "rect": {
             "left": 146.83,
-            "top": 666.07,
+            "top": 686.87,
             "right": 178.83,
-            "bottom": 686.87
+            "bottom": 707.67
           },
-          "baseline": 682.9,
+          "baseline": 703.7,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35659,11 +35681,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 666.07,
+            "top": 686.87,
             "right": 688.21,
-            "bottom": 686.87
+            "bottom": 707.67
           },
-          "baseline": 682.9,
+          "baseline": 703.7,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35721,11 +35743,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 686.87,
+            "top": 707.67,
             "right": 252.07,
-            "bottom": 707.67
+            "bottom": 728.47
           },
-          "baseline": 703.7,
+          "baseline": 724.5,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35766,11 +35788,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 708.33,
+            "top": 729.13,
             "right": 688.2,
-            "bottom": 729.13
+            "bottom": 749.93
           },
-          "baseline": 725.16,
+          "baseline": 745.96,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35820,11 +35842,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 718.73,
+            "top": 739.53,
             "right": 186.83,
-            "bottom": 739.53
+            "bottom": 760.33
           },
-          "baseline": 735.56,
+          "baseline": 756.36,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35850,11 +35872,11 @@
           },
           "rect": {
             "left": 106.06,
-            "top": 729.13,
+            "top": 749.93,
             "right": 121.07,
-            "bottom": 749.93
+            "bottom": 770.73
           },
-          "baseline": 745.96,
+          "baseline": 766.76,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35887,11 +35909,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 729.13,
+            "top": 749.93,
             "right": 688.2,
-            "bottom": 749.93
+            "bottom": 770.73
           },
-          "baseline": 745.96,
+          "baseline": 766.76,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -35997,11 +36019,11 @@
           },
           "rect": {
             "left": 154.83,
-            "top": 739.53,
+            "top": 760.33,
             "right": 170.83,
-            "bottom": 760.33
+            "bottom": 781.13
           },
-          "baseline": 756.36,
+          "baseline": 777.16,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36034,11 +36056,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 749.93,
+            "top": 770.73,
             "right": 588.07,
-            "bottom": 770.73
+            "bottom": 791.53
           },
-          "baseline": 766.76,
+          "baseline": 787.56,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36079,11 +36101,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 771.4,
+            "top": 792.2,
             "right": 688.2,
-            "bottom": 792.2
+            "bottom": 813
           },
-          "baseline": 788.23,
+          "baseline": 809.03,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36141,11 +36163,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 792.2,
+            "top": 813,
             "right": 688.2,
-            "bottom": 813
+            "bottom": 833.8
           },
-          "baseline": 809.03,
+          "baseline": 829.83,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36259,11 +36281,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 813,
+            "top": 833.8,
             "right": 186.83,
-            "bottom": 833.8
+            "bottom": 854.6
           },
-          "baseline": 829.83,
+          "baseline": 850.63,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36289,11 +36311,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 813,
+            "top": 833.8,
             "right": 492.07,
-            "bottom": 833.8
+            "bottom": 854.6
           },
-          "baseline": 829.83,
+          "baseline": 850.63,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36334,11 +36356,11 @@
           },
           "rect": {
             "left": 106.06,
-            "top": 823.4,
+            "top": 844.2,
             "right": 121.07,
-            "bottom": 844.2
+            "bottom": 865
           },
-          "baseline": 840.23,
+          "baseline": 861.03,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36371,11 +36393,11 @@
           },
           "rect": {
             "left": 154.83,
-            "top": 833.8,
+            "top": 854.6,
             "right": 170.83,
-            "bottom": 854.6
+            "bottom": 875.4
           },
-          "baseline": 850.63,
+          "baseline": 871.43,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36408,11 +36430,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 833.8,
+            "top": 854.6,
             "right": 688.2,
-            "bottom": 854.6
+            "bottom": 875.4
           },
-          "baseline": 850.63,
+          "baseline": 871.43,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36486,11 +36508,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 854.6,
+            "top": 875.4,
             "right": 688.2,
-            "bottom": 875.4
+            "bottom": 896.2
           },
-          "baseline": 871.43,
+          "baseline": 892.23,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36556,11 +36578,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 875.4,
+            "top": 896.2,
             "right": 492.07,
-            "bottom": 896.2
+            "bottom": 917
           },
-          "baseline": 892.23,
+          "baseline": 913.03,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36601,11 +36623,11 @@
           },
           "rect": {
             "left": 236.07,
-            "top": 896.87,
+            "top": 917.67,
             "right": 688.21,
-            "bottom": 917.67
+            "bottom": 938.47
           },
-          "baseline": 913.7,
+          "baseline": 934.5,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36663,11 +36685,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 917.67,
+            "top": 938.47,
             "right": 688.2,
-            "bottom": 938.47
+            "bottom": 959.27
           },
-          "baseline": 934.5,
+          "baseline": 955.3,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36733,11 +36755,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 927.27,
+            "top": 948.07,
             "right": 186.83,
-            "bottom": 948.07
+            "bottom": 968.87
           },
-          "baseline": 944.1,
+          "baseline": 964.9,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36763,11 +36785,11 @@
           },
           "rect": {
             "left": 106.06,
-            "top": 937.67,
+            "top": 958.47,
             "right": 121.07,
-            "bottom": 958.47
+            "bottom": 979.27
           },
-          "baseline": 954.5,
+          "baseline": 975.3,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36800,11 +36822,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 938.47,
+            "top": 959.27,
             "right": 688.2,
-            "bottom": 959.27
+            "bottom": 980.07
           },
-          "baseline": 955.3,
+          "baseline": 976.1,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36894,11 +36916,11 @@
           },
           "rect": {
             "left": 138.83,
-            "top": 948.07,
+            "top": 968.87,
             "right": 186.83,
-            "bottom": 968.87
+            "bottom": 989.67
           },
-          "baseline": 964.9,
+          "baseline": 985.7,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36931,11 +36953,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 959.27,
+            "top": 980.07,
             "right": 688.21,
-            "bottom": 980.07
+            "bottom": 1000.87
           },
-          "baseline": 976.1,
+          "baseline": 996.9,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -36993,11 +37015,11 @@
           },
           "rect": {
             "left": 204.07,
-            "top": 980.07,
+            "top": 1000.87,
             "right": 688.21,
-            "bottom": 1000.87
+            "bottom": 1021.67
           },
-          "baseline": 996.9,
+          "baseline": 1017.7,
           "ascent": 17.4,
           "descent": 5.9,
           "glyphGroups": [
@@ -37744,7 +37766,7 @@
             "left": 98.33,
             "top": 519.47,
             "right": 695.4,
-            "bottom": 624.13
+            "bottom": 644.93
           },
           "cells": [
             {
@@ -37759,25 +37781,25 @@
                 "left": 98.33,
                 "top": 519.47,
                 "right": 128.8,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "clipRect": {
                 "left": 98.33,
                 "top": 519.47,
                 "right": 128.8,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "lineBoxRect": {
                 "left": 106.06,
-                "top": 561.4,
+                "top": 571.8,
                 "right": 121.07,
-                "bottom": 582.2
+                "bottom": 592.6
               },
               "contentRect": {
                 "left": 106.06,
-                "top": 560.83,
+                "top": 571.23,
                 "right": 121.07,
-                "bottom": 584.13
+                "bottom": 594.53
               },
               "textDigest": "95f2a617",
               "lineCount": 1,
@@ -37795,25 +37817,25 @@
                 "left": 128.8,
                 "top": 519.47,
                 "right": 196.87,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "clipRect": {
                 "left": 128.8,
                 "top": 519.47,
                 "right": 196.87,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "lineBoxRect": {
                 "left": 138.83,
-                "top": 530.2,
+                "top": 540.6,
                 "right": 186.83,
-                "bottom": 613.4
+                "bottom": 623.8
               },
               "contentRect": {
                 "left": 138.83,
-                "top": 529.63,
+                "top": 540.03,
                 "right": 186.83,
-                "bottom": 615.33
+                "bottom": 625.73
               },
               "textDigest": "a6088cad",
               "lineCount": 4,
@@ -37831,28 +37853,28 @@
                 "left": 196.87,
                 "top": 519.47,
                 "right": 695.4,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "clipRect": {
                 "left": 196.87,
                 "top": 519.47,
                 "right": 695.4,
-                "bottom": 624.13
+                "bottom": 644.93
               },
               "lineBoxRect": {
                 "left": 204.07,
                 "top": 519.8,
-                "right": 688.2,
-                "bottom": 623.8
+                "right": 688.21,
+                "bottom": 644.6
               },
               "contentRect": {
                 "left": 204.07,
                 "top": 519.23,
-                "right": 688.2,
-                "bottom": 625.73
+                "right": 688.21,
+                "bottom": 646.53
               },
               "textDigest": "a71de434",
-              "lineCount": 5,
+              "lineCount": 6,
               "hasVisibleText": true
             }
           ]
@@ -37868,9 +37890,9 @@
           },
           "rect": {
             "left": 98.33,
-            "top": 624.13,
+            "top": 644.93,
             "right": 695.4,
-            "bottom": 708
+            "bottom": 728.8
           },
           "cells": [
             {
@@ -37883,27 +37905,27 @@
               },
               "rect": {
                 "left": 98.33,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 128.8,
-                "bottom": 708
+                "bottom": 728.8
               },
               "clipRect": {
                 "left": 98.33,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 128.8,
-                "bottom": 708
+                "bottom": 728.8
               },
               "lineBoxRect": {
                 "left": 106.06,
-                "top": 655.67,
+                "top": 676.47,
                 "right": 121.07,
-                "bottom": 676.47
+                "bottom": 697.27
               },
               "contentRect": {
                 "left": 106.06,
-                "top": 655.1,
+                "top": 675.9,
                 "right": 121.07,
-                "bottom": 678.4
+                "bottom": 699.2
               },
               "textDigest": "94f2a484",
               "lineCount": 1,
@@ -37919,27 +37941,27 @@
               },
               "rect": {
                 "left": 128.8,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 196.87,
-                "bottom": 708
+                "bottom": 728.8
               },
               "clipRect": {
                 "left": 128.8,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 196.87,
-                "bottom": 708
+                "bottom": 728.8
               },
               "lineBoxRect": {
                 "left": 138.83,
-                "top": 645.27,
+                "top": 666.07,
                 "right": 186.83,
-                "bottom": 686.87
+                "bottom": 707.67
               },
               "contentRect": {
                 "left": 138.83,
-                "top": 644.7,
+                "top": 665.5,
                 "right": 186.83,
-                "bottom": 688.8
+                "bottom": 709.6
               },
               "textDigest": "9e7142dc",
               "lineCount": 2,
@@ -37955,27 +37977,27 @@
               },
               "rect": {
                 "left": 196.87,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 695.4,
-                "bottom": 708
+                "bottom": 728.8
               },
               "clipRect": {
                 "left": 196.87,
-                "top": 624.13,
+                "top": 644.93,
                 "right": 695.4,
-                "bottom": 708
+                "bottom": 728.8
               },
               "lineBoxRect": {
                 "left": 204.07,
-                "top": 624.47,
+                "top": 645.27,
                 "right": 688.21,
-                "bottom": 707.67
+                "bottom": 728.47
               },
               "contentRect": {
                 "left": 204.07,
-                "top": 623.9,
+                "top": 644.7,
                 "right": 688.21,
-                "bottom": 709.6
+                "bottom": 730.4
               },
               "textDigest": "373f870c",
               "lineCount": 4,
@@ -37994,9 +38016,9 @@
           },
           "rect": {
             "left": 98.33,
-            "top": 708,
+            "top": 728.8,
             "right": 695.4,
-            "bottom": 771.07
+            "bottom": 791.87
           },
           "cells": [
             {
@@ -38009,27 +38031,27 @@
               },
               "rect": {
                 "left": 98.33,
-                "top": 708,
+                "top": 728.8,
                 "right": 128.8,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "clipRect": {
                 "left": 98.33,
-                "top": 708,
+                "top": 728.8,
                 "right": 128.8,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "lineBoxRect": {
                 "left": 106.06,
-                "top": 729.13,
+                "top": 749.93,
                 "right": 121.07,
-                "bottom": 749.93
+                "bottom": 770.73
               },
               "contentRect": {
                 "left": 106.06,
-                "top": 728.56,
+                "top": 749.36,
                 "right": 121.07,
-                "bottom": 751.86
+                "bottom": 772.66
               },
               "textDigest": "87f05176",
               "lineCount": 1,
@@ -38045,27 +38067,27 @@
               },
               "rect": {
                 "left": 128.8,
-                "top": 708,
+                "top": 728.8,
                 "right": 196.87,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "clipRect": {
                 "left": 128.8,
-                "top": 708,
+                "top": 728.8,
                 "right": 196.87,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "lineBoxRect": {
                 "left": 138.83,
-                "top": 718.73,
+                "top": 739.53,
                 "right": 186.83,
-                "bottom": 760.33
+                "bottom": 781.13
               },
               "contentRect": {
                 "left": 138.83,
-                "top": 718.16,
+                "top": 738.96,
                 "right": 186.83,
-                "bottom": 762.26
+                "bottom": 783.06
               },
               "textDigest": "ab267755",
               "lineCount": 2,
@@ -38081,27 +38103,27 @@
               },
               "rect": {
                 "left": 196.87,
-                "top": 708,
+                "top": 728.8,
                 "right": 695.4,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "clipRect": {
                 "left": 196.87,
-                "top": 708,
+                "top": 728.8,
                 "right": 695.4,
-                "bottom": 771.07
+                "bottom": 791.87
               },
               "lineBoxRect": {
                 "left": 204.07,
-                "top": 708.33,
+                "top": 729.13,
                 "right": 688.2,
-                "bottom": 770.73
+                "bottom": 791.53
               },
               "contentRect": {
                 "left": 204.07,
-                "top": 707.76,
+                "top": 728.56,
                 "right": 688.2,
-                "bottom": 772.66
+                "bottom": 793.46
               },
               "textDigest": "36e0aea2",
               "lineCount": 3,
@@ -38120,9 +38142,9 @@
           },
           "rect": {
             "left": 98.33,
-            "top": 771.07,
+            "top": 791.87,
             "right": 695.4,
-            "bottom": 896.53
+            "bottom": 917.33
           },
           "cells": [
             {
@@ -38135,27 +38157,27 @@
               },
               "rect": {
                 "left": 98.33,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 128.8,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "clipRect": {
                 "left": 98.33,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 128.8,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "lineBoxRect": {
                 "left": 106.06,
-                "top": 823.4,
+                "top": 844.2,
                 "right": 121.07,
-                "bottom": 844.2
+                "bottom": 865
               },
               "contentRect": {
                 "left": 106.06,
-                "top": 822.83,
+                "top": 843.63,
                 "right": 121.07,
-                "bottom": 846.13
+                "bottom": 866.93
               },
               "textDigest": "88f05309",
               "lineCount": 1,
@@ -38171,27 +38193,27 @@
               },
               "rect": {
                 "left": 128.8,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 196.87,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "clipRect": {
                 "left": 128.8,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 196.87,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "lineBoxRect": {
                 "left": 138.83,
-                "top": 813,
+                "top": 833.8,
                 "right": 186.83,
-                "bottom": 854.6
+                "bottom": 875.4
               },
               "contentRect": {
                 "left": 138.83,
-                "top": 812.43,
+                "top": 833.23,
                 "right": 186.83,
-                "bottom": 856.53
+                "bottom": 877.33
               },
               "textDigest": "8e937bb7",
               "lineCount": 2,
@@ -38207,27 +38229,27 @@
               },
               "rect": {
                 "left": 196.87,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 695.4,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "clipRect": {
                 "left": 196.87,
-                "top": 771.07,
+                "top": 791.87,
                 "right": 695.4,
-                "bottom": 896.53
+                "bottom": 917.33
               },
               "lineBoxRect": {
                 "left": 204.07,
-                "top": 771.4,
+                "top": 792.2,
                 "right": 688.2,
-                "bottom": 896.2
+                "bottom": 917
               },
               "contentRect": {
                 "left": 204.07,
-                "top": 770.83,
+                "top": 791.63,
                 "right": 688.2,
-                "bottom": 898.13
+                "bottom": 918.93
               },
               "textDigest": "963cccde",
               "lineCount": 6,
@@ -38246,9 +38268,9 @@
           },
           "rect": {
             "left": 98.33,
-            "top": 896.53,
+            "top": 917.33,
             "right": 695.4,
-            "bottom": 1002.46
+            "bottom": 1023.26
           },
           "cells": [
             {
@@ -38261,27 +38283,27 @@
               },
               "rect": {
                 "left": 98.33,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 128.8,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "clipRect": {
                 "left": 98.33,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 128.8,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "lineBoxRect": {
                 "left": 106.06,
-                "top": 937.67,
+                "top": 958.47,
                 "right": 121.07,
-                "bottom": 958.47
+                "bottom": 979.27
               },
               "contentRect": {
                 "left": 106.06,
-                "top": 937.1,
+                "top": 957.9,
                 "right": 121.07,
-                "bottom": 960.4
+                "bottom": 981.2
               },
               "textDigest": "85f04e50",
               "lineCount": 1,
@@ -38297,27 +38319,27 @@
               },
               "rect": {
                 "left": 128.8,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 196.87,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "clipRect": {
                 "left": 128.8,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 196.87,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "lineBoxRect": {
                 "left": 138.83,
-                "top": 927.27,
+                "top": 948.07,
                 "right": 186.83,
-                "bottom": 968.87
+                "bottom": 989.67
               },
               "contentRect": {
                 "left": 138.83,
-                "top": 926.7,
+                "top": 947.5,
                 "right": 186.83,
-                "bottom": 970.8
+                "bottom": 991.6
               },
               "textDigest": "7761d9a7",
               "lineCount": 2,
@@ -38333,27 +38355,27 @@
               },
               "rect": {
                 "left": 196.87,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 695.4,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "clipRect": {
                 "left": 196.87,
-                "top": 896.53,
+                "top": 917.33,
                 "right": 695.4,
-                "bottom": 1002.46
+                "bottom": 1023.26
               },
               "lineBoxRect": {
                 "left": 204.07,
-                "top": 896.87,
+                "top": 917.67,
                 "right": 688.21,
-                "bottom": 1000.87
+                "bottom": 1021.67
               },
               "contentRect": {
                 "left": 204.07,
-                "top": 896.3,
+                "top": 917.1,
                 "right": 688.21,
-                "bottom": 1002.8
+                "bottom": 1023.6
               },
               "textDigest": "99025ac6",
               "lineCount": 5,
@@ -38463,91 +38485,91 @@
           "axis": "horizontal",
           "start": 98.33,
           "end": 128.8,
-          "cross": 624.13
+          "cross": 644.93
         },
         {
           "axis": "horizontal",
           "start": 128.8,
           "end": 196.87,
-          "cross": 624.13
+          "cross": 644.93
         },
         {
           "axis": "horizontal",
           "start": 196.87,
           "end": 695.4,
-          "cross": 624.13
+          "cross": 644.93
         },
         {
           "axis": "horizontal",
           "start": 98.33,
           "end": 128.8,
-          "cross": 708
+          "cross": 728.8
         },
         {
           "axis": "horizontal",
           "start": 128.8,
           "end": 196.87,
-          "cross": 708
+          "cross": 728.8
         },
         {
           "axis": "horizontal",
           "start": 196.87,
           "end": 695.4,
-          "cross": 708
+          "cross": 728.8
         },
         {
           "axis": "horizontal",
           "start": 98.33,
           "end": 128.8,
-          "cross": 771.07
+          "cross": 791.87
         },
         {
           "axis": "horizontal",
           "start": 128.8,
           "end": 196.87,
-          "cross": 771.07
+          "cross": 791.87
         },
         {
           "axis": "horizontal",
           "start": 196.87,
           "end": 695.4,
-          "cross": 771.07
+          "cross": 791.87
         },
         {
           "axis": "horizontal",
           "start": 98.33,
           "end": 128.8,
-          "cross": 896.53
+          "cross": 917.33
         },
         {
           "axis": "horizontal",
           "start": 128.8,
           "end": 196.87,
-          "cross": 896.53
+          "cross": 917.33
         },
         {
           "axis": "horizontal",
           "start": 196.87,
           "end": 695.4,
-          "cross": 896.53
+          "cross": 917.33
         },
         {
           "axis": "horizontal",
           "start": 98.33,
           "end": 128.8,
-          "cross": 1002.46
+          "cross": 1023.26
         },
         {
           "axis": "horizontal",
           "start": 128.8,
           "end": 196.87,
-          "cross": 1002.46
+          "cross": 1023.26
         },
         {
           "axis": "horizontal",
           "start": 196.87,
           "end": 695.4,
-          "cross": 1002.46
+          "cross": 1023.26
         },
         {
           "axis": "vertical",
@@ -38582,31 +38604,31 @@
         {
           "axis": "vertical",
           "start": 519.47,
-          "end": 624.13,
+          "end": 644.93,
           "cross": 98.33
         },
         {
           "axis": "vertical",
-          "start": 624.13,
-          "end": 708,
+          "start": 644.93,
+          "end": 728.8,
           "cross": 98.33
         },
         {
           "axis": "vertical",
-          "start": 708,
-          "end": 771.07,
+          "start": 728.8,
+          "end": 791.87,
           "cross": 98.33
         },
         {
           "axis": "vertical",
-          "start": 771.07,
-          "end": 896.53,
+          "start": 791.87,
+          "end": 917.33,
           "cross": 98.33
         },
         {
           "axis": "vertical",
-          "start": 896.53,
-          "end": 1002.46,
+          "start": 917.33,
+          "end": 1023.26,
           "cross": 98.33
         },
         {
@@ -38642,31 +38664,31 @@
         {
           "axis": "vertical",
           "start": 519.47,
-          "end": 624.13,
+          "end": 644.93,
           "cross": 128.8
         },
         {
           "axis": "vertical",
-          "start": 624.13,
-          "end": 708,
+          "start": 644.93,
+          "end": 728.8,
           "cross": 128.8
         },
         {
           "axis": "vertical",
-          "start": 708,
-          "end": 771.07,
+          "start": 728.8,
+          "end": 791.87,
           "cross": 128.8
         },
         {
           "axis": "vertical",
-          "start": 771.07,
-          "end": 896.53,
+          "start": 791.87,
+          "end": 917.33,
           "cross": 128.8
         },
         {
           "axis": "vertical",
-          "start": 896.53,
-          "end": 1002.46,
+          "start": 917.33,
+          "end": 1023.26,
           "cross": 128.8
         },
         {
@@ -38702,31 +38724,31 @@
         {
           "axis": "vertical",
           "start": 519.47,
-          "end": 624.13,
+          "end": 644.93,
           "cross": 196.87
         },
         {
           "axis": "vertical",
-          "start": 624.13,
-          "end": 708,
+          "start": 644.93,
+          "end": 728.8,
           "cross": 196.87
         },
         {
           "axis": "vertical",
-          "start": 708,
-          "end": 771.07,
+          "start": 728.8,
+          "end": 791.87,
           "cross": 196.87
         },
         {
           "axis": "vertical",
-          "start": 771.07,
-          "end": 896.53,
+          "start": 791.87,
+          "end": 917.33,
           "cross": 196.87
         },
         {
           "axis": "vertical",
-          "start": 896.53,
-          "end": 1002.46,
+          "start": 917.33,
+          "end": 1023.26,
           "cross": 196.87
         },
         {
@@ -38762,52 +38784,52 @@
         {
           "axis": "vertical",
           "start": 519.47,
-          "end": 624.13,
+          "end": 644.93,
           "cross": 695.4
         },
         {
           "axis": "vertical",
-          "start": 624.13,
-          "end": 708,
+          "start": 644.93,
+          "end": 728.8,
           "cross": 695.4
         },
         {
           "axis": "vertical",
-          "start": 708,
-          "end": 771.07,
+          "start": 728.8,
+          "end": 791.87,
           "cross": 695.4
         },
         {
           "axis": "vertical",
-          "start": 771.07,
-          "end": 896.53,
+          "start": 791.87,
+          "end": 917.33,
           "cross": 695.4
         },
         {
           "axis": "vertical",
-          "start": 896.53,
-          "end": 1002.46,
+          "start": 917.33,
+          "end": 1023.26,
           "cross": 695.4
         }
       ],
       "ruleSegments": [
         {
           "axis": "horizontal",
-          "start": 272.06,
-          "end": 279.56,
+          "start": 272.44,
+          "end": 279.94,
           "cross": 579.67
         },
         {
           "axis": "horizontal",
-          "start": 344.79,
-          "end": 352.3,
+          "start": 352.89,
+          "end": 360.4,
           "cross": 579.67
         },
         {
           "axis": "horizontal",
           "start": 323.07,
           "end": 330.57,
-          "cross": 621.27
+          "cross": 642.07
         }
       ]
     },
@@ -258645,31 +258667,31 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 148.11,
+              "widthSum": 145.44,
               "charCount": 3,
               "text": "的货款",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 148.11,
+              "x": 145.44,
               "dispOffsetX": 0,
-              "widthSum": 49.37,
+              "widthSum": 48.48,
               "charCount": 1,
               "text": "（",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 197.48,
+              "x": 193.93,
               "dispOffsetX": 0,
-              "widthSum": 197.48,
+              "widthSum": 193.93,
               "charCount": 4,
               "text": "据实结算",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 394.96,
+              "x": 387.85,
               "dispOffsetX": 0,
-              "widthSum": 41.37,
+              "widthSum": 48.48,
               "charCount": 1,
               "text": "）",
               "fontFamily": "华文宋体"
@@ -258775,47 +258797,47 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 82.96,
+              "widthSum": 80.8,
               "charCount": 5,
               "text": "办理付款时",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 82.96,
+              "x": 80.8,
               "dispOffsetX": 0,
-              "widthSum": 12.7,
+              "widthSum": 16.16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 95.67,
+              "x": 96.96,
               "dispOffsetX": 0,
-              "widthSum": 132.74,
+              "widthSum": 129.28,
               "charCount": 8,
               "text": "中标人应提供发票",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 228.41,
+              "x": 226.25,
               "dispOffsetX": 0,
-              "widthSum": 12.7,
+              "widthSum": 16.16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 241.11,
+              "x": 242.41,
               "dispOffsetX": 0,
-              "widthSum": 199.11,
+              "widthSum": 193.93,
               "charCount": 12,
               "text": "每日食材配送清单及汇总表",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 440.22,
+              "x": 436.33,
               "dispOffsetX": 0,
-              "widthSum": 12.11,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
@@ -259222,7 +259244,7 @@
           "rect": {
             "left": 235.6,
             "top": 689.8,
-            "right": 687.94,
+            "right": 687.93,
             "bottom": 710.6
           },
           "baseline": 706.63,
@@ -259232,31 +259254,31 @@
             {
               "x": 0,
               "dispOffsetX": 0,
-              "widthSum": 82.96,
+              "widthSum": 80.8,
               "charCount": 5,
               "text": "假日可顺延",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 82.96,
+              "x": 80.8,
               "dispOffsetX": 0,
-              "widthSum": 10.76,
+              "widthSum": 16.16,
               "charCount": 1,
               "text": "，",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 93.72,
+              "x": 96.96,
               "dispOffsetX": 0,
-              "widthSum": 348.44,
+              "widthSum": 339.37,
               "charCount": 21,
               "text": "采购人遇不可抗力因素延长付款时间需通过书面",
               "fontFamily": "华文宋体"
             },
             {
-              "x": 442.17,
+              "x": 436.33,
               "dispOffsetX": 0,
-              "widthSum": 10.17,
+              "widthSum": 16,
               "charCount": 1,
               "text": "、",
               "fontFamily": "华文宋体"
