@@ -42,3 +42,9 @@ fixtures/font-metrics-cache/
 # One-off experiments (not tracked)
 scratch/
 .delegate/
+
+# Geometry/alignment probe scratch outputs
+tmp/
+tmp-*
+reverse/alignment-probe/**/wps/
+reverse/alignment-probe/**/*.png
