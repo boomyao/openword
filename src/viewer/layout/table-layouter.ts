@@ -272,6 +272,8 @@ const AUTO_DEFAULT_SPACING_TW = 280;
 const WPS_TOP_ALIGNED_FANGSONG_AUTO_261_ASCENT_RATIO = 0.7101;
 const WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO = 0.8577;
 const WPS_REGULAR_SONG_AUTO_240_TABLE_ASCENT_RATIO = 0.7769230769230769;
+const WPS_SONG_AUTO360_LINE_HEIGHT_EM = 31.125 / 16;
+const WPS_SONG_AUTO360_BASELINE_EM = 16.125 / 16;
 const WPS_TALL_FANGSONG_EXACT_RENDER_BASELINE_RATIO = 0.8;
 const WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_RENDER_BASELINE_RATIO = 0.91;
 const WPS_INTERNAL_PARAGRAPH_FANGSONG_EXACT_SLASH_ADVANCE_PX = 4.06;
@@ -4208,6 +4210,33 @@ function shouldUseGridBandMetricsForRegularSongAuto240TableLine(
     && gridMetrics.gridHeightTw > 0;
 }
 
+function shouldExpandBoldSongAuto240TableLineToNaturalGridBand(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  gridMetrics?: TableLayoutGridMetrics,
+): boolean {
+  const font = line.glyphs.find((glyph) =>
+    !glyph.isInlineObject && glyph.char.trim().length > 0
+  )?.font;
+  return hasVisibleLineContent(line)
+    && !isTransposedCell(cell.tcPr)
+    && papx.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 240
+    && papx.textAlign === 0
+    && !!requestedFamily
+    && isWpsSongFamily(requestedFamily)
+    && !!font
+    && font.bold
+    && !font.italic
+    && font.sizePx >= 18
+    && font.sizePx < 20
+    && !!gridMetrics
+    && gridMetrics.gridSnapMode > 0
+    && gridMetrics.gridHeightTw > 0;
+}
+
 function shouldUseCenteredSongAuto240FixedBottomAlign(
   line: LayoutLine,
   papx: ResolvedPapx,
@@ -4476,9 +4505,14 @@ function computeTableLineVerticalBands(
         snapToGrid(naturalHeight, gridMetrics!.gridHeightTw),
       );
     }
+    if (shouldExpandBoldSongAuto240TableLineToNaturalGridBand(line, papx, cell, requestedFamily, gridMetrics)) {
+      gridSnappedMeasured = Math.max(
+        gridSnappedMeasured,
+        twipsToPixels(gridMetrics!.gridHeightTw) * 2,
+      );
+    }
     targetHeight = Math.max(targetHeight, gridSnappedMeasured);
   }
-
   if (shouldNormalizeBottomAlignedRegularSongAuto240Metrics(line, papx, cell, requestedFamily, gridMetrics)) {
     naturalMetrics = normalizeMetricsToTargetHeight(
       targetHeight,
@@ -4488,6 +4522,18 @@ function computeTableLineVerticalBands(
       naturalMetrics,
       WPS_BOTTOM_ALIGNED_SONG_AUTO_240_ASCENT_RATIO,
     );
+  }
+
+  const songAuto360Band = resolveWpsSongAuto360TableLineBand(
+    line,
+    papx,
+    cell,
+    requestedFamily,
+    doc,
+    resolver,
+  );
+  if (songAuto360Band) {
+    return songAuto360Band;
   }
 
   let baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
@@ -4540,6 +4586,103 @@ function shouldClampTableCellBottomForShortCenteredAutoLine(
     && papx.textAlign === 2
     && line.rect.height < line.ascent + line.descent
     && line.baseline < line.ascent;
+}
+
+function resolveWpsSongAuto360TableLineBand(
+  line: LayoutLine,
+  papx: ResolvedPapx,
+  cell: TableCell,
+  requestedFamily: string | undefined,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): { targetHeight: number; baseline: number } | undefined {
+  if (
+    isTransposedCell(cell.tcPr)
+    || papx.lineSpacing?.rule !== "auto"
+    || papx.lineSpacing.value !== 360
+    || papx.snapToGrid !== false
+  ) {
+    return undefined;
+  }
+
+  if (!hasVisibleLineContent(line)) {
+    return resolveWpsSongEmptyAuto360TableLineBand(line, doc, resolver);
+  }
+  if (
+    line.glyphs.some((glyph) => glyph.isInlineObject)
+    || !requestedFamily
+    || !isWpsSongFamily(requestedFamily)
+  ) {
+    return undefined;
+  }
+
+  const textGlyphs = line.glyphs.filter((glyph) =>
+    !glyph.isInlineObject
+    && glyph.char !== "\r"
+    && glyph.char !== "\x07"
+    && glyph.char.trim().length > 0
+  );
+  if (
+    textGlyphs.length === 0
+    || !textGlyphs.every((glyph) => isWpsSongFamily(glyph.font.family))
+  ) {
+    return undefined;
+  }
+
+  const fontSizePx = textGlyphs[0]!.font.sizePx;
+  if (
+    !textGlyphs.every((glyph) => Math.abs(glyph.font.sizePx - fontSizePx) <= 0.01)
+    || fontSizePx < 15.5
+    || fontSizePx > 19
+  ) {
+    return undefined;
+  }
+
+  const rawChpx = doc.getChpxAt(line.range.begin);
+  if (
+    rawChpx.shareHint !== 1
+    || rawChpx.fontNameFtcbi === undefined
+    || (
+      rawChpx.fontSizeNormal !== undefined
+      && Math.abs(rawChpx.fontSizeNormal / 15 - fontSizePx) > 0.01
+    )
+  ) {
+    return undefined;
+  }
+
+  return {
+    targetHeight: fontSizePx * WPS_SONG_AUTO360_LINE_HEIGHT_EM,
+    baseline: fontSizePx * WPS_SONG_AUTO360_BASELINE_EM,
+  };
+}
+
+function resolveWpsSongEmptyAuto360TableLineBand(
+  line: LayoutLine,
+  doc: LayoutDocument,
+  resolver: PropertyResolver,
+): { targetHeight: number; baseline: number } | undefined {
+  if (line.glyphs.length > 0 || doc.text[line.range.begin] !== "\r") {
+    return undefined;
+  }
+
+  const rawChpx = doc.getChpxAt(line.range.begin);
+  if (
+    rawChpx.shareHint !== 1
+    || rawChpx.special !== true
+    || rawChpx.fontNameFtcbi === undefined
+  ) {
+    return undefined;
+  }
+
+  const font = resolver.resolveChpx(line.range.begin).font;
+  if (!isWpsSongFamily(font.family) || font.sizePx < 13.5 || font.sizePx > 16.5) {
+    return undefined;
+  }
+
+  return {
+    targetHeight: font.sizePx * WPS_SONG_AUTO360_LINE_HEIGHT_EM,
+    baseline: font.sizePx * WPS_SONG_AUTO360_BASELINE_EM,
+  };
 }
 
 function shouldClampTableCellBottomForBottomAlignedAutoLine(
@@ -4994,6 +5137,9 @@ function resolveCellContentInsetsForAxis(
   startBorderWidth: number,
   endBorderWidth: number,
   separatedBorders: boolean,
+  options?: {
+    preferCollapsedStartBorderBand?: boolean;
+  },
 ): { start: number; end: number } {
   if (separatedBorders) {
     return {
@@ -5004,6 +5150,18 @@ function resolveCellContentInsetsForAxis(
 
   const start = Math.max(startPadding, startBorderWidth * 0.5);
   const total = Math.max(startPadding + endPadding, (startBorderWidth + endBorderWidth) * 0.5);
+  if (
+    options?.preferCollapsedStartBorderBand === true
+    && startPadding <= 0.01
+    && endPadding <= 0.01
+    && startBorderWidth > 0
+  ) {
+    const collapsedStart = Math.max(start, Math.min(startBorderWidth, total));
+    return {
+      start: collapsedStart,
+      end: Math.max(0, total - collapsedStart),
+    };
+  }
   return {
     start,
     end: Math.max(0, total - start),
@@ -5062,6 +5220,15 @@ function getCellContentInsets(
     topBorder?.widthPx ?? 0,
     bottomBorder?.widthPx ?? 0,
     separatedBorders,
+    {
+      preferCollapsedStartBorderBand: shouldUseWpsCollapsedTopBorderContentBand(
+        table,
+        topPadding,
+        cellPadding.bottom,
+        topBorder?.widthPx ?? 0,
+        separatedBorders,
+      ),
+    },
   );
 
   return {
@@ -5070,6 +5237,27 @@ function getCellContentInsets(
     top: vertical.start,
     bottom: vertical.end,
   };
+}
+
+function shouldUseWpsCollapsedTopBorderContentBand(
+  table: Table,
+  topPaddingPx: number,
+  bottomPaddingPx: number,
+  topBorderWidthPx: number,
+  separatedBorders: boolean,
+): boolean {
+  return !separatedBorders
+    && table.scanContext?.inTextboxHost !== true
+    && !isFixedDxaCollapsedBorderTable(table)
+    && (table.tblPr.cellMarginTop ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP) === 0
+    && (table.tblPr.cellMarginBottom ?? DEFAULT_CELL_VERTICAL_MARGIN_TWIP) === 0
+    && topPaddingPx <= 0.01
+    && bottomPaddingPx <= 0.01
+    && topBorderWidthPx > 0;
+}
+
+function isFixedDxaCollapsedBorderTable(table: Table): boolean {
+  return table.tblPr.layout === 1 && table.tblPr.width?.type === 1;
 }
 
 function resolveWpsCollapsedSmallTopCellMarginPx(
@@ -6531,7 +6719,11 @@ export function layoutTableRow(
       }
       continue;
     }
-    if (vertAlign >= 2 && cell.contentHeight < availableHeight) {
+    if (
+      vertAlign >= 2
+      && !shouldSuppressMergedRestartVerticalAlignInTallRow(row, cell, availableHeight)
+      && cell.contentHeight < availableHeight
+    ) {
       const gap = availableHeight - cell.contentHeight;
       const offset = vertAlign === 2 ? gap / 2 : gap;
       for (const line of cell.lines) {
@@ -7157,6 +7349,37 @@ function applyTransposedCellVerticalAlignment(
   }
 }
 
+const TALL_MERGED_RESTART_VERTICAL_ALIGN_MIN_ROW_HEIGHT_PX = twipsToPixels(3000);
+const TALL_MERGED_RESTART_VERTICAL_ALIGN_MIN_ROW_TO_CONTENT_RATIO = 8;
+
+export function shouldSuppressMergedRestartVerticalAlignInTallRow(
+  row: TableRow,
+  cell: TableCell,
+  ownAvailableHeightPx: number,
+): boolean {
+  if (
+    cell.isMergeContinue
+    || cell.rowSpan <= 1
+    || cell.tcPr.rawVerticalAlign !== "center"
+    || row.trPr.height?.val === undefined
+  ) {
+    return false;
+  }
+
+  const hRule = row.trPr.height.hRule;
+  if (hRule !== "atLeast" && hRule !== "exact") {
+    return false;
+  }
+
+  const rowHeightPx = Math.max(ownAvailableHeightPx, twipsToPixels(row.trPr.height.val));
+  if (rowHeightPx < TALL_MERGED_RESTART_VERTICAL_ALIGN_MIN_ROW_HEIGHT_PX) {
+    return false;
+  }
+
+  return rowHeightPx / Math.max(cell.contentHeight, 1)
+    >= TALL_MERGED_RESTART_VERTICAL_ALIGN_MIN_ROW_TO_CONTENT_RATIO;
+}
+
 function resolveEffectiveTableCellVertAlign(tcPr: WpsTableCellProperties): number {
   switch (tcPr.rawVerticalAlign) {
     case "top":
@@ -7182,6 +7405,9 @@ function finalizeMergedCellVerticalAlignment(table: Table): void {
 
       const vertAlign = resolveEffectiveTableCellVertAlign(cell.tcPr);
       if (vertAlign < 2) {
+        continue;
+      }
+      if (shouldSuppressMergedRestartVerticalAlignInTallRow(row, cell, ownHeight)) {
         continue;
       }
 

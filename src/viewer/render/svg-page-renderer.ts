@@ -274,14 +274,55 @@ function isSongFirstLineIndentRenderedFromParagraphOrigin(line: LayoutLine): boo
 
   const visibleText = getVisibleLineText(line);
   const hasBoldVisibleGlyph = visibleGlyphs.some((glyph) => glyph.font.bold);
-  const hasPlaceholderSpacing = /[ _　]{4,}/.test(visibleText);
+  const leadingNumberMatch = visibleText.match(/^▲?\d+(?:[.．]\d+)*[.．]?/);
+  const leadingNumberLength = leadingNumberMatch?.[0]?.length ?? 0;
+  const leadingNumberGlyphs = visibleGlyphs.slice(0, leadingNumberLength);
+  const hasBoldLeadingNumber = leadingNumberGlyphs.length > 0
+    && leadingNumberGlyphs.every((glyph) => glyph.font.bold);
+  const hasTrailingBlank = /[ \u00a0　]$/.test(visibleText);
+  const hasLineFillBlankPlaceholder = /[ 　]{4,}/.test(visibleText);
+  const hasShortFieldTrailingBlank = /^[^，。；;]{2,24}[：:][ \u00a0　]$/.test(visibleText);
+  const hasPlaceholderSpacing = hasLineFillBlankPlaceholder || hasShortFieldTrailingBlank;
   const hasBlankPlaceholderSpacing = /[ 　]{4,}/.test(visibleText);
-  const hasFormatSpacer = /[\u200c\u200d\u3000]/.test(visibleText);
+  const hasFormatSpacer = /[\u00a0\u200c\u200d\u3000]/.test(visibleText);
+  const hasLeadingWarningSymbolLead = visibleText.startsWith("▲") && visibleGlyphs[0]?.font.bold !== true;
+  const hasExplicitNumberedLead =
+    /^▲?\d+[.．]\s+/.test(visibleText)
+    || /^▲?\d+(?:[.．]\d+)+\s+/.test(visibleText)
+    || /^▲?\d+．/.test(visibleText);
+  const hasDenseNumberedLead =
+    /^\d+[.．]\s+/.test(visibleText)
+    || /^\d+(?:[.．]\d+)+(?![.．\d])/.test(visibleText);
+  const hasNumberedLead = hasExplicitNumberedLead
+    || (
+      hasDenseNumberedLead
+      && hasTrailingBlank
+    )
+    || (
+      hasDenseNumberedLead
+      && hasBoldVisibleGlyph
+      && !hasBoldLeadingNumber
+    );
+  const hasChapterLead = /^第[一二三四五六七八九十百\d]+章[ 　]+/.test(visibleText);
+  if (visibleText.trim().length === 0) {
+    return true;
+  }
 
-  // WPS usually carries a 480tw Song first-line indent into the rendered text
-  // origin even when the line rect already starts at that indent. Dense outline
-  // items without emphasis, and plain contact/signature labels, are the notable
-  // cases where WPS keeps the indent folded into the line rect instead.
+  // WPS only exposes this 480tw indent as a render-time shift for list-like
+  // or form-fill lines; ordinary body text keeps the indent folded into the
+  // line rect. Treating the shift as the default over-indents dense prose.
+  if (
+    line.alignment === 3
+    && (line.firstLineIndentPx ?? 0) <= 48
+    && line.rect.height > 23.9
+    && line.rect.height < 24.5
+    && !hasPlaceholderSpacing
+    && !hasBlankPlaceholderSpacing
+    && !hasFormatSpacer
+    && !hasNumberedLead
+  ) {
+    return false;
+  }
   if (
     /^\d+\.(?![\d\s])/.test(visibleText)
     && !hasPlaceholderSpacing
@@ -308,7 +349,25 @@ function isSongFirstLineIndentRenderedFromParagraphOrigin(line: LayoutLine): boo
   ) {
     return false;
   }
-  return true;
+  if (/^[一二三四五六七八九十百]+、/.test(visibleText)) {
+    return false;
+  }
+  if (
+    /^（[一二三四五六七八九十\d]+）/.test(visibleText)
+    && !hasPlaceholderSpacing
+    && !hasTrailingBlank
+    && !/^（[一二三四五六七八九十\d]+）《/.test(visibleText)
+    && !/^（[一二三四五六七八九十\d]+）.*▲/.test(visibleText)
+  ) {
+    return false;
+  }
+  return hasPlaceholderSpacing
+    || hasFormatSpacer
+    || hasTrailingBlank
+    || hasLeadingWarningSymbolLead
+    || hasNumberedLead
+    || hasChapterLead
+    || (line.firstLineIndentPx ?? 0) > 96;
 }
 
 function resolveParagraphIndentRenderShift(
@@ -316,14 +375,21 @@ function resolveParagraphIndentRenderShift(
   pageContentLeft?: number,
 ): number {
   const firstLineIndentPx = line.firstLineIndentPx ?? 0;
-  const lineStartsAtPageContentOrigin = line.rect.left <= (pageContentLeft ?? line.rect.left) + 0.5;
+  const contentLeft = pageContentLeft ?? line.rect.left;
+  const lineStartsAtPageContentOrigin = line.rect.left <= contentLeft + 0.5;
+  const lineStartsAtParagraphIndent = Math.abs(
+    line.rect.left - (contentLeft + Math.max(0, firstLineIndentPx)),
+  ) <= 1;
+  const shouldApplySongParagraphOriginIndent =
+    isSongFirstLineIndentRenderedFromParagraphOrigin(line)
+    && !lineStartsAtParagraphIndent;
   const shouldApplyPositiveIndent = line.isParaFirst
     && Math.max(0, firstLineIndentPx) > 0
     && !isTemplateEnumeratedHeadingSampleLine(line)
     && !isPunctuatedIndentedFangsongBodyLeadLine(line)
     && (
       lineStartsAtPageContentOrigin
-      || isSongFirstLineIndentRenderedFromParagraphOrigin(line)
+      || shouldApplySongParagraphOriginIndent
     );
   const indentShift = shouldApplyPositiveIndent
     ? Math.max(0, firstLineIndentPx)

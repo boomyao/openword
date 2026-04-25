@@ -4217,6 +4217,38 @@ test("layoutTable preserves raw vertical alignment for vertically merged cells",
   expect(mergedCell.lines[0]!.rect.top - peerCell.lines[0]!.rect.top).toBeCloseTo(remainingGap / 2, 4);
 });
 
+test("layoutTable keeps tall merged restart labels top aligned like WPS", () => {
+  const tallRow = { val: 3600, hRule: "exact" as const };
+  const doc = createStubTableDocument(
+    [
+      [
+        { text: "A", tcPr: { rawVerticalAlign: "center", vertAlign: 1, vertMerge: 1 }, trPr: tallRow },
+        { text: "B", trPr: tallRow },
+      ],
+      [
+        { text: "", tcPr: { vertMerge: 2 } },
+        { text: "C" },
+      ],
+    ],
+    {
+      gridColumnsTwip: [1200, 1200],
+    },
+  );
+  const table = scanTable(doc, 0, doc.text.length, 0)!;
+  table.rows[0]!.trPr.height = tallRow;
+  const resolver = createStubResolver();
+  const measurer = createStubMeasurer();
+
+  layoutTable(table, doc, resolver, measurer, 0, 0, 240);
+
+  const mergedCell = table.rows[0]!.cells[0]!;
+  const peerCell = table.rows[0]!.cells[1]!;
+
+  expect(table.rows[0]!.heightPx).toBeGreaterThan(200);
+  expect(mergedCell.rowSpan).toBe(2);
+  expect(mergedCell.lines[0]!.rect.top).toBeCloseTo(peerCell.lines[0]!.rect.top, 4);
+});
+
 test("layoutTableRow keeps outer paragraphs around a nested table after cloning the outer table props", () => {
   const originalOuterTblPr: WpsTableProperties = {
     tableId: 1,

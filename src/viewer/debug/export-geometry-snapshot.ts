@@ -1195,6 +1195,7 @@ function shouldUseLineRectOriginForIndentedMainLine(
   layoutDocument: ExportGeometrySnapshotOptions["layoutDocument"] | undefined,
   previousLine: LayoutLine | undefined,
 ): boolean {
+  const papx = layoutDocument ? resolveLinePapx(line, layoutDocument) : undefined;
   if (
     source !== "main"
     || line.isTableLine
@@ -1204,7 +1205,10 @@ function shouldUseLineRectOriginForIndentedMainLine(
     || isKaitiInstructionLine(line)
     || isFangsongLeadNoticeLine(line)
     || isRealOutlineItemHeadingLine(line)
-    || isShortLeadBandHeadingLine(line)
+    || (
+      isShortLeadBandHeadingLine(line)
+      && !(papx?.lineSpacing?.rule === "auto" && papx.lineSpacing.value === 360)
+    )
     || isShortExactLabelLine(line, layoutDocument)
     || isQuotedCenteredCoverTitleLine(line, layoutDocument)
     || isSingleLabelPlaceholderLine(line)
@@ -1216,7 +1220,7 @@ function shouldUseLineRectOriginForIndentedMainLine(
   if (!firstLineIndentTw || firstLineIndentTw < 480) {
     return false;
   }
-  return !shouldCarrySongFirstLineIndentFromParagraphOrigin(line);
+  return !shouldCarrySongFirstLineIndentFromParagraphOrigin(line, layoutDocument);
 }
 
 function resolveBoundaryOnlyLineRect(
@@ -2079,7 +2083,10 @@ function getGlyphGroupChpxKey(
   return `chpxRun:${runIndex}`;
 }
 
-function shouldCarrySongFirstLineIndentFromParagraphOrigin(line: LayoutLine): boolean {
+function shouldCarrySongFirstLineIndentFromParagraphOrigin(
+  line: LayoutLine,
+  layoutDocument?: ExportGeometrySnapshotOptions["layoutDocument"],
+): boolean {
   const visibleGlyphs = getVisibleLayoutGlyphs(line);
   if (
     visibleGlyphs.length === 0
@@ -2091,9 +2098,39 @@ function shouldCarrySongFirstLineIndentFromParagraphOrigin(line: LayoutLine): bo
 
   const visibleText = getVisibleLineText(line);
   const hasBoldVisibleGlyph = visibleGlyphs.some((glyph) => glyph.font.bold);
-  const hasPlaceholderSpacing = /[ _　]{4,}/.test(visibleText);
+  const leadingNumberMatch = visibleText.match(/^▲?\d+(?:[.．]\d+)*[.．]?/);
+  const leadingNumberLength = leadingNumberMatch?.[0]?.length ?? 0;
+  const leadingNumberGlyphs = visibleGlyphs.slice(0, leadingNumberLength);
+  const hasBoldLeadingNumber = leadingNumberGlyphs.length > 0
+    && leadingNumberGlyphs.every((glyph) => glyph.font.bold);
+  const hasTrailingBlank = /[ \u00a0　]$/.test(visibleText);
+  const hasLineFillBlankPlaceholder = /[ 　]{4,}/.test(visibleText);
+  const hasShortFieldTrailingBlank = /^[^，。；;]{2,24}[：:][ \u00a0　]$/.test(visibleText);
+  const hasPlaceholderSpacing = hasLineFillBlankPlaceholder || hasShortFieldTrailingBlank;
   const hasBlankPlaceholderSpacing = /[ 　]{4,}/.test(visibleText);
-  const hasFormatSpacer = /[\u200c\u200d\u3000]/.test(visibleText);
+  const hasFormatSpacer = /[\u00a0\u200c\u200d\u3000]/.test(visibleText);
+  const hasLeadingWarningSymbolLead = visibleText.startsWith("▲") && visibleGlyphs[0]?.font.bold !== true;
+  const hasExplicitNumberedLead =
+    /^▲?\d+[.．]\s+/.test(visibleText)
+    || /^▲?\d+(?:[.．]\d+)+\s+/.test(visibleText)
+    || /^▲?\d+．/.test(visibleText);
+  const hasDenseNumberedLead =
+    /^\d+[.．]\s+/.test(visibleText)
+    || /^\d+(?:[.．]\d+)+(?![.．\d])/.test(visibleText);
+  const hasNumberedLead = hasExplicitNumberedLead
+    || (
+      hasDenseNumberedLead
+      && hasTrailingBlank
+    )
+    || (
+      hasDenseNumberedLead
+      && hasBoldVisibleGlyph
+      && !hasBoldLeadingNumber
+    );
+  const hasChapterLead = /^第[一二三四五六七八九十百\d]+章[ 　]+/.test(visibleText);
+  if (visibleText.trim().length === 0) {
+    return true;
+  }
   if (
     /^\d+\.(?![\d\s])/.test(visibleText)
     && !hasPlaceholderSpacing
@@ -2120,7 +2157,36 @@ function shouldCarrySongFirstLineIndentFromParagraphOrigin(line: LayoutLine): bo
   ) {
     return false;
   }
-  return true;
+  if (/^[一二三四五六七八九十百]+、/.test(visibleText)) {
+    return false;
+  }
+  if (
+    /^（[一二三四五六七八九十\d]+）/.test(visibleText)
+    && !hasPlaceholderSpacing
+    && !hasTrailingBlank
+    && !/^（[一二三四五六七八九十\d]+）《/.test(visibleText)
+    && !/^（[一二三四五六七八九十\d]+）.*▲/.test(visibleText)
+  ) {
+    return false;
+  }
+  const papx = resolveLinePapx(line, layoutDocument);
+  if (
+    papx?.lineSpacing?.rule === "auto"
+    && papx.lineSpacing.value === 279
+    && !hasPlaceholderSpacing
+    && !hasBlankPlaceholderSpacing
+    && !hasFormatSpacer
+    && !hasNumberedLead
+  ) {
+    return false;
+  }
+  return hasPlaceholderSpacing
+    || hasFormatSpacer
+    || hasTrailingBlank
+    || hasLeadingWarningSymbolLead
+    || hasNumberedLead
+    || hasChapterLead
+    || (line.firstLineIndentPx ?? 0) > 96;
 }
 
 function getChpxRunIndexFromStyleKey(styleKey: string): number | undefined {
@@ -2166,7 +2232,7 @@ function resolveNonTableFirstLineIndentPx(
   if (!(firstLineIndentTw && firstLineIndentTw >= 480)) {
     return 0;
   }
-  if (!shouldCarrySongFirstLineIndentFromParagraphOrigin(line)) {
+  if (!shouldCarrySongFirstLineIndentFromParagraphOrigin(line, layoutDocument)) {
     return 0;
   }
   return twipsToPixels(firstLineIndentTw);

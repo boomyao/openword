@@ -115,7 +115,7 @@ test("renderPageToString does not double-apply positive first-line indent when t
   expect(svg).not.toContain('x="84.00 98.00 "');
 });
 
-test("renderPageToString applies WPS Song first-line indent from the paragraph origin", () => {
+test("renderPageToString keeps WPS Song numbered indents folded into the line rect", () => {
   const text = "1. 采购人信息";
   const widths = [7.5, 3.5, 8, 16, 16, 16, 16, 16];
   let x = 0;
@@ -155,10 +155,11 @@ test("renderPageToString applies WPS Song first-line indent from the paragraph o
     lines: [line],
   });
 
-  expect(svg).toContain('x="169.47 176.97 180.47 188.47 204.47 220.47 236.47 252.47 "');
+  expect(svg).toContain('x="137.47 144.97 148.47 156.47 172.47 188.47 204.47 220.47 "');
+  expect(svg).not.toContain('x="169.47 176.97 180.47 188.47 ');
 });
 
-test("renderPageToString keeps WPS Song paragraph-origin indent with Calibri outline digits", () => {
+test("renderPageToString keeps mixed-font Song outline digits folded into the line rect", () => {
   const text = "31.1.5 享受残疾人福利";
   const widths = [...text].map((char) => {
     if (char === ".") return 3.5;
@@ -208,12 +209,13 @@ test("renderPageToString keeps WPS Song paragraph-origin indent with Calibri out
     lines: [line],
   });
 
-  expect(svg).toContain('x="169.47 176.97 184.47 187.97 195.47 "');
-  expect(svg).toContain('<text font-family="Calibri" font-size="16" fill="#000000" x="198.97 "');
-  expect(svg).toContain('x="206.47 214.47 ');
+  expect(svg).toContain('x="137.47 144.97 152.47 155.97 163.47 "');
+  expect(svg).toContain('<text font-family="Calibri" font-size="16" fill="#000000" x="166.97 "');
+  expect(svg).toContain('x="174.47 182.47 ');
+  expect(svg).not.toContain('x="169.47 176.97 184.47 ');
 });
 
-test("renderPageToString applies WPS Song paragraph-origin indent to dense outline lines with trailing blanks", () => {
+test("renderPageToString keeps dense Song outline lines with trailing blanks folded into the line rect", () => {
   const text = "7.3数量：以甲方为准。 ";
   let x = 0;
   const glyphs = [...text].map((char, index) => {
@@ -253,7 +255,8 @@ test("renderPageToString applies WPS Song paragraph-origin indent to dense outli
     lines: [line],
   });
 
-  expect(svg).toContain('x="169.47 176.97 180.47 187.97 ');
+  expect(svg).toContain('x="137.47 144.97 148.47 155.97 ');
+  expect(svg).not.toContain('x="169.47 176.97 180.47 ');
 });
 
 test("renderPageToString keeps plain Song contact labels on the line rect origin", () => {
@@ -299,7 +302,183 @@ test("renderPageToString keeps plain Song contact labels on the line rect origin
   expect(svg).not.toContain('x="169.47 ');
 });
 
-test("renderPageToString applies large WPS Song first-line indents to right-side signature labels", () => {
+test("renderPageToString keeps ordinary auto279 Song body lines on the line rect origin", () => {
+  const text = "招标文件中有标注▲号的，为必备服务内容或实质性响应条款，必须满足，如";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const width = char === "如" ? 16.02 : 16.21;
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width,
+      font: { family: "华文宋体", sizePx: 16, bold: true, italic: false },
+      color: "#000000",
+    };
+    x += width;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 24.18 },
+    baseline: 17.79,
+    ascent: 15.95,
+    descent: 4.55,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="137.47 153.68 ');
+  expect(svg).toContain('672.40 "');
+  expect(svg).not.toContain('704.40 "');
+});
+
+test("renderPageToString keeps Chinese Song section headings on the line rect origin", () => {
+  const text = "一、项目基本情况";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width: 16,
+      font: { family: "华文宋体", sizePx: 16, bold: true, italic: false },
+      color: "#000000",
+    };
+    x += 16;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="137.47 153.47 ');
+  expect(svg).not.toContain('x="169.47 ');
+});
+
+test("renderPageToString keeps embedded underline placeholders on the line rect origin", () => {
+  const text = "本授权书声明：注册于___________（投标人住址）的___________（投标人名称）";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const width = char === "_" ? 8 : 16;
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width,
+      font: { family: "华文宋体", sizePx: 16, bold: false, italic: false },
+      color: "#000000",
+    };
+    x += width;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: false,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="137.47 153.47 ');
+  expect(svg).not.toContain('x="169.47 ');
+});
+
+test("renderPageToString keeps bold dense numeric warnings on the line rect origin", () => {
+  const text = "12.3▲发生下列情况之一的响应文件将拒收：";
+  let x = 0;
+  const glyphs = [...text].map((char, index) => {
+    const width = /^\d$/.test(char) ? 7.5 : char === "." ? 3.5 : 16;
+    const glyph = {
+      position: index,
+      char,
+      x,
+      width,
+      font: { family: "华文宋体", sizePx: 16, bold: true, italic: false },
+      color: "#000000",
+    };
+    x += width;
+    return glyph;
+  });
+  const line: LayoutLine = {
+    range: { begin: 0, end: text.length },
+    rect: { left: 137.47, top: 0, width: 550.8, height: 31.2 },
+    baseline: 21.35,
+    ascent: 17.4,
+    descent: 5.9,
+    glyphs,
+    isParaFirst: true,
+    isParaLast: true,
+    alignment: 3,
+    beforeSpace: 0,
+    afterSpace: 0,
+    firstLineIndentPx: 32,
+  };
+
+  const svg = renderPageToString({
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 80,
+    contentRect: { left: 105.47, top: 0, width: 582.8, height: 80 },
+    lines: [line],
+  });
+
+  expect(svg).toContain('x="137.47 144.97 152.47 155.97 ');
+  expect(svg).not.toContain('x="169.47 ');
+});
+
+test("renderPageToString keeps large WPS Song signature indents folded into the line rect", () => {
   const text = "投标人全称（盖章）：";
   let x = 0;
   const glyphs = [...text].map((char, index) => {
@@ -338,7 +517,8 @@ test("renderPageToString applies large WPS Song first-line indents to right-side
     lines: [line],
   });
 
-  expect(svg).toContain('x="745.47 ');
+  expect(svg).toContain('x="425.47 ');
+  expect(svg).not.toContain('x="745.47 ');
 });
 
 test("renderPageToString advances Song text after compressed closing punctuation", () => {
@@ -384,7 +564,7 @@ test("renderPageToString advances Song text after compressed closing punctuation
   expect(svg).toContain('x="0.00 16.00 32.00 48.00 64.00 80.00 "');
 });
 
-test("renderPageToString keeps Song paragraph-origin underline runs on the unshifted band", () => {
+test("renderPageToString keeps folded Song date text while underline runs stay on the band", () => {
   const text = "日期：  ";
   const widths = [16, 16, 16, 16, 16];
   let x = 0;
@@ -428,7 +608,7 @@ test("renderPageToString keeps Song paragraph-origin underline runs on the unshi
     lines: [line],
   });
 
-  expect(svg).toContain('x="169.47 185.47 201.47 "');
+  expect(svg).toContain('x="137.47 153.47 169.47 "');
   expect(svg).toContain('<line x1="185.47"');
   expect(svg).not.toContain('<line x1="217.47"');
 });

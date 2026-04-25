@@ -41,6 +41,7 @@ import {
   getHeaderRowIndices,
   isRowUnsplittable,
   buildTableRowHost,
+  shouldSuppressMergedRestartVerticalAlignInTallRow,
   type HostInnerRow,
   type NestedPositionedHostSidecar,
   type Table,
@@ -96,7 +97,6 @@ const PRE_LAST_ATLEAST_CENTER_ROW_MIN_BAND_GAIN_PX = 1;
 const FANGSONG_FAMILY_MARKERS = ["仿宋", "FangSong", "Fangsong", "汉仪仿宋KW"];
 const WPS_CENTERED_BOLD_SMALL_SONG_COVER_TITLE_BASELINE_SHIFT_EM = 1.5 / 23.33;
 const WPS_LEADING_TITLE_BLOCK_AUTO360_VISUAL_ADVANCE_EM = 31.2 / 16;
-const WPS_CENTERED_BOLD_SONG_AUTO360_TITLE_BASELINE_LIFT_EM = 5.78 / 18.666666666666668;
 const WPS_FANGSONG_UNITS_ANNOTATION_BASELINE_SHIFT_EM = 0.92 / 14;
 const WPS_FANGSONG_NESTED_FORM_LABEL_BASELINE_SHIFT_EM = 1.25 / 14;
 const WPS_FANGSONG_PAREN_UNIT_LINE_SHIFT_EM = 1.31 / 14;
@@ -121,6 +121,8 @@ const WPS_KAITI_SENTENCE_PUNCT_WIDTH_RATIO = 19.09 / 20;
 const WPS_DENSE_KAITI_INSTRUCTION_PUNCT_WIDTH_RATIO = 14.09 / 20;
 const WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM = 16.125 / 16;
 const WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM = 31.125 / 16;
+const WPS_INLINE_OBJECT_SEPARATOR_BASE_HEIGHT_EM = 1.3;
+const WPS_INLINE_OBJECT_ONLY_AUTO_ADVANCE_PAD_PX = 0.5;
 
 interface NoteHeightMetrics {
   totalHeight: number;
@@ -823,6 +825,15 @@ function getVisibleLineGlyphs(line: LayoutLine): LayoutLine["glyphs"] {
     && glyph.char !== "\x07"
     && glyph.char.trim().length > 0
   );
+}
+
+function findLastNonControlGlyphIndex(glyphs: LayoutLine["glyphs"]): number {
+  for (let index = glyphs.length - 1; index >= 0; index -= 1) {
+    if (!isGeometryControlChar(glyphs[index]!.char)) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 function isCenteredBoldSmallSongCoverTitleLine(
@@ -1790,6 +1801,9 @@ export class DocumentLayouter {
               if (vertAlign < 2) {
                 continue;
               }
+              if (shouldSuppressMergedRestartVerticalAlignInTallRow(rowToFinalize, cell, ownHeight)) {
+                continue;
+              }
 
               let mergedHeight = 0;
               for (
@@ -2375,7 +2389,7 @@ export class DocumentLayouter {
           );
         }
       }
-      const hostedSongAuto360Band = this.resolveWpsHostedSongAuto360LineBand(line, papx);
+      const hostedSongAuto360Band = this.resolveWpsSongAuto360LineBand(line, papx);
       if (hostedSongAuto360Band) {
         targetHeight = hostedSongAuto360Band.height;
         baseline = hostedSongAuto360Band.baseline;
@@ -2391,6 +2405,11 @@ export class DocumentLayouter {
             line.descent,
           );
         }
+      }
+      const compactInlineObjectBand = this.resolveCompactInlineObjectFlowBand(line, papx, result.nextPos, mainEnd);
+      if (compactInlineObjectBand) {
+        targetHeight = compactInlineObjectBand.height;
+        baseline = compactInlineObjectBand.baseline;
       }
       line.rect.height = targetHeight;
 
@@ -2696,6 +2715,7 @@ export class DocumentLayouter {
       this.normalizeUniformInstructionLeadDx(line);
       this.normalizeKaitiInstructionLeadPunctuation(line);
       this.normalizeDenseBodyFangsongPunctuation(line);
+      this.expandMainFlowLineBoxForTrailingUnderlinedSpaces(line);
 
       // Apply paragraph borders & shading
       let nextPapxForBorders: ResolvedPapx | null = null;
@@ -4847,7 +4867,7 @@ export class DocumentLayouter {
 
   private getMainFlowPaginationHeight(line: LayoutLine, defaultHeight: number, geo?: GeoPx): number {
     const papx = this.resolver?.resolvePapx?.(line.range.begin);
-    if (papx && this.resolveWpsHostedSongAuto360LineBand(line, papx)) {
+    if (papx && this.resolveWpsSongAuto360LineBand(line, papx)) {
       return defaultHeight;
     }
     if (papx && geo && this.shouldExpandCenteredSongAuto360HeadingToNaturalGrid(line, papx, geo)) {
@@ -4860,6 +4880,53 @@ export class DocumentLayouter {
       return Math.min(defaultHeight, getPageBottomAdjHeight(line));
     }
     return defaultHeight;
+  }
+
+  private expandMainFlowLineBoxForTrailingUnderlinedSpaces(line: LayoutLine): void {
+    if (line.isTableLine || line.cellTransform || line.tableHostId || line.floatingTableId) {
+      return;
+    }
+
+    const lastContentIndex = findLastNonControlGlyphIndex(line.glyphs);
+    if (lastContentIndex < 0) {
+      return;
+    }
+
+    let trailingStart = lastContentIndex;
+    while (trailingStart >= 0) {
+      const glyph = line.glyphs[trailingStart]!;
+      if (
+        glyph.char !== " "
+        || !(glyph.underline || (glyph.underlineType ?? 0) !== 0)
+      ) {
+        break;
+      }
+      trailingStart -= 1;
+    }
+    trailingStart += 1;
+
+    if (trailingStart > lastContentIndex) {
+      return;
+    }
+
+    const trailingCount = lastContentIndex - trailingStart + 1;
+    if (trailingCount < 2) {
+      return;
+    }
+
+    const renderGlyphs = computeRenderGlyphGeometry(line);
+    let trailingEnd = line.rect.width;
+    for (let index = trailingStart; index <= lastContentIndex; index += 1) {
+      const rendered = renderGlyphs[index];
+      if (!rendered) {
+        continue;
+      }
+      trailingEnd = Math.max(trailingEnd, rendered.x + rendered.width - line.rect.left);
+    }
+
+    if (trailingEnd > line.rect.width + 0.05) {
+      line.rect.width = trailingEnd;
+    }
   }
 
   private shouldClampPageBottomAdjustedFitLine(line: LayoutLine): boolean {
@@ -4878,7 +4945,7 @@ export class DocumentLayouter {
     isPageTopVisibleLine = false,
   ): number {
     const papx = this.resolver?.resolvePapx?.(line.range.begin);
-    if (papx && this.resolveWpsHostedSongAuto360LineBand(line, papx)) {
+    if (papx && this.resolveWpsSongAuto360LineBand(line, papx)) {
       return defaultHeight;
     }
     if (papx && geo && this.shouldExpandCenteredSongAuto360HeadingToNaturalGrid(line, papx, geo)) {
@@ -4979,6 +5046,87 @@ export class DocumentLayouter {
     }
 
     return true;
+  }
+
+  private resolveCompactInlineObjectFlowBand(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    nextPos: number,
+    mainEnd: number,
+  ): { height: number; baseline: number } | undefined {
+    const compactBaseHeight = this.resolveCompactInlineObjectBaseHeightPx(line);
+    if (compactBaseHeight === undefined) {
+      return undefined;
+    }
+    if (this.isBlankLineImmediatelyBeforeInlineObject(line, papx, nextPos, mainEnd)) {
+      const height = compactBaseHeight;
+      return {
+        height,
+        baseline: calcBaselinePos(
+          getBaselineAlign(papx.lineSpacing, papx.textAlign),
+          height,
+          line.ascent,
+          line.descent,
+        ),
+      };
+    }
+    if (this.isInlineObjectOnlyAutoLine(line, papx)) {
+      line.baseHeight = compactBaseHeight;
+      const height = resolveLineHeight(
+        papx.lineSpacing,
+        line.ascent + line.descent,
+        undefined,
+        compactBaseHeight,
+      ) + WPS_INLINE_OBJECT_ONLY_AUTO_ADVANCE_PAD_PX;
+      return {
+        height,
+        baseline: calcBaselinePos(
+          getBaselineAlign(papx.lineSpacing, papx.textAlign),
+          height,
+          line.ascent,
+          line.descent,
+        ),
+      };
+    }
+    return undefined;
+  }
+
+  private resolveCompactInlineObjectBaseHeightPx(line: LayoutLine): number | undefined {
+    if (typeof this.resolver.resolveChpx !== "function") {
+      return undefined;
+    }
+    const paraMarkPos = Math.max(line.range.begin, line.range.end - 1);
+    const fontSizePx = this.resolver.resolveChpx(paraMarkPos).font.sizePx;
+    if (!(fontSizePx > 0)) {
+      return undefined;
+    }
+    return fontSizePx * WPS_INLINE_OBJECT_SEPARATOR_BASE_HEIGHT_EM;
+  }
+
+  private isBlankLineImmediatelyBeforeInlineObject(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    nextPos: number,
+    mainEnd: number,
+  ): boolean {
+    return line.glyphs.length === 0
+      && line.isParaLast
+      && papx.lineSpacing?.rule === "auto"
+      && papx.lineSpacing.value === 240
+      && papx.snapToGrid === false
+      && nextPos < mainEnd
+      && this.doc.text[nextPos] === "\u0001"
+      && this.doc.getInlineAnchorsInRange(nextPos, nextPos + 1).length > 0;
+  }
+
+  private isInlineObjectOnlyAutoLine(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+  ): boolean {
+    return line.glyphs.some((glyph) => glyph.isInlineObject)
+      && line.glyphs.every((glyph) => glyph.isInlineObject || isGeometryControlChar(glyph.char))
+      && papx.lineSpacing?.rule === "auto"
+      && papx.snapToGrid === false;
   }
 
   private shouldKeepPageTopExpandedAutoAdvance(
@@ -7418,11 +7566,25 @@ export class DocumentLayouter {
       return;
     }
 
-    const first = page.lines[0]!;
-    const second = page.lines[1]!;
+    let startIndex = 0;
+    while (
+      startIndex < page.lines.length
+      && !page.lines[startIndex]!.isTableLine
+      && !page.lines[startIndex]!.cellTransform
+      && !page.lines[startIndex]!.tableHostId
+      && !hasVisibleLineContent(page.lines[startIndex]!)
+    ) {
+      startIndex += 1;
+    }
+    if (page.lines.length - startIndex < 1) {
+      return;
+    }
+
+    const first = page.lines[startIndex]!;
+    const firstPapx = this.resolver.resolvePapx(first.range.begin);
     if (
-      !this.isCenteredBoldSongAuto360TitleLine(first, this.resolver.resolvePapx(first.range.begin))
-      || !this.isCenteredBoldSongAuto360TitleLine(second, this.resolver.resolvePapx(second.range.begin))
+      !this.isCenteredBoldSongAuto360TitleLine(first, firstPapx)
+      && !this.isCenteredBoldSongAuto240TitleBlockLine(first, firstPapx)
     ) {
       return;
     }
@@ -7435,7 +7597,7 @@ export class DocumentLayouter {
     const thresholds: Array<{ top: number; delta: number }> = [];
     let visualTop = first.rect.top;
     let processedCount = 0;
-    for (const line of page.lines) {
+    for (const line of page.lines.slice(startIndex)) {
       if (line.isTableLine || line.cellTransform || line.tableHostId) {
         break;
       }
@@ -7451,8 +7613,7 @@ export class DocumentLayouter {
       if (this.isCenteredBoldSongAuto360TitleLine(line, this.resolver.resolvePapx(line.range.begin))) {
         const primaryGlyph = getVisibleLineGlyphs(line)[0];
         if (primaryGlyph) {
-          line.renderBaselineOverride =
-            line.baseline - primaryGlyph.font.sizePx * WPS_CENTERED_BOLD_SONG_AUTO360_TITLE_BASELINE_LIFT_EM;
+          line.renderBaselineOverride = primaryGlyph.font.sizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM;
         }
       }
       visualTop += advance;
@@ -7530,10 +7691,16 @@ export class DocumentLayouter {
   private resolveLeadingTitleBlockAuto360VisualAdvance(line: LayoutLine): number | undefined {
     const papx = this.resolver.resolvePapx(line.range.begin);
     if (
-      papx.lineSpacing?.rule !== "auto"
-      || papx.lineSpacing.value !== 360
-      || papx.pageBreakBefore
+      this.isPureBlankParagraphLine(line)
+      && Number.isFinite(line.rect.height)
+      && line.rect.height > 0
     ) {
+      return line.rect.height;
+    }
+    if (this.isCenteredBoldSongAuto240TitleBlockLine(line, papx)) {
+      return line.rect.height;
+    }
+    if (papx.lineSpacing?.rule !== "auto" || papx.lineSpacing.value !== 360 || papx.pageBreakBefore) {
       return undefined;
     }
 
@@ -7543,7 +7710,77 @@ export class DocumentLayouter {
     if (!Number.isFinite(fontSizePx) || fontSizePx <= 0) {
       return undefined;
     }
+    if (
+      fontSizePx >= 23
+      && this.isCenteredBoldSongAuto360TitleBlockLine(line, papx)
+      && Number.isFinite(line.rect.height)
+      && line.rect.height > 0
+    ) {
+      return line.rect.height;
+    }
     return fontSizePx * WPS_LEADING_TITLE_BLOCK_AUTO360_VISUAL_ADVANCE_EM;
+  }
+
+  private isCenteredBoldSongAuto360TitleBlockLine(line: LayoutLine, papx: ResolvedPapx): boolean {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || line.alignment !== 1
+      || !line.isParaFirst
+      || !line.isParaLast
+      || !hasVisibleLineContent(line)
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid !== false
+      || Math.abs(papx.firstLineIndent ?? 0) > 0.01
+    ) {
+      return false;
+    }
+
+    const textGlyphs = getVisibleLineGlyphs(line);
+    return textGlyphs.length > 0
+      && textGlyphs.length <= 24
+      && textGlyphs.every((glyph) =>
+        glyph.font.bold
+        && glyph.font.sizePx >= 18
+        && glyph.font.sizePx <= 24.5
+        && isWpsSongFamily(glyph.font.family)
+      );
+  }
+
+  private isCenteredBoldSongAuto240TitleBlockLine(line: LayoutLine, papx: ResolvedPapx): boolean {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || line.alignment !== 1
+      || !line.isParaFirst
+      || !line.isParaLast
+      || !hasVisibleLineContent(line)
+      || papx.baseStyleId !== undefined
+      || papx.keepNext
+      || papx.keepLines
+      || papx.pageBreakBefore
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 240
+      || papx.snapToGrid !== true
+      || Math.abs(papx.firstLineIndent ?? 0) > 0.01
+    ) {
+      return false;
+    }
+
+    const textGlyphs = getVisibleLineGlyphs(line);
+    return textGlyphs.length > 0
+      && textGlyphs.length <= 24
+      && textGlyphs.every((glyph) =>
+        glyph.font.bold
+        && glyph.font.sizePx >= 18
+        && glyph.font.sizePx <= 24.5
+        && isWpsSongFamily(glyph.font.family)
+      );
   }
 
   private isCenteredBoldSongAuto360TitleLine(line: LayoutLine, papx: ResolvedPapx): boolean {
@@ -8031,6 +8268,7 @@ export class DocumentLayouter {
     const tail = structuredClone(row) as TableRow;
     tail.topPx = pageBottomPx;
     tail.heightPx = 0;
+    let tailTopInsetPx = Number.POSITIVE_INFINITY;
 
     for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex += 1) {
       const sourceCell = row.cells[cellIndex]!;
@@ -8049,7 +8287,11 @@ export class DocumentLayouter {
           headCell.lines.push(structuredClone(line));
         } else {
           const tailLine = structuredClone(line);
-          if (tailLine.rect.top < pageBottomPx) {
+          const topOffset = Math.max(0, getPageBottomAdjBottom(tailLine) - pageBottomPx);
+          if (topOffset > 0.01) {
+            tailLine.rect.top = pageBottomPx + topOffset;
+            tailTopInsetPx = Math.min(tailTopInsetPx, topOffset);
+          } else if (tailLine.rect.top < pageBottomPx) {
             tailLine.rect.top = pageBottomPx;
           }
           tailCell.lines.push(tailLine);
@@ -8060,6 +8302,9 @@ export class DocumentLayouter {
       const tailBottom = tailCell.lines.reduce((bottom, line) => Math.max(bottom, getPageBottomAdjBottom(line) - pageBottomPx), 0);
       headCell.contentHeight = Math.min(sourceCell.contentHeight, Math.max(headCell.contentHeight ?? 0, headBottom));
       tailCell.contentHeight = tailBottom;
+    }
+    if (Number.isFinite(tailTopInsetPx) && tailTopInsetPx > 0.01) {
+      tail.continuationTopInsetPx = tailTopInsetPx;
     }
 
     return { head, tail };
@@ -8280,6 +8525,15 @@ export class DocumentLayouter {
         );
       }
       targetHeight = Math.max(targetHeight, gridSnappedMeasured);
+      const centeredSongAuto360Height = this.resolveCenteredSongAuto360DoubleGridHeight(
+        line,
+        papx,
+        geo,
+        targetHeight,
+      );
+      if (centeredSongAuto360Height !== undefined) {
+        targetHeight = centeredSongAuto360Height;
+      }
     }
 
     let baseAlign = getBaselineAlign(papx.lineSpacing, papx.textAlign);
@@ -8335,7 +8589,7 @@ export class DocumentLayouter {
     return Math.abs(line.ascent - expectedAscent) <= 0.02;
   }
 
-  private resolveWpsHostedSongAuto360LineBand(
+  private resolveWpsSongAuto360LineBand(
     line: LayoutLine,
     papx: ResolvedPapx,
   ): { height: number; baseline: number } | undefined {
@@ -8349,28 +8603,82 @@ export class DocumentLayouter {
       return undefined;
     }
 
+    if (!hasVisibleLineContent(line)) {
+      return this.resolveWpsSongEmptyAuto360LineBand(line);
+    }
+
+    const rawChpx = this.doc.getChpxAt(line.range.begin);
     const rawPapx = this.doc.getPapxAt(line.range.begin);
-    if (rawPapx.baseStyle?.id !== 43 || rawPapx.listId !== -1) {
+    const baseStyleId = rawPapx.baseStyle?.id;
+    const isHostedSongBody = baseStyleId === 13
+      && rawPapx.listId === undefined
+      && rawChpx.fontNameAscii === undefined
+      && rawChpx.fontNameAsiaEast === undefined
+      && rawChpx.fontNameComplex !== undefined;
+    const isHostedSongHeading = baseStyleId === 43
+      && rawPapx.listId === -1
+      && rawChpx.fontNameAscii === undefined
+      && rawChpx.fontNameAsiaEast === undefined
+      && rawChpx.fontNameComplex === undefined;
+    const visibleGlyphs = getVisibleLineGlyphs(line);
+    if (
+      line.glyphs.some((glyph) => glyph.isInlineObject)
+      || visibleGlyphs.length === 0
+      || !visibleGlyphs.every((glyph) => isWpsSongFamily(glyph.font.family))
+    ) {
+      return undefined;
+    }
+
+    const fontSizePx = visibleGlyphs[0]!.font.sizePx;
+    if (
+      !visibleGlyphs.every((glyph) => Math.abs(glyph.font.sizePx - fontSizePx) <= 0.01)
+      || fontSizePx < 15.5
+      || fontSizePx > 19
+    ) {
+      return undefined;
+    }
+
+    if (
+      rawChpx.shareHint !== 1
+      || rawChpx.fontNameFtcbi === undefined
+      || (
+        !isHostedSongBody
+        && !isHostedSongHeading
+        && rawChpx.fontSizeNormal !== undefined
+        && Math.abs(rawChpx.fontSizeNormal / 15 - fontSizePx) > 0.01
+      )
+    ) {
+      return undefined;
+    }
+
+    return {
+      height: fontSizePx * WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM,
+      baseline: fontSizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM,
+    };
+  }
+
+  private resolveWpsSongEmptyAuto360LineBand(line: LayoutLine): { height: number; baseline: number } | undefined {
+    if (line.glyphs.length > 0 || this.doc.text[line.range.begin] !== "\r") {
       return undefined;
     }
 
     const rawChpx = this.doc.getChpxAt(line.range.begin);
     if (
       rawChpx.shareHint !== 1
-      || rawChpx.fontSizeNormal === undefined
-      || rawChpx.fontSizeNormal !== rawChpx.fontSizeCs
+      || rawChpx.special !== true
       || rawChpx.fontNameFtcbi === undefined
-      || rawChpx.fontNameAscii !== undefined
-      || rawChpx.fontNameAsiaEast !== undefined
-      || rawChpx.fontNameComplex !== undefined
     ) {
       return undefined;
     }
 
-    const fontSizePx = rawChpx.fontSizeNormal / 15;
+    const font = this.resolver.resolveChpx(line.range.begin).font;
+    if (!isWpsSongFamily(font.family) || font.sizePx < 13.5 || font.sizePx > 16.5) {
+      return undefined;
+    }
+
     return {
-      height: fontSizePx * WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM,
-      baseline: fontSizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM,
+      height: font.sizePx * WPS_HOSTED_SONG_AUTO360_LINE_HEIGHT_EM,
+      baseline: font.sizePx * WPS_HOSTED_SONG_BOLD_EMPTY_AUTO360_ASCENT_EM,
     };
   }
 
@@ -8398,7 +8706,7 @@ export class DocumentLayouter {
 
     const visibleGlyphs = getVisibleNonControlGlyphs(line);
     const textGlyphs = visibleGlyphs.filter((glyph) => glyph.char.trim().length > 0);
-    if (textGlyphs.length === 0 || textGlyphs.length > 16) {
+    if (textGlyphs.length === 0 || textGlyphs.length > 30) {
       return false;
     }
 
@@ -8449,6 +8757,45 @@ export class DocumentLayouter {
       (line.measureAscent ?? line.ascent) +
       (line.measureDescent ?? line.descent);
     return snapToGrid(naturalHeight, geo.gridHeightTw) > snapToGrid(measuredTextHeight, geo.gridHeightTw) + 0.01;
+  }
+
+  private resolveCenteredSongAuto360DoubleGridHeight(
+    line: LayoutLine,
+    papx: ResolvedPapx,
+    geo: GeoPx,
+    targetHeight: number,
+  ): number | undefined {
+    if (
+      line.isTableLine
+      || line.cellTransform
+      || line.alignment !== 1
+      || papx.lineSpacing?.rule !== "auto"
+      || papx.lineSpacing.value !== 360
+      || papx.snapToGrid === false
+      || geo.gridHeightTw <= 0
+      || !hasVisibleLineContent(line)
+    ) {
+      return undefined;
+    }
+
+    const twoGridBands = twipsToPixels(geo.gridHeightTw) * 2;
+    if (targetHeight <= twoGridBands + 0.01) {
+      return undefined;
+    }
+
+    const textGlyphs = getVisibleNonControlGlyphs(line).filter((glyph) => glyph.char.trim().length > 0);
+    if (textGlyphs.length === 0 || textGlyphs.length > 30) {
+      return undefined;
+    }
+
+    const isLargePlainSongTitle = textGlyphs.every((glyph) =>
+      !glyph.font.bold
+      && !glyph.font.italic
+      && glyph.font.sizePx >= 23
+      && glyph.font.sizePx <= 30
+      && isWpsSongFamily(glyph.font.family)
+    );
+    return isLargePlainSongTitle ? twoGridBands : undefined;
   }
 
   private shouldPreferNaturalGridSnapHeightInDecorativeFlow(

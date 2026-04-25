@@ -3856,6 +3856,7 @@ test("layoutAll anchors gov-005 floating textboxes from a synthetic anchor-only 
   const imported = await importDocxFromZip(reader, { xmlParser });
   const { wpsOutput } = convertDocumentIRToWps(imported.document);
   const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
   const measurer = await createNodeWpsFontMeasurer({
     fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
   });
@@ -3881,6 +3882,7 @@ test("layoutAll keeps the gov-005 page-1 transposed merged restart label in page
   const imported = await importDocxFromZip(reader, { xmlParser });
   const { wpsOutput } = convertDocumentIRToWps(imported.document);
   const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
   const measurer = await createNodeWpsFontMeasurer({
     fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
   });
@@ -4481,12 +4483,111 @@ test("layoutAll expands bid-002 styled centered Song auto360 headings to two gri
   const firstTableLabel = pages
     .flatMap((page) => page.lines)
     .find((line) => layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "") === "投标人名称");
+  const declarationBodyLine = pages
+    .flatMap((page) => page.lines)
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        .startsWith("本公司（联合体）郑重声明")
+    );
+  const socialSecurityHeading = pages
+    .flatMap((page) => page.lines)
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "5-5依法缴纳社会保障资金的相关材料"
+    );
+  const equipmentHeading = pages
+    .flatMap((page) => page.lines)
+    .find((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "5-6具备履行合同所必需设备和专业技术能力的声明函"
+    );
 
   expect(headingLine).toBeDefined();
   expect(headingLine!.rect.height).toBeCloseTo(41.6, 1);
   expect(pageTopTableHeading).toBeDefined();
   expect(firstTableLabel).toBeDefined();
-  expect(firstTableLabel!.rect.top).toBeCloseTo(pageTopTableHeading!.rect.top + pageTopTableHeading!.rect.height + 0.33, 1);
+  expect(firstTableLabel!.rect.top).toBeCloseTo(pageTopTableHeading!.rect.top + pageTopTableHeading!.rect.height + 0.67, 1);
+  expect(declarationBodyLine).toBeDefined();
+  expect(declarationBodyLine!.rect.height).toBeCloseTo(31.125, 3);
+  expect(socialSecurityHeading).toBeDefined();
+  expect(equipmentHeading).toBeDefined();
+  expect(socialSecurityHeading!.rect.height).toBeCloseTo(41.6, 1);
+  expect(equipmentHeading!.rect.height).toBeCloseTo(41.6, 1);
+});
+
+test("layoutAll keeps bid-002 bold Song auto240 cover table rows on the WPS grid band", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const page0 = pages[0];
+  const firstCoverRow = page0?.tableHosts.find((host) => host.range.begin === 13);
+  const projectNameLabel = page0?.lines.find((line) => line.range.begin === 13);
+  const projectNameLine = page0?.lines.find((line) => line.range.begin === 19);
+  const projectNumberLabel = page0?.lines.find((line) => line.range.begin === 53);
+  const projectNumberLine = page0?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).startsWith("ZJ2026-DLGK")
+  );
+
+  expect(pages).toHaveLength(82);
+  expect(firstCoverRow).toBeDefined();
+  expect(projectNameLabel).toBeDefined();
+  expect(projectNameLine).toBeDefined();
+  expect(projectNumberLabel).toBeDefined();
+  expect(projectNumberLine).toBeDefined();
+
+  expect(firstCoverRow!.rect.top).toBeCloseTo(477.35, 0);
+  expect(firstCoverRow!.rect.height).toBeCloseTo(83.2, 2);
+  expect(projectNameLabel!.rect.top).toBeCloseTo(498.15, 0);
+  expect(projectNameLabel!.rect.height).toBeCloseTo(41.6, 3);
+  expect(projectNameLine!.rect.top).toBeCloseTo(477.35, 0);
+  expect(projectNameLine!.rect.height).toBeCloseTo(41.6, 3);
+  expect(projectNumberLabel!.rect.top).toBeCloseTo(569.32, 0);
+  expect(projectNumberLine!.rect.top).toBeCloseTo(projectNumberLabel!.rect.top, 4);
+  expect(projectNumberLine!.rect.height).toBeCloseTo(41.6, 3);
+});
+
+test("layoutAll keeps bid-002 trailing underlined spaces inside the WPS line box", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const line = pages
+    .flatMap((page) => page.lines)
+    .find((candidate) => {
+      const text = layoutDoc.text.slice(candidate.range.begin, candidate.range.end);
+      return text.startsWith("总局温州市瓯海区税务局2026年食堂食材采购与配送服务项目进行了采购。经评定，");
+    });
+
+  expect(line).toBeDefined();
+
+  const renderGlyphs = computeRenderGlyphGeometry(line!);
+  let lastUnderlinedSpaceEnd = 0;
+  for (let index = 0; index < line!.glyphs.length; index += 1) {
+    const glyph = line!.glyphs[index]!;
+    if (glyph.char !== " " || !(glyph.underline || (glyph.underlineType ?? 0) !== 0)) {
+      continue;
+    }
+    const rendered = renderGlyphs[index]!;
+    lastUnderlinedSpaceEnd = Math.max(lastUnderlinedSpaceEnd, rendered.x + rendered.width);
+  }
+
+  expect(line!.rect.left + line!.rect.width).toBeCloseTo(lastUnderlinedSpaceEnd, 3);
+  expect(line!.rect.left + line!.rect.width).toBeCloseTo(808.27, 1);
 });
 
 test("layoutAll keeps bid-002 leading double-title pages on the WPS visual band without repaginating", async () => {
@@ -4538,6 +4639,112 @@ test("layoutAll keeps bid-002 leading double-title pages on the WPS visual band 
   expect(subtitleLine!.rect.top).toBeCloseTo(132.31, 0);
   expect(addressLine!.rect.top).toBeCloseTo(168.63, 0);
   expect(sequenceHeaderLine!.rect.top).toBeCloseTo(668.49, 0);
+
+  const declarationPage = pages.find((page) =>
+    page.lines.some((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "格式6  中小企业声明函"
+    )
+  );
+  const declarationTitle = declarationPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      === "格式6  中小企业声明函"
+  );
+  const declarationSubtitle = declarationPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      === "中小企业声明函（货物）"
+  );
+  const declarationBody = declarationPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      .startsWith("本公司（联合体）郑重声明")
+  );
+
+  expect(declarationPage).toBeDefined();
+  expect(declarationTitle).toBeDefined();
+  expect(declarationSubtitle).toBeDefined();
+  expect(declarationBody).toBeDefined();
+  expect((declarationTitle!.renderBaselineOverride ?? declarationTitle!.baseline) + declarationTitle!.rect.top).toBeCloseTo(114.81, 0);
+  expect(declarationSubtitle!.rect.top).toBeCloseTo(132.31, 0);
+  expect(declarationBody!.rect.top).toBeCloseTo(205.11, 0);
+
+  const bidLetterPage = pages.find((page) =>
+    page.lines.some((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "格式2  投标函"
+    )
+  );
+  const bidLetterTitle = bidLetterPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      === "格式2  投标函"
+  );
+  const bidLetterAddress = bidLetterPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      === "致国家税务总局温州市瓯海区税务局："
+  );
+  const bidLetterBody = bidLetterPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      .startsWith("根据______（项目名称）")
+  );
+
+  expect(bidLetterPage).toBeDefined();
+  expect(bidLetterTitle).toBeDefined();
+  expect(bidLetterAddress).toBeDefined();
+  expect(bidLetterBody).toBeDefined();
+  expect((bidLetterTitle!.renderBaselineOverride ?? bidLetterTitle!.baseline) + bidLetterTitle!.rect.top).toBeCloseTo(114.81, 0);
+  expect(bidLetterAddress!.rect.top).toBeCloseTo(132.31, 0);
+  expect(bidLetterBody!.rect.top).toBeCloseTo(163.51, 0);
+
+  const consortiumPage = pages.find((page) =>
+    page.lines.some((line) =>
+      layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+        === "5-9联合体协议（若有）"
+    )
+  );
+  const consortiumBody = consortiumPage?.lines.find((line) =>
+    layoutDoc.text.slice(line.range.begin, line.range.end).replace(/[\r\x07\b]+/g, "")
+      .startsWith("经研究，我方决定自愿组成联合体")
+  );
+
+  expect(consortiumPage).toBeDefined();
+  expect(consortiumBody).toBeDefined();
+  expect(consortiumBody!.rect.top).toBeCloseTo(199.93, 0);
+});
+
+test("layoutAll keeps bid-002 ordinary Song auto360 form pages on WPS font-size bands", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const formPage = pages[43];
+  const titleLine = formPage?.lines.find((line) => line.range.begin === 30665);
+  const subtitleLine = formPage?.lines.find((line) => line.range.begin === 30681);
+  const blankLine = formPage?.lines.find((line) => line.range.begin === 30696);
+  const tableTitleLine = formPage?.lines.find((line) => line.range.begin === 30701);
+  const specialNoteLine = formPage?.lines.find((line) => line.range.begin === 30719);
+  const identityTable = formPage?.tableHosts.find((host) => host.range.begin === 30697);
+
+  expect(titleLine).toBeDefined();
+  expect(subtitleLine).toBeDefined();
+  expect(blankLine).toBeDefined();
+  expect(tableTitleLine).toBeDefined();
+  expect(specialNoteLine).toBeDefined();
+  expect(identityTable).toBeDefined();
+
+  expect(titleLine!.rect.height).toBeCloseTo(36.3125, 3);
+  expect((titleLine!.renderBaselineOverride ?? titleLine!.baseline) + titleLine!.rect.top).toBeCloseTo(114.81, 0);
+  expect(subtitleLine!.rect.height).toBeCloseTo(31.125, 3);
+  expect(blankLine!.rect.height).toBeCloseTo(27.234, 3);
+  expect(tableTitleLine!.rect.height).toBeCloseTo(31.125, 3);
+  expect(specialNoteLine!.rect.height).toBeCloseTo(31.125, 3);
+  expect(identityTable!.rect.top).toBeCloseTo(190.67, 1);
+  expect(identityTable!.rect.top + identityTable!.rect.height).toBeCloseTo(440.34, 1);
 });
 
 test("layoutAll reuses bid-001 compressed Song punctuation capacity across the trailing ellipsis line", async () => {
@@ -4664,6 +4871,26 @@ test("layoutAll preserves bid-002 centered auto240 requirement table punctuation
   for (const comma of commas) {
     expect(comma.width).toBeCloseTo(16, 4);
   }
+});
+
+test("layoutAll keeps bid-002 split-overflow merged labels staggered on the continuation page", async () => {
+  const xmlParser = await createXmldomXmlParser();
+  const reader = createNodeZipReader(BID_002_SAMPLE_DOCX);
+  const imported = await importDocxFromZip(reader, { xmlParser });
+  const { wpsOutput } = convertDocumentIRToWps(imported.document);
+  const layoutDoc = createLayoutDocument(wpsOutput);
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
+
+  const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
+  const supportLine = pages[9]?.lines.find((line) => line.range.begin === 6956);
+  const policyLine = pages[9]?.lines.find((line) => line.range.begin === 6959);
+
+  expect(supportLine).toBeDefined();
+  expect(policyLine).toBeDefined();
+  expect(supportLine!.rect.top).toBeGreaterThan(100);
+  expect(policyLine!.rect.top - supportLine!.rect.top).toBeCloseTo(supportLine!.rect.height, 1);
 });
 
 test("layoutAll uses Song row bands for bid-002 Wingdings checkbox option rows", async () => {
@@ -5546,8 +5773,10 @@ test("layoutAll keeps bid-002 inline-object paragraph separators on compact para
   const imported = await importDocxFromZip(reader, { xmlParser });
   const { wpsOutput } = convertDocumentIRToWps(imported.document);
   const layoutDoc = createLayoutDocument(wpsOutput);
-  const measurer = new EstimationFontMeasurer();
-  measurer.setFontMetricsLookup((name) => layoutDoc.getFontMetricsByName(name));
+  await preloadWpsWebFontMetricsForRequestedNames(collectRequestedFontNames(layoutDoc));
+  const measurer = await createNodeWpsFontMeasurer({
+    fontMetricsLookup: (name) => layoutDoc.getFontMetricsByName(name),
+  });
 
   const pages = new DocumentLayouter(layoutDoc, measurer).layoutAll();
   const lines = pages[0]?.lines.filter((line) => line.range.begin >= 9 && line.range.begin <= 12);
@@ -5558,7 +5787,7 @@ test("layoutAll keeps bid-002 inline-object paragraph separators on compact para
     [12, 13],
   ]);
   expect(lines?.[0]?.rect.height).toBeCloseTo(27.73, 1);
-  expect(lines?.[1]?.rect.height).toBeCloseTo(206.07, 1);
+  expect(lines?.[1]?.rect.height).toBeCloseTo(206.57, 1);
   expect(lines?.[1]?.baseHeight).toBeCloseTo(45.07, 1);
   expect(lines?.[2]?.rect.height).toBeCloseTo(31.2, 1);
 });
@@ -6911,6 +7140,50 @@ test("computeLineVerticalBands expands grid-snapped auto lines against whole-gri
   );
 
   expect(bands.targetHeight).toBeCloseTo(twipsToPixels(312) * 2, 5);
+});
+
+test("computeLineVerticalBands keeps centered plain Song auto360 titles on two grid bands", () => {
+  const layouter = createLayouter() as any;
+  const titleFont = {
+    ...TEST_FONT,
+    family: "宋体",
+    sizePx: 24,
+  };
+  const line = {
+    ...makeLine("技", 0),
+    alignment: 1,
+    ascent: 37,
+    descent: 10,
+    measureAscent: 37,
+    measureDescent: 9,
+    baseHeight: 47,
+    glyphs: Array.from("技术资信标").map((char, index) => ({
+      position: index,
+      char,
+      x: index * 24,
+      width: 24,
+      font: titleFont,
+      color: "#000",
+    })),
+  };
+  const boldLine = {
+    ...line,
+    glyphs: line.glyphs.map((glyph) => ({
+      ...glyph,
+      font: { ...titleFont, bold: true },
+    })),
+  };
+  const geo = {
+    gridHeightTw: 312,
+    gridSnapMode: 1,
+  };
+  const papx = makePapx({ snapToGrid: true, lineSpacing: { rule: "auto", value: 360 } });
+
+  const plainBands = layouter.computeLineVerticalBands(0, line, papx, geo);
+  const boldBands = layouter.computeLineVerticalBands(0, boldLine, papx, geo);
+
+  expect(plainBands.targetHeight).toBeCloseTo(twipsToPixels(312) * 2, 5);
+  expect(boldBands.targetHeight).toBeCloseTo(twipsToPixels(312) * 3, 5);
 });
 
 test("computeLineVerticalBands snaps against the measured text box instead of CJK external leading", () => {

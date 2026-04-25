@@ -4593,6 +4593,198 @@ test("exportGeometrySnapshotFromPages keeps plain Song contact labels on the lin
   });
 });
 
+test("exportGeometrySnapshotFromPages keeps ordinary 480tw Song body lines on the line rect origin", () => {
+  const text = "招标文件中有标注▲号的，为必备服务内容或实质性响应条款，必须满足，如";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "如" ? 16.02 : 16.21);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.glyphs.forEach((glyph) => {
+    glyph.font.bold = true;
+    glyph.bold = true;
+  });
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 24;
+  line.alignment = 3;
+  line.isParaLast = false;
+  line.firstLineIndentPx = 32;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-480tw-body-line-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 279 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  const glyphGroups = snapshot.pages[0]?.lines[0]?.glyphGroups;
+  expect(glyphGroups?.[0]).toMatchObject({
+    x: 0,
+    text: "招标文件中有标注",
+  });
+  expect(glyphGroups?.at(-1)).toMatchObject({
+    text: "如",
+  });
+  expect(glyphGroups?.at(-1)?.x).toBeCloseTo(534.93, 2);
+});
+
+test("exportGeometrySnapshotFromPages keeps Chinese Song section headings on the line rect origin", () => {
+  const text = "一、项目基本情况\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : 16.02);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.glyphs.forEach((glyph) => {
+    if (glyph.char !== "\r") {
+      glyph.font.bold = true;
+      glyph.bold = true;
+    }
+  });
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 31.2;
+  line.alignment = 3;
+  line.firstLineIndentPx = 32;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-chinese-heading-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 0,
+    text: "一",
+  });
+});
+
+test("exportGeometrySnapshotFromPages keeps embedded underline placeholders on the line rect origin", () => {
+  const text = "本授权书声明：注册于___________（投标人住址）的___________（投标人名称）\r";
+  const chars = [...text];
+  const widths = chars.map((char) => char === "\r" ? 0 : char === "_" ? 8 : 16);
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 31.2;
+  line.alignment = 3;
+  line.isParaLast = false;
+  line.firstLineIndentPx = 32;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-inline-underscore-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 0,
+    text: "本授权书声明",
+  });
+});
+
+test("exportGeometrySnapshotFromPages keeps bold dense numeric warnings on the line rect origin", () => {
+  const text = "12.3▲发生下列情况之一的响应文件将拒收：\r";
+  const chars = [...text];
+  const widths = chars.map((char) => {
+    if (char === "\r") return 0;
+    if (/^\d$/.test(char)) return 7.5;
+    if (char === ".") return 3.5;
+    return 16;
+  });
+  const line = makeLine(0, chars.length, 72, text);
+  line.glyphs = makeGlyphsFromWidths(0, chars, widths, "华文宋体", 16);
+  line.glyphs.forEach((glyph) => {
+    if (glyph.char !== "\r") {
+      glyph.font.bold = true;
+      glyph.bold = true;
+    }
+  });
+  line.rect.left = 137.47;
+  line.rect.width = 550.8;
+  line.rect.height = 31.2;
+  line.alignment = 3;
+  line.firstLineIndentPx = 32;
+
+  const page: LayoutPage = {
+    pageIndex: 0,
+    sectionIndex: 0,
+    pageWidth: 760,
+    pageHeight: 180,
+    contentRect: { left: 105.47, top: 24, width: 582.8, height: 130 },
+    lines: [line],
+  };
+
+  const snapshot = exportGeometrySnapshotFromPages([page], {
+    sampleId: "sample-bid002-song-bold-dense-number-origin",
+    documentText: text,
+    layoutDocument: {
+      getPapxAt() {
+        return {
+          firstLineIndentAbs: 480,
+          lineSpacing: { rule: "auto", value: 360 },
+        };
+      },
+      getChpxRunIndexAt: () => 0,
+    } as unknown as LayoutDocument,
+  });
+
+  expect(snapshot.pages[0]?.lines[0]?.glyphGroups?.[0]).toMatchObject({
+    x: 0,
+    text: "12",
+  });
+});
+
 test("exportGeometrySnapshotFromPages keeps indented Song date placeholders on the paragraph origin", () => {
   const text = "日期：                                 \r";
   const chars = [...text];
